@@ -1,0 +1,434 @@
+{
+ "fps": 15,
+ "animacoes": {
+  "geada_lancamento": {
+   "loop": false,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      119,
+      442,
+      18,
+      18
+     ],
+     "origem": [
+      9,
+      12
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      138,
+      442,
+      31,
+      16
+     ],
+     "origem": [
+      15,
+      10
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      170,
+      442,
+      47,
+      13
+     ],
+     "origem": [
+      23,
+      8
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      218,
+      442,
+      63,
+      11
+     ],
+     "origem": [
+      31,
+      9
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      358,
+      442,
+      71,
+      10
+     ],
+     "origem": [
+      35,
+      8
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      282,
+      442,
+      75,
+      11
+     ],
+     "origem": [
+      37,
+      9
+     ]
+    }
+   ]
+  },
+  "geada_pilar": {
+   "loop": false,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      71,
+      442,
+      47,
+      27
+     ],
+     "origem": [
+      23,
+      21
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      432,
+      356,
+      53,
+      60
+     ],
+     "origem": [
+      26,
+      58
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      417,
+      145,
+      62,
+      95
+     ],
+     "origem": [
+      30,
+      93
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      270,
+      64,
+      85
+     ],
+     "origem": [
+      32,
+      83
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      66,
+      270,
+      64,
+      85
+     ],
+     "origem": [
+      32,
+      83
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      131,
+      270,
+      64,
+      85
+     ],
+     "origem": [
+      32,
+      83
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      196,
+      270,
+      64,
+      85
+     ],
+     "origem": [
+      32,
+      83
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      261,
+      270,
+      64,
+      85
+     ],
+     "origem": [
+      32,
+      83
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      326,
+      270,
+      64,
+      85
+     ],
+     "origem": [
+      32,
+      83
+     ]
+    }
+   ]
+  },
+  "geada_fim": {
+   "loop": false,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      391,
+      270,
+      62,
+      85
+     ],
+     "origem": [
+      30,
+      83
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      356,
+      66,
+      85
+     ],
+     "origem": [
+      36,
+      83
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      68,
+      356,
+      65,
+      81
+     ],
+     "origem": [
+      28,
+      79
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      134,
+      356,
+      72,
+      80
+     ],
+     "origem": [
+      31,
+      78
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      207,
+      356,
+      77,
+      77
+     ],
+     "origem": [
+      33,
+      75
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      285,
+      356,
+      81,
+      77
+     ],
+     "origem": [
+      34,
+      71
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      367,
+      356,
+      64,
+      66
+     ],
+     "origem": [
+      36,
+      61
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      442,
+      69,
+      57
+     ],
+     "origem": [
+      39,
+      52
+     ]
+    }
+   ]
+  },
+  "geada_nevasca": {
+   "loop": true,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      108,
+      1,
+      104,
+      140
+     ],
+     "origem": [
+      46,
+      145
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      317,
+      1,
+      101,
+      130
+     ],
+     "origem": [
+      45,
+      143
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      145,
+      100,
+      124
+     ],
+     "origem": [
+      46,
+      144
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      102,
+      145,
+      101,
+      123
+     ],
+     "origem": [
+      49,
+      126
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      213,
+      1,
+      103,
+      136
+     ],
+     "origem": [
+      51,
+      143
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      204,
+      145,
+      105,
+      114
+     ],
+     "origem": [
+      51,
+      135
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      310,
+      145,
+      106,
+      113
+     ],
+     "origem": [
+      50,
+      117
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      1,
+      106,
+      143
+     ],
+     "origem": [
+      48,
+      145
+     ]
+    }
+   ]
+  }
+ },
+ "notas": {
+  "geada_lancamento": "origem no chão, no ponto onde a lâmina crava (~1,0 m à frente da origem da Crysse no quadro lancar)",
+  "geada_pilar": "origem no chão no centro do pilar; quadros 0-2 crescem (o 2 é o pico), 3-8 parado (~82 px de alto, ~40 px de largura)",
+  "geada_fim": "origem no chão no centro do pilar; tocar depois de geada_pilar",
+  "geada_nevasca": "opcional, loop, para a vitória: origem no chão sob a lutadora (~120x150 px)"
+ }
+}

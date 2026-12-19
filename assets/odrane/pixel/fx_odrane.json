@@ -1,0 +1,278 @@
+{
+ "fps": 15,
+ "animacoes": {
+  "arpao_lancamento": {
+   "loop": false,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      82,
+      20,
+      18
+     ],
+     "origem": [
+      7,
+      8
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      134,
+      82,
+      24,
+      13
+     ],
+     "origem": [
+      5,
+      6
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      22,
+      82,
+      46,
+      17
+     ],
+     "origem": [
+      6,
+      8
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      69,
+      82,
+      48,
+      17
+     ],
+     "origem": [
+      1,
+      9
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      46,
+      40,
+      46,
+      19
+     ],
+     "origem": [
+      -4,
+      13
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      40,
+      44,
+      21
+     ],
+     "origem": [
+      -8,
+      15
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      118,
+      82,
+      15,
+      16
+     ],
+     "origem": [
+      -14,
+      21
+     ]
+    }
+   ]
+  },
+  "arpao_voo": {
+   "loop": true,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      93,
+      40,
+      83,
+      19
+     ],
+     "origem": [
+      81,
+      9
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      62,
+      84,
+      19
+     ],
+     "origem": [
+      81,
+      9
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      86,
+      62,
+      83,
+      19
+     ],
+     "origem": [
+      81,
+      9
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      170,
+      62,
+      86,
+      19
+     ],
+     "origem": [
+      83,
+      9
+     ]
+    }
+   ]
+  },
+  "arpao_fim": {
+   "loop": false,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      177,
+      1,
+      27,
+      28
+     ],
+     "origem": [
+      14,
+      14
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      77,
+      1,
+      33,
+      34
+     ],
+     "origem": [
+      16,
+      16
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      1,
+      43,
+      38
+     ],
+     "origem": [
+      22,
+      15
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      205,
+      1,
+      30,
+      25
+     ],
+     "origem": [
+      14,
+      15
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      141,
+      1,
+      35,
+      29
+     ],
+     "origem": [
+      17,
+      20
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      111,
+      1,
+      29,
+      31
+     ],
+     "origem": [
+      16,
+      25
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      45,
+      1,
+      31,
+      36
+     ],
+     "origem": [
+      17,
+      30
+     ]
+    }
+   ]
+  },
+  "arpao_corrente": {
+   "loop": true,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      159,
+      82,
+      12,
+      7
+     ],
+     "origem": [
+      0,
+      3
+     ]
+    }
+   ]
+  }
+ },
+ "notas": {
+  "arpao_lancamento": "origem = boca do cano do lançador (ponto de onde o arpão sai); jato para a direita",
+  "arpao_voo": "origem = PONTA do arpão; haste + corrente se estendem ~82 px para a esquerda; altura ~18 px; cauda da haste em -48 px",
+  "arpao_fim": "origem = ponto do impacto (centro do espirro)",
+  "arpao_corrente": "opcional: 2 elos (12 px) para ladrilhar da boca do lançador até a cauda do arpão; origem na ponta esquerda"
+ }
+}

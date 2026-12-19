@@ -1,0 +1,259 @@
+{
+ "fps": 15,
+ "animacoes": {
+  "dobre_lancamento": {
+   "loop": false,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      232,
+      119,
+      19,
+      15
+     ],
+     "origem": [
+      7,
+      7
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      203,
+      119,
+      28,
+      26
+     ],
+     "origem": [
+      12,
+      13
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      172,
+      119,
+      30,
+      38
+     ],
+     "origem": [
+      13,
+      19
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      68,
+      119,
+      37,
+      52
+     ],
+     "origem": [
+      16,
+      26
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      106,
+      119,
+      32,
+      52
+     ],
+     "origem": [
+      16,
+      26
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      139,
+      119,
+      32,
+      52
+     ],
+     "origem": [
+      16,
+      26
+     ]
+    }
+   ]
+  },
+  "dobre_onda": {
+   "loop": true,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      336,
+      1,
+      48,
+      82
+     ],
+     "origem": [
+      35,
+      41
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      206,
+      1,
+      49,
+      84
+     ],
+     "origem": [
+      35,
+      42
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      156,
+      1,
+      49,
+      86
+     ],
+     "origem": [
+      35,
+      43
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      256,
+      1,
+      50,
+      84
+     ],
+     "origem": [
+      36,
+      42
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      385,
+      1,
+      48,
+      82
+     ],
+     "origem": [
+      35,
+      41
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      434,
+      1,
+      49,
+      80
+     ],
+     "origem": [
+      36,
+      40
+     ]
+    }
+   ]
+  },
+  "dobre_fim": {
+   "loop": false,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      307,
+      1,
+      28,
+      84
+     ],
+     "origem": [
+      14,
+      42
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      115,
+      1,
+      40,
+      114
+     ],
+     "origem": [
+      16,
+      56
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      1,
+      51,
+      117
+     ],
+     "origem": [
+      18,
+      58
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      53,
+      1,
+      61,
+      115
+     ],
+     "origem": [
+      21,
+      60
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      119,
+      66,
+      72
+     ],
+     "origem": [
+      26,
+      14
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      484,
+      1,
+      10,
+      73
+     ],
+     "origem": [
+      31,
+      16
+     ]
+    }
+   ]
+  }
+ },
+ "notas": {
+  "dobre_onda": "origem no centro do anel; anel ~82 px de alto, frente (borda grossa) para a direita",
+  "dobre_lancamento": "origem no ponto do choque dos punhos",
+  "dobre_fim": "origem no centro do anel (mesmo ponto da onda)"
+ }
+}

@@ -1,0 +1,15 @@
+# Godot: cache e exportacoes
+.godot/
+*.translation
+build/
+build_win/
+*.exe
+*.pck
+*.zip
+
+# Python e sistema
+__pycache__/
+*.pyc
+Thumbs.db
+Desktop.ini
+.DS_Store

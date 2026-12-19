@@ -1,0 +1,311 @@
+{
+ "fps": 15,
+ "animacoes": {
+  "brasa_lancamento": {
+   "loop": false,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      141,
+      166,
+      24,
+      17
+     ],
+     "origem": [
+      11,
+      9
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      166,
+      166,
+      21,
+      13
+     ],
+     "origem": [
+      6,
+      6
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      27,
+      166,
+      25,
+      24
+     ],
+     "origem": [
+      13,
+      10
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      121,
+      166,
+      19,
+      18
+     ],
+     "origem": [
+      10,
+      8
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      166,
+      25,
+      25
+     ],
+     "origem": [
+      13,
+      10
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      468,
+      93,
+      31,
+      29
+     ],
+     "origem": [
+      16,
+      11
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      430,
+      93,
+      37,
+      33
+     ],
+     "origem": [
+      19,
+      11
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      53,
+      166,
+      41,
+      22
+     ],
+     "origem": [
+      19,
+      10
+     ]
+    }
+   ]
+  },
+  "brasa_rastro": {
+   "loop": true,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      68,
+      1,
+      68,
+      90
+     ],
+     "origem": [
+      79,
+      89
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      137,
+      1,
+      68,
+      89
+     ],
+     "origem": [
+      80,
+      88
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      206,
+      1,
+      72,
+      88
+     ],
+     "origem": [
+      84,
+      87
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      352,
+      1,
+      66,
+      87
+     ],
+     "origem": [
+      74,
+      86
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      279,
+      1,
+      72,
+      88
+     ],
+     "origem": [
+      84,
+      87
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      1,
+      66,
+      91
+     ],
+     "origem": [
+      75,
+      90
+     ]
+    }
+   ]
+  },
+  "brasa_impacto": {
+   "loop": false,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      95,
+      166,
+      25,
+      21
+     ],
+     "origem": [
+      12,
+      10
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      367,
+      93,
+      62,
+      48
+     ],
+     "origem": [
+      27,
+      22
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      287,
+      93,
+      79,
+      61
+     ],
+     "origem": [
+      35,
+      28
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      239,
+      93,
+      47,
+      63
+     ],
+     "origem": [
+      19,
+      31
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      93,
+      58,
+      72
+     ],
+     "origem": [
+      23,
+      36
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      419,
+      1,
+      69,
+      80
+     ],
+     "origem": [
+      27,
+      38
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      156,
+      93,
+      82,
+      64
+     ],
+     "origem": [
+      33,
+      19
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      60,
+      93,
+      95,
+      67
+     ],
+     "origem": [
+      38,
+      19
+     ]
+    }
+   ]
+  }
+ },
+ "notas": {
+  "brasa_lancamento": "origem = centro do punho-bigorna (mão direita) nos quadros de carga do special",
+  "brasa_rastro": "loop; origem = chão sob a bacia do Ogrum; a arte fica atrás dele (x de -78 a +8)",
+  "brasa_impacto": "origem = ponto do impacto (frente do punho), golpe para a direita"
+ }
+}

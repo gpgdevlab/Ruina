@@ -1,0 +1,50 @@
+Ruína Arcana (Windows 64 bits) — versão de 19/12 (2ª entrega, com chutes novos da Vessra, Ogrum e Thallow e o Coro das Três Gerações da Iskra): 12 lutadores + o chefe Solennar, todas as 23 animações de cada um refeitas do zero
+(lidas de perfil na câmera do jogo, sem membro esticando nem corpo pulando), os 24 especiais refeitos como no plano,
+acerto pelo membro inteiro e pela arma, agarrão, golpe alto, barra de guarda e modo treino.
+Também: skins, modo história, palcos, teclas editáveis e controle de Xbox/PlayStation.
+- Dê dois cliques em RuinaArcana.exe. Não precisa instalar nada.
+- Se o Windows mostrar "O Windows protegeu o computador", clique em "Mais informações" e depois em "Executar assim mesmo"
+  (o aviso aparece porque o .exe não tem assinatura digital).
+- No título: W/S escolhe VERSUS, TREINO, HISTÓRIA, OPÇÕES ou SAIR; Enter confirma.
+- OPÇÕES > CONTROLES: troque qualquer tecla do teclado e os botões de golpe do controle dos dois jogadores.
+  Enter numa célula e aperte a nova tecla/botão (Esc cancela). Se a tecla já era usada, as duas trocam de lugar.
+  "Restaurar o padrão" volta tudo ao original. Fica salvo sozinho.
+- Teclado (padrão) P1: A/D andam, W pula, S agacha, J/K socos, U/I chutes, segurar para trás defende.
+  P2: setas e Num 1/2/4/5. Especiais: veja ESPECIAIS abaixo. Esc pausa (continuar, recomeçar a luta ou sair para o menu), F5 reinicia, F11 tela cheia.
+- Controle (Xbox, PS4/PS5 e genéricos): o 1º conectado é do P1, o 2º do P2. Direcional ou analógico andam;
+  padrão Xbox X/Y socos, A/B chutes (PlayStation: quadrado/triângulo socos, cruz/bola chutes). Start pausa.
+  Pode desconectar e reconectar no meio da luta: o controle volta para o mesmo jogador.
+  Os nomes e ícones dos botões aparecem certos para Xbox ou PlayStation.
+- Agarrão: colado no outro, frente + soco forte (P1: D + K). Quem é agarrado escapa apertando soco forte logo em seguida.
+- Golpe alto (pega quem defende agachado): frente + chute forte (P1: D + I). Rasteira e golpes agachados pegam quem defende em pé.
+- Guarda: a barra fina embaixo do nome gasta a cada golpe defendido e volta sozinha. Se zerar, a guarda quebra e você fica tonto.
+- TREINO: escolha você e o boneco. TAB troca o que o boneco faz (parado, defende, defende baixo, agachado, pula, CPU),
+  F1 mostra as áreas de acerto, F4 volta às posições. O painel embaixo mostra preparação, ativo, recuperação e vantagem do golpe.
+- Skins: na tela de escolha, o botão de soco forte (K / Num 2 / Y / triângulo) troca a roupa.
+- Segredo: logo depois de vencer, faça trás, frente, trás, frente + chute (P1: A D A D + U ou I) em até 5 segundos.
+
+ESPECIAIS (cada lutador tem dois; os comandos valem olhando para a direita, do outro lado inverta)
+- Meia-lua p/ frente = baixo, baixo+frente, frente. Meia-lua p/ trás = baixo, baixo+trás, trás.
+  Corte = frente, baixo, baixo+frente. Baixo-baixo = baixo duas vezes. Meia-volta = trás, baixo+trás, baixo, baixo+frente, frente.
+- Soco/chute fraco = versão curta ou lenta; forte = versão longa ou rápida (onde muda).
+- Ysolde: Grade do Juramento (meia-lua trás + soco) barreira de runas no chão | Selo do Portão (meia-lua frente + soco) projétil.
+- Morrowen: Semente de Costura (baixo-baixo + soco) armadilha que prende | Muralha de Raízes (corte + soco) antiaéreo.
+- Calyx: Amostra Viva (meia-lua frente + soco) agulha que enche frascos; com 3 frascos vira o Catalisador |
+  Espelho do Braço (meia-lua trás + chute) aguenta um golpe e devolve.
+- Grael: Badalada do Silêncio (corte + soco) cúpula que empurra e cala os especiais | Sino Emborcado (baixo-baixo + chute) onda baixa em volta.
+- Vespera: Voo para a Chama (meia-lua frente + chute, também no ar) mergulho | Luz Falsa (meia-lua trás + soco) lanterna de mariposas.
+- Ogrum: Três Golpes de Forja (meia-volta + soco, colado) agarrão | Pele de Basalto (meia-lua trás + chute) armadura com revide.
+- Crysse: Joia de Inverno (meia-lua frente + soco) floco lento que congela | Inverno Sem Fim (baixo-baixo + chute) gelo corre no chão.
+- Quillon: Saudação, Reverência, Golpe (meia-lua trás + soco, depois soco, soco) | Mola Real (baixo-baixo + soco) salto por cima.
+- Thallow: Passo do Ladrão (meia-lua frente + chute) surge nas costas e rouba força | Bolso Sem Fundo (meia-lua trás + soco) engole e devolve projéteis.
+- Odrane: Mergulho no Abismo (baixo-baixo + chute) avança por baixo do chão | Âncora de Ecos (meia-lua frente + soco) puxa de longe.
+- Vessra: Chamado da Duna (baixo-baixo + soco) devorador sai da areia | Nado na Areia (meia-lua frente + chute) avança por baixo da areia.
+- Iskra: Palavra das Gerações (meia-lua trás + soco) prende de longe | Passo das Gerações (meia-lua frente + chute) quatro golpes seguidos.
+- Os comandos aparecem também na tela de escolha.
+
+SOM
+- Efeitos de golpe (cada lutador bate com o som do seu material: carne, metal, pedra, cristal ou magia), defesa,
+  pulo, pouso, queda, especial, explosão, nocaute, anúncios de round e sons de menu.
+- Música no menu e na luta, e um som de ambiente em cada palco (vento, pássaros, caldeirões, chuva, zumbido do cristal).
+- Volume de MÚSICA e EFEITOS em OPÇÕES (esquerda e direita mudam de 10 em 10%). Fica salvo sozinho.
+- Todo o áudio foi gerado por síntese (tools/gerar_sons.py no código), nada copiado.

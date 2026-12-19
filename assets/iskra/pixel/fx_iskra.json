@@ -1,0 +1,259 @@
+{
+ "fps": 15,
+ "animacoes": {
+  "coro_lancamento": {
+   "loop": false,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      299,
+      18,
+      22
+     ],
+     "origem": [
+      8,
+      16
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      491,
+      205,
+      19,
+      32
+     ],
+     "origem": [
+      9,
+      27
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      463,
+      205,
+      27,
+      39
+     ],
+     "origem": [
+      13,
+      36
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      427,
+      205,
+      35,
+      48
+     ],
+     "origem": [
+      17,
+      46
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      383,
+      205,
+      43,
+      58
+     ],
+     "origem": [
+      21,
+      56
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      331,
+      205,
+      51,
+      63
+     ],
+     "origem": [
+      25,
+      61
+     ]
+    }
+   ]
+  },
+  "coro_onda": {
+   "loop": true,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      223,
+      205,
+      107,
+      84
+     ],
+     "origem": [
+      55,
+      82
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      108,
+      108,
+      96
+     ],
+     "origem": [
+      55,
+      94
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      219,
+      108,
+      109,
+      93
+     ],
+     "origem": [
+      55,
+      91
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      329,
+      108,
+      109,
+      93
+     ],
+     "origem": [
+      55,
+      91
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      205,
+      108,
+      93
+     ],
+     "origem": [
+      54,
+      91
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      110,
+      108,
+      108,
+      96
+     ],
+     "origem": [
+      55,
+      94
+     ]
+    }
+   ]
+  },
+  "coro_fim": {
+   "loop": false,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      398,
+      1,
+      109,
+      99
+     ],
+     "origem": [
+      56,
+      97
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      285,
+      1,
+      112,
+      100
+     ],
+     "origem": [
+      58,
+      98
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      110,
+      205,
+      112,
+      87
+     ],
+     "origem": [
+      58,
+      85
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      74,
+      1,
+      114,
+      104
+     ],
+     "origem": [
+      58,
+      102
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      189,
+      1,
+      95,
+      103
+     ],
+     "origem": [
+      58,
+      101
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      1,
+      72,
+      106
+     ],
+     "origem": [
+      36,
+      104
+     ]
+    }
+   ]
+  }
+ },
+ "notas": {
+  "coro_lancamento": "origem no chão, no ponto onde o pé do cajado bate (~0,37 m à frente da origem da Iskra no quadro lancar); pó dourado subindo",
+  "coro_onda": "loop; origem no chão no centro do leque; 3 silhuetas de pó (~84 px a do meio), avança devagar; caixa de acerto sugerida ~44x80 px",
+  "coro_fim": "origem no chão no centro do leque; tocar onde a onda parou (silhuetas se desfazendo em pó)"
+ }
+}

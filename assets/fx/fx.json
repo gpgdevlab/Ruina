@@ -1,0 +1,1114 @@
+{
+ "fps": 15,
+ "pagina_png": [
+  "fx_0.png",
+  "fx_1.png"
+ ],
+ "animacoes": {
+  "faisca_fraca": {
+   "loop": false,
+   "fps": 22,
+   "quadros": [
+    {
+     "pagina": 1,
+     "rect": [
+      444,
+      369,
+      10,
+      10
+     ],
+     "origem": [
+      4,
+      5
+     ]
+    },
+    {
+     "pagina": 1,
+     "rect": [
+      425,
+      369,
+      18,
+      16
+     ],
+     "origem": [
+      9,
+      8
+     ]
+    },
+    {
+     "pagina": 1,
+     "rect": [
+      359,
+      369,
+      27,
+      24
+     ],
+     "origem": [
+      16,
+      13
+     ]
+    },
+    {
+     "pagina": 1,
+     "rect": [
+      327,
+      369,
+      31,
+      26
+     ],
+     "origem": [
+      19,
+      12
+     ]
+    },
+    {
+     "pagina": 1,
+     "rect": [
+      293,
+      369,
+      33,
+      29
+     ],
+     "origem": [
+      22,
+      13
+     ]
+    },
+    {
+     "pagina": 1,
+     "rect": [
+      193,
+      369,
+      37,
+      30
+     ],
+     "origem": [
+      25,
+      12
+     ]
+    }
+   ]
+  },
+  "faisca_forte": {
+   "loop": false,
+   "fps": 20,
+   "quadros": [
+    {
+     "pagina": 1,
+     "rect": [
+      406,
+      369,
+      18,
+      18
+     ],
+     "origem": [
+      9,
+      9
+     ]
+    },
+    {
+     "pagina": 1,
+     "rect": [
+      231,
+      369,
+      61,
+      30
+     ],
+     "origem": [
+      45,
+      15
+     ]
+    },
+    {
+     "pagina": 1,
+     "rect": [
+      388,
+      152,
+      76,
+      68
+     ],
+     "origem": [
+      53,
+      34
+     ]
+    },
+    {
+     "pagina": 1,
+     "rect": [
+      1,
+      300,
+      85,
+      68
+     ],
+     "origem": [
+      59,
+      34
+     ]
+    },
+    {
+     "pagina": 1,
+     "rect": [
+      87,
+      300,
+      66,
+      68
+     ],
+     "origem": [
+      39,
+      34
+     ]
+    },
+    {
+     "pagina": 1,
+     "rect": [
+      310,
+      300,
+      72,
+      57
+     ],
+     "origem": [
+      43,
+      23
+     ]
+    },
+    {
+     "pagina": 1,
+     "rect": [
+      383,
+      300,
+      81,
+      55
+     ],
+     "origem": [
+      48,
+      24
+     ]
+    },
+    {
+     "pagina": 1,
+     "rect": [
+      154,
+      300,
+      86,
+      59
+     ],
+     "origem": [
+      51,
+      25
+     ]
+    }
+   ]
+  },
+  "faisca_defesa": {
+   "loop": false,
+   "fps": 20,
+   "quadros": [
+    {
+     "pagina": 1,
+     "rect": [
+      387,
+      369,
+      18,
+      19
+     ],
+     "origem": [
+      9,
+      9
+     ]
+    },
+    {
+     "pagina": 1,
+     "rect": [
+      81,
+      369,
+      43,
+      48
+     ],
+     "origem": [
+      29,
+      21
+     ]
+    },
+    {
+     "pagina": 1,
+     "rect": [
+      1,
+      369,
+      47,
+      53
+     ],
+     "origem": [
+      30,
+      26
+     ]
+    },
+    {
+     "pagina": 1,
+     "rect": [
+      49,
+      369,
+      31,
+      51
+     ],
+     "origem": [
+      15,
+      25
+     ]
+    },
+    {
+     "pagina": 1,
+     "rect": [
+      125,
+      369,
+      34,
+      47
+     ],
+     "origem": [
+      16,
+      22
+     ]
+    },
+    {
+     "pagina": 1,
+     "rect": [
+      465,
+      300,
+      38,
+      54
+     ],
+     "origem": [
+      17,
+      23
+     ]
+    }
+   ]
+  },
+  "poeira_pouso": {
+   "loop": false,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      274,
+      374,
+      21,
+      6
+     ],
+     "origem": [
+      10,
+      5
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      55,
+      374,
+      31,
+      10
+     ],
+     "origem": [
+      15,
+      9
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      374,
+      41,
+      12
+     ],
+     "origem": [
+      20,
+      11
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      441,
+      352,
+      49,
+      13
+     ],
+     "origem": [
+      24,
+      13
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      184,
+      374,
+      53,
+      8
+     ],
+     "origem": [
+      26,
+      13
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      395,
+      374,
+      53,
+      3
+     ],
+     "origem": [
+      26,
+      11
+     ]
+    }
+   ]
+  },
+  "poeira_queda": {
+   "loop": false,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      238,
+      374,
+      35,
+      8
+     ],
+     "origem": [
+      17,
+      7
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      361,
+      352,
+      51,
+      16
+     ],
+     "origem": [
+      25,
+      15
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      352,
+      64,
+      21
+     ],
+     "origem": [
+      31,
+      20
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      248,
+      326,
+      75,
+      23
+     ],
+     "origem": [
+      37,
+      24
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      326,
+      83,
+      25
+     ],
+     "origem": [
+      41,
+      27
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      85,
+      326,
+      89,
+      25
+     ],
+     "origem": [
+      44,
+      27
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      87,
+      374,
+      96,
+      9
+     ],
+     "origem": [
+      47,
+      19
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      296,
+      374,
+      98,
+      4
+     ],
+     "origem": [
+      48,
+      17
+     ]
+    }
+   ]
+  },
+  "lanca_runica": {
+   "loop": true,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      324,
+      326,
+      73,
+      22
+     ],
+     "origem": [
+      38,
+      11
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      66,
+      352,
+      74,
+      19
+     ],
+     "origem": [
+      40,
+      9
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      141,
+      352,
+      72,
+      19
+     ],
+     "origem": [
+      38,
+      9
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      398,
+      326,
+      75,
+      22
+     ],
+     "origem": [
+      40,
+      11
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      214,
+      352,
+      74,
+      19
+     ],
+     "origem": [
+      40,
+      9
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      289,
+      352,
+      71,
+      19
+     ],
+     "origem": [
+      37,
+      9
+     ]
+    }
+   ]
+  },
+  "lanca_runica_impacto": {
+   "loop": false,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      175,
+      326,
+      16,
+      25
+     ],
+     "origem": [
+      6,
+      12
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      272,
+      282,
+      43,
+      34
+     ],
+     "origem": [
+      17,
+      15
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      316,
+      282,
+      38,
+      33
+     ],
+     "origem": [
+      20,
+      15
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      67,
+      233,
+      45,
+      47
+     ],
+     "origem": [
+      22,
+      21
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      48,
+      175,
+      61,
+      56
+     ],
+     "origem": [
+      29,
+      29
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      315,
+      107,
+      57,
+      57
+     ],
+     "origem": [
+      28,
+      28
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      169,
+      175,
+      56,
+      54
+     ],
+     "origem": [
+      28,
+      23
+     ]
+    }
+   ]
+  },
+  "runa_lancamento": {
+   "loop": false,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      491,
+      352,
+      11,
+      13
+     ],
+     "origem": [
+      5,
+      6
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      407,
+      282,
+      14,
+      27
+     ],
+     "origem": [
+      4,
+      13
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      355,
+      282,
+      22,
+      30
+     ],
+     "origem": [
+      9,
+      15
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      481,
+      233,
+      31,
+      43
+     ],
+     "origem": [
+      15,
+      21
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      282,
+      31,
+      43
+     ],
+     "origem": [
+      15,
+      21
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      226,
+      175,
+      41,
+      52
+     ],
+     "origem": [
+      20,
+      26
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      277,
+      233,
+      33,
+      45
+     ],
+     "origem": [
+      16,
+      22
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      33,
+      282,
+      35,
+      43
+     ],
+     "origem": [
+      17,
+      21
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      113,
+      233,
+      32,
+      46
+     ],
+     "origem": [
+      16,
+      22
+     ]
+    }
+   ]
+  },
+  "raizes": {
+   "loop": true,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      110,
+      175,
+      58,
+      55
+     ],
+     "origem": [
+      20,
+      53
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      146,
+      233,
+      58,
+      46
+     ],
+     "origem": [
+      26,
+      44
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      268,
+      175,
+      56,
+      52
+     ],
+     "origem": [
+      20,
+      50
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      380,
+      175,
+      56,
+      49
+     ],
+     "origem": [
+      26,
+      47
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      233,
+      65,
+      48
+     ],
+     "origem": [
+      25,
+      46
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      311,
+      233,
+      67,
+      45
+     ],
+     "origem": [
+      31,
+      43
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      69,
+      107,
+      51,
+      60
+     ],
+     "origem": [
+      20,
+      58
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      373,
+      107,
+      52,
+      57
+     ],
+     "origem": [
+      26,
+      55
+     ]
+    }
+   ]
+  },
+  "raizes_fim": {
+   "loop": false,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      426,
+      107,
+      46,
+      57
+     ],
+     "origem": [
+      14,
+      55
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      121,
+      107,
+      46,
+      60
+     ],
+     "origem": [
+      14,
+      58
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      175,
+      46,
+      57
+     ],
+     "origem": [
+      14,
+      55
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      168,
+      107,
+      46,
+      60
+     ],
+     "origem": [
+      14,
+      58
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      215,
+      107,
+      48,
+      60
+     ],
+     "origem": [
+      14,
+      58
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      264,
+      107,
+      50,
+      58
+     ],
+     "origem": [
+      14,
+      55
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      325,
+      175,
+      54,
+      52
+     ],
+     "origem": [
+      16,
+      50
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      379,
+      233,
+      57,
+      44
+     ],
+     "origem": [
+      17,
+      42
+     ]
+    }
+   ]
+  },
+  "aura_ko": {
+   "loop": false,
+   "fps": 14,
+   "quadros": [
+    {
+     "pagina": 1,
+     "rect": [
+      160,
+      369,
+      32,
+      37
+     ],
+     "origem": [
+      17,
+      17
+     ]
+    },
+    {
+     "pagina": 1,
+     "rect": [
+      241,
+      300,
+      68,
+      58
+     ],
+     "origem": [
+      36,
+      30
+     ]
+    },
+    {
+     "pagina": 1,
+     "rect": [
+      293,
+      152,
+      94,
+      79
+     ],
+     "origem": [
+      50,
+      41
+     ]
+    },
+    {
+     "pagina": 1,
+     "rect": [
+      152,
+      152,
+      140,
+      129
+     ],
+     "origem": [
+      71,
+      66
+     ]
+    },
+    {
+     "pagina": 1,
+     "rect": [
+      1,
+      152,
+      150,
+      147
+     ],
+     "origem": [
+      75,
+      75
+     ]
+    },
+    {
+     "pagina": 1,
+     "rect": [
+      1,
+      1,
+      150,
+      150
+     ],
+     "origem": [
+      75,
+      75
+     ]
+    },
+    {
+     "pagina": 1,
+     "rect": [
+      152,
+      1,
+      150,
+      150
+     ],
+     "origem": [
+      75,
+      75
+     ]
+    },
+    {
+     "pagina": 1,
+     "rect": [
+      303,
+      1,
+      150,
+      150
+     ],
+     "origem": [
+      75,
+      75
+     ]
+    }
+   ]
+  }
+ },
+ "notas": {
+  "raizes_velocidade_ideal_px_s": 90,
+  "raizes": "origem no chão; cada raiz recua 6 px/quadro dentro do sprite, então movendo o nó a 90 px/s as raízes ficam paradas no mundo (sobem à frente, afundam atrás)",
+  "lanca_runica": "origem no centro da lança; ponta em +32 px; aponta para a direita",
+  "runa_lancamento": "origem no centro do círculo; quadro 5 é o clarão do disparo"
+ }
+}

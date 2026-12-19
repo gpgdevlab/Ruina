@@ -1,0 +1,314 @@
+{
+ "fps": 15,
+ "pagina_png": [
+  "fx_thallow_0.png"
+ ],
+ "animacoes": {
+  "penumbra_some": {
+   "loop": false,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      111,
+      288,
+      26,
+      7
+     ],
+     "origem": [
+      13,
+      3
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      436,
+      217,
+      54,
+      32
+     ],
+     "origem": [
+      27,
+      25
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      366,
+      117,
+      81,
+      76
+     ],
+     "origem": [
+      41,
+      67
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      263,
+      1,
+      87,
+      103
+     ],
+     "origem": [
+      44,
+      93
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      117,
+      86,
+      99
+     ],
+     "origem": [
+      42,
+      89
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      217,
+      67,
+      70
+     ],
+     "origem": [
+      33,
+      62
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      140,
+      217,
+      49,
+      62
+     ],
+     "origem": [
+      23,
+      56
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      85,
+      288,
+      25,
+      16
+     ],
+     "origem": [
+      13,
+      12
+     ]
+    }
+   ]
+  },
+  "penumbra_surge": {
+   "loop": false,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      138,
+      288,
+      22,
+      7
+     ],
+     "origem": [
+      11,
+      3
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      69,
+      217,
+      70,
+      68
+     ],
+     "origem": [
+      38,
+      60
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      147,
+      1,
+      115,
+      112
+     ],
+     "origem": [
+      58,
+      102
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      351,
+      1,
+      137,
+      101
+     ],
+     "origem": [
+      65,
+      90
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      88,
+      117,
+      132,
+      87
+     ],
+     "origem": [
+      67,
+      77
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      221,
+      117,
+      144,
+      81
+     ],
+     "origem": [
+      87,
+      72
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      1,
+      145,
+      115
+     ],
+     "origem": [
+      65,
+      108
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      52,
+      288,
+      32,
+      23
+     ],
+     "origem": [
+      16,
+      19
+     ]
+    }
+   ]
+  },
+  "penumbra_rastro": {
+   "loop": true,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      288,
+      50,
+      31
+     ],
+     "origem": [
+      21,
+      27
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      379,
+      217,
+      56,
+      37
+     ],
+     "origem": [
+      22,
+      33
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      237,
+      217,
+      46,
+      44
+     ],
+     "origem": [
+      23,
+      39
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      190,
+      217,
+      46,
+      50
+     ],
+     "origem": [
+      22,
+      46
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      284,
+      217,
+      45,
+      42
+     ],
+     "origem": [
+      21,
+      38
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      330,
+      217,
+      48,
+      40
+     ],
+     "origem": [
+      25,
+      36
+     ]
+    }
+   ]
+  }
+ },
+ "notas": {
+  "penumbra_some": "origem no chão, no centro da poça (pés do Thallow); tocar no quadro do especial anterior ao \"lancar\" para fechar sobre o corpo que derrete",
+  "penumbra_surge": "origem no chão onde ele reaparece; tocar no quadro \"reaparece\"",
+  "penumbra_rastro": "loop; origem no chão; fiapos aos pés no victory/intro ou como rastro do teleporte"
+ }
+}

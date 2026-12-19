@@ -1,0 +1,324 @@
+{
+ "fps": 15,
+ "animacoes": {
+  "frasco_lancamento": {
+   "loop": false,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      239,
+      142,
+      15,
+      10
+     ],
+     "origem": [
+      4,
+      4
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      221,
+      116,
+      21,
+      17
+     ],
+     "origem": [
+      7,
+      8
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      57,
+      116,
+      26,
+      21
+     ],
+     "origem": [
+      10,
+      10
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      116,
+      31,
+      25
+     ],
+     "origem": [
+      13,
+      12
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      219,
+      64,
+      34,
+      27
+     ],
+     "origem": [
+      14,
+      13
+     ]
+    }
+   ]
+  },
+  "frasco_voo": {
+   "loop": true,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      49,
+      142,
+      50,
+      16
+     ],
+     "origem": [
+      39,
+      9
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      194,
+      142,
+      44,
+      14
+     ],
+     "origem": [
+      33,
+      7
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      129,
+      116,
+      44,
+      18
+     ],
+     "origem": [
+      37,
+      10
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      142,
+      47,
+      17
+     ],
+     "origem": [
+      40,
+      10
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      146,
+      142,
+      47,
+      15
+     ],
+     "origem": [
+      39,
+      9
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      100,
+      142,
+      45,
+      16
+     ],
+     "origem": [
+      38,
+      8
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      84,
+      116,
+      44,
+      19
+     ],
+     "origem": [
+      38,
+      8
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      174,
+      116,
+      46,
+      18
+     ],
+     "origem": [
+      38,
+      7
+     ]
+    }
+   ]
+  },
+  "frasco_estilhaco": {
+   "loop": false,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      33,
+      116,
+      23,
+      23
+     ],
+     "origem": [
+      11,
+      17
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      175,
+      64,
+      43,
+      36
+     ],
+     "origem": [
+      20,
+      27
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      111,
+      64,
+      63,
+      38
+     ],
+     "origem": [
+      30,
+      36
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      41,
+      64,
+      69,
+      48
+     ],
+     "origem": [
+      35,
+      46
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      123,
+      1,
+      72,
+      57
+     ],
+     "origem": [
+      36,
+      55
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      1,
+      39,
+      62
+     ],
+     "origem": [
+      19,
+      60
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      41,
+      1,
+      43,
+      62
+     ],
+     "origem": [
+      23,
+      60
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      64,
+      39,
+      51
+     ],
+     "origem": [
+      19,
+      49
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      196,
+      1,
+      40,
+      52
+     ],
+     "origem": [
+      18,
+      50
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      85,
+      1,
+      37,
+      58
+     ],
+     "origem": [
+      18,
+      56
+     ]
+    }
+   ]
+  }
+ },
+ "notas": {
+  "frasco_voo": "origem no centro do frasco; gira 45 graus por quadro; rastro para a esquerda (atrás)",
+  "frasco_lancamento": "origem na mão de vidro no quadro lancar do special",
+  "frasco_estilhaco": "origem no ponto do impacto = base das chamas (use o chão ou o ponto atingido)"
+ }
+}

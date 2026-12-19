@@ -1,0 +1,460 @@
+{
+ "fps": 15,
+ "animacoes": {
+  "estilhaco_lancamento": {
+   "loop": false,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      399,
+      672,
+      19,
+      21
+     ],
+     "origem": [
+      10,
+      13
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      295,
+      672,
+      31,
+      22
+     ],
+     "origem": [
+      15,
+      14
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      419,
+      672,
+      47,
+      21
+     ],
+     "origem": [
+      23,
+      15
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      742,
+      63,
+      21
+     ],
+     "origem": [
+      31,
+      19
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      327,
+      672,
+      71,
+      22
+     ],
+     "origem": [
+      35,
+      20
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      219,
+      672,
+      75,
+      23
+     ],
+     "origem": [
+      37,
+      21
+     ]
+    }
+   ]
+  },
+  "estilhaco_pilar": {
+   "loop": false,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      167,
+      672,
+      51,
+      29
+     ],
+     "origem": [
+      25,
+      23
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      672,
+      60,
+      69
+     ],
+     "origem": [
+      30,
+      67
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      224,
+      339,
+      72,
+      108
+     ],
+     "origem": [
+      36,
+      106
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      297,
+      339,
+      72,
+      101
+     ],
+     "origem": [
+      36,
+      99
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      370,
+      339,
+      72,
+      101
+     ],
+     "origem": [
+      36,
+      99
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      477,
+      72,
+      101
+     ],
+     "origem": [
+      36,
+      99
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      74,
+      477,
+      72,
+      101
+     ],
+     "origem": [
+      36,
+      99
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      147,
+      477,
+      72,
+      101
+     ],
+     "origem": [
+      36,
+      99
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      220,
+      477,
+      72,
+      101
+     ],
+     "origem": [
+      36,
+      99
+     ]
+    }
+   ]
+  },
+  "estilhaco_fim": {
+   "loop": false,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      293,
+      477,
+      76,
+      101
+     ],
+     "origem": [
+      37,
+      99
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      370,
+      477,
+      76,
+      101
+     ],
+     "origem": [
+      39,
+      99
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      579,
+      84,
+      92
+     ],
+     "origem": [
+      40,
+      89
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      86,
+      579,
+      89,
+      91
+     ],
+     "origem": [
+      41,
+      88
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      176,
+      579,
+      97,
+      88
+     ],
+     "origem": [
+      45,
+      85
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      274,
+      579,
+      101,
+      84
+     ],
+     "origem": [
+      49,
+      81
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      376,
+      579,
+      99,
+      72
+     ],
+     "origem": [
+      51,
+      69
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      62,
+      672,
+      104,
+      62
+     ],
+     "origem": [
+      52,
+      59
+     ]
+    }
+   ]
+  },
+  "ruina_vitoria": {
+   "loop": true,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      223,
+      1,
+      114,
+      169
+     ],
+     "origem": [
+      56,
+      174
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      110,
+      1,
+      112,
+      173
+     ],
+     "origem": [
+      56,
+      178
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      339,
+      111,
+      137
+     ],
+     "origem": [
+      56,
+      149
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      113,
+      339,
+      110,
+      137
+     ],
+     "origem": [
+      55,
+      166
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      1,
+      108,
+      174
+     ],
+     "origem": [
+      53,
+      179
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      176,
+      110,
+      162
+     ],
+     "origem": [
+      53,
+      172
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      229,
+      176,
+      112,
+      160
+     ],
+     "origem": [
+      53,
+      169
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      342,
+      176,
+      113,
+      150
+     ],
+     "origem": [
+      53,
+      162
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      338,
+      1,
+      114,
+      166
+     ],
+     "origem": [
+      54,
+      171
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      112,
+      176,
+      116,
+      161
+     ],
+     "origem": [
+      56,
+      171
+     ]
+    }
+   ]
+  }
+ },
+ "notas": {
+  "estilhaco_lancamento": "origem no chão sob o punho do Solennar (quadro lancar)",
+  "estilhaco_pilar": "origem no chão no centro; 0-2 crescem (o 2 é o pico), 3-8 parado (~98 px de alto, ~46 px de largura)",
+  "estilhaco_fim": "origem no chão no centro; tocar depois de estilhaco_pilar",
+  "ruina_vitoria": "loop para a vitória: origem no chão sob o Solennar (~120x180 px)"
+ }
+}

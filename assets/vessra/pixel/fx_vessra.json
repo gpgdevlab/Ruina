@@ -1,0 +1,298 @@
+{
+ "fps": 15,
+ "animacoes": {
+  "duna_lancamento": {
+   "loop": false,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      51,
+      176,
+      17,
+      16
+     ],
+     "origem": [
+      9,
+      10
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      105,
+      176,
+      25,
+      15
+     ],
+     "origem": [
+      12,
+      9
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      69,
+      176,
+      35,
+      16
+     ],
+     "origem": [
+      17,
+      11
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      131,
+      176,
+      45,
+      15
+     ],
+     "origem": [
+      22,
+      13
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      243,
+      176,
+      55,
+      14
+     ],
+     "origem": [
+      27,
+      12
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      177,
+      176,
+      65,
+      15
+     ],
+     "origem": [
+      32,
+      13
+     ]
+    }
+   ]
+  },
+  "duna_pilar": {
+   "loop": false,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      176,
+      49,
+      39
+     ],
+     "origem": [
+      23,
+      37
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      165,
+      95,
+      56,
+      71
+     ],
+     "origem": [
+      28,
+      69
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      1,
+      56,
+      93
+     ],
+     "origem": [
+      28,
+      91
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      119,
+      1,
+      59,
+      91
+     ],
+     "origem": [
+      29,
+      89
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      179,
+      1,
+      59,
+      91
+     ],
+     "origem": [
+      29,
+      89
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      356,
+      1,
+      59,
+      90
+     ],
+     "origem": [
+      29,
+      88
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      58,
+      1,
+      60,
+      92
+     ],
+     "origem": [
+      30,
+      90
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      239,
+      1,
+      59,
+      91
+     ],
+     "origem": [
+      29,
+      89
+     ]
+    }
+   ]
+  },
+  "duna_fim": {
+   "loop": false,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      299,
+      1,
+      56,
+      91
+     ],
+     "origem": [
+      27,
+      89
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      416,
+      1,
+      66,
+      85
+     ],
+     "origem": [
+      32,
+      83
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      95,
+      76,
+      80
+     ],
+     "origem": [
+      37,
+      78
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      78,
+      95,
+      86,
+      73
+     ],
+     "origem": [
+      42,
+      71
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      222,
+      95,
+      95,
+      64
+     ],
+     "origem": [
+      47,
+      62
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      318,
+      95,
+      91,
+      53
+     ],
+     "origem": [
+      48,
+      51
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      410,
+      95,
+      93,
+      41
+     ],
+     "origem": [
+      46,
+      39
+     ]
+    }
+   ]
+  }
+ },
+ "notas": {
+  "duna_lancamento": "origem no chão, no ponto onde a adaga crava (~0,55 m à frente da origem da Vessra no quadro lancar)",
+  "duna_pilar": "origem no chão no centro do redemoinho; quadros 0-1 crescem, 2-7 girando no pico (~82 px de alto, ~46 px de largura no topo)",
+  "duna_fim": "origem no chão no centro do redemoinho; tocar depois de duna_pilar (areia caindo)"
+ }
+}

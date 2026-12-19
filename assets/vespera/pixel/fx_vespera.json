@@ -1,0 +1,340 @@
+{
+ "fps": 15,
+ "pagina_png": [
+  "fx_vespera_0.png"
+ ],
+ "animacoes": {
+  "eclipse_lancamento": {
+   "loop": false,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      21,
+      158,
+      7,
+      7
+     ],
+     "origem": [
+      3,
+      3
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      158,
+      19,
+      18
+     ],
+     "origem": [
+      10,
+      9
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      399,
+      119,
+      38,
+      33
+     ],
+     "origem": [
+      16,
+      17
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      74,
+      55,
+      44
+     ],
+     "origem": [
+      20,
+      22
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      327,
+      1,
+      68,
+      47
+     ],
+     "origem": [
+      20,
+      23
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      57,
+      74,
+      80,
+      44
+     ],
+     "origem": [
+      20,
+      21
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      248,
+      1,
+      78,
+      48
+     ],
+     "origem": [
+      12,
+      28
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      26,
+      1,
+      31,
+      62
+     ],
+     "origem": [
+      -34,
+      36
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      1,
+      24,
+      72
+     ],
+     "origem": [
+      -39,
+      40
+     ]
+    }
+   ]
+  },
+  "eclipse_nuvem": {
+   "loop": true,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      222,
+      74,
+      69,
+      42
+     ],
+     "origem": [
+      33,
+      21
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      292,
+      74,
+      69,
+      42
+     ],
+     "origem": [
+      33,
+      21
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      437,
+      74,
+      68,
+      39
+     ],
+     "origem": [
+      33,
+      19
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      196,
+      119,
+      67,
+      37
+     ],
+     "origem": [
+      33,
+      18
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      264,
+      119,
+      67,
+      37
+     ],
+     "origem": [
+      33,
+      18
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      1,
+      119,
+      66,
+      38
+     ],
+     "origem": [
+      32,
+      18
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      68,
+      119,
+      64,
+      38
+     ],
+     "origem": [
+      31,
+      18
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      133,
+      119,
+      62,
+      38
+     ],
+     "origem": [
+      30,
+      18
+     ]
+    }
+   ]
+  },
+  "eclipse_fim": {
+   "loop": false,
+   "quadros": [
+    {
+     "pagina": 0,
+     "rect": [
+      438,
+      119,
+      58,
+      33
+     ],
+     "origem": [
+      28,
+      17
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      332,
+      119,
+      66,
+      35
+     ],
+     "origem": [
+      32,
+      18
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      362,
+      74,
+      74,
+      40
+     ],
+     "origem": [
+      36,
+      21
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      138,
+      74,
+      83,
+      43
+     ],
+     "origem": [
+      40,
+      23
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      396,
+      1,
+      92,
+      47
+     ],
+     "origem": [
+      45,
+      26
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      151,
+      1,
+      96,
+      52
+     ],
+     "origem": [
+      49,
+      29
+     ]
+    },
+    {
+     "pagina": 0,
+     "rect": [
+      58,
+      1,
+      92,
+      55
+     ],
+     "origem": [
+      42,
+      31
+     ]
+    }
+   ]
+  }
+ },
+ "notas": {
+  "eclipse_lancamento": "origem no centro do eclipse; ponha na frente das mãos dela (~0,45 m à frente, altura da cabeça)",
+  "eclipse_nuvem": "origem no centro da nuvem (~64x40 px); voa reto e devagar na altura da cabeça; quem agacha passa por baixo",
+  "eclipse_fim": "origem no centro; toca quando a nuvem acerta ou chega ao fim do alcance"
+ }
+}

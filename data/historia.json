@@ -1,0 +1,240 @@
+{
+ "titulo": "O Rei Sem Coroa",
+ "prologo": [
+  "Antes de ser ruína, a cidade girava no céu em volta do Cristal-Mãe. Suas pontes eram de luz trançada, seus sinos tocavam sozinhos e o pôr do sol durava o dia inteiro.",
+  "O cristal tinha um guardião: SOLENNAR. Mil anos de vigília lhe ensinaram cada veio da pedra viva. Na noite em que ele pousou as duas mãos sobre o cristal, não foi para protegê-lo. Foi para tê-lo.",
+  "O Cristal-Mãe rachou. A cidade despencou e parou no meio do ar, torta, presa ao pouco de luz que restava. Os estilhaços choveram sobre o mundo, e o guardião afundou no próprio silêncio, com a coroa partida flutuando em volta da cabeça.",
+  "Cada estilhaço achou alguém: uma armadura, uma semente, um braço de vidro, um sino caído, uma lâmina na sombra. E cada portador ouviu o mesmo chamado: subir às ruínas e tomar os estilhaços dos outros.",
+  "Nenhum deles sabe que cada vitória devolve um fio de luz ao cristal... e acorda quem ainda o chama de seu. No círculo de runas, sob o pôr do sol que nunca acaba, a primeira luta começa."
+ ],
+ "lutadores": {
+  "YSOLDE": {
+   "motivo": "Última da ordem que guardava os portões da cidade, Ysolde carrega um estilhaço fundido à ponta da lança. As runas da armadura repetem um juramento que mais ninguém lembra. Ela luta para reunir os estilhaços e descobrir por que, na noite da queda, os portões ficaram de pé enquanto todo o resto caía.",
+   "final": [
+    "Quando Solennar cai, as runas da armadura de Ysolde se reorganizam e mostram o juramento inteiro, com uma linha que alguém tinha apagado: \"guardar o cristal até de quem o guarda\".",
+    "A ordem dela não falhou por fraqueza. Falhou por obediência. Ysolde crava a lança no centro do círculo de runas e grava ali a linha esquecida, para que o próximo guardião a leia antes de qualquer outra coisa."
+   ],
+   "provocacao": "Pelo juramento das runas: entregue o seu estilhaço e saia do círculo inteiro.",
+   "resposta_ao_rei": "Então vou reescrevê-lo. Começando por você."
+  },
+  "MORROWEN": {
+   "motivo": "Morrowen era uma semente dos jardins suspensos quando a cidade caiu; o estilhaço que se cravou no seu cerne fez dele um guardião de casca e seiva. Sem raízes, as ilhas da ruína se afastam umas das outras um pouco a cada ano. Ele quer os estilhaços para plantá-los e costurar a ruína de volta.",
+   "final": [
+    "Morrowen enterra os estilhaços nas rachaduras da pedra flutuante, um por um. Em poucas estações, raízes atravessam o vazio entre as ilhas e amarram a ruína num pedaço só, que para de se desfazer.",
+    "Ele cria raiz no meio do círculo de runas e adormece. O musgo vai cobrindo, devagar, a coroa partida de Solennar."
+   ],
+   "provocacao": "Tudo o que cai vira semente. Você também vai virar.",
+   "resposta_ao_rei": "Raiz nenhuma pede licença à luz para crescer."
+  },
+  "CALYX": {
+   "motivo": "No dia em que um estilhaço caiu pela chaminé da sua oficina, o braço direito de Calyx virou vidro. Desde então, as veias âmbar avançam um dedo por mês em direção ao ombro. Ela luta para destilar uma cura dos estilhaços dos outros antes que o vidro chegue ao coração.",
+   "final": [
+    "Calyx destila numa única gota âmbar a luz que escorre das rachaduras de Solennar. A cura funciona ao contrário: o vidro não recua, mas passa a obedecer.",
+    "Ela decide ficar com o braço, agora claro como água, e abre uma oficina nas ruínas para ensinar quem foi tocado por estilhaços a controlar o que virou. O primeiro frasco da prateleira tem uma etiqueta escrita à mão: \"não beber\"."
+   ],
+   "provocacao": "Fique paradinho. Eu só preciso de uma amostra.",
+   "resposta_ao_rei": "Eu tenho seis frascos e pouquíssima paciência. Vamos testar."
+  },
+  "GRAEL": {
+   "motivo": "Na queda, o grande sino da torre de vigia desabou sobre o próprio sentinela. Grael saiu dos escombros com o sino em volta da cabeça e um estilhaço badalando lá dentro, sem parar. Cada estilhaço do mundo responde ao dobre, e ele luta para calar todos, um por um.",
+   "final": [
+    "Com Solennar no chão, o dobre dentro do elmo para pela primeira vez desde a queda. No silêncio, Grael ouve algo que tinha esquecido: a própria respiração.",
+    "Ele pendura as correntes na torre de vigia e toca o sino uma última vez, para marcar a hora em que a cidade parou de cair. Ainda não tirou o elmo. Diz que vai tirar quando alguém lhe perguntar as horas."
+   ],
+   "provocacao": "Seu estilhaço toca alto demais. Vou abafá-lo.",
+   "resposta_ao_rei": "Então ele vai dobrar por você. Pela última vez."
+  },
+  "VESPERA": {
+   "motivo": "Vespera nasceu na noite da rachadura, do pó das mariposas atraídas pela luz do cristal. Todas as suas irmãs voaram para o brilho e viraram cinza. Ela luta pelos estilhaços porque quer chegar perto da luz sem queimar.",
+   "final": [
+    "Vespera recolhe os estilhaços nas asas e voa mais alto do que a cidade jamais esteve. Lá em cima, molda com eles uma pequena lua de pó cristalino.",
+    "Pela primeira vez em mil anos, a ruína conhece a noite. E as mariposas passam a voar para a lua dela, em vez de queimar no cristal."
+   ],
+   "provocacao": "Você brilha. E eu sempre voo para o que brilha.",
+   "resposta_ao_rei": "Não. Você é só o fogo onde minhas irmãs queimaram."
+  },
+  "OGRUM": {
+   "motivo": "Foi Ogrum quem forjou o engaste que prendia o Cristal-Mãe, e foi nesse engaste que as mãos de Solennar encontraram onde segurar. Um estilhaço caiu na sua forja e transformou seu corpo em basalto e brasa. Ele luta para juntar os estilhaços e forjar um engaste que mão nenhuma consiga abrir.",
+   "final": [
+    "Ogrum leva a coroa partida de Solennar para a bigorna e a usa como metal. Martela por sete dias um engaste novo, sem fecho, sem alça, sem nada onde uma mão possa segurar.",
+    "A cada golpe, uma rachadura de magma do seu corpo se apaga, porque o calor vai todo para a obra. No fim, pedra fria, ele se senta ao lado do cristal como uma estátua, e só volta a acender quando alguém chega perto demais."
+   ],
+   "provocacao": "Pedra, fogo e martelo. Você é a parte que fica na bigorna.",
+   "resposta_ao_rei": "Então hoje eu forjo outra coisa. Com o seu metal."
+  },
+  "CRYSSE": {
+   "motivo": "O estilhaço de Crysse não brilha: congela. Ela acredita que a ruína só continua desmoronando porque o tempo continua passando por ela. Luta para reunir os estilhaços e prender a cidade inteira num inverno sem fim, intacta como uma joia.",
+   "final": [
+    "Crysse prende Solennar num pilar de gelo no centro do círculo de runas, e a ruína para de desmoronar. Também para de mudar: nada cresce, nada quebra, nada acontece.",
+    "Ela entende que uma cidade parada é só um túmulo bonito e passa a deixar o gelo derreter um pouco a cada primavera, o bastante para a ruína respirar. A cada degelo, a coroa dentro do pilar estala, e ela está lá, esperando."
+   ],
+   "provocacao": "Respire fundo. Vai ser a última respiração quente desta luta.",
+   "resposta_ao_rei": "Então espere. Eu tenho o inverno inteiro."
+  },
+  "QUILLON": {
+   "motivo": "Quillon foi montado pelos relojoeiros da cidade para duelar nas cerimônias do cristal. Quando a cidade caiu, sua corda acabou, até que um estilhaço se encaixou no peito e virou um coração-rubi. Agora cada luta dá corda à chave das suas costas: se parar de lutar, ele para de vez.",
+   "final": [
+    "As peças da coroa de Solennar se encaixam nas engrenagens do peito de Quillon como se tivessem sido feitas para isso. A chave das costas para de girar, e ele continua andando: pela primeira vez, ninguém precisa lhe dar corda.",
+    "Quillon faz uma reverência para a plateia vazia das ruínas e desce à oficina dos relojoeiros para montar outro autômato. Não para duelar, mas para ter com quem conversar."
+   ],
+   "provocacao": "Saudação, reverência, golpe. Nesta ordem.",
+   "resposta_ao_rei": "Saudação. Reverência. Golpe. Nesta ordem, Majestade."
+  },
+  "THALLOW": {
+   "motivo": "Na noite da queda, Thallow estava escondido na câmara do cristal, pronto para roubá-lo. Viu o guardião rachar o Cristal-Mãe, agarrou o primeiro estilhaço que caiu e fugiu; desde então, a própria sombra anda viva ao lado dele. Ele luta para roubar todos os estilhaços antes que alguém descubra o que ele viu.",
+   "final": [
+    "Enquanto todos olham para o cristal, Thallow faz o que sabe fazer melhor: rouba a coroa de Solennar, estilhaço por estilhaço. Sem ela, o Rei não acorda nunca mais.",
+    "Cada pedaço fica escondido num lugar que só a sombra dele conhece. O problema é que a sombra detesta segredos, e quando o sol enfim se esconde, cochicha a primeira pista para quem quiser ouvir."
+   ],
+   "provocacao": "Relaxa. Seu estilhaço já é meu. Só não chegou no meu bolso ainda.",
+   "resposta_ao_rei": "Vi. E foi por isso que eu peguei o primeiro estilhaço."
+  },
+  "ODRANE": {
+   "motivo": "Debaixo das ruínas flutuantes há um abismo de nuvens onde afundaram os estilhaços mais pesados. Odrane mergulhou até lá e voltou com um deles, e com ele vieram as vozes de quem caiu junto com a cidade. Ele luta para trazer todos os estilhaços para cima e devolver as vozes ao lugar delas.",
+   "final": [
+    "Odrane amarra a corrente do arpão no círculo de runas e mergulha uma última vez no abismo. Volta puxando o que nenhum portador procurou: o coração do Cristal-Mãe, a peça que faltava no centro da coroa de Solennar.",
+    "Ele não a entrega ao Rei: encaixa-a de volta no cristal, que brilha inteiro pela primeira vez desde a queda. As vozes do abismo se calam, em paz, e Odrane senta na beira da ruína, com as pernas sobre o vazio, ouvindo o nada."
+   ],
+   "provocacao": "O abismo já sabe o seu nome. Eu só vim buscar você.",
+   "resposta_ao_rei": "Já ouvi. Elas pedem que você desça."
+  },
+  "VESSRA": {
+   "motivo": "Vessra atravessava o mar de dunas a pé quando a cidade caiu do céu. Um estilhaço do Cristal-Mãe rasgou a tempestade de areia e abriu um poço de água onde nunca houve nenhum. O povo que a acolheu bebe dele agora, e ela luta para que ninguém leve o estilhaço embora.",
+   "final": [
+    "Vessra crava a adaga no trono vazio e a areia engole a coroa de Solennar. Nenhum caminho leva até ela, e a andarilha é a única que sabe se mover sem deixar rastro.",
+    "Ela volta para o poço antes da lua nascer. Iskra a espera na beira da água e diz só uma coisa: os ancestrais já sabiam que ela voltaria."
+   ],
+   "provocacao": "Eu andei três desertos até aqui. Você não vai ser o mais difícil.",
+   "resposta_ao_rei": "Seu cristal deu água a quem não tinha. É a única coisa boa que você já fez."
+  },
+  "ISKRA": {
+   "motivo": "Iskra ouve as vozes de quem veio antes dela. Na noite em que o cristal rachou, todos os ancestrais gritaram ao mesmo tempo, e desde então pedem a mesma coisa: que o estilhaço que deu água ao seu povo nunca seja usado para acordar o Rei.",
+   "final": [
+    "Quando Solennar cai, Iskra abre o véu e o coro dos ancestrais cobre o trono de poeira dourada. O Rei Sem Coroa ouve, pela primeira vez, as vozes de todos que ele esqueceu.",
+    "Ela volta ao deserto com Vessra. No poço, as vozes enfim se calam, e Iskra dorme sem sonhar pela primeira vez em muitos anos."
+   ],
+   "provocacao": "Os meus ancestrais já viram esta luta. Eles dizem que você cansa primeiro.",
+   "resposta_ao_rei": "Os mortos se lembram de você, Rei. E nenhum deles sente saudade."
+  }
+ },
+ "rivalidades": [
+  {
+   "a": "YSOLDE",
+   "b": "THALLOW",
+   "fala_a": "Você estava na câmara do cristal naquela noite. Minhas runas lembram do seu rastro de fumaça.",
+   "fala_b": "Runas lembram demais. Eu só lembro onde fica a saída."
+  },
+  {
+   "a": "YSOLDE",
+   "b": "MORROWEN",
+   "fala_a": "Você guardava os jardins, eu guardava os portões. Nenhum de nós guardou o que importava.",
+   "fala_b": "Então hoje guardamos só o próprio orgulho. Em guarda, cavaleira."
+  },
+  {
+   "a": "YSOLDE",
+   "b": "VESPERA",
+   "fala_a": "Mariposas não entram no círculo de runas.",
+   "fala_b": "Então por que as suas runas brilham tanto quando eu chego?"
+  },
+  {
+   "a": "MORROWEN",
+   "b": "OGRUM",
+   "fala_a": "A sua forja queimou os meus jardins quando a cidade caiu.",
+   "fala_b": "A minha forja segurava a cidade no céu, árvore. Quando ela apagou, tudo caiu."
+  },
+  {
+   "a": "CRYSSE",
+   "b": "MORROWEN",
+   "fala_a": "Suas raízes racham as minhas pedras.",
+   "fala_b": "E o seu inverno não deixa nada florescer. Vamos ver quem cede primeiro."
+  },
+  {
+   "a": "CALYX",
+   "b": "CRYSSE",
+   "fala_a": "Gelo conserva, mas não cura.",
+   "fala_b": "E o seu remédio só troca uma doença por outra, alquimista."
+  },
+  {
+   "a": "THALLOW",
+   "b": "CALYX",
+   "fala_a": "Seis frascos. Faltava um sétimo nessa bandoleira, não faltava?",
+   "fala_b": "Então foi você. Devolva, ou o próximo frasco vai direto no seu capuz."
+  },
+  {
+   "a": "VESPERA",
+   "b": "GRAEL",
+   "fala_a": "O seu sino me acorda toda vez que o sol tenta se pôr.",
+   "fala_b": "Então durma depois. Eu não durmo desde a queda."
+  },
+  {
+   "a": "ODRANE",
+   "b": "GRAEL",
+   "fala_a": "Lá no fundo do abismo ainda se ouve o seu sino.",
+   "fala_b": "Ele dobra pelos que caíram. Não desça para junto deles."
+  },
+  {
+   "a": "QUILLON",
+   "b": "ODRANE",
+   "fala_a": "Água e engrenagens não combinam, mergulhador. Nada pessoal.",
+   "fala_b": "No fundo do abismo há autômatos como você. Enferrujados, esperando corda."
+  },
+  {
+   "a": "THALLOW",
+   "b": "QUILLON",
+   "fala_a": "Belo coração. Rubi de verdade?",
+   "fala_b": "Toque nele e vai descobrir que as minhas lâminas também são de verdade."
+  },
+  {
+   "a": "OGRUM",
+   "b": "QUILLON",
+   "fala_a": "Fui eu que forjei as suas molas, boneco.",
+   "fala_b": "Então sabe exatamente onde elas não quebram."
+  },
+  {
+   "a": "VESSRA",
+   "b": "ISKRA",
+   "fala_a": "Você me deu abrigo, e agora está no meu caminho.",
+   "fala_b": "Os ancestrais pediram que eu visse se o seu passo ainda é firme. Mostre a eles."
+  },
+  {
+   "a": "VESSRA",
+   "b": "THALLOW",
+   "fala_a": "Você anda sem rastro como eu. A diferença é que eu não roubo nada.",
+   "fala_b": "Andar sem rastro já é roubar alguma coisa. Pergunte à areia."
+  },
+  {
+   "a": "ISKRA",
+   "b": "GRAEL",
+   "fala_a": "O seu sino ecoa como as vozes que eu escuto.",
+   "fala_b": "Então diga aos seus mortos que eu não sei mais calar."
+  }
+ ],
+ "solennar": {
+  "nome": "SOLENNAR",
+  "titulo": "O Rei Sem Coroa",
+  "despertar": [
+   "O círculo de runas se apaga de uma vez. Dos estilhaços que você venceu escorre uma luz violeta que sobe, fio por fio, até o Cristal-Mãe.",
+   "Do centro da ruína se levanta algo alto e sem rosto, de obsidiana rachada, com um manto de fumaça que virou pedra e uma coroa de estilhaços que não fecha."
+  ],
+  "fala": "Seis estilhaços. Você os trouxe até mim, um por um, exatamente como eu esperava. O cristal é meu. Sempre foi.",
+  "para": {
+   "YSOLDE": "Cavaleira dos portões. O seu juramento fui eu que escrevi, para que ninguém tocasse no que é meu.",
+   "MORROWEN": "Semente teimosa. Tudo o que cresce nestas pedras cresce na minha luz.",
+   "CALYX": "Esse vidro no seu braço é o meu cristal chamando você de volta. Deixe-o chegar ao coração.",
+   "GRAEL": "O sino que atormenta você dobra o meu nome. Eu só preciso que ele dobre mais alto.",
+   "VESPERA": "Pequena mariposa. Você queria luz? Eu sou a luz.",
+   "OGRUM": "Ferreiro. O seu engaste foi a melhor alça que eu já segurei.",
+   "CRYSSE": "Gelo não para o tempo, senhora. Só o faz esperar por mim.",
+   "QUILLON": "Brinquedo de corda. O seu coração é um pedaço meu, e eu o quero de volta.",
+   "THALLOW": "Eu vi você naquela noite, ladrão. Escondido, tremendo. Achou que eu não tinha visto?",
+   "ODRANE": "Mergulhador. As vozes do abismo gritam o meu nome. Venha ouvi-las de perto."
+  },
+  "derrota": "A coroa... nunca fechou. Nem quando o cristal ainda era inteiro."
+ },
+ "telas": {
+  "continuar": "CONTINUAR?",
+  "fim_de_jogo": "FIM DE JOGO",
+  "fim": "FIM",
+  "agradecimento": "OBRIGADO POR JOGAR"
+ }
+}
