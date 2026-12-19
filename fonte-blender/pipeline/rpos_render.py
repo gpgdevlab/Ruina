@@ -26,7 +26,9 @@ getup: "desloc_final" [dx, 0] (m) no meta; no Morrowen a origem é a do knockdow
 import bpy, sys, os, json, math, time
 import numpy as np
 from mathutils import Vector
-sys.path.insert(0, "/home/ruina/work/scripts")
+AQUI = os.path.dirname(os.path.abspath(__file__))          # pipeline/
+MODELAGEM = os.path.join(AQUI, "..", "modelagem")          # pxchar_<id>.py de cada lutador
+sys.path[:0] = [AQUI, MODELAGEM]
 import sprite_common as S
 import pixelB_style as ST
 import pixelB_pack as PK
@@ -68,9 +70,11 @@ def parse_args():
         if i + 1 >= len(a): raise SystemExit("faltou valor para " + a[i])
         o[k] = a[i + 1]; i += 2
     if not o["id"] or (o["id"] not in ("ysolde", "morrowen")
-                       and not os.path.exists(WORK + "/scripts/pxchar_%s.py" % o["id"])):
+                       and not os.path.exists(os.path.join(MODELAGEM, "pxchar_%s.py" % o["id"]))):
         raise SystemExit("--id ysolde|morrowen|<id com scripts/pxchar_<id>.py>")
     if not o["out"]: o["out"] = WORK + "/out/pixelB/" + o["id"]
+    o["out"] = os.path.abspath(o["out"])          # o Blender grava caminho relativo em outra pasta
+    if o.get("blend"): o["blend"] = os.path.abspath(o["blend"])
     o["ss"] = int(o["ss"]); o["threads"] = int(o["threads"]); o["nopack"] = o["nopack"] not in ("0", "")
     o["actions"] = [x for x in o["actions"].split(",") if x]
     o["only"] = {tuple(x.split(":")) for x in o["only"].split(",") if x}

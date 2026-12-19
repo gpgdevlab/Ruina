@@ -100,7 +100,8 @@ def classify(cid, matname, alb, emi, cats):
 def _plugin(cid):
     """personagens novos: módulo pxchar_<id>.py com CATS (lista) e classify(matname, alb, emi, cats, idx)."""
     import importlib
-    if "/home/ruina/work/scripts" not in sys.path: sys.path.insert(0, "/home/ruina/work/scripts")
+    m = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "modelagem")
+    if m not in sys.path: sys.path.append(m)
     return importlib.import_module("pxchar_" + cid)
 
 

@@ -14,11 +14,19 @@ necessária: o Godot a ignora (arquivo `.gdignore`).
 
 Feito com **Blender 5.3**. O passo a passo está em `ORDEM_DOS_COMANDOS.txt`.
 
-## Antes de rodar
-- Os scripts têm caminhos fixos das máquinas onde foram feitos (`/home/ruina/...`, `C:/home/ruina/...`, `/root/...`,
+## Renderizar um lutador
+Funciona direto da pasta, sem trocar caminhos. O Python do Blender precisa ter o Pillow instalado. A partir daqui:
+
+```
+blender -b --factory-startup --python pipeline/pixel_render.py -- --id calyx --blend modelos/calyx.blend --out saida/calyx --actions jab
+```
+
+Sem `--actions`, renderiza todas as ações. O resultado é o `calyx.json` e o `calyx_0.png`, como em `assets/calyx/pixel/`.
+
+## Antes de rodar os outros scripts
+- Os de `modelagem/`, `animacao/`, `cenarios/` e `retratos/` têm caminhos fixos das máquinas onde foram feitos (`/home/ruina/...`, `C:/home/ruina/...`, `/root/...`,
   `C:/ruina/jogo`). Troque pelos seus.
-- Para só renderizar um lutador, comece pelo `.blend` dele e pelo passo 2 do `ORDEM_DOS_COMANDOS.txt`. Lá os arquivos são
-  chamados de `<lutador>_final.blend`; aqui o nome é só `<lutador>.blend`.
+- No `ORDEM_DOS_COMANDOS.txt` os arquivos são chamados de `<lutador>_final.blend`; aqui o nome é só `<lutador>.blend`.
 - Refazer tudo desde o corpo exige baixar à parte os dados do MakeHuman/MPFB (CC0) e os clipes de captura de movimento
   da CMU. Eles não estão incluídos.
 - O contorno de contraste da Iskra foi feito com uma versão de `pixelB_style.py` que não está aqui: renderizada com a
