@@ -6,3 +6,17 @@
 - Cenário "O Santuário Partido", efeitos, HUD e telas: pixel art gerada por script para este jogo.
 - Engine: Godot 4 (licença MIT).
 A pasta fonte-blender tem os scripts Python que geram personagens, sprites, efeitos e cenário.
+
+# Licença
+Copyright (C) 2026 gpgdevlab
+
+Ruína Arcana é um projeto open source, com uma licença para o código e outra para as artes:
+- **Código** (`scripts/`, `shaders/`, `scenes/`, `tools/`, `data/alcance_golpes.json` e arquivos do projeto):
+  GNU General Public License, versão 3 ou posterior. Texto completo em `LICENSE`.
+- **Artes, sons e história** (`assets/`, menos as fontes, e `data/historia.json`):
+  Creative Commons Atribuição-CompartilhaIgual 4.0 (CC BY-SA 4.0). Texto completo em `LICENSE-ASSETS`.
+- **Fontes** (`assets/fontes/`): continuam com a licença dos seus autores, a SIL Open Font License 1.1.
+  Os textos estão na mesma pasta.
+
+Pode usar, estudar, modificar e distribuir, inclusive em projetos comerciais, desde que dê o crédito e
+mantenha a sua versão aberta com a mesma licença. O programa é distribuído sem nenhuma garantia.
