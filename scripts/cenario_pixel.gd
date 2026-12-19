@@ -3,7 +3,7 @@ extends Node2D
 ## Palco pixel "O Santuário Partido" (fliperama anos 90, tela base 480x270).
 ## Mundo em pixels: chão dos lutadores em y = 0, arena x ±480, câmera sem zoom com centro em x ∈ [-240, 240]
 ## e y = -101 (sobe até ~-141 nos pulos). Todas as camadas são PNG de paleta única (~52 cores), alfa binário,
-## lidas de res://assets/cenario_pixel/ conforme layout.json (gerado por /home/claude/work/scripts/pp/gerar_tudo.py).
+## lidas de res://assets/cenario_pixel/ conforme layout.json (gerado por script).
 ##
 ## Paralaxe: cada camada tem fator f (horizontal) e fy (vertical); com a câmera deslocada de off = centro - (0,-101):
 ##   posição = base + (roundf(off.x*(1-f)), roundf(off.y*(1-fy)))
