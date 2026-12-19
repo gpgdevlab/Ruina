@@ -1,0 +1,59 @@
+Ruína Arcana v4: arquivos que geraram as animações e os especiais
+======================================================================
+
+O que tem em cada zip
+- scripts (ruina-arcana-v4-scripts.zip)
+  - scripts_animacao/<lutador>/v3_todas_as_acoes/: o gerador de 18/12 que refez as 23 ações, mais as ferramentas de teste.
+  - scripts_animacao/<lutador>/v4_chutes/: os chutes refeitos em 19/12. Só existe para Vessra, Ogrum e Thallow.
+  - pipeline/: render dos sprites, repouso, skins, validação e testes (pedaços soltos, joelho, equilíbrio).
+  - especiais/: o código Godot dos especiais (scripts/esp_*.gd e os scripts que chamam eles), os shaders novos e data/alcance_golpes.json.
+- blends-1 a blends-8: os .blend finais dos 13 lutadores, com as 23 ações e as texturas embutidas.
+  - blends-1: Calyx, Crysse, Iskra, Quillon e Vessra.
+  - blends-2: Grael e Thallow.
+  - blends-3: Morrowen. blends-4: Odrane. blends-5: Ogrum. blends-6: Solennar. blends-7: Vespera. blends-8: Ysolde.
+
+Gerador principal de cada lutador (o resto da pasta são ferramentas de teste)
+  calyx      v3: scripts/calyx_anim_v3.py
+  crysse     v3: crysse_v3.py (usa _core.py)
+  grael      v3: scripts/grael_v3.py
+  iskra      v3: scripts/gen_v3.py (é gen_base.py + poses_v3.py + main_v3.py juntos)
+  morrowen   v3: scr/gen_v3.py
+  odrane     v3: odrane_v3.py
+  ogrum      v4: scripts/o_anim4.py (o chute forte novo está em kick_round_v4; o resto veio do o_anim3.py)
+  quillon    v3: q3_anim.py (usa q3_base.py e q3_poses.py)
+  solennar   v3: solennar_v3.py -- --save (o manto usa manto_pesos.py)
+  thallow    v4: thallow_v4.py (só o bloco do kick_round é novo em relação ao thallow_v3.py)
+  vespera    v3: v3_anim.py
+  vessra     v3: scripts/v3_anim.py, depois v4: scripts/v4_anim.py, que parte do anim_v3.blend e aplica v4_kicks.py
+  ysolde     v3: ysolde_v3.py
+
+Ordem dos comandos (por lutador)
+1. Gerar o .blend com as 23 ações. Use o Python que tem o Blender como módulo (bpy 5.3) ou o Blender em modo fundo:
+     python <gerador>.py -- [--only acao1,acao2] [--out <saida.blend>]
+   - Os geradores partem do .blend original do lutador, o que você me mandou em 18/12 (ex.: ysolde/anim.blend, ogrum/o_final.blend).
+   - Os caminhos dentro dos scripts são os da máquina onde rodei (/root/blends6/out/... e /root/anim3/...). Troque pelo caminho das suas pastas antes de rodar.
+   - Os .blend deste pacote já são o resultado desse passo. Para só renderizar, comece no passo 2.
+2. Renderizar o atlas e o json:
+     python pipeline/pixel_render.py -- --id <id> --out <pasta>/pixelB/<id> --blend <lutador>_final.blend --threads 2
+   - Para renderizar só algumas ações, acrescente --actions jab,cross.
+3. Renderizar o repouso, que as skins usam:
+     python pipeline/rpos_render.py -- --id <id> --out <pasta>/rpos/<id> --blend <lutador>_final.blend --threads 2
+4. Gerar as skins (o Solennar não tem skins):
+     cd pipeline/skins
+     B_BASE=<pasta>/pixelB B_RPOS=<pasta>/rpos B_PDM=<pasta>/pdm python skin_run.py --id <id> --dest <pasta>/pdm
+5. Validar as skins:
+     python pipeline/valida_B.py <id> <jogo>/assets/<id>/pixel <pasta>/pdm/<id>/pixel
+   - pipeline/b_fechar.sh faz os passos 2 a 5 em sequência. É um script de bash: no Windows, rode cada passo à mão.
+6. Instalar: copie <id>.json, <id>_0.png e skins/<skin>/<id>_0.png para assets/<id>/pixel/ do jogo. Guarde uma cópia do que estava lá antes.
+7. Reabrir o projeto no Godot (ou rodar godot --headless --path . --import) e medir o alcance:
+     python tools/alcance_px.py assets <saida.json>
+   Depois copie os valores "alem" para data/alcance_golpes.json.
+8. Testar com uma luta automática:
+     godot --headless --fixed-fps 60 --path . res://scenes/main.tscn -- --soak=3 --lutadores=<ID>,<OUTRO>
+   O resultado tem que ter zero SCRIPT ERROR.
+
+Especiais
+- Os especiais são só código Godot: não passam pelo Blender.
+- O arquivo de cada lutador é especiais/scripts/esp_<id>.gd. Ele é chamado por especiais.gd, fx_especiais.gd e objeto_especial.gd. Os dados de cada especial ficam em personagens.gd (ESP_<ID>).
+- Os shaders novos ficam na pasta shaders/ do jogo.
+- A Iskra usa o Coro das Três Gerações: VARIANTE_PADRAO := "c" em esp_iskra.gd. As opções a e b continuam no código, e dá para testar com -- --isk_ancestrais=a|b|c.
