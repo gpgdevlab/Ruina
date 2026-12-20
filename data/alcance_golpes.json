@@ -168,5 +168,25 @@
 		"rasteira": 0.127,
 		"soco_ar": 0.063,
 		"chute_ar": 0.095
+	},
+	"KESSA": {
+		"jab": 0.095,
+		"direto": 0.175,
+		"chute": 0.127,
+		"chute_alto": 0.143,
+		"soco_baixo": 0.159,
+		"rasteira": 0.159,
+		"soco_ar": 0.175,
+		"chute_ar": 0.143
+	},
+	"VAELOR": {
+		"jab": 0.111,
+		"direto": 0.143,
+		"chute": 0.127,
+		"chute_alto": 0.175,
+		"soco_baixo": 0.143,
+		"rasteira": 0.159,
+		"soco_ar": 0.159,
+		"chute_ar": 0.127
 	}
 }

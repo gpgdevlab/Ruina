@@ -464,7 +464,7 @@ func criar_objeto(quem: Lutador, e: Dictionary, pos: Vector2, dir := 0) -> Proje
 	var esp: Dictionary = e.duplicate()
 	esp["_osso"] = quem.osso_lancar
 	esp["_forca"] = quem.forca_esp
-	var pr: Projetil = ObjEsp.new() if ObjEsp.TIPOS.has(esp.get("tipo", "")) else Projetil_.new()
+	var pr: Projetil = esp["classe"].new() if esp.has("classe") else (ObjEsp.new() if ObjEsp.TIPOS.has(esp.get("tipo", "")) else Projetil_.new())
 	pr.position = pos.round()
 	pr.iniciar(quem, esp, dir if dir != 0 else quem.olhando)
 	efeitos.add_child(pr)

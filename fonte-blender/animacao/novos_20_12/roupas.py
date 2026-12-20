@@ -23,6 +23,12 @@ R = {
  "limiar": {
   "futurista": ("FUTURISTA", dict(ouro=LIGA, obsidiana=GRAF, salto=neon((236, 120, 10), (255, 190, 60), (255, 246, 200)))),
   "propria": ("PORTA DE JADE", dict(ouro=r((10, 58, 50), (18, 100, 80), (44, 154, 116), (110, 208, 160), (206, 250, 218)), obsidiana=r((44, 24, 10), (84, 48, 16), (140, 88, 28), (200, 142, 56), (246, 208, 120))))},
+ "vaelor": {
+  "futurista": ("FUTURISTA", dict(basalto=GRAF, crosta=LIGA, lava=neon((20, 120, 230), (60, 190, 255), (220, 248, 255)), vidro=CROMO)),
+  "propria": ("GELEIRA", dict(basalto=r((26, 44, 74), (44, 74, 112), (78, 118, 160), (136, 178, 210)), crosta=r((84, 120, 160), (132, 172, 206), (190, 220, 238), (240, 250, 255)), lava=neon((70, 60, 200), (130, 130, 255), (226, 224, 255)), vidro=r((60, 20, 80), (100, 36, 120), (150, 64, 170), (204, 120, 220), (248, 212, 255))))},
+ "kessa": {
+  "futurista": ("FUTURISTA", dict(aco=LIGA, ferro=GRAF, cobre=CROMO, capa=GRAF, tunica=GRAF, calca=GRAF, couro=GRAF, runa=neon((210, 30, 120), (255, 90, 180), (255, 220, 240)))),
+  "propria": ("AMBAR E MUSGO", dict(aco=r((36, 48, 30), (60, 78, 46), (96, 118, 68), (146, 166, 104), (206, 218, 160)), capa=r((70, 24, 20), (112, 38, 28), (160, 60, 40), (206, 104, 70)), cobre=r((74, 66, 50), (118, 106, 80), (166, 152, 118), (212, 200, 164), (246, 240, 214)), calca=r((40, 34, 28), (66, 56, 46), (98, 84, 68), (140, 122, 100)), runa=neon((200, 110, 10), (255, 176, 50), (255, 244, 190))))},
 }
 cats = importlib.import_module("pxchar_" + cid).CATS
 cats = {c["nome"]: c for c in cats}
@@ -37,7 +43,7 @@ for sid, (nome, mapa) in R[cid].items():
         de += pal + [tuple(c["line"])]; para += q + [ln]
     de = np.array(de, float); para = np.array(para, float)
     dst = os.path.join(D, "skins", sid); os.makedirs(dst, exist_ok=True); longe = tot = 0
-    for f in paginas:
+    for f in paginas + [x for x in ("lamina.png",) if os.path.exists(os.path.join(D, x))]:
         a = np.array(Image.open(os.path.join(D, f)).convert("RGBA")); m = a[..., 3] > 0
         u, inv, cnt = np.unique(a[m][:, :3], axis=0, return_inverse=True, return_counts=True)
         d = ((u[:, None].astype(float) - de[None]) ** 2).sum(-1); i = d.argmin(1); e = np.sqrt(d.min(1))

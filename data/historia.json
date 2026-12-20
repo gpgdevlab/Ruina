@@ -151,6 +151,24 @@
    ],
    "provocacao": "Toda distância é uma cortesia minha.",
    "resposta_ao_rei": "Você atravessou sem bater. Agora volte por onde veio."
+  },
+  "VAELOR": {
+   "motivo": "Vaelor nasceu na beira da fenda que o cristal abriu no chão. Ela queimou a casa dele e deixou a pele feita de pedra. Desde então cada dor acende mais uma rachadura, e ele quer que o Rei sinta todas.",
+   "final": [
+    "O trono racha ao meio e a lava sobe até os joelhos de Vaelor. Ele espera a raiva voltar, como sempre voltou. Desta vez ela não vem.",
+    "Ele finca a lâmina na beira da fenda e senta ao lado. O calor que sobra aquece o vale inteiro, e a primeira horta em cem anos brota na cinza."
+   ],
+   "provocacao": "Pode bater. Eu acendo.",
+   "resposta_ao_rei": "Esta fenda é sua, Rei. Vim devolver."
+  },
+  "KESSA": {
+   "motivo": "Kessa vive de achar runas perdidas e vender o silêncio delas. A lente do elmo lê o que está escrito por baixo das coisas. No Cristal-Mãe ela leu o próprio nome, com uma data que ainda não chegou.",
+   "final": [
+    "O cristal se apaga e a lente de Kessa também. Pela primeira vez em anos ela solta as travas do elmo e olha o céu sem nenhuma palavra escrita nele.",
+    "A runa com o nome dela está no cinto, riscada. Na estrada, ela segue caçando as outras, mas agora entrega cada uma a quem perdeu."
+   ],
+   "provocacao": "Já li o seu próximo passo. Estava mal escrito.",
+   "resposta_ao_rei": "O senhor está catalogado, Majestade. Sob 'dívidas'."
   }
  },
  "rivalidades": [
@@ -267,6 +285,18 @@
    "b": "ODRANE",
    "fala_a": "O seu abismo também é uma porta. Quem a deixou aberta?",
    "fala_b": "O fundo não tem porta. Só tem quem desce."
+  },
+  {
+   "a": "VAELOR",
+   "b": "OGRUM",
+   "fala_a": "Você bate no ferro quente, ferreiro. Eu sou o que sai debaixo dele.",
+   "fala_b": "Então fica parado, rapaz. Peça quente a gente endireita."
+  },
+  {
+   "a": "KESSA",
+   "b": "YSOLDE",
+   "fala_a": "Suas runas valem mais soltas do que num juramento.",
+   "fala_b": "Juramento não se caça. Se cumpre."
   }
  ],
  "solennar": {

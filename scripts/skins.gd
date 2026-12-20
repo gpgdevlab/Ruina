@@ -24,6 +24,8 @@ const LISTA := {
 	"TISNE": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "LUA NEGRA"]],
 	"ROMA": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "LEGIÃO BRANCA"]],
 	"LIMIAR": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "PORTA DE JADE"]],
+	"VAELOR": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "GELEIRA"]],
+	"KESSA": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "AMBAR E MUSGO"]],
 }
 
 ## escolha de cada jogador (índice em opcoes(personagem))

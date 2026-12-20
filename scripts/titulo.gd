@@ -1,6 +1,6 @@
 extends Node2D
 ## Tela de título e escolha de personagem em PIXEL ART (tela base 480x270, coordenadas inteiras).
-## Grade de 16 lutadores (4 x 4). P1: A/D (e W/S para trocar de linha) escolhem, Enter (ou J/Espaço) confirma.
+## Grade de 18 lutadores (4 colunas, a última linha centralizada). P1: A/D (e W/S para trocar de linha) escolhem, Enter (ou J/Espaço) confirma.
 ## P2 entra apertando ←/→ (ou Num 1 / Num Enter), escolhe com as setas e confirma com Num Enter ou Num 1.
 ## Nome, título e especial vêm de Personagens; retrato e sprites têm substitutos se ainda não existirem. Se só o P1 escolher, ele também escolhe o adversário da CPU (modo 1 jogador × CPU).
 ## Controle (joypad): o 1º é do P1 e o 2º do P2 — direcional ou analógico escolhem, A/Start confirma, B volta.
@@ -21,8 +21,8 @@ const COR_P1 := Color8(255, 206, 90)
 const COR_P2 := Color8(120, 220, 255)
 const COR_CPU := Color8(220, 120, 255)
 const COLUNAS := 4            # grade de escolha: 4 colunas x 4 linhas (estreita: deixa um corredor livre para cada lutador)
-const CEL := 28               # célula (retrato + moldura de 2 px)
-const PASSO := 30
+const CEL := 26               # célula (retrato + moldura de 1 px)
+const PASSO := 26
 const GRADE_Y := 38
 const BONECO_X := [146, 334]  # onde ficam os lutadores da escolha: no meio do corredor entre o retrato e a grade
 const FRENTE_MAX := 31        # quanto o corpo pode ocupar para o lado da grade...
@@ -331,7 +331,11 @@ func _mover_linha(lado: int, d: int) -> void:
 	var n := ORDEM.size()
 	var linhas := (n + COLUNAS - 1) / COLUNAS
 	var lin := posmod(cursor[lado] / COLUNAS + d, linhas)
-	cursor[lado] = mini(lin * COLUNAS + cursor[lado] % COLUNAS, n - 1)
+	# a última linha pode ser mais curta e centralizada: anda pela posição na tela, não pela coluna
+	var mx: int = (cursor[lado] % COLUNAS) * 2 + _recuo(cursor[lado])
+	var ini: int = lin * COLUNAS
+	var fim := mini(ini + COLUNAS, n) - 1
+	cursor[lado] = clampi(ini + (mx - _recuo(ini)) / 2, ini, fim)
 	_trocou(lado, igual_antes)
 
 func _trocou(lado: int, igual_antes: bool) -> void:
@@ -707,25 +711,28 @@ func _seta(x: int, y: int, s: int, c: Color) -> void:
 		var xx := x + i * s
 		_r(xx, y - (3 - i), 1, (3 - i) * 2 + 1, c)
 
+## quanto a linha do lutador k é empurrada para ficar no meio (em meias células): 0 nas linhas cheias
+func _recuo(k: int) -> int:
+	return COLUNAS - mini(COLUNAS, ORDEM.size() - (k / COLUNAS) * COLUNAS)
+
 func _roster() -> void:
 	var n := ORDEM.size()
 	var largura := COLUNAS * PASSO - (PASSO - CEL)
 	var x0 := W / 2 - largura / 2
 	for k in n:
-		var x := x0 + (k % COLUNAS) * PASSO
+		var x := x0 + (k % COLUNAS) * PASSO + _recuo(k) * PASSO / 2
 		var y := GRADE_Y + (k / COLUNAS) * PASSO
 		var d := Personagens.dados(ORDEM[k])
 		var c: Color = d["cor"]; var ce: Color = d["cor_escura"]
 		var marcado: bool = cursor[0] == k or (cursor[1] == k and (p2_entrou or confirmado[0]) and not historia)
 		# moldura: tinta, bronze com aresta clara em cima; fundo em faixas da cor do lutador
-		_r(x, y, CEL, CEL, TINTA)
-		_r(x + 1, y + 1, CEL - 2, CEL - 2, OURO if marcado else OURO_ESC)
-		_r(x + 1, y + 1, CEL - 2, 1, CREME if marcado else OURO)
-		_r(x + 2, y + 2, 24, 24, ce.darkened(0.45))
-		_r(x + 2, y + 14, 24, 6, ce.darkened(0.15))
-		_r(x + 2, y + 20, 24, 6, ce.lerp(c, 0.3))
+		_r(x, y, CEL, CEL, OURO if marcado else OURO_ESC)
+		_r(x, y, CEL, 1, CREME if marcado else OURO)
+		_r(x + 1, y + 1, 24, 24, ce.darkened(0.45))
+		_r(x + 1, y + 13, 24, 6, ce.darkened(0.15))
+		_r(x + 1, y + 19, 24, 6, ce.lerp(c, 0.3))
 		var rt := _ret(ORDEM[k], 24)
-		if rt: ui.draw_texture(rt, Vector2(x + 2, y + 2), Color.WHITE if marcado else Color(0.72, 0.68, 0.8))
+		if rt: ui.draw_texture(rt, Vector2(x + 1, y + 1), Color.WHITE if marcado else Color(0.72, 0.68, 0.8))
 		else: _txt_centro(f8, x + 14, y + 19, String(d["nome"]).substr(0, 1), c.lightened(0.4))
 		for lado in 2:
 			if cursor[lado] != k: continue

@@ -148,6 +148,8 @@ const ESP_ISKRA := [
 ]
 
 # (20/12) lutadores novos: cada um tem dados_<id>.gd e esp_<id>.gd
+const _D_VAELOR := preload("res://scripts/dados_vaelor.gd")
+const _D_KESSA := preload("res://scripts/dados_kessa.gd")
 const _D_VARKO := preload("res://scripts/dados_varko.gd")
 const _D_TISNE := preload("res://scripts/dados_tisne.gd")
 const _D_ROMA := preload("res://scripts/dados_roma.gd")
@@ -289,6 +291,8 @@ const DADOS := {
 		"fx_vitoria": "coro_lancamento",
 		"golpes": {},
 	},
+	"VAELOR": _D_VAELOR.DADOS,
+	"KESSA": _D_KESSA.DADOS,
 	"VARKO": _D_VARKO.DADOS,
 	"TISNE": _D_TISNE.DADOS,
 	"ROMA": _D_ROMA.DADOS,
@@ -323,7 +327,7 @@ const DADOS := {
 	},
 }
 
-const ORDEM := ["YSOLDE", "MORROWEN", "CALYX", "GRAEL", "VESPERA", "OGRUM", "CRYSSE", "QUILLON", "THALLOW", "ODRANE", "VESSRA", "ISKRA", "VARKO", "TISNE", "ROMA", "LIMIAR"]
+const ORDEM := ["YSOLDE", "MORROWEN", "CALYX", "GRAEL", "VESPERA", "OGRUM", "CRYSSE", "QUILLON", "THALLOW", "ODRANE", "VESSRA", "ISKRA", "VARKO", "TISNE", "ROMA", "LIMIAR", "VAELOR", "KESSA"]
 
 static func dados(id: String) -> Dictionary:
 	return DADOS.get(id, DADOS[ORDEM[0]])

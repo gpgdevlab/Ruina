@@ -17,7 +17,7 @@ const NOMES := ["golpe_fraco_carne", "golpe_forte_carne", "golpe_fraco_metal", "
 	"amb_aurora", "amb_olimpo", "amb_canion", "amb_hangar", "chegada_salto"]
 ## do que é feito o golpe de cada lutador (o som do acerto vem de quem bate)
 const MATERIAL := {"YSOLDE": "magia", "MORROWEN": "carne", "CALYX": "carne", "GRAEL": "metal", "VESPERA": "metal",
-	"OGRUM": "pedra", "CRYSSE": "cristal", "QUILLON": "cristal", "THALLOW": "pedra", "ODRANE": "magia", "SOLENNAR": "cristal", "VESSRA": "carne", "ISKRA": "magia", "VARKO": "metal", "TISNE": "magia", "ROMA": "metal", "LIMIAR": "metal"}
+	"OGRUM": "pedra", "CRYSSE": "cristal", "QUILLON": "cristal", "THALLOW": "pedra", "ODRANE": "magia", "SOLENNAR": "cristal", "VESSRA": "carne", "ISKRA": "magia", "VARKO": "metal", "TISNE": "magia", "ROMA": "metal", "LIMIAR": "metal", "VAELOR": "pedra", "KESSA": "metal"}
 const VOZES := 14
 
 static var vol_musica := 0.7

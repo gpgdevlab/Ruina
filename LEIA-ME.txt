@@ -1,4 +1,4 @@
-Ruína Arcana (Windows 64 bits): 16 lutadores + o chefe Solennar, 14 cenários. Novos: Varko, Tisne, Roma e Limiar.
+Ruína Arcana (Windows 64 bits): 18 lutadores + o chefe Solennar, 14 cenários. Novos: Varko, Tisne, Roma, Limiar, Vaelor e Kessa.
 Tem skins, modo história, palcos, teclas editáveis e controle de Xbox/PlayStation.
 - Dê dois cliques em RuinaArcana.exe. Não precisa instalar nada.
 - Se o Windows mostrar "O Windows protegeu o computador", clique em "Mais informações" e depois em "Executar assim mesmo"
@@ -38,6 +38,12 @@ ESPECIAIS (cada lutador tem dois; os comandos valem olhando para a direita, do o
 - Odrane: Mergulho no Abismo (baixo-baixo + chute) avança por baixo do chão | Âncora de Ecos (meia-lua frente + soco) puxa de longe.
 - Vessra: Chamado da Duna (baixo-baixo + soco) devorador sai da areia | Nado na Areia (meia-lua frente + chute) avança por baixo da areia.
 - Iskra: Palavra das Gerações (meia-lua trás + soco) prende de longe | Passo das Gerações (meia-lua frente + chute) quatro golpes seguidos.
+- Varko: Bocarra de Sucata (meia-lua frente + soco) lobo de sucata morde à frente | Matilha de Um (meia-lua trás + chute) vira lobo, cinco golpes.
+- Tisne: Rajada de Manchas (meia-lua frente + soco) jorro de longe | Eclipse (meia-lua trás + chute) explode para os dois lados.
+- Roma: Punho da Legião (meia-lua frente + soco) soco blindado que arremessa | Via de Pistões (meia-lua trás + chute) colunas sobem em fila.
+- Limiar: Golpe Distante (meia-lua frente + soco) o punho sai por outra porta | Queda do Salto (meia-lua trás + chute) some e cai do céu em luz.
+- Vaelor: Lâmina Arremessada (meia-lua frente + soco) vai e volta, acerta duas vezes | Ascensão Rubra (meia-lua trás + soco) antiaéreo.
+- Kessa: Dardo Rúnico (meia-lua frente + soco) tiro reto e rápido | Corrente de Captura (meia-lua frente + chute) puxa para perto.
 - Os comandos aparecem também na tela de escolha.
 
 PALCO NOVO: O FEIXE CAÍDO

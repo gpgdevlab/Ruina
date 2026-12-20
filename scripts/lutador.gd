@@ -175,6 +175,7 @@ static var conta_esp: bool = " ".join(OS.get_cmdline_user_args()).contains("--so
 var boneco: Sprites.Boneco
 var sombra: Sombra
 var caixas: Node2D
+var _aura: FxEsp.EfeitoCod = null
 var mat_flash: ShaderMaterial   # shaders/lutador.gdshader: contorno, recorte de luz e clarão de acerto
 var _flash_ant := -1.0
 var _espelho: Node2D            # reflexo no chão polido (só em alguns palcos; ligar_reflexo)
@@ -233,6 +234,8 @@ func _ready() -> void:
 	if dados.has("contorno") and Skins.de(jogador, personagem) == 0:   # (20/12) Tisne: contorno dourado aceso (só na roupa normal)
 		mat_flash.set_shader_parameter("tinta", dados["contorno"]); mat_flash.set_shader_parameter("forca_contorno", float(dados.get("contorno_forca", 0.78)))
 	boneco.sprite.material = mat_flash; boneco.usa_regiao = true; boneco._quadro = -1
+	set_process(dados.has("aura"))
+	if dados.has("aura"): _criar_aura()
 	_preparar_golpes()
 	caixas = Node2D.new(); caixas.z_index = 40; add_child(caixas)
 	caixas.draw.connect(_desenhar_caixas)
@@ -310,6 +313,18 @@ static func _alcance_de(id: String) -> Dictionary:
 		var j = JSON.parse_string(txt) if txt != "" else null
 		_alcances = j if j is Dictionary else {"_": {}}
 	return _alcances.get(id, {})
+
+## efeito permanente preso a um osso (dados "aura" e "aura_osso"); some junto com o corpo
+func _criar_aura() -> void:
+	var f := FxEsp.EfeitoCod.new()
+	f.nome = dados["aura"]; f.vida = 0.0; f.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_aura = f; add_child(f)
+
+func _process(_dt: float) -> void:
+	if _aura == null: return
+	_aura.visible = boneco.visible
+	_aura.scale.x = olhando
+	_aura.position = (posicao_osso(dados.get("aura_osso", "head")) - position).round()
 
 ## Tempos de cada especial lidos dos eventos da animação ("lancar", "reaparece", "fim_investida"), o osso de
 ## onde o efeito sai e, para investida/teleporte/passo, a janela de acerto. Guardado em _prep[i].
