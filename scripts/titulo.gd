@@ -1,6 +1,6 @@
 extends Node2D
 ## Tela de título e escolha de personagem em PIXEL ART (tela base 480x270, coordenadas inteiras).
-## Grade de 12 lutadores (6 x 2). P1: A/D (e W/S para trocar de linha) escolhem, Enter (ou J/Espaço) confirma.
+## Grade de 16 lutadores (4 x 4). P1: A/D (e W/S para trocar de linha) escolhem, Enter (ou J/Espaço) confirma.
 ## P2 entra apertando ←/→ (ou Num 1 / Num Enter), escolhe com as setas e confirma com Num Enter ou Num 1.
 ## Nome, título e especial vêm de Personagens; retrato e sprites têm substitutos se ainda não existirem. Se só o P1 escolher, ele também escolhe o adversário da CPU (modo 1 jogador × CPU).
 ## Controle (joypad): o 1º é do P1 e o 2º do P2 — direcional ou analógico escolhem, A/Start confirma, B volta.
@@ -20,12 +20,12 @@ const LILAS := Color8(186, 160, 220)
 const COR_P1 := Color8(255, 206, 90)
 const COR_P2 := Color8(120, 220, 255)
 const COR_CPU := Color8(220, 120, 255)
-const COLUNAS := 3            # grade de escolha: 3 colunas x 4 linhas (estreita: deixa um corredor livre para cada lutador)
+const COLUNAS := 4            # grade de escolha: 4 colunas x 4 linhas (estreita: deixa um corredor livre para cada lutador)
 const CEL := 28               # célula (retrato + moldura de 2 px)
 const PASSO := 30
 const GRADE_Y := 38
-const BONECO_X := [152, 328]  # onde ficam os lutadores da escolha: no meio do corredor entre o retrato e a grade
-const FRENTE_MAX := 40        # quanto o corpo pode ocupar para o lado da grade...
+const BONECO_X := [146, 334]  # onde ficam os lutadores da escolha: no meio do corredor entre o retrato e a grade
+const FRENTE_MAX := 31        # quanto o corpo pode ocupar para o lado da grade...
 const COSTAS_MAX := 26        # ...e para o lado do retrato (onde passa o título) a partir de BONECO_X
 
 var estado := "titulo"      # titulo, escolha, saindo, palco (escolha do palco), vs (tela VS antes da luta)

@@ -1,0 +1,32 @@
+extends RefCounted
+## VARKO: dados de jogo. Lido por personagens.gd (tem de ser const).
+const DADOS := {
+	"nome": "VARKO",
+	"titulo": "O Lobo de Sucata",
+	"sprites": "res://assets/varko/pixel/varko.json",
+	"fx": "",
+	"cor": Color(1.0, 0.42, 0.16),
+	"cor_escura": Color(0.16, 0.18, 0.09),
+	"tom_alt": Color(0.85, 0.95, 1.1),
+	"especiais": [
+		# soco fraco morde perto, soco forte morde longe. A mordida é um golpe só; antes dela a boca abre (aviso)
+		{"nome": "Bocarra de Sucata", "descricao": "LOBO DE SUCATA MORDE À FRENTE",
+			"comando": "qcf", "botao": "P", "tipo": "varko_bocarra", "altura": "medio",
+			"dano": 110.0, "atordoa": 0.6, "defesa": 0.28, "empurra": 130.0, "derruba": true, "hitstop": 0.2, "chip": 14.0, "alcance": 150.0,
+			"dist_fraco": 14.0, "dist_forte": 44.0},
+		# cinco golpes; só continua enquanto acertar. Defendido ou no vento: volta à forma humana devagar (punível)
+		{"nome": "Matilha de Um", "descricao": "VIRA LOBO: CINCO GOLPES",
+			"comando": "qcb", "botao": "K", "tipo": "varko_matilha", "altura": "medio",
+			"dano": 130.0, "danos": [24.0, 20.0, 30.0, 18.0, 38.0], "chip": 8.0, "alcance": 190.0,
+			"dist_fraco": 60.0, "dist_forte": 85.0},
+	],
+	# estilo rápido: sai e volta antes dos outros, com um pouco menos de dano
+	"golpes": {
+		"jab": {"vel": 1.65, "recup": 0.11, "dano": 42.0, "empurra": 150.0},
+		"direto": {"vel": 1.5, "recup": 0.2, "dano": 72.0, "empurra": 210.0},
+		"chute": {"vel": 1.55, "recup": 0.16, "dano": 64.0, "empurra": 170.0},
+		"chute_alto": {"vel": 1.45, "recup": 0.24, "dano": 98.0},
+		"soco_baixo": {"vel": 1.65, "recup": 0.11, "dano": 38.0},
+		"rasteira": {"vel": 1.45, "recup": 0.32, "dano": 78.0},
+	},
+}

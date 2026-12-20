@@ -115,6 +115,42 @@
    ],
    "provocacao": "Os meus ancestrais já viram esta luta. Eles dizem que você cansa primeiro.",
    "resposta_ao_rei": "Os mortos se lembram de você, Rei. E nenhum deles sente saudade."
+  },
+  "VARKO": {
+   "motivo": "Varko cresceu nos lixões sob a cidade caída, catando o que os deuses jogavam fora. Numa carcaça de máquina achou um estilhaço que uivava. Desde então a sucata obedece a ele, e de noite a alcateia pede que ele fareje o resto do cristal.",
+   "final": [
+    "Quando o Rei cai, sobra do trono um monte de cacos. Varko escolhe os melhores, sopra a poeira e encaixa um por um na máscara do lobo.",
+    "Nos lixões, as crianças agora dormem sem medo. Toda noite, uma alcateia de ferro-velho dá a volta no acampamento, e o maior dos lobos tem a ponta do pelo preta."
+   ],
+   "provocacao": "Coisa quebrada não me assusta. Eu conserto, ou então eu visto.",
+   "resposta_ao_rei": "O seu trono é sucata, Rei. E sucata é comigo."
+  },
+  "TISNE": {
+   "motivo": "No dia em que o cristal rachou, o sol piscou. Na pedra queimada do pátio ficou a sombra de alguém que ninguém lembra, e a sombra se levantou. Tisne procura quem ele era antes de ser mancha.",
+   "final": [
+    "Dentro do Rei vencido havia um pedaço de sol preso havia mil anos. Tisne o segura com as duas mãos, e pela primeira vez uma mancha faz sombra.",
+    "Ele não achou o próprio nome. Achou coisa melhor: nas tardes de eclipse, gente de longe sobe a ruína só para ver a mancha dançar na borda do sol."
+   ],
+   "provocacao": "Pode apagar a luz. Eu fico.",
+   "resposta_ao_rei": "Eu sou o que sobrou quando você quebrou o céu."
+  },
+  "ROMA": {
+   "motivo": "Cem soldados guardavam a última ponte quando a cidade caiu. Só Roma saiu dos escombros, com as armaduras dos outros noventa e nove fundidas em duas manoplas. Ela marcha para terminar a ordem que a legião recebeu: ninguém passa.",
+   "final": [
+    "Roma crava as duas manoplas no chão do trono e chama a legião, nome por nome. Os pistões respondem a cada um.",
+    "Depois ela desce e reergue a ponte, pedra por pedra, com a força de cem. No arco não há estátua de rei nenhum, só uma crista vermelha ao vento."
+   ],
+   "provocacao": "Você luta contra uma. Eu luto por cem.",
+   "resposta_ao_rei": "A legião nunca debandou, Rei. Ela está toda aqui."
+  },
+  "LIMIAR": {
+   "motivo": "A luz dourada que caiu do céu e queimou a planície não era um raio: era uma porta, e a porta era alguém. Limiar desceu dentro do feixe. Mas alguma coisa atravessou junto, e quem abre uma porta tem de saber fechá-la.",
+   "final": [
+    "Limiar encosta a palma no Cristal-Mãe e o salto se abre dentro dele. Tudo o que entrou sem convite volta para o outro lado, o Rei por último.",
+    "Na planície do Feixe Caído, o chão ainda está morno. De vez em quando o céu se risca de ouro, uma vez só, e quem vê entende: a porta está fechada, mas alguém ainda toma conta dela."
+   ],
+   "provocacao": "Toda distância é uma cortesia minha.",
+   "resposta_ao_rei": "Você atravessou sem bater. Agora volte por onde veio."
   }
  },
  "rivalidades": [
@@ -207,6 +243,30 @@
    "b": "GRAEL",
    "fala_a": "O seu sino ecoa como as vozes que eu escuto.",
    "fala_b": "Então diga aos seus mortos que eu não sei mais calar."
+  },
+  {
+   "a": "VARKO",
+   "b": "QUILLON",
+   "fala_a": "Essa mola no seu peito vale um mês de comida.",
+   "fala_b": "Ela também marca a hora em que você vai se arrepender."
+  },
+  {
+   "a": "TISNE",
+   "b": "VESPERA",
+   "fala_a": "Você voa para o eclipse. Eu saí de um.",
+   "fala_b": "Então você sabe que a luz volta. E que ela queima."
+  },
+  {
+   "a": "ROMA",
+   "b": "OGRUM",
+   "fala_a": "Foi a sua bigorna que fez estas placas, ferreiro. Elas aguentaram.",
+   "fala_b": "Cem couraças eu fiz. Nunca pensei em vê-las num corpo só."
+  },
+  {
+   "a": "LIMIAR",
+   "b": "ODRANE",
+   "fala_a": "O seu abismo também é uma porta. Quem a deixou aberta?",
+   "fala_b": "O fundo não tem porta. Só tem quem desce."
   }
  ],
  "solennar": {

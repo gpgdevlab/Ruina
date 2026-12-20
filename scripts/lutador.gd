@@ -230,6 +230,8 @@ func _ready() -> void:
 	boneco.sprite.modulate = tom
 	Skins.vestir(boneco, personagem, jogador, fo)   # roupa escolhida na seleção (skins.gd)
 	mat_flash = ShaderMaterial.new(); mat_flash.shader = FLASH
+	if dados.has("contorno") and Skins.de(jogador, personagem) == 0:   # (20/12) Tisne: contorno dourado aceso (só na roupa normal)
+		mat_flash.set_shader_parameter("tinta", dados["contorno"]); mat_flash.set_shader_parameter("forca_contorno", float(dados.get("contorno_forca", 0.78)))
 	boneco.sprite.material = mat_flash; boneco.usa_regiao = true; boneco._quadro = -1
 	_preparar_golpes()
 	caixas = Node2D.new(); caixas.z_index = 40; add_child(caixas)
@@ -736,7 +738,7 @@ func _neutro(e: Dictionary, dt: float, voltando := false) -> void:
 	if absf(fx) > 0.3:
 		estado = "andando"
 		var frente := fx > 0.0
-		position.x += olhando * (1.0 if frente else -1.0) * (VEL_FRENTE if frente else VEL_TRAS) * dt * (0.5 if lento_t > 0.0 else 1.0)
+		position.x += olhando * (1.0 if frente else -1.0) * (VEL_FRENTE if frente else VEL_TRAS) * float(dados.get("vel_andar", 1.0)) * dt * (0.5 if lento_t > 0.0 else 1.0)
 		tocar("walk_fwd" if frente else "walk_back", 1.2)
 	else:
 		estado = "parado"; tocar("idle")
@@ -761,6 +763,8 @@ func _pular(dir: int) -> void:
 	tocar("jump", v, true)
 
 func _no_ar(e: Dictionary, dt: float) -> void:
+	var gancho = dados.get("gancho_ar", "")   # (20/12) ex.: planar (esp_tisne.gd: func no_ar(l, e, dt))
+	if gancho != "": load(gancho).no_ar(self, e, dt)
 	vel.y += GRAVIDADE * dt
 	position += vel * dt
 	if golpe.is_empty() and not ataque_ar_usado:

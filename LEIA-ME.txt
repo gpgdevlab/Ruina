@@ -1,7 +1,5 @@
-Ruína Arcana (Windows 64 bits) — versão de 19/12 (2ª entrega, com chutes novos da Vessra, Ogrum e Thallow e o Coro das Três Gerações da Iskra): 12 lutadores + o chefe Solennar, todas as 23 animações de cada um refeitas do zero
-(lidas de perfil na câmera do jogo, sem membro esticando nem corpo pulando), os 24 especiais refeitos como no plano,
-acerto pelo membro inteiro e pela arma, agarrão, golpe alto, barra de guarda e modo treino.
-Também: skins, modo história, palcos, teclas editáveis e controle de Xbox/PlayStation.
+Ruína Arcana (Windows 64 bits): 16 lutadores + o chefe Solennar, 14 cenários. Novos: Varko, Tisne, Roma e Limiar.
+Tem skins, modo história, palcos, teclas editáveis e controle de Xbox/PlayStation.
 - Dê dois cliques em RuinaArcana.exe. Não precisa instalar nada.
 - Se o Windows mostrar "O Windows protegeu o computador", clique em "Mais informações" e depois em "Executar assim mesmo"
   (o aviso aparece porque o .exe não tem assinatura digital).

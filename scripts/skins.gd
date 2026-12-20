@@ -20,6 +20,10 @@ const LISTA := {
 	"ODRANE": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["fossa", "LUZ DA FOSSA"]],
 	"VESSRA": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["noite_dunas", "NOITE NAS DUNAS"]],
 	"ISKRA": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["veu_cinzas", "VÉU DE CINZAS"]],
+	"VARKO": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "FERRO-VELHO"]],
+	"TISNE": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "LUA NEGRA"]],
+	"ROMA": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "LEGIÃO BRANCA"]],
+	"LIMIAR": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "PORTA DE JADE"]],
 }
 
 ## escolha de cada jogador (índice em opcoes(personagem))

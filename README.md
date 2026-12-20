@@ -4,7 +4,7 @@ Jogo de luta 2D em pixel art, feito com Godot 4.8 e Blender. Código e artes abe
 
 ![Tela de título](docs/titulo.png)
 
-- **12 lutadores** e um chefe final, cada um com dois golpes especiais próprios
+- **16 lutadores** e um chefe final, cada um com dois golpes especiais próprios
 - **14 cenários** animados
 - Modos **versus** (contra a CPU ou outra pessoa no mesmo computador), **treino** e **história**
 - Teclado e controles de Xbox e PlayStation, com botões configuráveis

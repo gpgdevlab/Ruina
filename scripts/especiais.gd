@@ -15,9 +15,19 @@ const EspYsolde := preload("res://scripts/esp_ysolde.gd")
 const CORPO := ["espelho", "armadura", "cupula", "sino", "voo", "forja", "duelo", "mola", "passo", "bolso",
 	"mergulho", "nado", "geracoes", "muralha"]
 
+## (20/12) lutadores novos: tipo "<id>_<golpe>" -> scripts/esp_<id>.gd (iniciar, passo, interceptar, limpar, desenhar, vale)
+const NOVOS := ["varko", "tisne", "roma", "limiar"]
+static var _esp_novos := {}
+
+static func novo(t: String) -> GDScript:
+	var id := t.get_slice("_", 0)
+	if not id in NOVOS: return null
+	if not _esp_novos.has(id): _esp_novos[id] = load("res://scripts/esp_%s.gd" % id)
+	return _esp_novos[id]
+
 static func proprio(e: Dictionary) -> bool:
 	var t: String = e.get("tipo", "")
-	return t in LANCADORES or t in CORPO
+	return t in LANCADORES or t in CORPO or novo(t) != null
 
 # ------------------------------------------------------------------ ajudantes
 static func _anim(l: Lutador, nome: String, vel := 1.0) -> void:
@@ -105,6 +115,8 @@ static func iniciar(l: Lutador, vel: float) -> void:
 	var t: String = l.esp.get("tipo", "")
 	l.ef["t0"] = 0.0
 	l.vel = Vector2.ZERO
+	var nv := novo(t)
+	if nv: nv.iniciar(l, vel); return
 	if t in ["cupula", "sino"]: EspGrael.iniciar(l, t, vel); return
 	if t in LANCADORES:
 		l.tocar("special", vel, true)
@@ -159,6 +171,8 @@ static func passo(l: Lutador, dt: float) -> int:
 			_fisica_ar(l, dt)
 			return 0
 		return 1 if l.tempo_estado >= float(ef.get("t_fim", 0.0)) else 0
+	var nv := novo(t)
+	if nv: return nv.passo(l, dt)
 	if t == "semente": return EspMorrowen.semente(l, dt)
 	if t in LANCADORES: return _lancador(l, dt)
 	match t:
@@ -568,6 +582,8 @@ static func _ger_proximo(l: Lutador) -> void:
 # ------------------------------------------------------------------ golpes que chegam durante o especial
 ## 0 = segue normal; 1 = golpe absorvido (receber devolve true); 2 = esquivou (receber devolve false)
 static func interceptar(l: Lutador, at: Lutador, g: Dictionary, ponto: Vector2, de_x: float) -> int:
+	var nv := novo(l.esp.get("tipo", ""))
+	if nv: return nv.interceptar(l, at, g, ponto, de_x)
 	var ef := l.ef
 	match l.esp.get("tipo", ""):
 		"espelho":
@@ -592,6 +608,8 @@ static func interceptar(l: Lutador, at: Lutador, g: Dictionary, ponto: Vector2, 
 
 # ------------------------------------------------------------------ limpeza (fim, golpe recebido, round novo)
 static func limpar(l: Lutador) -> void:
+	var nv := novo(l.esp.get("tipo", ""))
+	if nv: nv.limpar(l)
 	if l.esp.get("tipo", "") == "mergulho": _EspOdrane.limpar(l)
 	_matar_fx(l)
 	var ef := l.ef

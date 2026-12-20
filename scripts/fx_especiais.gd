@@ -198,6 +198,9 @@ static func desenhar(ci: CanvasItem, nome: String, t: float, p: Dictionary, vida
 		"isk_entrada": EspIskra.entrada(ci, t, p, k)
 		"isk_olhos": EspIskra.olhos(ci, t, p)
 		"isk_acerto": EspIskra.acerto(ci, t, p, k)
+		_:   # (20/12) lutadores novos: "<id>_<efeito>" é desenhado em esp_<id>.gd
+			var nv := Especiais.novo(nome)
+			if nv: nv.desenhar(ci, nome, t, p, k, vida)
 
 # ================================================================ YSOLDE
 # (correção 18/12) o Selo e a Grade agora são desenhados em scripts/esp_ysolde.gd

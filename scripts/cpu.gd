@@ -247,6 +247,8 @@ func _vale_um(eu: Lutador, op: Lutador, dist: float, e: Dictionary, reage: Strin
 	var tipo: String = e.get("tipo", "reto")
 	var alc := float(e.get("alcance", 0.0))
 	var chao := not op.no_ar() and op.position.y > -10.0
+	var nv := Especiais.novo(tipo)
+	if nv: return nv.vale(eu, op, dist, e, reage)
 	match tipo:
 		"selo", "agulha", "joia", "catalisador":
 			if reage != "": return 0.0
