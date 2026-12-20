@@ -36,7 +36,8 @@ var tempo := 99.0
 var round_atual := 1
 var vitorias := [0, 0]
 var fim_de_partida := false
-var estado := "intro"       # intro, luta, ko, tempo
+var estado := "intro"       # chegada, intro, luta, ko, tempo
+static var _sem_chegada := "--sem-chegada" in OS.get_cmdline_user_args()
 var t_estado := 0.0
 var vencedor: Lutador = null
 var perfeito := false
@@ -257,9 +258,25 @@ func _comecar_round() -> void:
 	_hud("definir_tempo", [int(tempo_round)])
 	_hud("definir_rounds", [0, vitorias[0]]); _hud("definir_rounds", [1, vitorias[1]])
 	var final: bool = vitorias[0] == ROUNDS_PRA_VENCER - 1 and vitorias[1] == ROUNDS_PRA_VENCER - 1
-	_mostrar("ROUND FINAL" if final else "ROUND %d" % round_atual)
 	cam_x = 0.0; cam_y = CAM_Y
 	_atualizar_camera(0.0, true)
+	# palco com abertura própria (scripts/chegada.gd): só no 1º round de cada partida, fora do soak e do treino
+	if round_atual == 1 and vitorias == [0, 0] and soak == 0 and not Personagens.treino and not _sem_chegada \
+			and cenario.has_method("dados_chegada") and not cenario.dados_chegada().is_empty():
+		estado = "chegada"; _mostrar("")
+		# "tipo" na chave "chegada": "salto" = naves chegando (chegada_salto.gd); sem tipo = a luz que cai (chegada.gd)
+		var tipo_ch := str(cenario.dados_chegada().get("tipo", ""))
+		var roteiro_ch: GDScript = preload("res://scripts/chegada_salto.gd") if tipo_ch == "salto" else preload("res://scripts/chegada.gd")
+		var ch = roteiro_ch.new(); ch.name = "Chegada"
+		cenario.add_child(ch); ch.iniciar(self, cenario)
+		return
+	_mostrar("ROUND FINAL" if final else "ROUND %d" % round_atual)
+
+## a abertura do palco terminou (ou foi pulada): começa o "ROUND 1" normal
+func fim_chegada() -> void:
+	estado = "intro"; t_estado = 0.0
+	_atualizar_camera(0.0, true)
+	_mostrar("ROUND %d" % round_atual)
 
 func _physics_process(dt: float) -> void:
 	t_estado += dt
@@ -301,6 +318,8 @@ func _process(dt: float) -> void:
 	if lento > 0.0:
 		lento -= dt / maxf(Engine.time_scale, 0.01)
 		if lento <= 0.0: Engine.time_scale = 1.0
+	if estado == "chegada":   # a abertura cuida da câmera e o Start/Esc só pula a abertura
+		_capturar(); return
 	if (Input.is_action_just_pressed("pausa") and capturas == "") or (_pausa_teste and _t_total > 3.3):
 		_pausa_teste = false
 		add_child(preload("res://scripts/pausa.gd").new()); return

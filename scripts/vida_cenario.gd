@@ -2,7 +2,7 @@ class_name VidaCenario
 extends Node2D
 ## Vida extra dos palcos, desenhada em pixel num nó só (sem nós por partícula):
 ## modo "longe": bandos de criaturas aladas cruzando o céu (e relâmpagos no campanário);
-## modo "perto": partículas do ambiente (cinzas, pétalas, fagulhas, chuva, lascas de cristal)
+## modo "perto": partículas do ambiente (cinzas, pétalas, fagulhas, chuva, lascas de cristal, neve)
 ## e pedrinhas caindo do alto quando um golpe forte acerta.
 
 var modo := "perto"
@@ -29,14 +29,23 @@ const AMB := {
 	"coracao": {"n": 34, "tipo": "cristal", "cores": [Color8(250, 230, 255), Color8(200, 140, 255), Color8(120, 70, 200)]},
 	"dunas": {"n": 44, "tipo": "areia", "vento": 92.0, "cores": [Color8(255, 232, 186), Color8(236, 180, 124), Color8(176, 100, 62)]},
 	"salao": {"n": 36, "tipo": "sobe", "cores": [Color8(255, 240, 206), Color8(216, 180, 136), Color8(134, 112, 94)]},
+	"feixe": {"n": 40, "tipo": "sobe", "cores": [Color8(255, 226, 150), Color8(240, 150, 70), Color8(150, 66, 34)]},
 	"tempestade": {"n": 78, "tipo": "areia", "vento": 230.0, "cores": [Color8(240, 168, 96), Color8(170, 96, 58), Color8(110, 56, 44)]},
+	"cidadela": {"n": 70, "tipo": "neve", "cores": [Color8(238, 248, 244), Color8(184, 206, 198), Color8(120, 150, 138)]},
+	"aurora": {"n": 34, "tipo": "polen", "cores": [Color8(236, 222, 255), Color8(176, 126, 246), Color8(108, 62, 184)]},
+	"olimpo": {"n": 40, "tipo": "petala", "bando": Color8(250, 244, 232), "cores": [Color8(255, 226, 130), Color8(232, 176, 70), Color8(176, 118, 50)]},
+	"canion": {"n": 58, "tipo": "folha", "vento": 62.0, "cores": [Color8(255, 230, 160), Color8(226, 156, 78), Color8(150, 84, 46)]},
+	"hangar": {"n": 46, "tipo": "poeira", "sem_bando": true, "cores": [Color8(190, 236, 246), Color8(96, 150, 186), Color8(52, 84, 126)]},
 }
+## relâmpago ao longe: cor do clarão por palco
+const RELAMPAGO := {"campanario": Color(0.8, 0.86, 1.0), "cidadela": Color(0.72, 1.0, 0.8)}
 
 func preparar(cenario: Node2D, id: String, modo_: String, fundo: Color) -> void:
 	cen = cenario; palco = id if AMB.has(id) else "cenario_pixel"; modo = modo_
 	tom = fundo.darkened(0.72); tom.a = 1.0
 	_rnd.seed = hash(id + modo_)
 	z_index = -94 if modo == "longe" else -30
+	if modo == "longe" and AMB[palco].get("sem_bando", false): set_process(false)   # palco fechado: sem bandos no céu
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if modo == "perto":
 		for i in int(AMB[palco]["n"]):
@@ -68,6 +77,10 @@ func _process(dt: float) -> void:
 				"chuva": a[0] -= 60.0 * a[3] * dt; a[1] += 230.0 * a[3] * dt
 				"areia": a[0] += float(AMB[palco]["vento"]) * a[3] * dt; a[1] += (sin(_t * 1.7 + a[2]) * 14.0 + 5.0) * dt
 				"cristal": a[0] += sin(_t * 0.7 + a[2]) * 5.0 * dt; a[1] -= 9.0 * a[3] * dt
+				"neve": a[0] += (sin(_t * 0.8 + a[2]) * 12.0 - 16.0) * dt; a[1] += 20.0 * a[3] * dt
+				"polen": a[0] += (sin(_t * 0.5 + a[2]) * 9.0 + 3.0) * dt; a[1] += (sin(_t * 0.7 + a[2] * 1.7) * 6.0 - 2.5 * a[3]) * dt
+				"folha": a[0] += (float(AMB[palco]["vento"]) * a[3] + sin(_t * 2.3 + a[2]) * 14.0) * dt; a[1] += (sin(_t * 1.3 + a[2] * 2.0) * 18.0 + 3.0) * dt
+				"poeira": a[0] += sin(_t * 0.45 + a[2]) * 4.0 * dt; a[1] += (sin(_t * 0.33 + a[2] * 1.7) * 3.0 + 1.2) * a[3] * dt
 			a[0] = fposmod(a[0] + 10.0, 500.0) - 10.0
 			a[1] = fposmod(a[1] + 10.0, 290.0) - 10.0
 		var i := _queda.size() - 1
@@ -89,10 +102,11 @@ func _process(dt: float) -> void:
 		while j >= 0:
 			var b: Dictionary = _bandos[j]
 			b["x"] += b["vx"] * dt - dc.x * F_LONGE
+			if palco == "canion": b["x"] += b["vx"] * dt * 1.6   # no cânion o bando é de naves pequenas: bem mais rápidas
 			b["y"] += sin(_t * 0.8 + b["f"]) * 3.0 * dt
 			if b["x"] < -80.0 or b["x"] > 560.0: _bandos.remove_at(j)
 			j -= 1
-		if palco == "campanario":
+		if RELAMPAGO.has(palco):
 			_relampago = maxf(0.0, _relampago - dt)
 			_prox_relampago -= dt
 			if _prox_relampago <= 0.0:
@@ -119,8 +133,24 @@ func _draw() -> void:
 				"cristal":
 					if int(_t * 6.0 + a[2] * 4.0) % 5 == 0: cor = cores[0]
 					draw_rect(Rect2(p, Vector2(1, 2)), cor)
+				"neve":   # floco: os maiores (mais perto) têm 2 px e cor mais clara
+					if a[3] > 1.2: draw_rect(Rect2(p, Vector2(2, 2) if int(_t * 2.0 + a[2]) % 4 != 0 else Vector2(2, 1)), cores[0])
+					else: draw_rect(Rect2(p, Vector2.ONE), cor)
 				"fagulha":
 					if int(_t * 18.0 + a[2] * 5.0) % 4 != 0: draw_rect(Rect2(p, Vector2.ONE), cor)
+				"polen":   # pólen luminoso: acende e apaga devagar; os mais perto ganham um halo em cruz
+					var ph := fmod(_t * 0.35 * float(a[3]) + a[2], 1.0)
+					if ph < 0.55:
+						draw_rect(Rect2(p, Vector2.ONE), cores[0] if ph < 0.3 else cor)
+						if a[3] > 1.15 and ph < 0.3:
+							var h := Color(cores[1], 0.55)
+							draw_rect(Rect2(p + Vector2(-1, 0), Vector2.ONE), h); draw_rect(Rect2(p + Vector2(1, 0), Vector2.ONE), h)
+							draw_rect(Rect2(p + Vector2(0, -1), Vector2.ONE), h); draw_rect(Rect2(p + Vector2(0, 1), Vector2.ONE), h)
+				"folha":   # capim seco e folhinhas rodopiando contra o sol (1 em 3 é só um grão de poeira)
+					if k % 3 == 2: draw_rect(Rect2(p, Vector2.ONE), cores[2])
+					else:
+						var fq := int(_t * 7.0 + a[2] * 3.0) % 4
+						draw_rect(Rect2(p, [Vector2(2, 1), Vector2.ONE, Vector2(1, 2), Vector2.ONE][fq]), cor)
 				_:
 					if int(_t * 3.0 + a[2] * 2.0) % 6 != 0: draw_rect(Rect2(p, Vector2.ONE), cor)
 		for q in _queda:
@@ -130,7 +160,7 @@ func _draw() -> void:
 	else:
 		if _relampago > 0.0:
 			var al := 0.32 if _relampago > 0.14 else (0.0 if _relampago > 0.08 else 0.2)
-			if al > 0.0: draw_rect(Rect2(o, Vector2(480, 270)), Color(0.8, 0.86, 1.0, al))
+			if al > 0.0: draw_rect(Rect2(o, Vector2(480, 270)), Color(RELAMPAGO[palco], al))
 		for b in _bandos:
 			for k in (b["offs"] as Array).size():
 				var p := (o + Vector2(b["x"], b["y"]) + (b["offs"][k] as Vector2)).round()
@@ -138,8 +168,10 @@ func _draw() -> void:
 
 ## criatura alada original (corpo de 3 px, cauda bifurcada, asas que batem em 4 quadros)
 func _criatura(p: Vector2, q: int, dir: float) -> void:
+	if palco == "canion": _nave_pequena(p, q, dir); return
 	var c := tom
 	if palco == "coracao": c = Color8(170, 110, 230)
+	elif AMB[palco].has("bando"): c = AMB[palco]["bando"]   # cor própria dos bandos (ex.: pombas brancas no olimpo)
 	draw_rect(Rect2(p + Vector2(-1, 0), Vector2(3, 1)), c)                   # corpo
 	draw_rect(Rect2(p + Vector2(2 * dir if dir > 0 else -2, -1), Vector2(1, 1)), c)  # cabeça
 	draw_rect(Rect2(p + Vector2(-2 * dir if dir > 0 else 2, 1), Vector2(1, 1)), c)   # cauda
@@ -147,3 +179,14 @@ func _criatura(p: Vector2, q: int, dir: float) -> void:
 	for s in [-1, 1]:   # asa: dois pixels saindo pro lado e pra cima/baixo
 		draw_rect(Rect2(p + Vector2(0, dy if dy < 0 else 1), Vector2(1, absi(dy) + 1)), c)
 		draw_rect(Rect2(p + Vector2(s, dy), Vector2(1, 1)), c)
+
+## no cânion: caça pequena inventada (casco em seta, asas recuadas, motor âmbar piscando) no lugar das criaturas
+func _nave_pequena(p: Vector2, q: int, dir: float) -> void:
+	var c := tom.lightened(0.18)
+	var d := 1.0 if dir > 0 else -1.0
+	draw_rect(Rect2(p + Vector2(-2, 0), Vector2(5, 1)), c)                    # casco
+	draw_rect(Rect2(p + Vector2(3 * d if d > 0 else -3, 0), Vector2(1, 1)), tom.lightened(0.5))   # bico pega o sol
+	draw_rect(Rect2(p + Vector2(-d, -1), Vector2(1, 1)), c)                   # cabine
+	draw_rect(Rect2(p + Vector2(-2 * d, 1), Vector2(1, 1)), c)                # asa
+	draw_rect(Rect2(p + Vector2(-3 * d, 2), Vector2(1, 1)), c)
+	draw_rect(Rect2(p + Vector2(-3 * d if d > 0 else 3, 0), Vector2(1, 1)), Color8(255, 196, 90) if q % 2 == 0 else Color8(214, 120, 40))

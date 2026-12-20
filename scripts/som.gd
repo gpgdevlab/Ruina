@@ -13,7 +13,8 @@ const NOMES := ["golpe_fraco_carne", "golpe_forte_carne", "golpe_fraco_metal", "
 	"especial", "explosao", "nocaute", "round", "lutem", "tempo", "perfeito",
 	"menu_mover", "menu_ok", "menu_voltar", "menu_nao",
 	"mus_luta", "mus_menu", "amb_santuario", "amb_jardins", "amb_vidraria", "amb_campanario", "amb_coracao",
-	"amb_dunas", "amb_salao", "amb_tempestade"]
+	"amb_dunas", "amb_salao", "amb_tempestade", "amb_feixe", "amb_cidadela", "chegada_queda", "chegada_impacto",
+	"amb_aurora", "amb_olimpo", "amb_canion", "amb_hangar", "chegada_salto"]
 ## do que é feito o golpe de cada lutador (o som do acerto vem de quem bate)
 const MATERIAL := {"YSOLDE": "magia", "MORROWEN": "carne", "CALYX": "carne", "GRAEL": "metal", "VESPERA": "metal",
 	"OGRUM": "pedra", "CRYSSE": "cristal", "QUILLON": "cristal", "THALLOW": "pedra", "ODRANE": "magia", "SOLENNAR": "cristal", "VESSRA": "carne", "ISKRA": "magia"}

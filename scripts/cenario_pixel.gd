@@ -47,6 +47,10 @@ var _tranco := 0.0            # fragmentos sacodem
 var _prox_brilho := 0.5
 var _off_ant := Vector2(INF, INF)  # deslocamento da câmera no quadro anterior (só reposiciona o que mudou)
 var _rnd := RandomNumberGenerator.new()
+var _pulsos: Array = []       # {no, a0, a1, per}: luz que pulsa (mistura aditiva, alfa em degraus)
+var _por_tex := {}            # textura -> nós (a chegada esconde e mostra camadas pelo nome do PNG)
+var pulso_extra := 0.0        # a chegada acende os pulsos além do normal logo depois do impacto
+var _andam: Array = []        # {it, vx, x0, x1}: animados que andam (chave opcional "anda": [vx, x_min, x_max])
 
 func _ready() -> void:
 	process_priority = 100        # depois de quem move a câmera
@@ -136,13 +140,26 @@ func _montar() -> void:
 			_faixas.append({"no": s, "y": float(c["pos"][1]), "f": float(c["f"]), "fy": float(c.get("fy", 1.0)),
 				"vel": float(c["vel"]), "w": tex.get_width(), "h": tex.get_height()})
 		else:
-			_item(_sprite(tex), _v2(c["pos"]), float(c["f"]), float(c.get("fy", 1.0)), int(c.get("z", 0)))
+			var sc := _sprite(tex)
+			_item(sc, _v2(c["pos"]), float(c["f"]), float(c.get("fy", 1.0)), int(c.get("z", 0)))
+			_registrar(c["tex"], sc)
 	_montar_chao()
 	for a in _lay.get("animados", []):
 		var n := int(a["quadros"])
 		var s := _sprite(_tex(a["tex"]), n)
-		_item(s, _v2(a["pos"]), float(a["f"]), float(a.get("fy", 1.0)), int(a.get("z", 0)))
+		var ita := _item(s, _v2(a["pos"]), float(a["f"]), float(a.get("fy", 1.0)), int(a.get("z", 0)))
 		_anims.append({"no": s, "n": n, "fps": float(a["fps"]), "fase": float(a.get("fase", 0))})
+		if a.has("anda"):   # opcional: o animado atravessa a camada (bicho andando) e volta pelo outro lado
+			var an: Array = a["anda"]; ita["din"] = true
+			_andam.append({"it": ita, "vx": float(an[0]), "x0": float(an[1]), "x1": float(an[2])})
+		_registrar(a["tex"], s)
+	for pu in _lay.get("pulsos", []):
+		var s := _sprite(_tex(pu["tex"]))
+		var mat := CanvasItemMaterial.new(); mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		s.material = mat
+		_item(s, _v2(pu["pos"]), float(pu["f"]), float(pu.get("fy", 1.0)), int(pu.get("z", 0)))
+		_pulsos.append({"no": s, "a0": float(pu["a0"]), "a1": float(pu["a1"]), "per": float(pu.get("periodo", 2.0))})
+		_registrar(pu["tex"], s)
 	var fr: float = float(_lay.get("ruinas_f", 0.5))
 	var t_runa := _tex("runas_arco.png")
 	var i := 0
@@ -231,6 +248,11 @@ func _atualizar(dt: float) -> void:
 		var nv := 0 if onda < -0.2 else (1 if onda < 0.55 else (2 if onda < 0.92 else 3))
 		nv = clampi(maxi(nv, int(roundf(_runas))), 0, 3)
 		(ra["no"] as Sprite2D).frame = int(ra["glifo"]) * 4 + nv
+	for pu in _pulsos:   # mesmo relógio dos animados: a luz pulsa junto com a coluna; alfa em 5 degraus (pixel)
+		var k := 0.5 - 0.5 * cos(TAU * _t_anim / float(pu["per"]))
+		k = clampf(roundf(k * 4.0) / 4.0 + pulso_extra, 0.0, 1.6)
+		(pu["no"] as Sprite2D).modulate.a = lerpf(float(pu["a0"]), float(pu["a1"]), k)
+	pulso_extra = maxf(0.0, pulso_extra - dt * 0.7)
 	var olho := 2 if (_runas > 1.0 or fmod(_t, 3.7) < 0.25) else (1 if fmod(_t, 3.7) < 2.6 else 0)
 	for o in _olhos:
 		(o as Sprite2D).frame = olho
@@ -266,6 +288,11 @@ func _atualizar(dt: float) -> void:
 		it["extra"] = Vector2(roundf(sin(_t * v["w1"] + v["p1"]) * v["ax"]), roundf(sin(_t * v["w2"] + v["p2"]) * v["ay"]))
 		var ph := fmod(_t * float(v["pisca"]) + float(v["fase"]), 1.0)
 		(it["no"] as Sprite2D).frame = 0 if ph < 0.3 else (1 if ph < 0.42 else (2 if ph < 0.52 else 3))
+	for an in _andam:
+		var ia: Dictionary = an["it"]
+		var lar: float = float(an["x1"]) - float(an["x0"])
+		var bx: float = (ia["base"] as Vector2).x
+		ia["extra"] = Vector2(roundf(fposmod(bx - float(an["x0"]) + _t_anim * float(an["vx"]), lar) + float(an["x0"]) - bx), 0)
 	# paralaxe. Node2D.position não confere se o valor mudou (cada atribuição manda a transformação ao
 	# RenderingServer e avisa os filhos), então só reposiciona o que de fato mudou: com a câmera parada, só os
 	# itens que se mexem sozinhos (vagalumes, fragmentos, brilhos) e as faixas que rolam.
@@ -290,6 +317,27 @@ func _atualizar(dt: float) -> void:
 			var s: Sprite2D = l["no"]
 			var x := float(l["x0"]) + roundf(off.x * (1.0 - float(l["f"])))
 			if s.position.x != x: s.position.x = x
+
+# ---------------------------------------------------------------- chegada (palcos com "chegada" no layout)
+func _registrar(tex: String, no: Node2D) -> void:
+	if not _por_tex.has(tex): _por_tex[tex] = []
+	_por_tex[tex].append(no)
+
+func dados_chegada() -> Dictionary:
+	return _lay.get("chegada", {})
+
+## esconde (ou mostra) o que só existe depois que a luz chega
+func esconder_chegada(esconder: bool) -> void:
+	for t in dados_chegada().get("esconder", []):
+		for no in _por_tex.get(t, []): (no as Node2D).visible = not esconder
+
+## ponto de uma camada (coordenadas da camada, paralaxe f/fy) em coordenadas da tela 480x270
+func ponto_na_tela(base: Vector2, f: float, fy: float) -> Vector2:
+	var off := _centro() - CAM0
+	return base + Vector2(roundf(off.x * (1.0 - f)), roundf(off.y * (1.0 - fy))) - (_centro() - Vector2(240, 135))
+
+func agitar_vida(k: float) -> void:
+	for v in _vida: v.agitar(k)
 
 func _disparar_brilho() -> void:
 	if _pontos_brilho.is_empty(): return

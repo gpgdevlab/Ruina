@@ -227,6 +227,37 @@ def gerar_ambiente():
         ini = rng.integers(n); idx = (np.arange(len(s)) + ini) % n; x[idx] += s
     salvar("amb_coracao", x, 0.35)
 
+# ---------------------------------------------------------------- palco "O Feixe Caído" (19/12)
+def gerar_feixe():
+    """ambiente do deserto da coluna de luz e os dois sons da chegada (queda do céu e impacto)"""
+    r = np.random.default_rng(1912)
+    d = 8.0; n = int(d * SR); t = np.arange(n) / SR
+    def onda(hz_, f=0.0): return np.sin(2 * np.pi * hz_ * t + f)
+    # vento seco e baixo + zumbido da coluna que respira a cada 2 s (o mesmo pulso da luz)
+    vento = filtro(r.uniform(-1, 1, n), 90, 700, circular=True) * (0.6 + 0.4 * onda(0.125) * onda(0.375, 2.0))
+    pulso_ = 0.5 - 0.5 * np.cos(2 * np.pi * t / 2.0)
+    zumb = (onda(55) + 0.6 * onda(82.5, 1) + 0.35 * onda(110.25, 2) + 0.18 * onda(220.5, 3)) * (0.35 + 0.65 * pulso_ ** 1.5)
+    brilho = filtro(r.uniform(-1, 1, n), 3000, 7000, circular=True) * pulso_ ** 3 * 0.12
+    x = vento * 0.9 + zumb * 0.28 + brilho
+    for _ in range(36):                                   # pedrinhas e estalos de calor
+        m = int(0.02 * SR); s_ = filtro(r.uniform(-1, 1, m), 1800, 7000) * env(m, 0.0005, 0.005) * r.uniform(0.05, 0.2)
+        ini = r.integers(n); idx = (np.arange(m) + ini) % n; x[idx] += s_
+    salvar("amb_feixe", x, 0.35)
+    # queda: assobio que desce de tom e cresce, com chiado de ar rasgado (2 s, termina no impacto)
+    m = int(2.05 * SR); k = np.linspace(0, 1, m)
+    assobio = sen(varredura(1900, 420, m, 0.8)) * k ** 2.2 * 0.45 + tri(varredura(950, 210, m, 0.8)) * k ** 2.6 * 0.2
+    ar = filtro(r.uniform(-1, 1, m), 500, 5000) * k ** 2.0 * 0.9
+    x = (assobio + ar) * np.minimum(1, (1 - k) * 60 + 0.0)
+    salvar("chegada_queda", x, 0.8)
+    # impacto: estalo + grave que afunda + rumor de terra que dura e um brilho de sino quente
+    m = int(2.6 * SR)
+    grave = sen(varredura(90, 28, m, 0.4)) * env(m, 0.002, 0.55) * 1.2
+    estalo = filtro(r.uniform(-1, 1, m), 900, 9000) * env(m, 0.0005, 0.05)
+    rumor = filtro(r.uniform(-1, 1, m), 30, 260) * env(m, 0.04, 0.9) * 1.1
+    canto = sino(330, [1, 2.0, 3.01, 4.2], 2.4, (0.9, 0.6, 0.4)) * 0.25
+    x = satura(mix(grave, estalo, rumor, canto) * 0.9, 1.6)
+    salvar("chegada_impacto", eco(x, 1.0, 0.25, 3500, 7), 0.9)
+
 # ---------------------------------------------------------------- música
 NOTA = {n: i for i, n in enumerate(["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"])}
 def hz(nome):  # "D4", "A#3"
@@ -322,7 +353,251 @@ ALVO = {"golpe_fraco_": -15.5, "golpe_forte_": -13.0, "defesa": -15.5, "ar_fraco
         "pulo": -19.0, "pouso": -20.0, "queda": -14.5, "especial": -14.0, "explosao": -13.0, "nocaute": -12.0,
         "round": -12.0, "lutem": -12.0, "tempo": -12.5, "perfeito": -12.5,
         "menu_mover": -18.0, "menu_ok": -17.0, "menu_voltar": -17.5, "menu_nao": -18.0,
-        "mus_luta": -18.0, "mus_menu": -17.0, "amb_": -20.0}
+        "mus_luta": -18.0, "mus_menu": -17.0, "amb_": -20.0, "chegada_queda": -17.0, "chegada_impacto": -11.0}
+
+# ---------------------------------------------------------------- palco "A Cidadela da Chama Verde" (19/12)
+def gerar_cidadela():
+    """ambiente da fortaleza nas montanhas: vento uivando nas ameias, braseiros de fogo verde estalando,
+    correntes e placas de ferro rangendo ao longe, estandartes batendo e um trovão distante. Loop de 10 s."""
+    r = np.random.default_rng(2012)
+    d = 10.0; n = int(d * SR); t = np.arange(n) / SR
+    def onda(hz_, f=0.0): return np.sin(2 * np.pi * hz_ * t + f)
+    # vento: ruído em faixas estreitas cuja altura sobe e desce devagar (o uivo), mais um sopro largo
+    base = r.uniform(-1, 1, n)
+    vento = filtro(base, 120, 900, circular=True) * (0.55 + 0.45 * onda(0.1) * onda(0.3, 1.0))
+    uivo = np.zeros(n)
+    for k, (hz0, prof, vel) in enumerate([(420, 120, 0.1), (610, 160, 0.2), (300, 80, 0.3)]):
+        fr = hz0 + prof * onda(vel, k * 1.7)                 # frequência do assobio
+        ph = 2 * np.pi * np.cumsum(fr) / SR
+        ph = ph * (round(ph[-1] / (2 * np.pi)) * 2 * np.pi / ph[-1])   # fecha o ciclo no fim do loop
+        uivo += np.sin(ph) * (0.5 + 0.5 * onda(vel * 2, k)) ** 2 * filtro(r.uniform(-1, 1, n), 0, 30, circular=True) * 9
+    x = vento * 0.8 + uivo * 0.18
+    # braseiros: estalos curtos e o chiado grave do fogo
+    x += filtro(r.uniform(-1, 1, n), 60, 400, circular=True) * 0.25
+    for _ in range(90):
+        m = int(r.uniform(0.004, 0.02) * SR)
+        s_ = filtro(r.uniform(-1, 1, m), 1500, 8000) * env(m, 0.0003, m / SR / 5) * r.uniform(0.06, 0.28)
+        ini = r.integers(n); idx = (np.arange(m) + ini) % n; x[idx] += s_
+    # ferro: correntes e placas rangendo ao longe (sinos curtos e inarmônicos, com eco)
+    for _ in range(7):
+        f0 = r.choice([620, 780, 930, 1180])
+        s_ = sino(f0, [1, 2.76, 5.4], 0.5, (0.5, 0.3, 0.2)) * r.uniform(0.04, 0.09)
+        for e in range(r.integers(2, 5)):                      # elos batendo em sequência
+            ini = r.integers(n) if e == 0 else ini + int(r.uniform(0.06, 0.12) * SR)
+            idx = (np.arange(len(s_)) + ini) % n; x[idx] += s_ * (0.8 ** e)
+    # estandartes batendo no vento: rajadas de pano em grupos
+    for _ in range(5):
+        c0 = r.integers(n)
+        for e in range(r.integers(3, 6)):
+            m = int(0.05 * SR); s_ = filtro(r.uniform(-1, 1, m), 200, 1800) * env(m, 0.004, 0.02) * r.uniform(0.12, 0.25)
+            idx = (np.arange(m) + c0 + e * int(0.11 * SR)) % n; x[idx] += s_
+    # trovão distante (rumor grave que rola) uma vez por volta
+    m = int(3.2 * SR); k = np.linspace(0, 1, m)
+    trov = filtro(r.uniform(-1, 1, m), 25, 180) * (np.exp(-k * 3) * (1 + 0.6 * np.sin(k * 23))) * np.minimum(k * 30, 1) * 1.4
+    idx = (np.arange(m) + int(6.2 * SR)) % n; x[idx] += trov
+    y = eco(x, 0.9, 0.18, 4000, 11); out = y[:n].copy(); out[:len(y) - n] += y[n:]   # cauda do eco volta pro começo (loop)
+    salvar("amb_cidadela", out, 0.35)
+
+# ---------------------------------------------------------------- palco "A Savana da Aurora Roxa" (20/12)
+def gerar_aurora():
+    """noite na savana mística: vento leve no capim, grilos e insetos em pulsos, de vez em quando o rosnado/ronronar
+    grave de um felino ao longe, e o zumbido etéreo e cintilante da aurora bem baixinho. Loop de 12 s."""
+    r = np.random.default_rng(2012 + 11)
+    d = 12.0; n = int(d * SR); t = np.arange(n) / SR
+    def onda(hz_, f=0.0): return np.sin(2 * np.pi * (round(hz_ * d) / d) * t + f)   # frequências que fecham o loop
+    def por(x, s_, ini):                                         # soma um evento em volta do loop
+        idx = (np.arange(len(s_)) + ini) % n; x[idx] += s_
+    # vento leve no capim: sopro largo + farfalhar agudo em rajadas
+    sopro = filtro(r.uniform(-1, 1, n), 150, 1200, circular=True) * (0.55 + 0.30 * onda(1 / 6) + 0.15 * onda(0.25, 1.3))
+    raj = np.clip(0.4 + 0.6 * onda(1 / 12, 0.7) * onda(1 / 4, 2.0), 0, 1) ** 2
+    farf = filtro(r.uniform(-1, 1, n), 2200, 7000, circular=True) * raj
+    x = sopro * 0.55 + farf * 0.22
+    # grilos: trinados em grupos (cada grilo com o seu ritmo e a sua altura)
+    for (f0, per, n_p, g) in [(4300, 0.62, 3, 0.10), (4850, 0.81, 4, 0.07), (3900, 1.15, 2, 0.08), (5200, 0.47, 3, 0.05)]:
+        m = int(0.014 * SR); tt = np.arange(m) / SR
+        puls = np.sin(2 * np.pi * f0 * tt) * np.sin(np.pi * tt / tt[-1]) ** 2
+        k = r.uniform(0, per)
+        while k < d:
+            if r.random() < 0.85:
+                for j in range(n_p):
+                    por(x, puls * g * r.uniform(0.7, 1.0), int((k + j * 0.032) * SR))
+            k += per * r.uniform(0.9, 1.1)
+    # zunido de insetos ao longe: agudo e tremido
+    x += filtro(r.uniform(-1, 1, n), 6500, 9000, circular=True) * (0.5 + 0.5 * onda(7.5)) * 0.05
+    # felino ao longe: um ronronar grave (pulsos ~24 Hz) que vira um rosnado curto, uma vez por volta
+    m = int(2.6 * SR); k_ = np.linspace(0, 1, m); tt = np.arange(m) / SR
+    corpo = filtro(r.uniform(-1, 1, m), 50, 260) * (0.55 + 0.45 * np.sin(2 * np.pi * 24 * tt)) ** 2
+    corpo += np.sin(2 * np.pi * (62 + 6 * np.sin(2 * np.pi * 1.3 * tt)) * tt) * 0.5 * (0.6 + 0.4 * np.sin(2 * np.pi * 24 * tt))
+    env_f = np.minimum(k_ * 6, 1) * np.clip((1 - k_) * 3, 0, 1) * (0.7 + 0.3 * np.sin(np.pi * k_ * 2.2))
+    rosn = satura(corpo * env_f, 1.5) * 0.18
+    por(x, rosn, int(6.4 * SR))
+    # aurora: um coro etéreo bem baixinho que respira, e cintilos de vidro que caem de vez em quando
+    coro = (onda(523.25) * 0.5 + onda(659.25, 1.0) * 0.35 + onda(783.99, 2.0) * 0.3 + onda(987.77, 3.0) * 0.2 + onda(1318.5, 0.5) * 0.12)
+    coro *= (0.5 + 0.5 * onda(1 / 6, 0.4)) * (0.7 + 0.3 * onda(1 / 3, 1.1))
+    coro += onda(526.0) * 0.18 * (0.5 + 0.5 * onda(1 / 4))         # batimento lento (o brilho que ondula)
+    x += coro * 0.035
+    for _ in range(9):
+        f0 = r.choice([1567.98, 1975.53, 2349.32, 2637.02, 3135.96])
+        s_ = sino(f0, [1, 2.01, 3.03], 1.4, (1.0, 0.6, 0.4)) * r.uniform(0.012, 0.03)
+        por(x, s_, int(r.uniform(0, d) * SR))
+    y = eco(x, 0.7, 0.22, 5000, 13); out = y[:n].copy(); out[:len(y) - n] += y[n:]   # cauda do eco volta pro começo (loop)
+    salvar("amb_aurora", out, 0.35)
+# ---------------------------------------------------------------- palco "O Monte Olimpo" (20/12)
+def gerar_olimpo():
+    """ambiente do alto da montanha dos deuses: vento alto e limpo, nuvens soprando lá embaixo, um coro etéreo
+    grave e muito suave (acordes longos sintetizados, vogal "a"), braseiros crepitando, estandartes de linho
+    batendo e um trovão distante da tempestade ao longe. Loop de 12 s sem emenda."""
+    r = np.random.default_rng(2020)
+    d = 12.0; n = int(d * SR); t = np.arange(n) / SR
+    def onda(hz_, f=0.0): return np.sin(2 * np.pi * hz_ * t + f)   # hz_ múltiplo de 1/12: fecha o ciclo no loop
+    # vento alto: sopro largo que cresce e some devagar + assobio fino nas colunas
+    vento = filtro(r.uniform(-1, 1, n), 180, 1400, circular=True) * (0.5 + 0.5 * (0.5 + 0.5 * onda(1 / 12)) * (0.6 + 0.4 * onda(3 / 12, 1.3)))
+    assobio = np.zeros(n)
+    for k, (hz0, prof, vel) in enumerate([(880, 90, 1 / 12), (1240, 120, 2 / 12)]):
+        fr = hz0 + prof * onda(vel, k * 2.1)
+        ph = 2 * np.pi * np.cumsum(fr) / SR
+        ph = ph * (round(ph[-1] / (2 * np.pi)) * 2 * np.pi / ph[-1])
+        assobio += np.sin(ph) * (0.5 + 0.5 * onda(vel * 2, k)) ** 3 * filtro(r.uniform(-1, 1, n), 0, 20, circular=True) * 7
+    # nuvens soprando: rumor grave e macio
+    nuv = filtro(r.uniform(-1, 1, n), 30, 260, circular=True) * (0.7 + 0.3 * onda(2 / 12, 0.4))
+    x = vento * 0.7 + assobio * 0.08 + nuv * 0.9
+    # coro etéreo: dois acordes que se revezam (ré menor -> si bemol maior), vozes com leve desafinação
+    def q12(f): return round(f * 12) / 12
+    acordes = [[73.42, 110.0, 146.83, 174.61, 220.0], [58.27, 87.31, 116.54, 146.83, 174.61]]
+    coro = np.zeros(n)
+    for i, ac in enumerate(acordes):
+        e = (0.5 - 0.5 * np.cos(2 * np.pi * t / d + i * np.pi)) ** 1.5          # um acorde sobe enquanto o outro desce
+        for f0 in ac:
+            for dv in (-3 / 12, 0.0, 2 / 12):
+                f = q12(f0) + dv
+                for h in range(1, 14):                                           # harmônicos com formantes de "a"
+                    fh = f * h
+                    if fh > 3200: break
+                    g = (np.exp(-((fh - 750) / 260) ** 2) + 0.6 * np.exp(-((fh - 1150) / 300) ** 2) + 0.35 / h) / h ** 0.4
+                    coro += np.sin(2 * np.pi * fh * t + r.uniform(0, 2 * np.pi)) * g * e
+    coro = coro / np.abs(coro).max() * (0.75 + 0.25 * onda(1 / 12, 2.0))
+    x += coro * 0.22
+    # braseiros: chiado grave do fogo e estalos curtos
+    x += filtro(r.uniform(-1, 1, n), 70, 500, circular=True) * 0.2
+    for _ in range(80):
+        m = int(r.uniform(0.004, 0.018) * SR)
+        s_ = filtro(r.uniform(-1, 1, m), 1400, 7500) * env(m, 0.0003, m / SR / 5) * r.uniform(0.05, 0.22)
+        ini = r.integers(n); idx = (np.arange(m) + ini) % n; x[idx] += s_
+    # estandartes de linho batendo no vento
+    for _ in range(6):
+        c0 = r.integers(n)
+        for e in range(r.integers(3, 6)):
+            m = int(0.06 * SR); s_ = filtro(r.uniform(-1, 1, m), 250, 2200) * env(m, 0.004, 0.025) * r.uniform(0.1, 0.22)
+            idx = (np.arange(m) + c0 + e * int(r.uniform(0.09, 0.14) * SR)) % n; x[idx] += s_
+    # trovão distante da tempestade (rumor que rola, abafado) uma vez por volta
+    m = int(4.0 * SR); k = np.linspace(0, 1, m)
+    trov = filtro(r.uniform(-1, 1, m), 22, 150) * (np.exp(-k * 2.6) * (1 + 0.5 * np.sin(k * 19) + 0.3 * np.sin(k * 41))) * np.minimum(k * 12, 1) * 1.3
+    idx = (np.arange(m) + int(7.4 * SR)) % n; x[idx] += trov
+    y = eco(x, 1.4, 0.2, 3500, 21); out = y[:n].copy(); out[:len(y) - n] += y[n:]   # cauda volta pro começo (loop)
+    salvar("amb_olimpo", out, 0.35)
+# ---------------------------------------------------------------- palco "O Cânion da Frota" (20/12)
+def gerar_canion():
+    """ambiente do cânion com a frota no céu: vento seco assobiando nas rochas, o zumbido grave e pulsante dos
+    motores das naves gigantes lá em cima (vibração), passos pesados e metálicos das máquinas andantes ao longe
+    (baques ritmados com eco no cânion) e poeira chiando. Loop de 12 s. E o som da chegada: o "zum" do salto e o
+    estrondo grave (chegada_salto)."""
+    r = np.random.default_rng(2012)
+    d = 12.0; n = int(d * SR); t = np.arange(n) / SR
+    def onda(hz_, f=0.0): return np.sin(2 * np.pi * hz_ * t + f)          # hz múltiplos de 1/12: fecha o loop
+    def cabe(x_, m_): return np.concatenate([x_, np.zeros(max(0, m_ - len(x_)))])[:m_]
+    # vento seco: sopro largo que sobe e desce + assobio fino nas fendas
+    vento = filtro(r.uniform(-1, 1, n), 100, 1100, circular=True) * (0.55 + 0.45 * onda(1 / 12) * onda(3 / 12, 1.3))
+    ph = 2 * np.pi * np.cumsum(880 + 140 * onda(2 / 12, 0.4)) / SR
+    ph = ph * (round(ph[-1] / (2 * np.pi)) * 2 * np.pi / ph[-1])
+    assobio = np.sin(ph) * (0.5 + 0.5 * onda(1 / 12, 2.0)) ** 3 * filtro(r.uniform(-1, 1, n), 0, 20, circular=True) * 6
+    # motores das naves: grave que bate (duas frequências próximas) e pulsa devagar, com harmônicos ásperos
+    pulso_ = 0.5 - 0.5 * np.cos(2 * np.pi * t / 3.0)
+    motor = (onda(36) + 0.8 * onda(36 + 1 / 2, 1.0) + 0.45 * onda(72, 0.5) + 0.25 * onda(108 + 1 / 3, 2.0)) * (0.55 + 0.45 * pulso_)
+    motor += filtro(r.uniform(-1, 1, n), 40, 160, circular=True) * (0.6 + 0.4 * pulso_) * 0.9
+    roncos = satura(motor * 0.6, 1.5)
+    x = vento * 0.75 + assobio * 0.10 + roncos * 0.42
+    # passos pesados das máquinas: baque grave + tinido metálico, em séries ritmadas, com eco do cânion
+    passos = np.zeros(n)
+    for serie, (ini, per, qtd, g) in enumerate([(0.6, 1.5, 6, 0.55), (6.4, 1.15, 5, 0.38)]):
+        for k in range(qtd):
+            c0 = int(((ini + k * per) % d) * SR)
+            m = int(0.5 * SR)
+            b = sen(varredura(70, 34, m, 0.5)) * env(m, 0.003, 0.22) * 1.0
+            b += filtro(r.uniform(-1, 1, m), 40, 300) * env(m, 0.002, 0.12) * 0.7
+            b += cabe(sino(r.choice([310, 365, 420]), [1, 2.41, 3.9], 0.45, (0.4, 0.25, 0.15)), m) * 0.22
+            idx = (np.arange(m) + c0) % n; passos[idx] += b * g * (0.85 + 0.3 * r.random())
+    passos = filtro(passos, 0, 2400, circular=True)
+    pe = eco(passos, 1.0, 0.45, 1800, 5); pas = pe[:n].copy(); pas[:len(pe) - n] += pe[n:]
+    x += pas * 0.9
+    # poeira chiando: grãos batendo nas pedras em rajadas
+    rajada = np.clip(onda(1 / 12, 0.7) * 0.5 + 0.5, 0, 1) ** 2
+    x += filtro(r.uniform(-1, 1, n), 3000, 9000, circular=True) * (0.15 + 0.5 * rajada) * 0.18
+    for _ in range(60):
+        m = int(0.012 * SR); s_ = filtro(r.uniform(-1, 1, m), 2500, 9000) * env(m, 0.0004, 0.004) * r.uniform(0.04, 0.14)
+        ini = r.integers(n); idx = (np.arange(m) + ini) % n; x[idx] += s_
+    salvar("amb_canion", x, 0.35)
+    # o salto: "zum" que desce rápido de tom (ar rasgado + tom elétrico) e, no fim dele, o estrondo grave da chegada
+    m1 = int(0.24 * SR); k = np.linspace(0, 1, m1)
+    zum = sen(varredura(2600, 160, m1, 0.5)) * (0.25 + k) * 0.35 + serra(varredura(1300, 80, m1, 0.6)) * k ** 1.5 * 0.18
+    zum += filtro(r.uniform(-1, 1, m1), 900, 8000) * (k ** 1.2) * 0.6
+    m2 = int(2.2 * SR)
+    est = sen(varredura(80, 26, m2, 0.35)) * env(m2, 0.002, 0.6) * 1.3
+    est += filtro(r.uniform(-1, 1, m2), 25, 220) * env(m2, 0.01, 0.8) * 1.1
+    est += filtro(r.uniform(-1, 1, m2), 1200, 9000) * env(m2, 0.0005, 0.04) * 0.5
+    est += cabe(sino(220, [1, 2.0, 2.97], 1.6, (0.8, 0.5, 0.3)), m2) * 0.12
+    x = np.concatenate([zum, np.zeros(m2)]); x[m1 - int(0.01 * SR):m1 - int(0.01 * SR) + m2] += est
+    salvar("chegada_salto", eco(satura(x * 0.9, 1.5), 0.9, 0.3, 2500, 9), 0.9)
+ALVO["chegada_salto"] = -12.0
+# ---------------------------------------------------------------- palco "O Hangar da Nave-Fortaleza" (20/12)
+def gerar_hangar():
+    """ambiente do hangar: zumbido grave do reator, ventilação e ar circulando, chiado dos tubos de luz (um falha),
+    bipes de console esparsos, ajuste metálico de armadura de vez em quando, eco grande de metal e o "zum" suave e
+    distante de uma nave chegando de um salto (duas vezes por volta, como as naves da janela). Loop de 20 s."""
+    r = np.random.default_rng(2014)
+    d = 20.0; n = int(d * SR); t = np.arange(n) / SR
+    def onda(hz_, f=0.0): return np.sin(2 * np.pi * hz_ * t + f)   # (frequências múltiplas de 0,05 Hz: loop exato)
+    def poe(x, s_, ini):
+        idx = (np.arange(len(s_)) + int(ini)) % n; x[idx] += s_
+    # reator: grave com batimento lento e harmônicos, respirando
+    reator = (onda(41.0) * 0.9 + onda(41.6, 1.0) * 0.5 + onda(82.0, 0.3) * 0.35 + onda(123.05, 2.0) * 0.12)
+    reator *= 0.75 + 0.25 * onda(0.1, 0.4) * onda(0.05, 1.3)
+    x = reator * 0.55
+    # ventilação (sopro largo) e ar circulando nos dutos (grave, ondulando)
+    x += filtro(r.uniform(-1, 1, n), 300, 1600, circular=True) * (0.30 + 0.10 * onda(0.15, 0.7))
+    x += filtro(r.uniform(-1, 1, n), 50, 260, circular=True) * (0.6 + 0.3 * onda(0.05, 2.1))
+    # chiado elétrico dos tubos de luz (120 Hz com harmônicos ásperos) e os estalos do tubo que falha
+    chiado = (onda(120.0) * 0.5 + onda(240.0, 0.5) * 0.3 + onda(360.0, 1.1) * 0.2)
+    chiado = np.sign(chiado) * np.abs(chiado) ** 0.6
+    x += filtro(chiado, 100, 3000, circular=True) * 0.035
+    for _ in range(14):
+        m = int(r.uniform(0.02, 0.09) * SR)
+        s_ = filtro(r.uniform(-1, 1, m), 800, 6000) * env(m, 0.001, m / SR / 3) * r.uniform(0.05, 0.12)
+        s_ += np.sin(2 * np.pi * 120 * np.arange(m) / SR) * env(m, 0.002, m / SR / 2) * 0.06
+        poe(x, s_, r.integers(n))
+    # bipes de console: pares curtos e esparsos
+    for _ in range(9):
+        f0 = r.choice([1180, 1460, 1760, 2210]); ini = r.integers(n)
+        for k in range(r.integers(1, 4)):
+            m = int(0.07 * SR); s_ = np.sin(2 * np.pi * f0 * (1 + 0.25 * k) * np.arange(m) / SR) * env(m, 0.002, 0.03) * 0.07
+            poe(x, s_, ini + k * int(0.11 * SR))
+    # passos e ajuste de armadura (placas batendo, curtas e inarmônicas) de vez em quando
+    for _ in range(6):
+        ini = r.integers(n)
+        for e in range(r.integers(2, 4)):
+            s_ = sino(r.choice([310, 420, 530, 690]), [1, 2.31, 3.9], 0.25, (0.5, 0.3, 0.2)) * r.uniform(0.05, 0.10)
+            s_ += filtro(r.uniform(-1, 1, len(s_)), 300, 2500) * env(len(s_), 0.001, 0.015) * 0.12
+            poe(x, s_, ini + e * int(r.uniform(0.18, 0.32) * SR))
+    # o "zum" do salto: um sopro que desce de tom e termina num baque surdo e distante (aos 1,6 s e 11,6 s)
+    m = int(2.4 * SR); k = np.linspace(0, 1, m)
+    fz = 1400 * (90 / 1400) ** (k ** 0.6)
+    zum = np.sin(2 * np.pi * np.cumsum(fz) / SR) * np.exp(-k * 2.2) * np.minimum(k * 40, 1) * 0.22
+    zum += filtro(r.uniform(-1, 1, m), 200, 2600) * np.exp(-((k - 0.18) / 0.12) ** 2) * 0.35
+    baque = filtro(r.uniform(-1, 1, m), 30, 160) * np.exp(-np.maximum(k - 0.3, 0) * 9) * (k > 0.3) * 0.9
+    zum = filtro(zum + baque, 30, 3000)
+    for ini in (1.2, 11.2): poe(x, zum, ini * SR)
+    # eco grande de metal (o hangar), com a cauda voltando pro começo do loop
+    y = eco(x, 1.8, 0.30, 3200, 14); out = y[:n].copy(); out[:len(y) - n] += y[n:]
+    salvar("amb_hangar", out, 0.35)
 
 def loudness(x):
     X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR)
@@ -336,10 +611,11 @@ def limitar(x, teto=0.93):
     y[acima] = np.sign(x[acima]) * (k + r * np.tanh((a[acima] - k) / r))
     return y
 
-def nivelar():
+def nivelar(apenas=None):
     for arq in sorted(os.listdir(OUT)):
         if not arq.endswith(".wav"): continue
         nome = arq[:-4]
+        if apenas and nome not in apenas: continue
         alvo = next((v for k, v in ALVO.items() if nome == k or (k.endswith("_") and nome.startswith(k))), None)
         if alvo is None: continue
         with wave.open(os.path.join(OUT, arq)) as w:
@@ -360,9 +636,21 @@ def nivelar():
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     so = sys.argv[1:] or ["efeitos", "anuncios", "ambiente", "musica"]
+    if so == ["cidadela"]:   # só o palco da cidadela, sem mexer nos outros sons
+        gerar_cidadela(); nivelar(["amb_cidadela"]); sys.exit()
+    if so == ["aurora"]:   # só o palco da aurora, sem mexer nos outros sons
+        gerar_aurora(); nivelar(["amb_aurora"]); sys.exit()
+    if so == ["olimpo"]:   # só o palco do monte olimpo, sem mexer nos outros sons
+        gerar_olimpo(); nivelar(["amb_olimpo"]); sys.exit()
+    if so == ["hangar"]:   # só o palco do hangar, sem mexer nos outros sons
+        gerar_hangar(); nivelar(["amb_hangar"]); sys.exit()
+    if so == ["feixe"]:   # só o palco do feixe, sem mexer nos outros sons
+        gerar_feixe(); nivelar(["amb_feixe", "chegada_queda", "chegada_impacto"]); sys.exit()
+    if so == ["canion"]:   # só o palco do cânion, sem mexer nos outros sons
+        gerar_canion(); nivelar(["amb_canion", "chegada_salto"]); sys.exit()
     if "efeitos" in so: gerar_efeitos()
     if "anuncios" in so: gerar_anuncios()
-    if "ambiente" in so: gerar_ambiente()
+    if "ambiente" in so: gerar_ambiente(); gerar_cidadela(); gerar_aurora(); gerar_olimpo(); gerar_canion(); gerar_hangar()
     if "musica" in so:
         x, _ = musica_luta(); salvar("mus_luta", x, 0.8)
         x, _ = musica_menu(); salvar("mus_menu", x, 0.8)

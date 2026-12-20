@@ -1,0 +1,193 @@
+{
+ "cam0": [
+  0,
+  -101
+ ],
+ "fundo_rgb": [
+  20,
+  10,
+  9
+ ],
+ "luz": [
+  255,
+  214,
+  176
+ ],
+ "camadas": [
+  {
+   "nome": "ceu",
+   "tex": "ceu.png",
+   "pos": [
+    -260,
+    -330
+   ],
+   "f": 0.03,
+   "fy": 0.25,
+   "z": -100
+  },
+  {
+   "nome": "nuvens_longe",
+   "tex": "nuvens_longe.png",
+   "pos": [
+    0,
+    -154
+   ],
+   "f": 0.06,
+   "fy": 0.4,
+   "z": -97,
+   "vel": 3.0
+  },
+  {
+   "nome": "serra",
+   "tex": "serra.png",
+   "pos": [
+    -300,
+    -140
+   ],
+   "f": 0.12,
+   "fy": 0.5,
+   "z": -92
+  },
+  {
+   "nome": "planicie",
+   "tex": "planicie.png",
+   "pos": [
+    -340,
+    -112
+   ],
+   "f": 0.3,
+   "fy": 0.85,
+   "z": -86
+  },
+  {
+   "nome": "penhascos",
+   "tex": "penhascos.png",
+   "pos": [
+    -400,
+    -220
+   ],
+   "f": 0.5,
+   "fy": 1.0,
+   "z": -62
+  },
+  {
+   "nome": "poeira_meio",
+   "tex": "poeira_meio.png",
+   "pos": [
+    0,
+    -98
+   ],
+   "f": 0.55,
+   "fy": 1.0,
+   "z": -55,
+   "vel": 26.0
+  }
+ ],
+ "animados": [
+  {
+   "tex": "feixe.png",
+   "quadros": 24,
+   "fps": 12,
+   "pos": [
+    -80,
+    -300
+   ],
+   "f": 0.3,
+   "fy": 0.85,
+   "z": -85,
+   "fase": 0
+  },
+  {
+   "tex": "pedras.png",
+   "quadros": 24,
+   "fps": 12,
+   "pos": [
+    -60,
+    -186
+   ],
+   "f": 0.3,
+   "fy": 0.85,
+   "z": -84,
+   "fase": 0
+  }
+ ],
+ "ruinas_f": 0.5,
+ "brilhos": [
+  [
+   -310,
+   -120
+  ],
+  [
+   -268,
+   -160
+  ],
+  [
+   292,
+   -110
+  ],
+  [
+   330,
+   -150
+  ],
+  [
+   60,
+   -120
+  ],
+  [
+   -30,
+   -96
+  ]
+ ],
+ "vagalumes": [],
+ "pulsos": [
+  {
+   "tex": "clarao.png",
+   "pos": [
+    -150,
+    -352
+   ],
+   "f": 0.3,
+   "fy": 0.85,
+   "z": -87,
+   "a0": 0.4,
+   "a1": 0.95,
+   "periodo": 2.0
+  },
+  {
+   "tex": "luz_chao.png",
+   "pos": [
+    -450,
+    -76
+   ],
+   "f": 0.42,
+   "fy": 1.0,
+   "z": -39,
+   "a0": 0.35,
+   "a1": 0.85,
+   "periodo": 2.0
+  }
+ ],
+ "chao": {
+  "tex": "chao.png",
+  "x0": -760,
+  "y0": -76,
+  "h": 116,
+  "quadros": 4,
+  "E": 152.0,
+  "D": 700.0,
+  "z": -40
+ },
+ "chegada": {
+  "feixe": "feixe.png",
+  "esconder": [
+   "feixe.png",
+   "clarao.png",
+   "pedras.png",
+   "luz_chao.png"
+  ],
+  "x": 0,
+  "y": -94,
+  "f": 0.3,
+  "fy": 0.85
+ }
+}

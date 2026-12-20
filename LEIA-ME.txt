@@ -42,6 +42,37 @@ ESPECIAIS (cada lutador tem dois; os comandos valem olhando para a direita, do o
 - Iskra: Palavra das Gerações (meia-lua trás + soco) prende de longe | Passo das Gerações (meia-lua frente + chute) quatro golpes seguidos.
 - Os comandos aparecem também na tela de escolha.
 
+PALCO NOVO: O FEIXE CAÍDO
+- Deserto rochoso sob um céu de poeira vermelha, com uma coluna de luz pulsando no meio da planície.
+- Abre com uma chegada: a câmera desce do espaço seguindo uma luz que cai e vira a coluna. Qualquer golpe,
+  Esc ou Start pula a abertura. Ela só toca no 1º round de cada partida.
+
+PALCO NOVO: A CIDADELA DA CHAMA VERDE
+- Um pequeno reino-fortaleza nas montanhas, numa noite de neve e tempestade. Ao fundo, o castelo no alto do
+  penhasco com a chama verde acesa no topo da torre e a aldeia de telhados íngremes logo abaixo.
+- No pátio: braseiros de fogo verde, os estandartes do reino (uma torre sobre uma chama) e dois sentinelas de
+  ferro parados que de vez em quando correm o olho pelo pátio. Neve caindo, relâmpagos verdes ao longe e o
+  anel de bronze do chão acende quando os golpes acertam.
+
+PALCO NOVO: A SAVANA DA AURORA ROXA
+- Planície noturna de capim azulado sob uma aurora roxa e rosa que ondula no céu, com acácias e estrelas.
+- Panteras negras andam pelo capim ao fundo, uma descansa num galho e olhos brilham no mato. Os glifos de garra
+  do chão acendem quando os golpes acertam.
+
+PALCO NOVO: O MONTE OLIMPO
+- Terraço de mármore acima das nuvens, na hora dourada, com o grande templo no pico, ilhas de templos ligadas
+  por pontes, duas estátuas gigantes e uma tempestade com raios de um lado.
+- Braseiros de bronze, estandartes de linho ao vento e o medalhão do chão que acende em ouro nos golpes.
+
+PALCO NOVO: O CÂNION DA FROTA
+- Cânions vermelhos ao pôr do sol, com naves colossais pairando no céu e máquinas andantes cruzando a planície.
+- Abre com as naves chegando de um salto pelo espaço, uma a uma, e elas ficam no céu a luta toda. Qualquer
+  golpe, Esc ou Start pula a abertura. Ela só toca no 1º round de cada partida.
+
+PALCO NOVO: O HANGAR DA NAVE-FORTALEZA
+- Hangar escuro com tubos de luz azul, uma janela em arco enorme dando pro espaço e uma fileira de soldados de
+  armadura em formação. De tempos em tempos uma nave chega de um salto pela janela.
+
 SOM
 - Efeitos de golpe (cada lutador bate com o som do seu material: carne, metal, pedra, cristal ou magia), defesa,
   pulo, pouso, queda, especial, explosão, nocaute, anúncios de round e sons de menu.
