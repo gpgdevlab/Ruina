@@ -38,6 +38,7 @@ const AMB := {
 	"hangar": {"n": 46, "tipo": "poeira", "sem_bando": true, "cores": [Color8(190, 236, 246), Color8(96, 150, 186), Color8(52, 84, 126)]},
 	"invertido": {"n": 30, "tipo": "poeira", "sem_bando": true, "cores": [Color8(120, 140, 150), Color8(80, 96, 106), Color8(50, 60, 68)]},
 	"planalto": {"n": 30, "tipo": "neve", "cores": [Color8(250, 252, 255), Color8(214, 220, 228), Color8(170, 178, 190)]},
+	"bosque": {"n": 44, "tipo": "petala", "sem_bando": true, "cores": [Color8(255, 236, 140), Color8(236, 182, 60), Color8(176, 124, 34)]},
 	"orbe": {"n": 34, "tipo": "polen", "sem_bando": true, "cores": [Color8(255, 246, 204), Color8(242, 204, 92), Color8(200, 144, 42)]},
 }
 ## relâmpago ao longe: cor do clarão por palco
