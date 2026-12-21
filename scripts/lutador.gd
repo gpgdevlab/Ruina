@@ -1237,7 +1237,8 @@ func receber(atacante: Lutador, g: Dictionary, ponto: Vector2, de_x: float) -> b
 	if invencivel or estado == "nocaute": return false
 	# round decidido (NOCAUTE!/TEMPO!: o main tira o controle dos dois): projétil que ainda voava não pode mais
 	# derrubar nem nocautear o vencedor (ele ficava deitado durante a vitória e "X VENCE")
-	if not controle: return false
+	# exceção: golpe do mesmo quadro do nocaute ainda vale (troca de golpes = KO duplo)
+	if not controle and not (main_ref and main_ref.ko_neste_quadro()): return false
 	var lado := signf(position.x - de_x)
 	if lado == 0.0: lado = -float(olhando)
 	# (18/12) especial que segura o golpe: espelho, armadura, cúpula, reverência, bolso...
@@ -1390,6 +1391,8 @@ func _soltar_preso(e: Dictionary, dt: float) -> void:
 ## dano sem mudar o estado (marteladas da forja, armadura do Ogrum): a HUD, o som e as faíscas veem o acerto
 func dano_direto(atacante: Lutador, dano: float, ponto: Vector2, esp_id := "") -> void:
 	if invencivel and estado != "agarrado": return
+	# round decidido: marteladas de um agarrão em curso não tiram mais vida (mesma regra de receber)
+	if not controle and not (main_ref and main_ref.ko_neste_quadro()): return
 	vida = maxf(0.0, vida - dano)
 	flash = 1.0; congelado = maxf(congelado, 0.06); _tremor = 1.5
 	if esp_id != "" and conta_esp:

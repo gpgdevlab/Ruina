@@ -354,6 +354,10 @@ func _ao_nocaute(quem: Lutador) -> void:
 	if cenario.has_method("pulsar_runas"): cenario.pulsar_runas(2.0)
 	_marcar_vitoria(vencedor)
 
+## o round acabou por nocaute NESTE quadro? (golpes do mesmo quadro ainda valem: KO duplo)
+func ko_neste_quadro() -> bool:
+	return estado == "ko" and Engine.get_physics_frames() == _quadro_fim
+
 ## os dois caíram no mesmo quadro (troca de golpe com projétil): ninguém ganha o round
 func _ko_duplo() -> void:
 	var i := 0 if vencedor == p1 else 1
