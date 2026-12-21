@@ -1,4 +1,4 @@
-"""VAELOR, o herdeiro da fenda: corpo de basalto rachado, ombro-cratera, elmo-bocarra e meia-lua de vidro de vulcão."""
+"""VAELOR, o herdeiro da fenda: corpo de basalto rachado, ombro-cratera, elmo-bocarra e espada de energia."""
 import sys; sys.path.insert(0, r"C:\home\claude\v4\novos")
 from kit import *
 k = Kit("vaelor", "morrowen", "Morrowen_Corpo"); rng = np.random.default_rng(11); k.lisa(5)
@@ -67,14 +67,26 @@ for t, L in ((-112, .060), (-66, .098), (-20, .062), (20, .062), (66, .098), (11
 for t, L in ((-89, .058), (-43, .070), (0, .050), (43, .070), (89, .058)):
     t = math.radians(t); x, y = math.sin(t) * .106, -.106 - math.cos(t) * .098; g.append(tubo([hc + V(x, y, -.146), hc + V(x * .98, y, -.146 + L)], [.025, .003], 4))
 k.peca("dentes", g, bas, "head")
-# MEIA-LUA: grossa no meio, gume aceso quebrado, segura pelo centro
+# ESPADA DE ENERGIA: labareda larga que sai de uma guarda de basalto rachado; borda ondulada, miolo claro, ponta em duas línguas, fagulhas soltas
+ene = k.mat("energia", (1, .80, .40), 3.0)
 h0 = k.h("hand_r"); hd = un(k.t("middle_01_r") - h0); up = un(V(0, 0, 1) - hd * hd[2]); la = np.cross(hd, up)
-c0 = h0 + hd * .085; R = .42; VV = []; GG = []; N = 23
-for i, t in enumerate(np.radians(np.linspace(-58, 74, N))):
-    q = i / (N - 1); w = .115 * math.sin(math.pi * q) ** .7 + .004; e = hd * math.cos(t) + up * math.sin(t); o = c0 - hd * (R - .05); dente = .018 * ((i * 7) % 3 - 1) * (0 < i < N - 1)
-    VV.append([o + e * (R + dente), o + e * (R - w * .5) + la * .020, o + e * (R - w), o + e * (R - w * .5) - la * .020]); GG.append([o + e * (R + dente + .004), o + e * (R + dente - .016) + la * .014, o + e * (R + dente - .016) - la * .014])
+c0 = h0 + hd * .085; ei = un(up + hd * .30); gu = un(hd - ei * np.dot(hd, ei))      # ei = comprimento da lâmina, gu = lado do gume
+# osso só da chama, preso à mão: é ele que estica e tremula (golpes_vaelor.depois)
+bpy.context.view_layer.objects.active = k.arm; bpy.ops.object.mode_set(mode="EDIT"); eb = k.arm.data.edit_bones.new("chama")
+eb.head = tuple(c0 + ei * .10); eb.tail = tuple(c0 + ei * .50); eb.parent = k.arm.data.edit_bones["hand_r"]; eb.use_deform = True; bpy.ops.object.mode_set(mode="OBJECT")
 def liga(S, m): return np.array(S).reshape(-1, 3), [(i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j) for i in range(len(S) - 1) for j in range(m)] + [tuple(range(m))[::-1], tuple((len(S) - 1) * m + j for j in range(m))]
-k.peca("lamina", liga(VV, 4), vid, "hand_r"); k.peca("gume", liga(GG[2:-2], 3), lava, "hand_r")
-k.peca("cabo", [tubo([c0 - up * .10, c0 + up * .10], .020, 7), tubo([c0 - up * .085, c0 - up * .085 + hd * .07], .015, 6), tubo([c0 + up * .085, c0 + up * .085 + hd * .07], .015, 6)], cou, "hand_r")
-k.peca("cristal", [(*elips(c0 - hd * .035, (.034, .034, .060), (la, hd, up), 5, 4), 0)], lava, "hand_r")
+def lingua(z0, z1, L, x0, x1, esp, fase, on):
+    S = []
+    for i in range(17):
+        q = i / 16; z = z0 + (z1 - z0) * q; c = c0 + ei * z + gu * (x0 + (x1 - x0) * q ** 2 + on * math.sin(q * 9 + fase) * q)
+        b = L * (.62 + .60 * math.sin(math.pi * min(1, q * 1.15)) ** .8) * (1 - q ** 5) + .003; o = 1 + .20 * math.sin(q * 21 + fase)
+        S.append([c + gu * b * o, c + la * esp, c - gu * b * (2 - o), c - la * esp])
+    return liga(S, 4)
+k.peca("gume", [lingua(.12, .90, .070, 0, .030, .014, 0, .014), lingua(.52, .80, .042, -.040, -.115, .012, 2, .010)], lava, "chama")
+k.peca("lamina", [lingua(.12, .76, .034, 0, .018, .030, 0, .014), lingua(.54, .70, .015, -.046, -.080, .026, 2, .006)], ene, "chama")
+k.peca("fagulhas", [(*elips(c0 + ei * z + gu * x, (.010, .010, .020), (gu, la, ei), 5, 4), 0) for z, x in ((.98, .055), (.90, -.105), (.60, .125), (.36, -.115))], lava, "chama")
+g = [(*tubo([c0 - ei * .15, c0 + ei * .09], .021, 7), 0), (*elips(c0 - ei * .165, (.036, .036, .034), None, 6, 4), 1)]
+for sg in (1, -1):      # guarda: duas garras de basalto que seguram o fogo
+    g.append((*tubo([c0 + ei * .085, c0 + ei * .100 + gu * sg * .070, c0 + ei * .165 + gu * sg * .112, c0 + ei * .235 + gu * sg * .092], [.032, .032, .022, .003], 5), 1))
+k.peca("cabo", g, [cou, cro], "hand_r"); k.peca("cristal", [(*elips(c0 + ei * .115, (.030, .040, .034), (gu, la, ei), 6, 4), 0)], lava, "hand_r")
 k.salvar(.97)

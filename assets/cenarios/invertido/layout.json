@@ -1,0 +1,101 @@
+{
+ "cam0": [
+  0,
+  -101
+ ],
+ "fundo_rgb": [
+  16,
+  21,
+  27
+ ],
+ "luz": [
+  150,
+  172,
+  184
+ ],
+ "camadas": [
+  {
+   "nome": "ceu",
+   "tex": "ceu.png",
+   "pos": [
+    -260,
+    -340
+   ],
+   "f": 0.03,
+   "fy": 0.25,
+   "z": -100
+  },
+  {
+   "nome": "planicie",
+   "tex": "planicie.png",
+   "pos": [
+    -320,
+    -132
+   ],
+   "f": 0.08,
+   "fy": 0.3,
+   "z": -96
+  },
+  {
+   "nome": "neblina_longe",
+   "tex": "neblina_longe.png",
+   "pos": [
+    0,
+    -112
+   ],
+   "f": 0.12,
+   "fy": 0.35,
+   "z": -94,
+   "vel": 4.0
+  },
+  {
+   "nome": "neblina_meio",
+   "tex": "neblina_meio.png",
+   "pos": [
+    0,
+    -98
+   ],
+   "f": 0.3,
+   "fy": 0.6,
+   "z": -84,
+   "vel": 9.0
+  },
+  {
+   "nome": "rochas",
+   "tex": "rochas.png",
+   "pos": [
+    -400,
+    -230
+   ],
+   "f": 0.32,
+   "fy": 0.65,
+   "z": -86
+  },
+  {
+   "nome": "frente",
+   "tex": "frente.png",
+   "pos": [
+    -450,
+    -316
+   ],
+   "f": 0.5,
+   "fy": 1.0,
+   "z": -60
+  }
+ ],
+ "animados": [],
+ "ruinas_f": 0.5,
+ "brilhos": [],
+ "vagalumes": [],
+ "pulsos": [],
+ "chao": {
+  "tex": "chao.png",
+  "x0": -760,
+  "y0": -76,
+  "h": 116,
+  "quadros": 4,
+  "E": 152.0,
+  "D": 700.0,
+  "z": -40
+ }
+}

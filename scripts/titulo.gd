@@ -1,6 +1,6 @@
 extends Node2D
 ## Tela de título e escolha de personagem em PIXEL ART (tela base 480x270, coordenadas inteiras).
-## Grade de 18 lutadores (4 colunas, a última linha centralizada). P1: A/D (e W/S para trocar de linha) escolhem, Enter (ou J/Espaço) confirma.
+## Grade de 20 lutadores (4 x 5; se a última linha ficar curta, ela é centralizada). P1: A/D (e W/S para trocar de linha) escolhem, Enter (ou J/Espaço) confirma.
 ## P2 entra apertando ←/→ (ou Num 1 / Num Enter), escolhe com as setas e confirma com Num Enter ou Num 1.
 ## Nome, título e especial vêm de Personagens; retrato e sprites têm substitutos se ainda não existirem. Se só o P1 escolher, ele também escolhe o adversário da CPU (modo 1 jogador × CPU).
 ## Controle (joypad): o 1º é do P1 e o 2º do P2 — direcional ou analógico escolhem, A/Start confirma, B volta.

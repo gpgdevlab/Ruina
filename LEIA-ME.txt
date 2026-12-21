@@ -1,4 +1,4 @@
-Ruína Arcana (Windows 64 bits): 18 lutadores + o chefe Solennar, 14 cenários. Novos: Varko, Tisne, Roma, Limiar, Vaelor e Kessa.
+Ruína Arcana (Windows 64 bits): 20 lutadores + o chefe Solennar, 17 cenários. Novos: Varko, Tisne, Roma, Limiar, Vaelor, Kessa, Nyra e Sael.
 Tem skins, modo história, palcos, teclas editáveis e controle de Xbox/PlayStation.
 - Dê dois cliques em RuinaArcana.exe. Não precisa instalar nada.
 - Se o Windows mostrar "O Windows protegeu o computador", clique em "Mais informações" e depois em "Executar assim mesmo"
@@ -42,8 +42,10 @@ ESPECIAIS (cada lutador tem dois; os comandos valem olhando para a direita, do o
 - Tisne: Rajada de Manchas (meia-lua frente + soco) jorro de longe | Eclipse (meia-lua trás + chute) explode para os dois lados.
 - Roma: Punho da Legião (meia-lua frente + soco) soco blindado que arremessa | Via de Pistões (meia-lua trás + chute) colunas sobem em fila.
 - Limiar: Golpe Distante (meia-lua frente + soco) o punho sai por outra porta | Queda do Salto (meia-lua trás + chute) some e cai do céu em luz.
-- Vaelor: Lâmina Arremessada (meia-lua frente + soco) vai e volta, acerta duas vezes | Ascensão Rubra (meia-lua trás + soco) antiaéreo.
+- Vaelor: Corte de Energia (meia-lua frente + soco) o corte voa da espada | Ascensão Rubra (meia-lua trás + soco) antiaéreo.
 - Kessa: Dardo Rúnico (meia-lua frente + soco) tiro reto e rápido | Corrente de Captura (meia-lua frente + chute) puxa para perto.
+- Nyra: Descarga (meia-lua frente + soco) soco de choque que paralisa | Chave de Perna (meia-lua frente + chute) derruba até quem defende.
+- Sael: Tiro de Cristal (meia-lua frente + soco) um tiro veloz | Rajada (meia-lua frente + chute) três tiros seguidos.
 - Os comandos aparecem também na tela de escolha.
 
 PALCO NOVO: O FEIXE CAÍDO

@@ -156,7 +156,7 @@
    "motivo": "Vaelor nasceu na beira da fenda que o cristal abriu no chão. Ela queimou a casa dele e deixou a pele feita de pedra. Desde então cada dor acende mais uma rachadura, e ele quer que o Rei sinta todas.",
    "final": [
     "O trono racha ao meio e a lava sobe até os joelhos de Vaelor. Ele espera a raiva voltar, como sempre voltou. Desta vez ela não vem.",
-    "Ele finca a lâmina na beira da fenda e senta ao lado. O calor que sobra aquece o vale inteiro, e a primeira horta em cem anos brota na cinza."
+    "Ele apaga a espada, finca o cabo na beira da fenda e senta ao lado. O calor que sobra aquece o vale inteiro, e a primeira horta em cem anos brota na cinza."
    ],
    "provocacao": "Pode bater. Eu acendo.",
    "resposta_ao_rei": "Esta fenda é sua, Rei. Vim devolver."
@@ -169,6 +169,24 @@
    ],
    "provocacao": "Já li o seu próximo passo. Estava mal escrito.",
    "resposta_ao_rei": "O senhor está catalogado, Majestade. Sob 'dívidas'."
+  },
+  "NYRA": {
+   "motivo": "Nas torres do litoral, os condutores levam o relâmpago de uma cidade à outra dentro de bastões de cobre. Quando o Rei secou as nuvens, as torres se apagaram. Nyra passou a levar segredos no lugar da luz.",
+   "final": [
+    "Nyra encosta os dois bastões no trono vazio e deixa sair tudo o que guardou. O raio sobe pela torre e abre o céu.",
+    "Chove no litoral pela primeira vez em onze anos. Uma a uma as torres acendem, e na mais alta há duas xícaras na mesa: a dela e a da irmã."
+   ],
+   "provocacao": "Fica parado. Ah, já ficou.",
+   "resposta_ao_rei": "Trouxe a conta de luz, Majestade."
+  },
+  "SAEL": {
+   "motivo": "Sael guarda o passo da neve, onde o cristal cresce dentro do gelo. Ela lapida cada lasca que atira. Há um mês o gelo começou a falar com a voz da irmã, e pediu que ela abrisse o portão.",
+   "final": [
+    "O último tiro de Sael atravessa o Cristal-Mãe e para do outro lado, inteiro. A voz no gelo se cala no meio de uma palavra.",
+    "Ela tranca o passo e desce para o litoral, seguindo as torres acesas. Leva a lasca no bolso, sem polir. Algumas coisas não precisam de fio."
+   ],
+   "provocacao": "Eu contei o vento. Você não.",
+   "resposta_ao_rei": "Essa voz não é sua. Devolva."
   }
  },
  "rivalidades": [
@@ -297,6 +315,24 @@
    "b": "YSOLDE",
    "fala_a": "Suas runas valem mais soltas do que num juramento.",
    "fala_b": "Juramento não se caça. Se cumpre."
+  },
+  {
+   "a": "NYRA",
+   "b": "SAEL",
+   "fala_a": "Você ainda guarda a porta de uma casa vazia, mana?",
+   "fala_b": "Guardo. Alguém precisava ficar para você poder ir."
+  },
+  {
+   "a": "NYRA",
+   "b": "KESSA",
+   "fala_a": "Você vende silêncio. Eu entrego recado. Vamos brigar pelo cliente?",
+   "fala_b": "Seu recado já estava lido. Cobro só pela tradução."
+  },
+  {
+   "a": "SAEL",
+   "b": "CRYSSE",
+   "fala_a": "Seu gelo é bonito. O meu tem endereço.",
+   "fala_b": "O meu não precisa de endereço. O inverno chega a todos."
   }
  ],
  "solennar": {

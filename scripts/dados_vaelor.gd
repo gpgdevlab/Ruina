@@ -10,11 +10,12 @@ const DADOS := {
 	"tom_alt": Color(0.85, 0.95, 1.1),
 	"aura": "vaelor_fumaca", "aura_osso": "head",     # fumaça que sai da cratera do elmo (Lutador._ready)
 	"especiais": [
-		# vai pelo alto e volta por baixo: acerta nos dois caminhos. Ele fica de mãos vazias até ela voltar
-		{"nome": "Lâmina Arremessada", "descricao": "VAI E VOLTA: ACERTA DUAS VEZES", "comando": "qcf", "botao": "P",
-			"tipo": "vaelor_lamina", "altura": "medio", "dano": 66.0, "dano_volta": 54.0, "alcance": 205.0, "alcance_fraco": 115.0,
-			"t_ida": 0.46, "t_ida_fraco": 0.34, "atordoa": 0.42, "defesa": 0.28, "empurra": 110.0, "chip": 7.0, "hitstop": 0.1, "vel_anim": 1.0},
-		# antiaéreo: sobe girando a lâmina. No vento ou na defesa cai devagar (punível)
+		# o corte sai da espada e atravessa parte da tela. Alto: não dá para agachar por baixo, só pular ou defender
+		{"nome": "Corte de Energia", "descricao": "O CORTE VOA E SOME NO CAMINHO", "comando": "qcf", "botao": "P",
+			"tipo": "vaelor_corte", "slot": "projetil", "altura": "medio", "dano": 92.0, "alcance": 210.0, "alcance_fraco": 120.0,
+			"vel_fraco": 215.0, "vel_forte": 310.0, "atordoa": 0.42, "defesa": 0.28, "empurra": 150.0, "chip": 9.0, "hitstop": 0.12,
+			"caixa": [-14, -24, 24, 52], "vel_anim": 1.15},
+		# antiaéreo: sobe girando a espada. No vento ou na defesa cai devagar (punível)
 		{"nome": "Ascensão Rubra", "descricao": "SOBE GIRANDO: DERRUBA QUEM PULA", "comando": "qcb", "botao": "P",
 			"tipo": "vaelor_ascensao", "altura": "medio", "dano": 112.0, "atordoa": 0.6, "defesa": 0.3, "empurra": 120.0,
 			"chip": 12.0, "hitstop": 0.18, "derruba": true, "parado": 0.2},

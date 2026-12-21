@@ -181,12 +181,32 @@
 	},
 	"VAELOR": {
 		"jab": 0.111,
-		"direto": 0.143,
+		"direto": 0.4,
 		"chute": 0.127,
 		"chute_alto": 0.175,
-		"soco_baixo": 0.143,
+		"soco_baixo": 0.36,
 		"rasteira": 0.159,
-		"soco_ar": 0.159,
+		"soco_ar": 0.32,
+		"chute_ar": 0.127
+	},
+	"NYRA": {
+		"jab": 0.159,
+		"direto": 0.159,
+		"chute": 0.143,
+		"chute_alto": 0.127,
+		"soco_baixo": 0.159,
+		"rasteira": 0.159,
+		"soco_ar": 0.175,
+		"chute_ar": 0.143
+	},
+	"SAEL": {
+		"jab": 0.127,
+		"direto": 0.28,
+		"chute": 0.111,
+		"chute_alto": 0.127,
+		"soco_baixo": 0.127,
+		"rasteira": 0.159,
+		"soco_ar": 0.127,
 		"chute_ar": 0.127
 	}
 }
