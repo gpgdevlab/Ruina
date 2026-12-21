@@ -189,9 +189,9 @@
    "resposta_ao_rei": "Essa voz não é sua. Devolva."
   },
   "CASSIO": {
-   "motivo": "Na cidade de onde ele vem, a rua tem três luas e metade dos vizinhos tem mais de um corpo. Alguém daqui anda roubando lembranças de lá. Ollo achou uma gaveta vazia na própria concha, e Cássio pegou o casaco.",
+   "motivo": "Na cidade de onde ele vem, a rua tem três luas e metade dos vizinhos tem mais de um corpo. Alguém daqui anda roubando lembranças de lá. Ollo, o dragão-azul que dorme no bolso do casaco, acordou sem lembrar o próprio nome, e Cássio pegou o casaco.",
    "final": [
-    "Atrás do trono há uma parede de gavetas, todas sem nome. Ollo abre a primeira e escuta. Leva um tempo até conseguir fechar.",
+    "Atrás do trono há uma parede de gavetas, todas sem nome. Ollo voa até a primeira, abre com a ponta dos leques e escuta. Leva um tempo até conseguir fechar.",
     "Eles devolvem uma lembrança por dia, de porta em porta. A última é do próprio Cássio: uma cozinha acesa, e alguém rindo. Ele guarda no bolso de dentro."
    ],
    "provocacao": "Só mais uma pergunta. Fica em pé.",
