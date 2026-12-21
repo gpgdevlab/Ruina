@@ -187,6 +187,15 @@
    ],
    "provocacao": "Eu contei o vento. Você não.",
    "resposta_ao_rei": "Essa voz não é sua. Devolva."
+  },
+  "THOR": {
+   "motivo": "Quando o Cristal-Mãe rachou, o estalo cruzou o céu como um trovão. Só que não era dele. Thor desceu pela tempestade para saber quem anda trovejando sem pedir licença, com o martelo na mão e a barba cheia de faíscas.",
+   "final": [
+    "Thor crava o martelo no coração do cristal, e o trovão que sai dali, enfim, é o dele. A cidade torta estremece e para de cair.",
+    "Ele sobe de volta pela tempestade, mas deixa um raio preso no topo do campanário. Se alguém trovejar de novo sem pedir, ele vai ouvir."
+   ],
+   "provocacao": "Bate mais forte. Ainda nem trovejou.",
+   "resposta_ao_rei": "Rei sem coroa? Pois eu tenho martelo."
   }
  },
  "rivalidades": [
@@ -333,6 +342,12 @@
    "b": "CRYSSE",
    "fala_a": "Seu gelo é bonito. O meu tem endereço.",
    "fala_b": "O meu não precisa de endereço. O inverno chega a todos."
+  },
+  {
+   "a": "THOR",
+   "b": "OGRUM",
+   "fala_a": "Ferreiro! Dizem que você bate bem no metal. Vamos ver se apanha tão bem quanto bate.",
+   "fala_b": "Seu martelo é bonito. O meu tem calo."
   }
  ],
  "solennar": {

@@ -156,6 +156,7 @@ const _D_VARKO := preload("res://scripts/dados_varko.gd")
 const _D_TISNE := preload("res://scripts/dados_tisne.gd")
 const _D_ROMA := preload("res://scripts/dados_roma.gd")
 const _D_LIMIAR := preload("res://scripts/dados_limiar.gd")
+const _D_THOR := preload("res://scripts/dados_thor.gd")
 
 const DADOS := {
 	"YSOLDE": {
@@ -301,6 +302,7 @@ const DADOS := {
 	"TISNE": _D_TISNE.DADOS,
 	"ROMA": _D_ROMA.DADOS,
 	"LIMIAR": _D_LIMIAR.DADOS,
+	"THOR": _D_THOR.DADOS,
 	# ---- CHEFE (não jogável): só o último adversário do modo história. "jogavel": false e fora de ORDEM,
 	# então não aparece na grade de escolha. "vida" só vale com o patch de lutador.gd (vida_max lido daqui).
 	"SOLENNAR": {
@@ -331,7 +333,7 @@ const DADOS := {
 	},
 }
 
-const ORDEM := ["YSOLDE", "MORROWEN", "CALYX", "GRAEL", "VESPERA", "OGRUM", "CRYSSE", "QUILLON", "THALLOW", "ODRANE", "VESSRA", "ISKRA", "VARKO", "TISNE", "ROMA", "LIMIAR", "VAELOR", "KESSA", "NYRA", "SAEL"]
+const ORDEM := ["YSOLDE", "MORROWEN", "CALYX", "GRAEL", "VESPERA", "OGRUM", "CRYSSE", "QUILLON", "THALLOW", "ODRANE", "VESSRA", "ISKRA", "VARKO", "TISNE", "ROMA", "LIMIAR", "VAELOR", "KESSA", "NYRA", "SAEL", "THOR"]
 
 static func dados(id: String) -> Dictionary:
 	return DADOS.get(id, DADOS[ORDEM[0]])

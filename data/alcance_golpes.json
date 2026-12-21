@@ -208,5 +208,15 @@
 		"rasteira": 0.159,
 		"soco_ar": 0.127,
 		"chute_ar": 0.127
+	},
+	"THOR": {
+		"jab": 0.127,
+		"direto": 0.206,
+		"chute": 0.143,
+		"chute_alto": 0.159,
+		"soco_baixo": 0.127,
+		"rasteira": 0.095,
+		"soco_ar": 0.206,
+		"chute_ar": 0.111
 	}
 }
