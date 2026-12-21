@@ -6,6 +6,7 @@ extends Node2D
 
 const Lutador_ := preload("res://scripts/lutador.gd")
 const CPU := preload("res://scripts/cpu.gd")
+const HUD_ := preload("res://scripts/hud.gd")
 const Projetil_ := preload("res://scripts/projetil.gd")
 const ModoHistoria := preload("res://scripts/modo_historia.gd")
 const CHAO := 0.0
@@ -26,8 +27,8 @@ var tempo_round := TEMPO_ROUND   # teste: -- --relogio=10
 var p1: Lutador
 var p2: Lutador
 var camera: Camera2D
-var cenario: Node2D
-var painel: Node            # hud.gd (de outro trabalhador: só chamamos os métodos combinados)
+var cenario: CenarioPixel
+var painel: HUD_
 var efeitos: Node2D
 var particulas: Particulas
 var _est_ant := ["", ""]   # pra notar o início de um especial
@@ -113,47 +114,14 @@ func _ready() -> void:
 
 # ---------------- montagem ----------------
 func _cenario() -> void:
-	# CenarioPixel (scripts/cenario_pixel.gd) é de outro trabalhador; carregado pelo caminho para o jogo
-	# continuar abrindo mesmo antes de ele existir.
-	if ResourceLoader.exists("res://scripts/cenario_pixel.gd"):
-		cenario = load("res://scripts/cenario_pixel.gd").new()
-		var id_palco := Cenarios.para_luta()
-		if ModoHistoria.ativo: id_palco = ModoHistoria.palco_da_luta()
-		cenario.usar(id_palco)
-		Som.ambiente(id_palco)
-	else:
-		cenario = _fundo_provisorio()
+	cenario = CenarioPixel.new()
+	var id_palco := Cenarios.para_luta()
+	if ModoHistoria.ativo: id_palco = ModoHistoria.palco_da_luta()
+	cenario.usar(id_palco)
+	Som.ambiente(id_palco)
 	cenario.name = "Cenario"
 	add_child(cenario)
 	Som.musica("mus_luta")
-
-func _fundo_provisorio() -> Node2D:
-	# só para testar enquanto o cenário pixel não chega: céu em faixas, duas luas, ruínas e chão de lajes
-	var n := Node2D.new()
-	var faixas := [Color8(38, 22, 66), Color8(58, 30, 88), Color8(86, 40, 104), Color8(124, 56, 110),
-		Color8(166, 78, 104), Color8(204, 112, 96), Color8(232, 150, 96)]
-	var y := -340.0
-	for i in faixas.size():
-		var h := 50.0 if i < faixas.size() - 1 else 400.0
-		var r := ColorRect.new(); r.color = faixas[i]; r.position = Vector2(-800, y); r.size = Vector2(1600, h + 1)
-		n.add_child(r); y += h
-	for lua in [[Vector2(-150, -230), 22.0, Color8(236, 226, 250)], [Vector2(-95, -250), 9.0, Color8(190, 220, 255)]]:
-		var p := Polygon2D.new(); p.color = lua[2]
-		var pts := PackedVector2Array()
-		for k in 24: pts.append((lua[0] as Vector2) + Vector2(cos(k * TAU / 24), sin(k * TAU / 24)) * lua[1])
-		p.polygon = pts; n.add_child(p)
-	var ruina := Color8(52, 30, 70)
-	for c in [[-360, 70, 120], [-170, 26, 70], [40, 34, 96], [250, 60, 130], [430, 30, 80]]:
-		var r := ColorRect.new(); r.color = ruina
-		r.position = Vector2(c[0], -c[2]); r.size = Vector2(c[1], c[2]); n.add_child(r)
-	var chao := ColorRect.new(); chao.color = Color8(92, 74, 96); chao.position = Vector2(-800, 0); chao.size = Vector2(1600, 60)
-	n.add_child(chao)
-	var topo := ColorRect.new(); topo.color = Color8(140, 116, 132); topo.position = Vector2(-800, -2); topo.size = Vector2(1600, 3)
-	n.add_child(topo)
-	for x in range(-800, 800, 48):
-		var j := ColorRect.new(); j.color = Color8(58, 44, 66); j.position = Vector2(x, 1); j.size = Vector2(1, 40)
-		n.add_child(j)
-	return n
 
 func _lutadores(roteiro1: Array, roteiro2: Array) -> void:
 	p1 = Lutador_.new(); p1.jogador = 1; p1.name = "P1"; p1.personagem = Personagens.p1
@@ -199,37 +167,27 @@ func _camera() -> void:
 	camera.position = Vector2(0, CAM_Y)
 	add_child(camera)
 	camera.make_current()
-	if cenario.has_method("configurar"): cenario.configurar(camera)
-	if cenario.has_method("luz"):   # tom da luz do palco nos lutadores (integra o boneco ao cenário)
+	cenario.configurar(camera)
+	if cenario:   # tom da luz do palco nos lutadores (integra o boneco ao cenário)
 		for p in [p1, p2]:
 			if p:
 				p.modulate = cenario.luz()
 				if p.mat_flash: p.mat_flash.set_shader_parameter("luz_recorte", cenario.luz().lightened(0.35))
-				var rf: Array = REFLEXOS.get(str(cenario.get("id_palco")) if "id_palco" in cenario else "", [])
+				var rf: Array = REFLEXOS.get(str(cenario.id_palco), [])
 				if not rf.is_empty() and not Particulas.desligado: p.ligar_reflexo(rf[0], rf[1])
 
 func _interface() -> void:
-	if not ResourceLoader.exists("res://scripts/hud.gd"): return
-	var scr: Script = load("res://scripts/hud.gd")
 	# vinheta em pixel (cantos escurecidos com pontilhado): centra o olhar na luta; textura pronta, custo zero
 	var vin := CanvasLayer.new(); vin.layer = 1; add_child(vin)
 	var vs := Sprite2D.new(); vs.texture = vinheta(); vs.centered = false; vin.add_child(vs)
-	var no: Object = scr.new()
-	if no is CanvasLayer:
-		add_child(no)
-	else:
-		var camada := CanvasLayer.new(); camada.layer = 10; add_child(camada)
-		camada.add_child(no)
-	painel = no
-	_hud("configurar", [p1.dados, p2.dados])
-
-## chama um método da HUD só se ele existir (a HUD é de outro trabalhador)
-func _hud(metodo: String, args: Array = []) -> void:
-	if painel and painel.has_method(metodo): painel.callv(metodo, args)
+	painel = HUD_.new()
+	var camada := CanvasLayer.new(); camada.layer = 10; add_child(camada)
+	camada.add_child(painel)
+	painel.configurar(p1.dados, p2.dados)
 
 func _mostrar(texto: String, legenda := "") -> void:
 	aviso_atual = texto
-	_hud("mostrar", [texto, legenda])
+	painel.mostrar(texto, legenda)
 	# anúncios com som (o texto já diz qual é)
 	if texto.begins_with("ROUND"): Som.tocar("round", -2.0, 0.0)
 	elif texto == "LUTEM!": Som.tocar("lutem", 0.0, 0.0); Som.abafar_musica(false)
@@ -253,16 +211,16 @@ func _comecar_round() -> void:
 	tempo = tempo_round; estado = "intro"; t_estado = 0.0; vencedor = null; perfeito = false; _passos_fim = 0
 	_quadro_fim = -1; _fim_travado = false
 	Engine.time_scale = 1.0; lento = 0.0
-	_hud("reiniciar_vida")
-	_hud("definir_vida", [0, 1.0]); _hud("definir_vida", [1, 1.0])
-	_hud("definir_tempo", [int(tempo_round)])
-	_hud("definir_rounds", [0, vitorias[0]]); _hud("definir_rounds", [1, vitorias[1]])
+	painel.reiniciar_vida()
+	painel.definir_vida(0, 1.0); painel.definir_vida(1, 1.0)
+	painel.definir_tempo(int(tempo_round))
+	painel.definir_rounds(0, vitorias[0]); painel.definir_rounds(1, vitorias[1])
 	var final: bool = vitorias[0] == ROUNDS_PRA_VENCER - 1 and vitorias[1] == ROUNDS_PRA_VENCER - 1
 	cam_x = 0.0; cam_y = CAM_Y
 	_atualizar_camera(0.0, true)
 	# palco com abertura própria (scripts/chegada.gd): só no 1º round de cada partida, fora do soak e do treino
 	if round_atual == 1 and vitorias == [0, 0] and soak == 0 and not Personagens.treino and not _sem_chegada \
-			and cenario.has_method("dados_chegada") and not cenario.dados_chegada().is_empty():
+			and not cenario.dados_chegada().is_empty():
 		estado = "chegada"; _mostrar("")
 		# "tipo" na chave "chegada": "salto" = naves chegando (chegada_salto.gd); sem tipo = a luz que cai (chegada.gd)
 		var tipo_ch := str(cenario.dados_chegada().get("tipo", ""))
@@ -286,7 +244,7 @@ func _physics_process(dt: float) -> void:
 			if t_estado > 2.1:
 				estado = "luta"; t_estado = 0.0; _mostrar("")
 				p1.controle = true; p2.controle = true
-				if cenario.has_method("pulsar_runas"): cenario.pulsar_runas(1.0)
+				cenario.pulsar_runas(1.0)
 		"luta":
 			tempo = maxf(0.0, tempo - dt)
 		"ko", "tempo":
@@ -305,13 +263,13 @@ func _physics_process(dt: float) -> void:
 	# quem está golpeando fica na frente
 	p1.z_index = 11 if p1.atacando() else 10
 	p2.z_index = 11 if (p2.atacando() and not p1.atacando()) else 10
-	_hud("definir_vida", [0, p1.vida / p1.vida_max])
-	_hud("definir_vida", [1, p2.vida / p2.vida_max])
-	_hud("definir_tempo", [int(ceil(tempo))])
-	_hud("definir_guarda", [0, p1.guarda / Lutador_.GUARDA_MAX])
-	_hud("definir_guarda", [1, p2.guarda / Lutador_.GUARDA_MAX])
-	_hud("definir_marcas", [0, p1.marcas()])
-	_hud("definir_marcas", [1, p2.marcas()])
+	painel.definir_vida(0, p1.vida / p1.vida_max)
+	painel.definir_vida(1, p2.vida / p2.vida_max)
+	painel.definir_tempo(int(ceil(tempo)))
+	painel.definir_guarda(0, p1.guarda / Lutador_.GUARDA_MAX)
+	painel.definir_guarda(1, p2.guarda / Lutador_.GUARDA_MAX)
+	painel.definir_marcas(0, p1.marcas())
+	painel.definir_marcas(1, p2.marcas())
 	if soak > 0: _soak_quadro(dt)
 
 func _process(dt: float) -> void:
@@ -331,7 +289,7 @@ func _process(dt: float) -> void:
 static var _avisos_soak := {}
 func _ao_aviso(quem: Lutador, texto: String) -> void:
 	if soak > 0: _avisos_soak[texto] = _avisos_soak.get(texto, 0) + 1
-	_hud("aviso_lado", [0 if quem == p1 else 1, texto])
+	painel.aviso_lado(0 if quem == p1 else 1, texto)
 	if texto == "GUARDA QUEBRADA":
 		particulas.brasas(quem.posicao_osso("spine_03"), 14, "frio", 18.0)
 		Som.tocar("defesa", 0.0, 0.0)
@@ -351,14 +309,18 @@ func _ao_nocaute(quem: Lutador) -> void:
 	FX.tocar_tinta(efeitos, "aura_ko", quem.posicao_osso("spine_03"), 1, 21, _cor_fx(quem), _luz_fx())
 	particulas.estouro(quem.posicao_osso("spine_03"))
 	tremor = 0.35; tremor_forca = 3
-	if cenario.has_method("pulsar_runas"): cenario.pulsar_runas(2.0)
+	cenario.pulsar_runas(2.0)
 	_marcar_vitoria(vencedor)
+
+## o round acabou por nocaute NESTE quadro? (golpes do mesmo quadro ainda valem: KO duplo)
+func ko_neste_quadro() -> bool:
+	return estado == "ko" and Engine.get_physics_frames() == _quadro_fim
 
 ## os dois caíram no mesmo quadro (troca de golpe com projétil): ninguém ganha o round
 func _ko_duplo() -> void:
 	var i := 0 if vencedor == p1 else 1
 	if vitorias[i] > 0: vitorias[i] -= 1
-	_hud("definir_rounds", [i, vitorias[i]])
+	painel.definir_rounds(i, vitorias[i])
 	fim_de_partida = vitorias[0] >= ROUNDS_PRA_VENCER or vitorias[1] >= ROUNDS_PRA_VENCER
 	vencedor = null; perfeito = false
 	_mostrar("NOCAUTE!", "KO DUPLO")
@@ -397,7 +359,7 @@ func _fim_por_tempo() -> void:
 func _marcar_vitoria(v: Lutador) -> void:
 	var i := 0 if v == p1 else 1
 	vitorias[i] += 1
-	_hud("definir_rounds", [i, vitorias[i]])
+	painel.definir_rounds(i, vitorias[i])
 	if vitorias[i] >= ROUNDS_PRA_VENCER: fim_de_partida = true
 
 ## NOCAUTE!/TEMPO! → (PERFEITO!) → vencedor comemora → <NOME> VENCE → próximo round
@@ -438,8 +400,6 @@ func _separar() -> void:
 	# um não atravessa o outro (a não ser pulando por cima)
 	if absf(p1.position.y - p2.position.y) > 62.0: return
 	if p1.oculto or p2.oculto: return
-	if p1.estado in ["caido", "nocaute"] or p2.estado in ["caido", "nocaute"]:
-		pass
 	var d := p2.position.x - p1.position.x
 	var minimo := MEIA_LARGURA * 2.0
 	if absf(d) >= minimo: return
@@ -456,7 +416,7 @@ func _ao_lancar(quem: Lutador, _tipo: String, pos: Vector2) -> void:
 	# o FX de lançamento é do Lutador (ele sabe o osso e o momento); aqui só nasce o projétil
 	var pr := criar_objeto(quem, quem.esp, pos)
 	if soak > 0: pr.set_meta("soak", {"x0": quem.position.x, "dist": absf(quem.oponente.position.x - quem.position.x), "y0": pr.position.y})
-	if cenario.has_method("pulsar_runas"): cenario.pulsar_runas(0.6)
+	cenario.pulsar_runas(0.6)
 
 ## (18/12) cria o objeto de um especial (projétil antigo ou ObjEsp: grade, semente, cúpula...) e cuida do "slot":
 ## "projetil" = um por lado na tela; "armadilha" = um por vez (o novo substitui o velho)
@@ -521,7 +481,7 @@ func _projeteis() -> void:
 var _luz_cache := Color(-1, 0, 0)
 func _luz_fx() -> Color:
 	if _luz_cache.r < 0.0:
-		_luz_cache = cenario.luz() if cenario and cenario.has_method("luz") else Color.WHITE
+		_luz_cache = cenario.luz() if cenario else Color.WHITE
 	return _luz_cache
 
 ## cor de destaque do lutador (a mesma da HUD e das runas dele)
@@ -550,7 +510,7 @@ func _ao_acertar(atacante: Lutador, defensor: Lutador, dano: float, ponto: Vecto
 	else: particulas.impacto(ponto, dir, clampf((dano - 30.0) / 70.0, 0.0, 1.0) if not defensor.foi_contra else 1.0, pal)
 	tremor = 0.12 if defendeu else (0.22 if dano >= 80.0 else 0.14)
 	tremor_forca = 1 if defendeu else (3 if dano >= 80.0 else 2)
-	if cenario and cenario.has_method("impacto"): cenario.impacto(ponto, dano, defendeu)
+	if cenario: cenario.impacto(ponto, dano, defendeu)
 
 func _ao_pousar(quem: Lutador) -> void:
 	FX.tocar_tinta(efeitos, "poeira_pouso", Vector2(quem.position.x, 0), quem.olhando, 9, _cor_poeira(), _luz_fx())
@@ -563,7 +523,7 @@ func _ao_cair(quem: Lutador) -> void:
 	particulas.queda(Vector2(pel.x, 0))
 	Som.tocar("queda", -1.0)
 	tremor = maxf(tremor, 0.16); tremor_forca = maxi(tremor_forca, 2)
-	if cenario and cenario.has_method("impacto"): cenario.impacto(Vector2(pel.x, 0), 60.0, false)
+	if cenario: cenario.impacto(Vector2(pel.x, 0), 60.0, false)
 
 # ---------------- câmera ----------------
 # teste: -- --medir_camera  conta quadros com lutador sob o HUD ou com os pés fora da tela (impresso no fim do soak)

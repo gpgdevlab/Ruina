@@ -28,6 +28,8 @@ const LISTA := {
 	"KESSA": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "AMBAR E MUSGO"]],
 	"NYRA": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "TEMPESTADE"]],
 	"SAEL": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "CREPUSCULO"]],
+	"CASSIO": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "CASO NOTURNO"]],
+	"THOR": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "INVERNO LONGO"]],
 }
 
 ## escolha de cada jogador (índice em opcoes(personagem))

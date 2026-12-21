@@ -44,7 +44,10 @@ func _medir():
 				linha += "  %s=%s" % ["pe" if pose == "idle" else "ag", ("%.2fm" % (melhor / a.ppm)) if melhor > 0.0 else "NUNCA"]
 				linha += "(cpu %.2f)" % ((float(d["alcance"]) + b.frente_corpo()) / a.ppm)
 			var v: float = d["vel"]
-			linha += "   prep=%d ativo=%d recup=%d" % [roundi(d["ativo"][0] / (v * d["acel"]) * 60.0), roundi((d["ativo"][1] - d["ativo"][0]) / v * 60.0), roundi((d["fim"] - d["ativo"][1]) / v * 60.0)]
+			linha += "   prep=%d ativo=%d recup=%d" % [roundi(d["ativo"][0] / (v * d["acel"]) * 60.0), roundi((d["ativo"][1] - d["ativo"][0]) / v * 60.0), roundi((d["fim"] - d["ativo"][1]) / (v * float(d.get("volta", 1.0))) * 60.0)]
 			print(linha)
+		for g in ["soco_ar", "chute_ar"]:   # no ar: só a preparação (depois disso o golpe segura até o chão)
+			var d: Dictionary = a.golpes[g]
+			print("  %-10s  alcance=%.2fm   prep=%d" % [g, float(d["alcance"]) / a.ppm, roundi(d["ativo"][0] / (d["vel"] * d["acel"]) * 60.0)])
 		a.queue_free(); b.queue_free()
 	get_tree().quit()

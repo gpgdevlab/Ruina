@@ -22,11 +22,11 @@ const DADOS := {
 	],
 	# estilo agressivo: anda e bate depressa; o pulo é curto (pouca mobilidade no ar)
 	"golpes": {
-		"jab": {"vel": 1.65, "recup": 0.11, "dano": 42.0, "empurra": 130.0},
-		"direto": {"vel": 1.5, "recup": 0.2, "dano": 88.0, "empurra": 190.0},
-		"chute": {"vel": 1.55, "recup": 0.15, "dano": 70.0, "empurra": 160.0},
-		"chute_alto": {"vel": 1.4, "recup": 0.27, "dano": 106.0, "empurra": 200.0},
-		"soco_baixo": {"vel": 1.6, "recup": 0.12, "dano": 40.0},
-		"rasteira": {"vel": 1.4, "recup": 0.36},
+		"jab": {"vel": 2.0, "recup": 0.11, "dano": 42.0, "empurra": 130.0},
+		"direto": {"vel": 1.333, "recup": 0.2, "dano": 88.0, "empurra": 190.0},
+		"chute": {"vel": 1.333, "recup": 0.15, "dano": 70.0, "empurra": 160.0},
+		"chute_alto": {"vel": 1.333, "recup": 0.27, "dano": 106.0, "empurra": 200.0},
+		"soco_baixo": {"vel": 1.333, "recup": 0.12, "dano": 40.0},
+		"rasteira": {"vel": 1.333, "recup": 0.36},
 	},
 }

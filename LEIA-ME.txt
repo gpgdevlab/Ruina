@@ -1,4 +1,4 @@
-Ruína Arcana (Windows 64 bits): 20 lutadores + o chefe Solennar, 18 cenários. Novos: Varko, Tisne, Roma, Limiar, Vaelor, Kessa, Nyra e Sael.
+Ruína Arcana (Windows 64 bits): 22 lutadores + o chefe Solennar, 18 cenários. Novos: Varko, Tisne, Roma, Limiar, Vaelor, Kessa, Nyra, Sael, Cássio e Thor.
 Tem skins, modo história, palcos, teclas editáveis e controle de Xbox/PlayStation.
 - Dê dois cliques em RuinaArcana.exe. Não precisa instalar nada.
 - Se o Windows mostrar "O Windows protegeu o computador", clique em "Mais informações" e depois em "Executar assim mesmo"
@@ -46,6 +46,8 @@ ESPECIAIS (cada lutador tem dois; os comandos valem olhando para a direita, do o
 - Kessa: Dardo Rúnico (meia-lua frente + soco) tiro reto e rápido | Corrente de Captura (meia-lua frente + chute) puxa para perto.
 - Nyra: Descarga (meia-lua frente + soco) soco de choque que paralisa | Chave de Perna (meia-lua frente + chute) derruba até quem defende.
 - Sael: Tiro de Cristal (meia-lua frente + soco) um tiro veloz | Rajada (meia-lua frente + chute) três tiros seguidos.
+- Cássio: Fora do Lugar (meia-lua frente + soco) tiro que teleporta o rival para o alto, e ele cai | Interrogatório (meia-lua frente + chute) cinco socos seguidos. Os botões de chute dele também são socos.
+- Thor: Mjolnir (meia-lua frente + soco) o martelo vai e volta | Queda do Trovão (de trás para a frente, por baixo + soco) agarra e crava com um raio, não se defende. O chute forte dele é um golpe de martelo por baixo.
 - Os comandos aparecem também na tela de escolha.
 
 PALCO NOVO: O FEIXE CAÍDO

@@ -1,0 +1,143 @@
+{
+	"YSOLDE": {
+		"chute_alto": {
+			"prep_max": 12
+		}
+	},
+	"CALYX": {
+		"chute": {
+			"ativo_max": 6
+		}
+	},
+	"VESPERA": {
+		"chute": {
+			"prep_max": 8
+		}
+	},
+	"OGRUM": {
+		"soco_baixo": {
+			"ativo_max": 5
+		},
+		"rasteira": {
+			"recup": 0.367
+		}
+	},
+	"QUILLON": {
+		"direto": {
+			"recup": 0.2
+		}
+	},
+	"THALLOW": {
+		"direto": {
+			"prep_max": 9
+		},
+		"chute_alto": {
+			"ativo_max": 6
+		},
+		"rasteira": {
+			"prep_max": 9
+		}
+	},
+	"ODRANE": {
+		"soco_ar": {
+			"prep_max": 11
+		}
+	},
+	"VESSRA": {
+		"direto": {
+			"prep_max": 9
+		},
+		"soco_ar": {
+			"prep_max": 14
+		}
+	},
+	"ROMA": {
+		"direto": {
+			"recup": 0.25
+		},
+		"soco_ar": {
+			"prep_max": 17
+		}
+	},
+	"KESSA": {
+		"soco_ar": {
+			"prep_max": 14
+		}
+	},
+	"CASSIO": {
+		"direto": {
+			"recup": 0.133
+		},
+		"chute": {
+			"prep_max": 8
+		},
+		"chute_alto": {
+			"prep_max": 11
+		},
+		"soco_ar": {
+			"prep_max": 6
+		},
+		"chute_ar": {
+			"prep_max": 18
+		}
+	},
+	"VAELOR": {
+		"direto": {
+			"ativo_max": 5
+		},
+		"chute": {
+			"prep_max": 8
+		},
+		"chute_alto": {
+			"prep_max": 11
+		},
+		"soco_ar": {
+			"prep_max": 14
+		}
+	},
+	"VARKO": {
+		"soco_ar": {
+			"prep_max": 14
+		},
+		"chute_ar": {
+			"prep_max": 15
+		}
+	},
+	"SAEL": {
+		"direto": {
+			"ativo_max": 6
+		},
+		"soco_ar": {
+			"prep_max": 14
+		}
+	},
+	"NYRA": {
+		"chute_alto": {
+			"prep_max": 11
+		},
+		"soco_ar": {
+			"prep_max": 14
+		}
+	},
+	"LIMIAR": {
+		"direto": {
+			"prep_max": 15
+		},
+		"chute_alto": {
+			"prep_max": 18
+		},
+		"soco_baixo": {
+			"prep_max": 5
+		}
+	},
+	"TISNE": {
+		"soco_ar": {
+			"prep_max": 14
+		}
+	},
+	"THOR": {
+		"soco_ar": {
+			"prep_max": 20
+		}
+	}
+}

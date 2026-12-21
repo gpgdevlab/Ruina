@@ -4,16 +4,18 @@ Jogo de luta 2D em pixel art, feito com Godot 4.8 e Blender. Código e artes abe
 
 ![Tela de título](docs/titulo.png)
 
-- **20 lutadores** e um chefe final, cada um com dois golpes especiais próprios
+- **22 lutadores** e um chefe final, cada um com dois golpes especiais próprios
+- Golpes animados respeitando o corpo: joelhos, quadril, tronco e pés se movem juntos, e capas e casacos balançam
+- Parceiros que entram na luta, como o Ollo, o dragão-azul do detetive Cássio
 - **18 cenários** animados
 - Modos **versus** (contra a CPU ou outra pessoa no mesmo computador), **treino** e **história**
 - Teclado e controles de Xbox e PlayStation, com botões configuráveis
 
 | | |
 |---|---|
-| ![Escolha de lutador](docs/escolha.png) | ![O Mar Sem Água](docs/dunas.png) |
-| ![A Vidraria Âmbar](docs/vidraria.png) | ![O Salão do Silêncio](docs/salao.png) |
-| ![Os Jardins Suspensos](docs/jardins.png) | ![O Olho da Tempestade](docs/tempestade.png) |
+| ![Escolha de lutador](docs/escolha.png) | ![Cássio e Ollo no Bosque de Ouro e Prata](docs/bosque.png) |
+| ![Vaelor e Kessa na Cidadela da Chama Verde](docs/cidadela.png) | ![Thor e Roma no Monte Olimpo](docs/olimpo.png) |
+| ![Nyra e Sael no Hangar da Nave-Fortaleza](docs/hangar.png) | ![Limiar e Tisne no Feixe Caído](docs/feixe.png) |
 
 ## Como abrir
 1. Baixe o [Godot 4.8](https://godotengine.org/download) (versão padrão).
@@ -40,8 +42,8 @@ especiais está no [LEIA-ME.txt](LEIA-ME.txt), e os de cada lutador aparecem na 
 |---|---|
 | `scripts/`, `scenes/`, `shaders/` | O jogo em si |
 | `assets/` | Sprites, cenários, sons, fontes e interface |
-| `data/` | Textos da história e alcance dos golpes |
-| `tools/` | Ferramentas de medição e o gerador dos sons |
+| `data/` | Textos da história, alcance e tempo dos golpes |
+| `tools/` | Ferramentas de medição, de checagem das animações e o gerador dos sons |
 | `fonte-blender/` | Modelos e scripts que geram os sprites ([guia](fonte-blender/LEIA-ME.md)) |
 
 Um cenário novo é só uma pasta em `assets/cenarios/`: o jogo a encontra sozinho.

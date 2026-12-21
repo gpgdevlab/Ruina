@@ -1,6 +1,6 @@
 extends Node2D
 ## Tela de título e escolha de personagem em PIXEL ART (tela base 480x270, coordenadas inteiras).
-## Grade de 20 lutadores (4 x 5; se a última linha ficar curta, ela é centralizada). P1: A/D (e W/S para trocar de linha) escolhem, Enter (ou J/Espaço) confirma.
+## Grade de 22 lutadores (4 colunas; se a última linha ficar curta, ela é centralizada). P1: A/D (e W/S para trocar de linha) escolhem, Enter (ou J/Espaço) confirma.
 ## P2 entra apertando ←/→ (ou Num 1 / Num Enter), escolhe com as setas e confirma com Num Enter ou Num 1.
 ## Nome, título e especial vêm de Personagens; retrato e sprites têm substitutos se ainda não existirem. Se só o P1 escolher, ele também escolhe o adversário da CPU (modo 1 jogador × CPU).
 ## Controle (joypad): o 1º é do P1 e o 2º do P2 — direcional ou analógico escolhem, A/Start confirma, B volta.
@@ -746,11 +746,13 @@ func _roster() -> void:
 	# modo de jogo
 	var base_y := GRADE_Y + ((n + COLUNAS - 1) / COLUNAS) * PASSO
 	var modo := "1P VS 2P" if p2_entrou else "1P VS CPU"
+	var cheia := base_y + 18 > 200      # seis linhas: a grade encosta nas caixas de comandos, o modo vai para baixo delas
 	if historia: modo = "7 LUTAS"
 	elif Personagens.treino:
 		modo = "TREINO"
-		_txt_centro(fs, W / 2, base_y + 29, "ESCOLHA VOCÊ E O BONECO", LILAS)
-	_txt_centro(f8, W / 2, base_y + 18, modo, CREME)
+		if cheia: modo = "TREINO: VOCÊ E O BONECO"
+		else: _txt_centro(fs, W / 2, base_y + 29, "ESCOLHA VOCÊ E O BONECO", LILAS)
+	_txt_centro(f8, W / 2, 252 if cheia else base_y + 18, modo, CREME)
 
 func _quadro(x: int, y: int, w: int, h: int, c: Color) -> void:
 	_r(x, y, w, 1, c); _r(x, y + h - 1, w, 1, c); _r(x, y, 1, h, c); _r(x + w - 1, y, 1, h, c)

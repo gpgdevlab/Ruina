@@ -21,11 +21,11 @@ const DADOS := {
 	],
 	# estilo ágil: tudo sai e volta depressa, cada golpe tira pouco
 	"golpes": {
-		"jab": {"vel": 1.8, "recup": 0.09, "dano": 40.0, "empurra": 110.0},
-		"direto": {"vel": 1.65, "recup": 0.17, "dano": 77.0, "empurra": 160.0},
-		"chute": {"vel": 1.65, "recup": 0.13, "dano": 66.0, "empurra": 150.0},
-		"chute_alto": {"vel": 1.5, "recup": 0.24, "dano": 97.0},
-		"soco_baixo": {"vel": 1.75, "recup": 0.1, "dano": 34.0},
-		"rasteira": {"vel": 1.5, "recup": 0.32, "dano": 74.0},
+		"jab": {"vel": 2.0, "recup": 0.09, "dano": 40.0, "empurra": 110.0},
+		"direto": {"vel": 2.0, "recup": 0.17, "dano": 77.0, "empurra": 160.0},
+		"chute": {"vel": 2.0, "recup": 0.13, "dano": 66.0, "empurra": 150.0},
+		"chute_alto": {"vel": 1.333, "recup": 0.24, "dano": 97.0},
+		"soco_baixo": {"vel": 2.0, "recup": 0.1, "dano": 34.0},
+		"rasteira": {"vel": 1.333, "recup": 0.32, "dano": 74.0},
 	},
 }

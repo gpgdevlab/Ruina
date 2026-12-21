@@ -152,6 +152,8 @@ const _D_VAELOR := preload("res://scripts/dados_vaelor.gd")
 const _D_KESSA := preload("res://scripts/dados_kessa.gd")
 const _D_NYRA := preload("res://scripts/dados_nyra.gd")
 const _D_SAEL := preload("res://scripts/dados_sael.gd")
+const _D_CASSIO := preload("res://scripts/dados_cassio.gd")
+const _D_THOR := preload("res://scripts/dados_thor.gd")
 const _D_VARKO := preload("res://scripts/dados_varko.gd")
 const _D_TISNE := preload("res://scripts/dados_tisne.gd")
 const _D_ROMA := preload("res://scripts/dados_roma.gd")
@@ -297,6 +299,8 @@ const DADOS := {
 	"KESSA": _D_KESSA.DADOS,
 	"NYRA": _D_NYRA.DADOS,
 	"SAEL": _D_SAEL.DADOS,
+	"CASSIO": _D_CASSIO.DADOS,
+	"THOR": _D_THOR.DADOS,
 	"VARKO": _D_VARKO.DADOS,
 	"TISNE": _D_TISNE.DADOS,
 	"ROMA": _D_ROMA.DADOS,
@@ -324,14 +328,14 @@ const DADOS := {
 		"fx_vitoria": "ruina_vitoria",
 		# ~+22% de dano em tudo; os dois golpes fortes em pé saem um pouco mais devagar (mais fáceis de ler)
 		"golpes": {
-			"jab": {"dano": 55.0, "desce": 0.1}, "direto": {"dano": 100.0, "vel": 1.2, "desce": 0.1}, "chute": {"dano": 85.0},
-			"chute_alto": {"dano": 135.0, "vel": 1.15}, "soco_baixo": {"dano": 50.0}, "rasteira": {"dano": 105.0},
+			"jab": {"dano": 55.0, "desce": 0.1}, "direto": {"dano": 100.0, "vel": 1.333, "desce": 0.1}, "chute": {"dano": 85.0},
+			"chute_alto": {"dano": 135.0, "vel": 1.0}, "soco_baixo": {"dano": 50.0}, "rasteira": {"dano": 105.0},
 			"soco_ar": {"dano": 80.0}, "chute_ar": {"dano": 110.0},
 		},
 	},
 }
 
-const ORDEM := ["YSOLDE", "MORROWEN", "CALYX", "GRAEL", "VESPERA", "OGRUM", "CRYSSE", "QUILLON", "THALLOW", "ODRANE", "VESSRA", "ISKRA", "VARKO", "TISNE", "ROMA", "LIMIAR", "VAELOR", "KESSA", "NYRA", "SAEL"]
+const ORDEM := ["YSOLDE", "MORROWEN", "CALYX", "GRAEL", "VESPERA", "OGRUM", "CRYSSE", "QUILLON", "THALLOW", "ODRANE", "VESSRA", "ISKRA", "VARKO", "TISNE", "ROMA", "LIMIAR", "VAELOR", "KESSA", "NYRA", "SAEL", "CASSIO", "THOR"]
 
 static func dados(id: String) -> Dictionary:
 	return DADOS.get(id, DADOS[ORDEM[0]])

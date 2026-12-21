@@ -19,7 +19,7 @@ const DADOS := {
 	],
 	# estilo de tiro: de perto só abre espaço
 	"golpes": {
-		"jab": {"vel": 1.55, "dano": 38.0, "empurra": 190.0, "recup": 0.13},
+		"jab": {"vel": 1.333, "dano": 38.0, "empurra": 190.0, "recup": 0.13},
 		"direto": {"dano": 76.0, "empurra": 280.0, "recup": 0.23},
 		"chute": {"dano": 66.0, "empurra": 310.0, "recup": 0.17},
 		"chute_alto": {"dano": 96.0, "empurra": 270.0, "recup": 0.3},

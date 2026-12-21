@@ -19,6 +19,7 @@ var plano := "esperar"
 var tempo_plano := 0.0
 var espera := 0.4           # intervalo mínimo entre golpes
 var _ameaca_vista := ""   # última ameaça já rolada (uma rolagem por ameaça; outra quando muda de tipo)
+var _viu_contato := false   # já rolou a emenda deste golpe
 var _apertou := false       # o golpe do plano já saiu
 var _defesa_baixa := false
 var _tentou_escapar := false   # já rolou a chance de escapar deste agarrão
@@ -78,6 +79,20 @@ func decidir(eu: Lutador) -> Dictionary:
 		ultima = e
 		return e
 	espera -= dt; tempo_plano -= dt
+	# emenda: o golpe fraco encostou; às vezes continua com jab/direto ou solta um especial (uma rolagem por golpe)
+	if eu.estado == "golpe" and eu.contato_golpe != "":
+		if not _viu_contato:
+			_viu_contato = true
+			if rng.randf() < reacao * 0.6:
+				var ek := _escolher(eu, op, dist, "")
+				if float(ek[0]) >= 0.35:
+					e["especial" if ek[1] == 0 else "especial2"] = true; e["forca"] = _esp_forca
+				elif eu.golpe_nome == "jab" and eu.contato_golpe == "acertou":
+					e["direto" if eu.jabs >= 2 or rng.randf() < 0.5 else "jab"] = true
+				if not stats.is_empty(): _contar(eu, e)
+				ultima = e
+				return e
+	else: _viu_contato = false
 	# agarrado: às vezes repete o comando (→ + soco forte) a tempo de escapar
 	if eu.estado == "agarrado":
 		if not _tentou_escapar:

@@ -32,6 +32,12 @@ R = {
  "sael": {
   "futurista": ("FUTURISTA", dict(la=LIGA, agua=GRAF, latao=CROMO, couro=GRAF, cristal=neon((20, 110, 230), (80, 180, 255), (226, 246, 255)))),
   "propria": ("CREPUSCULO", dict(la=r((92, 54, 78), (144, 88, 112), (198, 136, 150), (240, 192, 190)), agua=r((58, 24, 74), (94, 42, 112), (138, 72, 156), (190, 124, 202)), couro=r((40, 24, 44), (66, 42, 68), (100, 68, 98), (144, 106, 138)), cristal=neon((230, 110, 30), (255, 180, 80), (255, 244, 206))))},
+ "thor": {
+  "futurista": ("FUTURISTA", dict(manto=GRAF, la=LIGA, tunica=GRAF, escama=LIGA, couro=GRAF, bronze=r((120, 30, 0), (196, 64, 8), (255, 112, 24), (255, 176, 90), (255, 226, 170)), ferro=CROMO, calca=GRAF, raio=neon((255, 90, 10), (255, 160, 50), (255, 236, 180)))),
+  "propria": ("INVERNO LONGO", dict(cabelo=r((96, 96, 116), (148, 150, 168), (204, 208, 220), (246, 248, 252)), manto=r((10, 34, 30), (20, 58, 48), (38, 90, 70), (78, 132, 100)), la=r((44, 38, 44), (72, 64, 70), (108, 98, 102), (152, 142, 142)), tunica=r((36, 28, 28), (60, 48, 46), (92, 76, 70), (132, 114, 104)), bronze=r((74, 84, 104), (118, 130, 152), (168, 180, 198), (214, 222, 234), (250, 252, 255)), raio=neon((60, 190, 170), (130, 246, 220), (232, 255, 250))))},
+ "cassio": {
+  "futurista": ("FUTURISTA", dict(sobretudo=LIGA, gola=GRAF, vinho=GRAF, gravata=neon((20, 110, 230), (80, 180, 255), (226, 246, 255)), calca=GRAF, couro=GRAF, sapato=CROMO, latao=CROMO, neon=neon((20, 110, 230), (80, 180, 255), (226, 246, 255)))),
+  "propria": ("CASO NOTURNO", dict(sobretudo=r((26, 22, 48), (46, 40, 78), (76, 68, 118), (120, 110, 166)), gola=r((12, 10, 26), (24, 20, 44), (42, 36, 70), (72, 64, 106)), vinho=r((84, 56, 18), (140, 96, 28), (200, 146, 46), (240, 198, 92)), gravata=r((70, 14, 30), (120, 24, 44), (176, 44, 62), (220, 92, 98)), calca=r((38, 34, 40), (62, 56, 64), (94, 86, 96), (136, 126, 134)), neon=neon((230, 130, 20), (255, 190, 70), (255, 244, 206))))},
  "kessa": {
   "futurista": ("FUTURISTA", dict(aco=LIGA, ferro=GRAF, cobre=CROMO, capa=GRAF, tunica=GRAF, calca=GRAF, couro=GRAF, runa=neon((210, 30, 120), (255, 90, 180), (255, 220, 240)))),
   "propria": ("AMBAR E MUSGO", dict(aco=r((36, 48, 30), (60, 78, 46), (96, 118, 68), (146, 166, 104), (206, 218, 160)), capa=r((70, 24, 20), (112, 38, 28), (160, 60, 40), (206, 104, 70)), cobre=r((74, 66, 50), (118, 106, 80), (166, 152, 118), (212, 200, 164), (246, 240, 214)), calca=r((40, 34, 28), (66, 56, 46), (98, 84, 68), (140, 122, 100)), runa=neon((200, 110, 10), (255, 176, 50), (255, 244, 190))))},
@@ -49,12 +55,12 @@ for sid, (nome, mapa) in R[cid].items():
         de += pal + [tuple(c["line"])]; para += q + [ln]
     de = np.array(de, float); para = np.array(para, float)
     dst = os.path.join(D, "skins", sid); os.makedirs(dst, exist_ok=True); longe = tot = 0
-    for f in paginas + [x for x in ("lamina.png",) if os.path.exists(os.path.join(D, x))]:
+    for f in paginas + [x for x in ("lamina.png",) if os.path.exists(os.path.join(D, x))] + ["sem/" + x for x in paginas if os.path.exists(os.path.join(D, "sem", x))] + [x for x in ("extra/martelo_0.png",) if os.path.exists(os.path.join(D, x))]:
         a = np.array(Image.open(os.path.join(D, f)).convert("RGBA")); m = a[..., 3] > 0
         u, inv, cnt = np.unique(a[m][:, :3], axis=0, return_inverse=True, return_counts=True)
         d = ((u[:, None].astype(float) - de[None]) ** 2).sum(-1); i = d.argmin(1); e = np.sqrt(d.min(1))
         v = np.clip(para[i] + (u - de[i]) * .6, 0, 255).astype(np.uint8)          # o desvio do tom (luz de borda) continua
         longe += cnt[e > 40].sum(); tot += cnt.sum()
-        a[m] = np.concatenate([v[inv.ravel()], a[m][:, 3:]], 1); Image.fromarray(a, "RGBA").save(os.path.join(dst, f), optimize=True)
+        a[m] = np.concatenate([v[inv.ravel()], a[m][:, 3:]], 1); os.makedirs(os.path.dirname(os.path.join(dst, f)), exist_ok=True); Image.fromarray(a, "RGBA").save(os.path.join(dst, f), optimize=True)
     json.dump({"id": sid, "nome": nome, "personagem": cid}, open(os.path.join(dst, "skin.json"), "w", encoding="utf8"), ensure_ascii=False, indent=1)
     print(cid, sid, len(paginas), "páginas; longe da paleta %.1f%%" % (100 * longe / tot))
