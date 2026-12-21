@@ -77,6 +77,7 @@ class Martelo extends Projetil:
 	func apos_acerto(alvo: Node2D) -> void:
 		acertou = true
 		FxEsp.tocar(get_parent(), "thor_faisca", position, dir, 0.25, {})
+		if alvo.has_method("posicao_osso"): FxEsp.seguir(get_parent(), "thor_choque", alvo, "spine_03", 0.3)
 		if fase == "voo": _voltar()
 
 	## bateu num projétil ou saiu da tela: volta para a mão em vez de sumir
@@ -98,11 +99,12 @@ class Martelo extends Projetil:
 		var a := snappedf(giro, PI / 4.0)
 		var dd := Vector2(cos(a), sin(a))
 		EspThor.martelo(self, -dd * 8.0, dd, 1.0)
-		# faíscas de raio em volta
-		for i in 2:
-			var k := fmod(tempo * 9.0 + i * 0.5, 1.0)
-			var b := Vector2(cos(i * 2.4 + tempo * 7.0), sin(i * 2.4 + tempo * 7.0)) * (10.0 + k * 4.0)
-			FxEsp.lin(self, b * 0.6, b, RAIO[1 + i])
+		# estalos em volta da cabeça do martelo
+		var q := int(tempo * 30.0)
+		for j in 2:
+			if FxEsp.h(q + j * 9) < 0.4: continue
+			var e := Vector2((FxEsp.h(q * 2 + j) - 0.5) * 18.0, (FxEsp.h(q * 2 + j + 7) - 0.5) * 18.0)
+			EspThor.raio(self, e * 0.35, e, q * 5 + j, 4.0, 1, 0, 0.8)
 
 # ================================================================ entrada
 static func iniciar(l: Lutador, vel: float) -> void:
@@ -155,6 +157,7 @@ static func _queda(l: Lutador) -> int:
 			if pode:
 				op._ser_agarrado(l)
 				ef["fase"] = "ergue"; ef["t"] = l.tempo_estado
+				Especiais._seguir(l, "thor_choque", op, "spine_03", 0.45)
 				Especiais._anim(l, "special", 1.0)
 				Som.tocar("golpe_forte_carne", -4.0, 0.0)
 			elif l.tempo_estado >= 0.18:   # errou: braço esticado no vento, aberto para punição
@@ -181,7 +184,8 @@ static func _cravar(l: Lutador, op: Lutador) -> void:
 		op.vel = Vector2(l.olhando * 40.0, 520.0)   # cravado: desce reto em vez de cair em arco
 	else:
 		op.position.y = 0.0
-	Especiais._fx(l, "thor_raio", Vector2(x, 0.0), 0.4, {})
+	Especiais._fx(l, "thor_raio", Vector2(x, 0.0), 0.7, {})
+	FxEsp.seguir(Especiais._pai(l), "thor_choque", op, "spine_03", 0.6)   # fica eletrificado
 	Especiais._anim(l, "cross", 1.6)
 	Som.tocar("nocaute", -6.0, 0.0); Som.tocar("queda", -1.0, 0.0)
 	if l.main_ref:
@@ -189,34 +193,102 @@ static func _cravar(l: Lutador, op: Lutador) -> void:
 	Especiais._fim(l, 0.35)
 
 # ================================================================ DESENHO (olhando para a direita)
-static func desenhar(ci: CanvasItem, nome: String, _t: float, _p: Dictionary, k: float, _vida: float) -> void:
+## raio torto de "a" até "b": halo azul-escuro, corpo claro e miolo branco, com galhos. "sem" fixa o caminho;
+## "sem_galho" muda a cada dois quadros para os galhos tremularem. forca < 0.7 desenha o raio apagando.
+static func raio(ci: CanvasItem, a: Vector2, b: Vector2, sem: int, desvio: float, larg := 3, galhos := 0,
+		forca := 1.0, sem_galho := 0) -> void:
+	var pts := _trilha(a, b, sem, desvio)
+	_tracar(ci, pts, larg, forca)
+	var dirp := (b - a).normalized()
+	var comp_total := a.distance_to(b)
+	for g in galhos:
+		var sg := sem_galho * 37 + g * 13
+		var i := 1 + int(FxEsp.h(sg + 50) * (pts.size() - 2))
+		if i >= pts.size() - 1: continue
+		var lado := 1.0 if FxEsp.h(sg + 60) > 0.5 else -1.0
+		var comp := comp_total * (0.1 + FxEsp.h(sg + 70) * 0.16)
+		var ponta := pts[i] + dirp.rotated(lado * (0.5 + FxEsp.h(sg + 80) * 0.7)) * comp
+		_tracar(ci, _trilha(pts[i], ponta, sg + 100, desvio * 0.5), maxi(1, larg - 2), forca * 0.75)
+
+## pontos do raio: segmentos de ~9 px com desvio para o lado (menor nas pontas)
+static func _trilha(a: Vector2, b: Vector2, sem: int, desvio: float) -> PackedVector2Array:
+	var n := maxi(2, int(a.distance_to(b) / 9.0))
+	var lado := (b - a).normalized().orthogonal()
+	var pts := PackedVector2Array()
+	for i in n + 1:
+		var f := float(i) / n
+		var off := 0.0 if i == 0 or i == n else (FxEsp.h(sem + i * 7) - 0.5) * desvio * minf(1.0, 4.0 * f * (1.0 - f) + 0.3)
+		pts.append(a.lerp(b, f) + lado * off)
+	return pts
+
+static func _tracar(ci: CanvasItem, pts: PackedVector2Array, larg: int, forca: float) -> void:
+	var camadas := [[RAIO[0], larg + 2], [RAIO[2], larg], [RAIO[3], maxi(1, larg - 2)]] if forca >= 0.7 \
+		else [[RAIO[0], larg], [RAIO[1], maxi(1, larg - 2)]]
+	for c in camadas:
+		for i in pts.size() - 1: FxEsp.lin(ci, pts[i], pts[i + 1], c[0], c[1])
+
+static func desenhar(ci: CanvasItem, nome: String, t: float, _p: Dictionary, k: float, _vida: float) -> void:
+	var q := int(t * 30.0)   # muda a cada dois quadros: o raio tremula
 	match nome:
-		"thor_faisca":   # estalo de raio: quatro galhos tortos que somem
+		"thor_faisca":   # estalo: galhos de raio que saem do ponto e somem
 			for i in 4:
-				var a := TAU * i / 4.0 + FxEsp.h(i) * 0.8
-				var b := Vector2(cos(a), sin(a)) * (4.0 + k * 10.0)
-				var m := b * 0.5 + Vector2(-b.y, b.x).normalized() * 2.0
-				FxEsp.lin(ci, Vector2.ZERO, m, RAIO[1], 1); FxEsp.lin(ci, m, b, RAIO[2 if k < 0.5 else 1], 1)
-			if k < 0.4: FxEsp.r(ci, -2, -2, 4, 4, RAIO[3])
-		"thor_raio":     # o raio que cai do céu no ponto do agarrão, com o estouro no chão
-			if k < 0.55:
-				var x := 0.0
-				var y := -240.0
-				var i := 0
-				while y < 0.0:
-					var ny := minf(0.0, y + 14.0 + FxEsp.h(i) * 10.0)
-					var nx := (FxEsp.h(i + 31) - 0.5) * 16.0
-					FxEsp.lin(ci, Vector2(x, y), Vector2(nx, ny), RAIO[0], 5)
-					FxEsp.lin(ci, Vector2(x, y), Vector2(nx, ny), RAIO[2] if k < 0.3 else RAIO[1], 3)
-					FxEsp.lin(ci, Vector2(x, y), Vector2(nx, ny), RAIO[3], 1)
-					x = nx; y = ny; i += 1
-			var r := 6.0 + k * 34.0
-			FxEsp.anel(ci, Vector2(0, -2), r, r * 0.22, 14, RAIO[1 if k < 0.6 else 0], k * 2.0, 2)
-			if k < 0.3: FxEsp.r(ci, -12, -6, 24, 6, RAIO[3])
-			for j in 8:
-				var a2 := PI + FxEsp.h(j + 3) * PI
-				var dd := (6.0 + FxEsp.h(j) * 26.0) * minf(1.0, k * 3.0)
-				FxEsp.r(ci, cos(a2) * dd, sin(a2) * dd * 0.6 - 2.0, 2, 2, RAIO[2] if k < 0.5 else RAIO[1])
+				var a := TAU * i / 4.0 + FxEsp.h(i + q * 5) * 1.2
+				var ponta := Vector2(cos(a), sin(a)) * (5.0 + k * 12.0)
+				raio(ci, Vector2.ZERO, ponta, 300 + i * 17 + q * 3, 5.0, 1, i % 2, 1.0 - k, q + i)
+			if k < 0.35:
+				FxEsp.brilho(ci, Vector2.ZERO, 5, RAIO[2], RAIO[3]); FxEsp.r(ci, -1, -1, 3, 3, RAIO[3])
+		"thor_choque":   # arcos correndo pelo corpo de quem tomou o raio (segue o osso do peito)
+			for j in 3:
+				if FxEsp.h(q * 3 + j + 200) < 0.3: continue
+				var a := Vector2((FxEsp.h(q * 3 + j) - 0.5) * 26.0, (FxEsp.h(q * 3 + j + 40) - 0.5) * 44.0)
+				var ang := FxEsp.h(q * 3 + j + 80) * TAU
+				var b := a + Vector2(cos(ang), sin(ang)) * (8.0 + FxEsp.h(q + j + 9) * 10.0)
+				raio(ci, a, b, q * 11 + j * 5, 6.0, 1, 0, 1.0 if k < 0.6 else 0.5)
+			if k < 0.5 and q % 3 == 0:
+				FxEsp.brilho(ci, Vector2((FxEsp.h(q) - 0.5) * 20.0, (FxEsp.h(q + 5) - 0.5) * 30.0), 3, RAIO[1], RAIO[3])
+		"thor_raio":     # o raio que cai do céu: líder, dois golpes com clarão, faíscas, onda e marca queimada
+			var topo := Vector2(0, -260)
+			if t < 0.05:   # o líder desce torto e fraco
+				raio(ci, topo, Vector2(0, lerpf(-260.0, 0.0, t / 0.05)), 11, 26.0, 1, 2, 0.4, q)
+			else:
+				var golpe1 := t < 0.16
+				var golpe2 := t >= 0.22 and t < 0.3
+				if golpe1 or golpe2:
+					raio(ci, topo, Vector2.ZERO, 11 if golpe1 else 29, 30.0, 5, 5, 1.0, q)
+				elif t < 0.44 and q % 2 == 0:   # resto que apaga piscando
+					raio(ci, topo, Vector2.ZERO, 29, 30.0, 2, 0, 0.4)
+				# clarão na tela inteira nos dois golpes (um retângulo só, sem empilhar transparência)
+				if t < 0.09 or (t >= 0.22 and t < 0.25):
+					FxEsp.r(ci, -700, -420, 1400, 440, Color(0.78, 0.9, 1.0, 0.3))
+				var tt := t - 0.05
+				# marca queimada no chão (some em xadrez)
+				if t < 0.65:
+					FxEsp.pontilhado(ci, -20, -1, 40, 3, Color8(18, 14, 28), 0 if t < 0.5 else q % 2)
+					for c in 4:
+						var ang := PI * (0.15 + 0.7 * c / 3.0)
+						FxEsp.lin(ci, Vector2(0, 0), Vector2(-cos(ang) * 22.0, 1.0), Color8(18, 14, 28), 1)
+				# estouro branco no ponto
+				if tt < 0.08:
+					FxEsp.r(ci, -14, -8, 28, 8, RAIO[3]); FxEsp.r(ci, -8, -14, 16, 6, RAIO[2])
+				# onda de choque rente ao chão
+				var kk := clampf(tt / 0.35, 0.0, 1.0)
+				if kk < 1.0:
+					var rr := 8.0 + kk * 64.0
+					FxEsp.anel(ci, Vector2(0, -2), rr, rr * 0.2, 16, RAIO[1] if kk < 0.6 else RAIO[0], 0.0, 2 if kk < 0.4 else 1)
+				# arcos que correm pelo chão
+				if t < 0.45:
+					for j in 5:
+						if (q + j) % 3 == 0: continue
+						var lado := 1.0 if j % 2 == 0 else -1.0
+						var ponta := Vector2(lado * (18.0 + FxEsp.h(j + q * 7) * 42.0), -1.0 - FxEsp.h(j + q) * 5.0)
+						raio(ci, Vector2(0, -1), ponta, q * 9 + j * 31, 8.0, 1, 0, 1.0 if t < 0.3 else 0.5)
+				# faíscas que voam e caem (gravidade)
+				for j in 14:
+					var ang := PI + 0.15 + FxEsp.h(j + 3) * (PI - 0.3)
+					var v := 90.0 + FxEsp.h(j + 17) * 150.0
+					var pos := Vector2(cos(ang) * v * tt, sin(ang) * v * tt + 420.0 * tt * tt)
+					if pos.y > 0.0 or tt > 0.6: continue
+					FxEsp.r(ci, pos.x, pos.y, 2, 1, RAIO[3] if tt < 0.2 else (RAIO[2] if tt < 0.4 else RAIO[1]))
 
 # ================================================================ CPU
 static func vale(eu: Lutador, op: Lutador, dist: float, e: Dictionary, reage: String) -> float:
