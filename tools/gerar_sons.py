@@ -599,6 +599,42 @@ def gerar_hangar():
     y = eco(x, 1.8, 0.30, 3200, 14); out = y[:n].copy(); out[:len(y) - n] += y[n:]
     salvar("amb_hangar", out, 0.35)
 
+# ---------------------------------------------------------------- palco "Valmaris, a Cidade Afogada" (22/12)
+def gerar_valmaris():
+    """ambiente do fundo do mar: pressão grave da água, corrente indo e vindo, bolhas subindo em cachos, o tilintar
+    abafado do estilhaço no alto do palácio e, duas vezes por volta, o canto do leviatã ao longe (duas vozes que
+    deslizam juntas, em Ré, para combinar com a música). Tudo abafado, como se ouve debaixo d'água. Loop de 20 s."""
+    r = np.random.default_rng(2212)
+    d = 20.0; n = int(d * SR); t = np.arange(n) / SR
+    def onda(hz_, f=0.0): return np.sin(2 * np.pi * hz_ * t + f)   # (múltiplos de 0,05 Hz: loop exato)
+    def poe(x, s_, ini):
+        idx = (np.arange(len(s_)) + int(ini)) % n; x[idx] += s_
+    # pressão da água e a corrente
+    x = (onda(36.7) * 0.5 + onda(37.1, 1.0) * 0.4 + onda(73.4, 0.4) * 0.22) * (0.8 + 0.2 * onda(0.1, 0.5))
+    x += filtro(r.uniform(-1, 1, n), 40, 240, circular=True) * (0.95 + 0.45 * onda(0.05, 1.7))
+    x += filtro(r.uniform(-1, 1, n), 240, 900, circular=True) * (0.20 + 0.14 * onda(0.15, 0.2))
+    # bolhas: cachos de "plocs" curtos que sobem de tom (quanto menor a bolha, mais agudo)
+    for _ in range(16):
+        ini = r.integers(n)
+        for k in range(r.integers(3, 12)):
+            m = int(r.uniform(0.03, 0.08) * SR); f0 = r.uniform(320, 1100)
+            s_ = np.sin(2 * np.pi * np.cumsum(varredura(f0, f0 * r.uniform(1.4, 2.0), m)) / SR) * env(m, 0.004, m / SR / 3)
+            poe(x, s_ * r.uniform(0.08, 0.26), ini + k * int(r.uniform(0.04, 0.13) * SR))
+    # o estilhaço: notas de vidro muito espaçadas (Ré, Fá, Lá)
+    for f0 in (587.3, 698.5, 880.0, 587.3, 1174.7):
+        poe(x, sino(f0, [1, 2.76, 5.4], 2.4, (1.1, 0.5, 0.2)) * 0.10, r.integers(n))
+    # o canto do leviatã: sobe, treme e desce; a segunda voz segue uma quinta acima, atrasada
+    for (ini, f0, dur) in [(2.0, 73.4, 4.6), (12.4, 87.3, 5.2)]:
+        for (razao, atraso, vol) in [(1.0, 0.0, 0.62), (1.5, 0.5, 0.36), (2.0, 0.9, 0.20)]:
+            m = int(dur * SR); k = np.linspace(0, 1, m)
+            fz = f0 * razao * (1 + 0.42 * np.sin(np.pi * k ** 0.7) - 0.16 * k) * (1 + 0.012 * np.sin(2 * np.pi * 5.2 * k * dur) * k)
+            fase = 2 * np.pi * np.cumsum(fz) / SR
+            voz = np.sin(fase + 0.9 * np.sin(fase * 2.0) * np.sin(np.pi * k)) * np.sin(np.pi * k) ** 1.3
+            poe(x, voz * vol, (ini + atraso) * SR)
+    x = filtro(x, 28, 1900, circular=True)                    # a água come os agudos
+    y = eco(x, 2.2, 0.38, 1800, 22); out = y[:n].copy(); out[:len(y) - n] += y[n:]
+    salvar("amb_valmaris", out, 0.35)
+
 def loudness(x):
     X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR)
     xk = np.fft.irfft(X * np.clip(f / 100, 0, 1) ** 2 * (1 + 0.6 * (f > 1500)), len(x))
@@ -648,9 +684,11 @@ if __name__ == "__main__":
         gerar_feixe(); nivelar(["amb_feixe", "chegada_queda", "chegada_impacto"]); sys.exit()
     if so == ["canion"]:   # só o palco do cânion, sem mexer nos outros sons
         gerar_canion(); nivelar(["amb_canion", "chegada_salto"]); sys.exit()
+    if so == ["valmaris"]:   # só o palco de valmaris, sem mexer nos outros sons
+        gerar_valmaris(); nivelar(["amb_valmaris"]); sys.exit()
     if "efeitos" in so: gerar_efeitos()
     if "anuncios" in so: gerar_anuncios()
-    if "ambiente" in so: gerar_ambiente(); gerar_cidadela(); gerar_aurora(); gerar_olimpo(); gerar_canion(); gerar_hangar()
+    if "ambiente" in so: gerar_ambiente(); gerar_cidadela(); gerar_aurora(); gerar_olimpo(); gerar_canion(); gerar_hangar(); gerar_valmaris()
     if "musica" in so:
         x, _ = musica_luta(); salvar("mus_luta", x, 0.8)
         x, _ = musica_menu(); salvar("mus_menu", x, 0.8)

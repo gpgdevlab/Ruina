@@ -1,4 +1,4 @@
-Ruína Arcana (Windows 64 bits): 22 lutadores + o chefe Solennar, 18 cenários. Novos: Varko, Tisne, Roma, Limiar, Vaelor, Kessa, Nyra, Sael, Cássio e Thor.
+Ruína Arcana (Windows 64 bits): 22 lutadores + o chefe Solennar, 19 cenários. Novos: Varko, Tisne, Roma, Limiar, Vaelor, Kessa, Nyra, Sael, Cássio e Thor.
 Tem skins, modo história, palcos, teclas editáveis e controle de Xbox/PlayStation.
 - Dê dois cliques em RuinaArcana.exe. Não precisa instalar nada.
 - Se o Windows mostrar "O Windows protegeu o computador", clique em "Mais informações" e depois em "Executar assim mesmo"
@@ -81,6 +81,11 @@ PALCO NOVO: O CÂNION DA FROTA
 PALCO NOVO: O HANGAR DA NAVE-FORTALEZA
 - Hangar escuro com tubos de luz azul, uma janela em arco enorme dando pro espaço e uma fileira de soldados de
   armadura em formação. De tempos em tempos uma nave chega de um salto pela janela.
+
+PALCO NOVO: VALMARIS, A CIDADE AFOGADA
+- Uma cidade no fundo do mar, com o palácio ainda aceso por um estilhaço do Cristal-Mãe e a cabeça de um rei de pedra
+  meio enterrada na areia. O sol atravessa a água e dança no chão.
+- Os bichos são inventados: o leviatã de asas-vela, os lumes (flores vivas), as mariposas-do-mar e os estilhinhos.
 
 SOM
 - Efeitos de golpe (cada lutador bate com o som do seu material: carne, metal, pedra, cristal ou magia), defesa,

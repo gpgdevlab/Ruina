@@ -2,7 +2,7 @@ class_name VidaCenario
 extends Node2D
 ## Vida extra dos palcos, desenhada em pixel num nó só (sem nós por partícula):
 ## modo "longe": bandos de criaturas aladas cruzando o céu (e relâmpagos no campanário);
-## modo "perto": partículas do ambiente (cinzas, pétalas, fagulhas, chuva, lascas de cristal, neve)
+## modo "perto": partículas do ambiente (cinzas, pétalas, fagulhas, chuva, lascas de cristal, neve, bolhas)
 ## e pedrinhas caindo do alto quando um golpe forte acerta.
 
 var modo := "perto"
@@ -39,6 +39,7 @@ const AMB := {
 	"invertido": {"n": 30, "tipo": "poeira", "sem_bando": true, "cores": [Color8(120, 140, 150), Color8(80, 96, 106), Color8(50, 60, 68)]},
 	"planalto": {"n": 30, "tipo": "neve", "cores": [Color8(250, 252, 255), Color8(214, 220, 228), Color8(170, 178, 190)]},
 	"bosque": {"n": 44, "tipo": "petala", "sem_bando": true, "cores": [Color8(255, 236, 140), Color8(236, 182, 60), Color8(176, 124, 34)]},
+	"valmaris": {"n": 40, "tipo": "bolha", "sem_bando": true, "cores": [Color8(214, 240, 228), Color8(134, 198, 202), Color8(70, 154, 178)]},
 	"orbe": {"n": 34, "tipo": "polen", "sem_bando": true, "cores": [Color8(255, 246, 204), Color8(242, 204, 92), Color8(200, 144, 42)]},
 }
 ## relâmpago ao longe: cor do clarão por palco
@@ -88,6 +89,7 @@ func _process(dt: float) -> void:
 				"neve": a[0] += (sin(_t * 0.8 + a[2]) * 12.0 - 16.0) * dt; a[1] += 20.0 * a[3] * dt
 				"polen": a[0] += (sin(_t * 0.5 + a[2]) * 9.0 + 3.0) * dt; a[1] += (sin(_t * 0.7 + a[2] * 1.7) * 6.0 - 2.5 * a[3]) * dt
 				"folha": a[0] += (float(AMB[palco]["vento"]) * a[3] + sin(_t * 2.3 + a[2]) * 14.0) * dt; a[1] += (sin(_t * 1.3 + a[2] * 2.0) * 18.0 + 3.0) * dt
+				"bolha": a[0] += sin(_t * 2.2 + a[2]) * 9.0 * dt; a[1] -= 19.0 * a[3] * a[3] * dt   # as maiores sobem mais depressa
 				"poeira": a[0] += sin(_t * 0.45 + a[2]) * 4.0 * dt; a[1] += (sin(_t * 0.33 + a[2] * 1.7) * 3.0 + 1.2) * a[3] * dt
 			a[0] = fposmod(a[0] + 10.0, 500.0) - 10.0
 			a[1] = fposmod(a[1] + 10.0, 290.0) - 10.0
@@ -143,6 +145,11 @@ func _draw() -> void:
 					draw_rect(Rect2(p, Vector2(1, 2)), cor)
 				"neve":   # floco: os maiores (mais perto) têm 2 px e cor mais clara
 					if a[3] > 1.2: draw_rect(Rect2(p, Vector2(2, 2) if int(_t * 2.0 + a[2]) % 4 != 0 else Vector2(2, 1)), cores[0])
+					else: draw_rect(Rect2(p, Vector2.ONE), cor)
+				"bolha":   # 1 em 3 é uma bolha de verdade (anel com brilho); o resto são bolhinhas e grãos em suspensão
+					if k % 3 == 0 and a[3] > 0.9:
+						for d in [Vector2(1, 0), Vector2(0, 1), Vector2(2, 1), Vector2(1, 2)]: draw_rect(Rect2(p + d, Vector2.ONE), cores[1])
+						draw_rect(Rect2(p, Vector2.ONE), Color(cores[0], 0.6))
 					else: draw_rect(Rect2(p, Vector2.ONE), cor)
 				"fagulha":
 					if int(_t * 18.0 + a[2] * 5.0) % 4 != 0: draw_rect(Rect2(p, Vector2.ONE), cor)
