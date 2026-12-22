@@ -9,8 +9,9 @@ if sys.argv[1] == "--um":      # um tamanho por processo: o render muda a escala
     sys.argv = ["x", "--", "--id", cid, "--blend", blend, "--out", out, "--actions", pose.split(":")[0], "--only", pose, "--nopack", "1", "--threads", "1"]
     import pixel_render as R; R.PXM = int(ppm); R.main(); sys.exit()
 from PIL import Image
+PY_ = json.loads(os.environ.get("KIT_PY", "null")) or [sys.executable]      # KIT_PY: comando que roda um script dentro do Blender (Windows)
 cid, blend, tmp, sai = sys.argv[1:5]; pose, yaw, zoom, fx, topo = (sys.argv[5:] + ["_retrato:0", "50", "1", ".53", "4"][len(sys.argv) - 5:])[:5]; zoom, fx, tp = float(zoom), float(fx), [float(x) for x in (topo + "/" + topo).split("/")[:2]]; folga = lambda n: (lambda v: v if v < 0 else max(1, v))(round(n * tp[n <= 32] / 100)); an, k = pose.split(":")
-T = [(n, int(round(p * zoom)), fx if n > 32 else fx - .03, folga(n)) for n, p in ((96, 150), (64, 100), (32, 66), (24, 50))]; PR = [subprocess.Popen([sys.executable, __file__, "--um", cid, blend, f"{tmp}/r{n}", str(p), pose, yaw], stdout=subprocess.DEVNULL) for n, p, *_ in T]
+T = [(n, int(round(p * zoom)), fx if n > 32 else fx - .03, folga(n)) for n, p in ((96, 150), (64, 100), (32, 66), (24, 50))]; PR = [subprocess.Popen([*PY_, __file__, "--um", cid, blend, f"{tmp}/r{n}", str(p), pose, yaw], stdout=subprocess.DEVNULL) for n, p, *_ in T]
 for p in PR: assert p.wait() == 0
 os.makedirs(sai, exist_ok=True)
 for n, ppm, fx, dy in T:
