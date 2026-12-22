@@ -7,7 +7,7 @@ O `cassio.blend` antigo estava atrás do jogo (faltavam `jab`, `kick_front`, `da
 | 1 | `poses.py` | Lê os ossos 2D de cada quadro do atlas e acha a pose 3D que cai em cima deles (erro máximo: 0,5 px). |
 | 2 | `modelo.py` | Monta em cima do corpo antigo: rosto, cabelo, gravata, sobretudo, arma e soco inglês. |
 | 3 | `tecido.py` | Simula casaco e gravata em cada animação e grava o resultado em ossos (`pano_*`). |
-| 3b | `roupa.py` + `../remodelagem/pano.py` | Rosto pela referência (`FORCA` diz quanto do traço entra: 1 vira caricatura), cabelo fixo, barba, calça em peça única, sapato e gravata (com física, presa perto da camisa), por cima do casaco já simulado. |
+| 3b | `roupa.py` + `../remodelagem/pano.py` | Mandíbula e olhos, cabelo fixo, barba, calça em peça única, sapato e gravata (com física, presa perto da camisa), por cima do casaco já simulado. |
 | 4 | `fura.py` | Verificador: passa por todos os quadros e conta onde perna, mão ou arma atravessam o casaco. |
 | 5 | `../../pipeline/pixel_render.py` | Renderiza os quadros. |
 | 6 | `../remodelagem/atlas.py` | Pinta as três roupas, junta tudo no atlas e para se um osso sair do lugar ou se o layout mudar entre as roupas. |

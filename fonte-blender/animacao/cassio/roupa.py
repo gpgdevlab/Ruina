@@ -1,4 +1,4 @@
-"""Rosto, cabelo, barba, calça, sapato e gravata do CÁSSIO, por cima do modelo que já tem o sobretudo simulado (saída do tecido.py).
+"""Mandíbula, olhos, cabelo, barba, calça, sapato e gravata do CÁSSIO, por cima do modelo que já tem o sobretudo simulado (saída do tecido.py).
 A calça antiga eram duas malhas por perna (coxa colada no corpo e canela solta), com degrau no joelho e barra serrilhada. Agora é um volume só, da cintura à barra.
 uso: python roupa.py <cassio_casaco.blend> <saida.blend>, depois ../remodelagem/pano.py <saida> <poses> <final> "" <pasta> soma"""
 import sys, os
@@ -76,28 +76,29 @@ zs = np.linspace(1.548, 1.175, 9); lg = I(zs, [1.175, 1.215, 1.40, 1.548], [.016
 G = [[V(x * l, y, z - (.022 * (1 - abs(x)) if k == 8 else 0)) for x in (-1, 0, 1)] for k, (z, l, y) in enumerate(zip(zs, lg, yg))]
 pano("gravata", G, "spine_03", lambda p: {"spine_03": 1.}, [1, .9, .45, .22, .13, .09, .07, .06, .05], folga=.004, vento=.55, bate=(), peso=2.2, dobra=.30, dentro=1.)
 u_ = np.linspace(0, 2, 7); veste("gravata", "gravata", np.tile(u_, (22, 1)), np.tile(np.linspace(0, 8, 22)[:, None], (1, 7)), .008, [m_("gravata")])
-# ---------------------------------------------------------------- rosto pela referência: maxilar com quina embaixo da orelha, queixo comprido e quadrado, nariz reto e pontudo
-P = pts("cabeca"); P0 = P.copy(); FORCA = .5; g2 = lambda v, c, l: np.exp(-((v - c) / l) ** 2); x_, y_, z_ = P.T; lx = np.sign(x_); ax = np.abs(x_)
-q = suave(1.672, 1.622, z_) * suave(-.070, -.135, y_); P[:, 2] -= .013 * q; P[:, 1] -= .002 * q; P[:, 0] += lx * .010 * q * suave(.006, .030, ax)      # queixo
-k = g2(z_, 1.664, .024) * g2(y_, -.052, .042) * suave(.020, .050, ax); P[:, 0] += lx * .014 * k; P[:, 2] -= .006 * k      # quina do maxilar
-k = g2(z_, 1.698, .016) * g2(y_, -.110, .035) * suave(.030, .055, ax); P[:, 0] -= lx * .003 * k      # bochecha funda acima do maxilar
-k = g2(z_, 1.728, .012) * g2(y_, -.105, .045) * suave(.035, .060, ax); P[:, 0] += lx * .003 * k      # maçã do rosto
-zj = I(P[:, 1], [-.185, -.050, -.020], [1.597, 1.650, 1.640]); b = (P[:, 2] < zj) & (P[:, 1] < -.020); P[b, 2] = zj[b] + (P[b, 2] - zj[b]) * .22      # embaixo do maxilar é plano, não redondo
-yn = I(P[:, 2], [1.700, 1.709, 1.745, 1.768], [-.202, -.207, -.191, -.180]); w = suave(.021, .006, np.abs(P[:, 0])) * suave(1.695, 1.704, P[:, 2]) * suave(1.775, 1.757, P[:, 2]) * (P[:, 1] < -.150); P[:, 1] += (np.minimum(yn, P[:, 1]) - P[:, 1]) * w      # nariz: linha reta da testa à ponta
-P = P0 + (P - P0) * FORCA      # 1 = traço da referência inteiro: em 3D vira caricatura
+# ---------------------------------------------------------------- mandíbula: só ela muda no rosto. Tinha calombos embaixo e ia reta da orelha ao queixo; agora faz uma curva suave e emenda no pescoço
+P = pts("cabeca"); g2 = lambda v, c, l: np.exp(-((v - c) / l) ** 2); x_, y_, z_ = P.T; lx = np.sign(x_); ax = np.abs(x_)
+P[:, 0] += lx * .006 * g2(z_, 1.666, .020) * g2(y_, -.052, .036) * suave(.020, .050, ax)      # ângulo da mandíbula, embaixo da orelha
+zj = I(P[:, 1], [-.180, -.120, -.050, -.020], [1.606, 1.622, 1.650, 1.642]); b = (P[:, 2] < zj) & (P[:, 1] < -.020); P[b, 2] = zj[b] + (P[b, 2] - zj[b]) * .35      # embaixo: plano leve em vez de bolsa
 D["cabeca"].data.vertices.foreach_set("co", P.astype(np.float32).ravel()); D["cabeca"].data.update()
-alisa("cabeca", lambda P: np.exp(-((np.abs(P[:, 0]) - .084) ** 2 + (P[:, 1] + .058) ** 2 + (P[:, 2] - 1.734) ** 2) / .015 ** 2), 160); alisa("cabeca", lambda P: (P[:, 2] < 1.700) & (np.abs(P[:, 0]) > .020), 5)      # caroço na frente da orelha e passada final
+alisa("cabeca", lambda P: np.exp(-((np.abs(P[:, 0]) - .084) ** 2 + (P[:, 1] + .058) ** 2 + (P[:, 2] - 1.734) ** 2) / .015 ** 2), 160)      # caroço na frente da orelha
+alisa("cabeca", lambda P: suave(1.690, 1.660, P[:, 2]) * suave(.012, .034, np.abs(P[:, 0])), 30)
+alisa("cabeca", lambda P: np.exp(-((np.abs(P[:, 0]) - .066) ** 2 + (P[:, 1] + .030) ** 2 + (P[:, 2] - 1.676) ** 2) / .024 ** 2), 120)      # ondas embaixo da orelha
+P = pts("cabeca"); ax = np.abs(P[:, 0]); P[:, 0] *= 1 + .20 * suave(1.668, 1.636, P[:, 2]) * suave(-.080, -.140, P[:, 1]) * suave(.004, .024, ax)      # queixo: largo e arredondado de frente, sem V
+q = suave(1.660, 1.625, P[:, 2]) * suave(-.080, -.140, P[:, 1]); P[:, 2] += (1.660 - P[:, 2]) * .16 * q      # mais curto
+yq = I(P[:, 2], [1.608, 1.614, 1.622, 1.632, 1.644, 1.655], [-.146, -.157, -.166, -.1715, -.1735, -.1740]); b = (P[:, 2] < 1.655) & (P[:, 1] < yq); P[b, 1] = yq[b] + (P[b, 1] - yq[b]) * .12      # de perfil: a ponta recua e vira curva
+D["cabeca"].data.vertices.foreach_set("co", P.astype(np.float32).ravel()); D["cabeca"].data.update(); alisa("cabeca", lambda P: suave(1.652, 1.640, P[:, 2]) * suave(-.090, -.130, P[:, 1]), 14)
 # ---------------------------------------------------------------- topete: as mesmas mechas aprovadas, fixas na cabeça (cabelo curto com gel não balança)
 tira("topete"); rg = np.random.default_rng(4); H = []
 for fila, (y0, dz, alto, comp, r, cai) in enumerate(((-.150, .0, .112, .150, .031, .40), (-.098, .030, .078, .118, .029, .30), (-.046, .034, .040, .078, .025, -.10))):
     for i in range(6):
-        x = -.060 + .0245 * i; j = rg.uniform(-.006, .006); lad = 1 - 1.5 * abs(x - .010) / .1; a = V(x, y0 + abs(x) * (.46 if fila == 0 else .30), I(abs(x), [0, .018, .042, .07], [1.829, 1.838, 1.852, 1.848] if fila == 0 else [1.838, 1.835, 1.828, 1.820]) + dz)
+        x = -.060 + .0245 * i; j = rg.uniform(-.006, .006); lad = 1 - 1.5 * abs(x - .010) / .1; a = V(x, y0 + abs(x) * .30, I(abs(x), [0, .07], [1.838, 1.820]) + dz)
         c1 = a + V(.004, -.040 if fila == 0 else -.010, alto * (.75 + .35 * lad)); c2 = a + V(.016, comp * .45, alto * (.95 + .35 * lad) + j); f = a + V(.018 + j, comp + j, alto * cai)
         H.append(tubo(cubica(a, c1, c2, f, 10), [r * .7, r, r * 1.08, r * .9, r * .40], 8, .9))
 peca("topete", H, m_("cabelo"), "head", liso=True)
 # base do cabelo: uma touca só, com a linha da testa, da costeleta e da nuca desenhada (a antiga seguia os triângulos da cabeça: borda serrilhada e pele aparecendo atrás do topete)
 tira("cabelo"); BC = bvh("cabeca"); CC = V(0, -.070, 1.775); cabel = m_("cabelo")
-LC = ([0, 16, 34, 48, 60, 69, 75, 79, 88, 93, 102, 134, 143, 160, 180], [35, 38, 42, 42, 36, 22, 2, -26, -30, -10, 3, 3, -28, -40, -43])      # bico no meio da testa, entradas dos lados
+LC = ([0, 38, 58, 68, 74, 78, 88, 93, 102, 134, 143, 160, 180], [37, 37, 32, 22, 2, -26, -30, -10, 3, 3, -28, -40, -43])
 def cr(az, el, e): a, q = math.radians(az), math.radians(el); d = V(math.sin(a) * math.cos(q), -math.cos(a) * math.cos(q), math.sin(q)); x = BC.ray_cast(Vector(CC + d * .3), Vector(-d)); return (np.array(x[0]) if x[0] else CC + d * .095) + d * e
 def sulco(az, el): return .0017 * math.cos(math.radians(el - .16 * abs(az)) * 26) * I(abs(az), [58, 72, 150, 172], [0, 1, 1, 0]) * I(el, [20, 42], [1, 0])      # riscos do pente nas laterais, de frente para trás, no próprio volume
 G = []
@@ -109,20 +110,20 @@ peca("cabelo", fora_de(G, CC, .006), cabel, "head", liso=True)
 for n in ("orelha-1", "orelha1"): D[n].data.polygons.foreach_set("use_smooth", [True] * len(D[n].data.polygons)); D[n].data.update()
 # sobrancelha: ficava 1 cm para fora do rosto e aparecia solta de perfil. Olhos: o branco furava a íris; agora cada camada é colada um pouco mais para fora que a de baixo
 tira("olho", "iris", "cilio", "sobrancelha"); R = Rosto("cabeca", eixo_y=-.070, z_olho=1.7465, tapa=.012); am = lambda u: math.sin(math.pi * min(1, max(0, u)) ** .8) ** .7
-# olhar da referência: pálpebra pesada, olho estreito, íris clara e sobrancelha grossa em V, encostada no olho
-R.remendo("olho_", 13, 47, lambda u: .0092 * am(u) + .0025 * u, lambda u: -.0100 * am(u) + .002 * u, .0004, m_("olho"))
-R.remendo("iris_", 21, 35, lambda u: .0089, lambda u: -.0092 * math.sin(math.pi * (.18 + .64 * u)) ** .5, .0016, m_("iris"), 7)
-R.remendo("cilio_", 11, 52, lambda u: .0132 * am(.14 + .75 * u) + .0035 * u, lambda u: .0076 * am(.14 + .75 * u) + .003 * u, .0030, m_("escuro"))
-R.remendo("sobrancelha_", 4, 53, lambda u: I(u, [0, .15, .68, .86, 1], [.0275, .0300, .0385, .0365, .0285]), lambda u: I(u, [0, .15, .68, .86, 1], [.0150, .0170, .0255, .0260, .0235]), .0035, m_("sobrancelha"), 15)
+w_ = lambda u: math.sqrt(max(0., 1 - (2 * u - 1) ** 2))      # íris e pupila redondas, com a pálpebra cobrindo o topo
+R.remendo("olho_", 12.5, 48, lambda u: .0096 * am(u) + .0022 * u, lambda u: -.0102 * am(u) + .002 * u, .0004, m_("olho"))
+R.remendo("iris_", 20.5, 35.5, lambda u: min(.0088, .0112 * w_(u)), lambda u: -.0096 * w_(u), .0016, m_("iris"), 11)
+R.remendo("cilio_p", 25, 31, lambda u: .0010 + .0046 * w_(u), lambda u: .0010 - .0046 * w_(u), .0026, m_("escuro"), 7)
+R.remendo("olho_b", 23.4, 25.8, lambda u: .0058, lambda u: .0032, .0034, m_("olho"), 3, 2)
+R.remendo("cilio_", 10.5, 53, lambda u: .0136 * am(.14 + .75 * u) + .0032 * u, lambda u: .0080 * am(.14 + .75 * u) + .0026 * u, .0038, m_("escuro"))
+Rosto("cabeca", eixo_y=-.070, z_olho=1.7465).remendo("sobrancelha_", 6, 50, lambda u: I(u, [0, .6, 1], [.0315, .0400, .0330]), lambda u: I(u, [0, .6, 1], [.0155, .0235, .0245]), .0035, m_("sobrancelha"), 13)
 o = D["cabeca"]
 # barba por fazer: era pintada triângulo a triângulo e o contorno saía em degraus. Agora é uma camada fina colada na pele, de orelha a orelha, com a linha do maxilar reta
 nomes = [m.name for m in o.data.materials]; ib, ip = nomes.index("cassio_barba"), nomes.index("cassio_pele"); mi = np.array([p.material_index for p in o.data.polygons]); mi[mi == ib] = ip; o.data.polygons.foreach_set("material_index", mi); o.data.update()
-R0 = Rosto("cabeca", eixo_y=-.070, z_olho=0.); cima = lambda g: I(abs(g), [0, 12, 24, 40, 60, 85, 100, 108], [1.656, 1.657, 1.668, 1.681, 1.692, 1.706, 1.718, 1.727]); baixo = lambda g: I(abs(g), [0, 18, 78, 94, 101, 108], [1.6100, 1.6115, 1.6470, 1.6570, 1.6780, 1.7180])
+R0 = Rosto("cabeca", eixo_y=-.070, z_olho=0.); cima = lambda g: I(abs(g), [0, 12, 24, 40, 60, 85, 100, 108], [1.656, 1.657, 1.668, 1.681, 1.692, 1.706, 1.718, 1.727]); baixo = lambda g: I(abs(g), [0, 18, 78, 94, 101, 108], [1.6255, 1.6270, 1.6530, 1.6620, 1.6810, 1.7180])
 def cola(g, z, e):      # se o raio passa por baixo do queixo, sobe até achar pele
     while True:
         try: return R0.cola(g, z, e)
         except ValueError: z += .0015
 G = np.array([[cola(g, cima(g) + (baixo(g) - cima(g)) * v, .0020) for g in np.linspace(-108, 108, 73)] for v in np.linspace(0, 1, 14)]); peca("barba", placa(G, .003)[:1], m_("barba"), "head", True)      # só a face de fora: a borda com espessura virava um risco escuro na bochecha
-# boca pequena e torta, com o canto do lado da câmera subindo
-tira("boca"); zb = lambda g: 1.6695 + I(g, [-24, -12, 0, 17], [.0050, .0006, -.0004, .0006]); peca("boca", [tubo([R0.cola(g, zb(g), .0014) for g in np.linspace(-24, 17, 11)], [.0014, .0030, .0036, .0032, .0012], 6)], m_("boca"), "head", True)
 salva(sai)
