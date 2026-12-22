@@ -15,6 +15,7 @@ const TINTA2 := Color8(46, 29, 72)       # tinta mais clara: divisórias e fundo
 const AMA := Color8(255, 200, 115)       # luz do horizonte: destaque
 const LUZ := Color8(255, 243, 210)       # a luz que sai do corte
 const CINZA := Color8(158, 138, 192)     # texto apagado sobre a TINTA
+const FIO := Color8(150, 118, 190)       # fio lilás das molduras
 const LADO := [VERM, AZUL]
 const LADO_ESC := [VERM_ESC, AZUL_ESC]
 
@@ -98,10 +99,10 @@ static func reticula_pol(ci: CanvasItem, pol: PackedVector2Array, cor: Color, de
 	for v in pol: uv.append((v + Vector2(0, desce)) / Vector2(480, 270))
 	ci.draw_colored_polygon(pol, cor, uv, _reticula)
 
-## céu do lado (0 = pôr do sol, 1 = noite) recortado num polígono; tom escurece ou tinge
-static func ceu(ci: CanvasItem, pol: PackedVector2Array, lado: int, tom := Color.WHITE) -> void:
+## céu do lado (0 = pôr do sol, 1 = noite) recortado num polígono; tom escurece ou tinge; desce = começa mais perto do horizonte
+static func ceu(ci: CanvasItem, pol: PackedVector2Array, lado: int, tom := Color.WHITE, desce := 0.0) -> void:
 	var uv := PackedVector2Array()
-	for v in pol: uv.append(v / Vector2(480, 270))
+	for v in pol: uv.append((v + Vector2(0, desce)) / Vector2(480, 270))
 	ci.draw_colored_polygon(pol, tom, uv, CEUS[lado])
 
 ## as ruínas do Santuário em silhueta; x = esquerda da imagem, pe = altura do chão; pol = só dentro deste pedaço (vazio = inteiras)
@@ -112,6 +113,23 @@ static func ruinas(ci: CanvasItem, x: int, pe: int, cor: Color, pol := PackedVec
 	var uv := PackedVector2Array()
 	for v in pol: uv.append((v - o) / tam)
 	ci.draw_colored_polygon(pol, cor, uv, RUINAS)
+
+## chão das telas: tinta com um fio de luz no horizonte, que sobe um ponto a cada 30; y = altura na esquerda
+static func chao(ci: CanvasItem, y: int, fio := AMA) -> void:
+	for x in range(0, 480, 30):
+		var yy := y - x / 30
+		ci.draw_rect(Rect2(x, yy, 30, 270 - yy), TINTA); ci.draw_rect(Rect2(x, yy, 30, 1), fio)
+
+## painel de tinta com fio lilás
+static func painel(ci: CanvasItem, x: int, y: int, w: int, h: int, fio := FIO) -> void:
+	ci.draw_rect(Rect2(x - 1, y - 1, w + 2, h + 2), TINTA); ci.draw_rect(Rect2(x, y, w, h), fio); ci.draw_rect(Rect2(x + 1, y + 1, w - 2, h - 2), TINTA)
+
+## tira de céu que atravessa a tela, com um fio de luz em cada borda; ye/yd = topo na esquerda e na direita; ate = até onde já chegou
+static func tira(ci: CanvasItem, ye: float, yd: float, alto: float, lado: int, tom := Color.WHITE, desce := 0.0, ate := 480.0) -> void:
+	var y1 := lerpf(ye, yd, ate / 480.0)
+	for f in [[3, TINTA], [1, LUZ]]:
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(0, ye - f[0]), Vector2(ate, y1 - f[0]), Vector2(ate, y1 + alto + f[0]), Vector2(0, ye + alto + f[0])]), f[1])
+	ceu(ci, PackedVector2Array([Vector2(0, ye), Vector2(ate, y1), Vector2(ate, y1 + alto), Vector2(0, ye + alto)]), lado, tom, desce)
 
 static func seta(ci: CanvasItem, x: int, y: int, s: int, c: Color) -> void:
 	for i in 5: ci.draw_rect(Rect2(x + i * s, y - (4 - i), 1, (4 - i) * 2 + 1), c)

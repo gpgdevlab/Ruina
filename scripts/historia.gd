@@ -16,6 +16,7 @@ const CZ := preload("res://scripts/cartaz.gd")
 const W := 480
 const H := 270
 const LETRAS_POR_S := 42.0
+const REI := Color(1.0, 0.62, 1.15)   # tinge a noite para o roxo do Rei
 const TRAVA := 0.22               # s sem aceitar tecla ao trocar de página (evita pular duas sem querer)
 
 var paginas: Array = []
@@ -254,36 +255,35 @@ func _escrever(linhas: PackedStringArray, x: int, y: int, passo: int, n: int) ->
 	var resta := n
 	for i in linhas.size():
 		if resta <= 0: break
-		CZ.txt(ui, CZ.M, x, y + i * passo, linhas[i].substr(0, resta), CZ.TINTA)
+		CZ.txt(ui, CZ.M, x, y + i * passo, linhas[i].substr(0, resta), CZ.OSSO)
 		resta -= linhas[i].length() + 1
 
 # ---------------------------------------------------------------- desenho
 func _r(x: int, y: int, w: int, h: int, c: Color) -> void:
 	if w > 0 and h > 0: ui.draw_rect(Rect2(x, y, w, h), c)
 
-## folha de papel com sombra de tinta
+## painel onde o texto aparece
 func _folha(x: int, y: int, w: int, h: int) -> void:
-	_r(x + 4, y + 4, w, h, CZ.TINTA); _r(x, y, w, h, CZ.OSSO)
+	CZ.painel(ui, x, y, w, h)
 
-## título em letras cortadas numa faixa que atravessa a tela
-func _cabecalho(y: int, s: String, cor := CZ.VERM, esc := CZ.VERM_ESC) -> void:
-	for f in [[-4, 44, CZ.TINTA], [-2, 40, CZ.OSSO], [0, 36, cor]]:
-		var pol := PackedVector2Array([Vector2(0, y + f[0] + 4), Vector2(W, y + f[0] - 6), Vector2(W, y + f[0] + f[1] - 6), Vector2(0, y + f[0] + f[1] + 4)])
-		ui.draw_colored_polygon(pol, f[2])
-		if f[0] == 0: CZ.reticula_pol(ui, pol, esc, 130.0)
-	CZ.letras_c(ui, W / 2, y + 3, s, CZ.OSSO)
+## título em letras cortadas numa tira de céu que atravessa a tela: pôr do sol, ou a noite roxa do Rei
+func _cabecalho(y: int, s: String, rei := false) -> void:
+	CZ.tira(ui, y + 4, y - 6, 36, 1 if rei else 0, REI if rei else Color.WHITE, 60.0 - y if rei else 110.0 - y)
+	CZ.letras_c(ui, W / 2, y + 3, s, CZ.OSSO if rei else CZ.TINTA, CZ.TINTA if rei else Color(0, 0, 0, 0))
 
-## cor do cartaz de quem aparece: o jogador é vermelho, os rivais azuis e o Rei roxo
-func _cor(id: String) -> Array:
-	if id == MH.CHEFE: return [CZ.ROXO, CZ.ROXO_ESC]
-	return [CZ.VERM, CZ.VERM_ESC] if id == MH.jogador else [CZ.AZUL, CZ.AZUL_ESC]
+## cor de quem aparece: o jogador é brasa, os rivais são noite e o Rei é roxo
+func _cor(id: String) -> Color:
+	if id == MH.CHEFE: return CZ.ROXO
+	return CZ.VERM if id == MH.jogador else CZ.AZUL
 
-## retrato 96 numa moldura de papel; espelhado quando olha para a esquerda; apagado quando não fala
+## retrato 96 contra o céu do lado dele; espelhado quando olha para a esquerda; apagado quando não fala
 func _retrato_grande(id: String, x: int, y: int, espelhar: bool, aceso: bool) -> void:
-	var c := _cor(id)
-	_r(x + 4, y + 4, 102, 102, CZ.TINTA); _r(x, y, 102, 102, CZ.OSSO if aceso else CZ.CINZA)
-	_r(x + 3, y + 3, 96, 96, c[0] if aceso else c[1].darkened(0.35)); CZ.reticula(ui, Rect2(x + 3, y + 3, 96, 96), c[1] if aceso else c[1].darkened(0.5), 70.0)
-	CZ.retrato(ui, MH.retrato(id, 96), x + 3, y + 3, Rect2(0, 0, 96, 96), 1, espelhar, Color.WHITE if aceso else Color(0.45, 0.42, 0.42), 0)
+	CZ.painel(ui, x, y, 102, 102, CZ.LUZ if aceso else CZ.FIO)
+	var tom := REI if id == MH.CHEFE else Color.WHITE
+	if not aceso: tom = tom * Color(0.4, 0.36, 0.46)
+	var p := Vector2(x + 2, y + 2)
+	CZ.ceu(ui, PackedVector2Array([p, p + Vector2(98, 0), p + Vector2(98, 98), p + Vector2(0, 98)]), 0 if id == MH.jogador else 1, tom, 60.0 - y)
+	CZ.retrato(ui, MH.retrato(id, 96), x + 3, y + 4, Rect2(0, 0, 96, 96), 1, espelhar, Color.WHITE if aceso else Color(0.45, 0.42, 0.5), 0)
 
 func _desenhar() -> void:
 	match estado:
@@ -302,7 +302,7 @@ func _desenhar() -> void:
 func _dica(completo: bool, x: int, y: int) -> void:
 	CZ.dica(ui, "ENTER  AVANÇA    ESC  PULA")
 	if completo and fmod(t, 0.7) < 0.45:   # setinha de "continua" no canto da folha
-		for i in 5: _r(x - 16 + i, y - 9 + i, 9 - i * 2, 1, CZ.VERM)
+		for i in 5: _r(x - 16 + i, y - 9 + i, 9 - i * 2, 1, CZ.AMA)
 
 func _desenhar_narra(p: Dictionary) -> void:
 	var rid: String = p.get("retrato", "")
@@ -320,7 +320,7 @@ func _desenhar_narra(p: Dictionary) -> void:
 	_escrever(linhas, bx + 14, by + bh / 2 - alto / 2 + 12, passo, int(letras))
 	var tit: String = p.get("titulo", "")
 	var rei := tit == "O REI SEM COROA"
-	if tit != "": _cabecalho(10, tit, CZ.ROXO if rei else CZ.VERM, CZ.ROXO_ESC if rei else CZ.VERM_ESC)
+	if tit != "": _cabecalho(10, tit, rei)
 	var sub: String = p.get("sub", "")
 	if sub != "": CZ.etiqueta(ui, CZ.P, W / 2, 48, sub, CZ.AMA, CZ.TINTA, 0, 8)
 	_dica(letras >= _total_letras(), bx + bw, by + bh)
@@ -332,7 +332,7 @@ func _desenhar_fala(p: Dictionary) -> void:
 	# os dois retratos, um de frente para o outro, e o VS no meio
 	_retrato_grande(esq, 14, 48, false, quem == esq)
 	_retrato_grande(dir, W - 14 - 102, 48, true, quem == dir)
-	CZ.letras(ui, W / 2 - CZ.larg_letras("VS"), 82, "VS", CZ.VERM, CZ.TINTA, 1.0, PackedInt32Array(), 2)
+	CZ.letras(ui, W / 2 - CZ.larg_letras("VS"), 82, "VS", CZ.OSSO, CZ.TINTA, 1.0, PackedInt32Array(), 2)
 	for lado in 2:
 		var id := esq if lado == 0 else dir
 		var x := 14 if lado == 0 else W - 14; var anc := -1 if lado == 0 else 1
@@ -344,7 +344,7 @@ func _desenhar_fala(p: Dictionary) -> void:
 	var linhas := _quebrar("\u201c" + String(p.get("texto", "")) + "\u201d", W - 20 - 28)
 	var by := 201; var bh := 54
 	_folha(10, by, W - 24, bh)
-	CZ.etiqueta(ui, CZ.M, 20 if quem == esq else W - 24, by - 9, _nome(quem), CZ.OSSO, _cor(quem)[0], -1 if quem == esq else 1, 6)
+	CZ.etiqueta(ui, CZ.M, 20 if quem == esq else W - 24, by - 9, _nome(quem), CZ.OSSO, _cor(quem), -1 if quem == esq else 1, 6)
 	_escrever(linhas, 24, by + (24 if linhas.size() < 3 else 21), 14, int(letras))
 	_dica(letras >= _total_letras(), W - 14, by + bh)
 
@@ -374,14 +374,11 @@ func _escada() -> void:
 func _desenhar_fim(_p: Dictionary) -> void:
 	var tx: Dictionary = MH.texto().get("telas", {})
 	var j := MH.jogador
-	for f in [[-6, 116, CZ.TINTA], [-3, 110, CZ.OSSO], [0, 104, CZ.VERM]]:
-		var pol := PackedVector2Array([Vector2(0, 74 + f[0]), Vector2(W, 50 + f[0]), Vector2(W, 50 + f[0] + f[1]), Vector2(0, 74 + f[0] + f[1])])
-		ui.draw_colored_polygon(pol, f[2])
-		if f[0] == 0: CZ.reticula_pol(ui, pol, CZ.VERM_ESC, 40.0)
+	CZ.tira(ui, 74, 50, 104, 0, Color.WHITE, 20.0)
 	CZ.retrato(ui, MH.retrato(j, 96), 24, 4, Rect2(0, 0, 96, 80), 2)
 	var fim := String(tx.get("fim", "FIM"))
-	CZ.letras(ui, 338 - CZ.larg_letras(fim), 82, fim, CZ.TINTA, CZ.VERM_ESC, 1.0, PackedInt32Array(), 2)
-	_r(0, 190, W, 80, CZ.TINTA)
+	CZ.letras(ui, 338 - CZ.larg_letras(fim), 82, fim, CZ.TINTA, Color(0, 0, 0, 0), 1.0, PackedInt32Array(), 2)
+	CZ.chao(ui, 196)
 	CZ.txt(ui, CZ.G, W / 2, 212, String(tx.get("agradecimento", "OBRIGADO POR JOGAR")), CZ.OSSO, 0)
 	CZ.txt(ui, CZ.P, W / 2, 228, "%s VENCEU O REI SEM COROA" % _nome(j), CZ.AMA, 0)
 	var cont := "SEM USAR CONTINUAÇÕES!" if MH.continuacoes == 0 else "CONTINUAÇÕES USADAS: %d" % MH.continuacoes

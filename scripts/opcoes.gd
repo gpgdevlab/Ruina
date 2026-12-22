@@ -171,36 +171,36 @@ func _r(x: int, y: int, w: int, h: int, c: Color) -> void:
 func _txt(x: int, y: int, s: String, cor: Color, lado := -1) -> void:
 	CZ.txt(ui, CZ.P, x, y, s, cor, lado)
 
-const APAGADO := Color8(150, 132, 112)
-const CLARO := Color8(226, 210, 180)       # papel um tom abaixo: linhas alternadas e fundo do que está desligado
+const APAGADO := Color8(104, 86, 136)  
+const CLARO := Color8(33, 19, 54)      # papel um tom abaixo: linhas alternadas e fundo do que está desligado
 
 func _desenhar() -> void:
-	_r(0, 0, W, H, CZ.VERM); CZ.reticula(ui, Rect2(0, 0, W, H), CZ.VERM_ESC, 20.0)
-	CZ.letras(ui, 12, 6, "OPÇÕES", CZ.TINTA, CZ.VERM_ESC)
-	_r(11, 43, W - 16, 214, CZ.TINTA); _r(8, 40, W - 16, 214, CZ.OSSO)
+	CZ.ceu(ui, PackedVector2Array([Vector2.ZERO, Vector2(W, 0), Vector2(W, H), Vector2(0, H)]), 0, Color.WHITE, 80.0)
+	CZ.letras(ui, 12, 10, "OPÇÕES", CZ.TINTA, Color(0, 0, 0, 0))
+	CZ.painel(ui, 8, 42, W - 16, 215)
 	# cabeçalhos: jogador e tipo de entrada
 	for jj in 2:
 		var x0: int = COL_X[jj * 2]
 		var larg: int = COL_X[jj * 2 + 1] + COL_W - x0
 		CZ.faixa(ui, x0, 44, larg - 5, 15, CZ.LADO[jj], 5)
 		CZ.txt(ui, CZ.M, x0 + larg / 2, 56, "JOGADOR %d" % (jj + 1), CZ.OSSO, 0)
-		_txt(COL_X[jj * 2] + COL_W / 2, 70, "TECLADO", CZ.TINTA, 0)
+		_txt(COL_X[jj * 2] + COL_W / 2, 70, "TECLADO", CZ.CINZA, 0)
 		var nc: String = CTRL.nome_controle(jj + 1)
-		_txt(COL_X[jj * 2 + 1] + COL_W / 2, 70, nc if nc != "" else "SEM CONTROLE", CZ.TINTA if nc != "" else APAGADO, 0)
+		_txt(COL_X[jj * 2 + 1] + COL_W / 2, 70, nc if nc != "" else "SEM CONTROLE", CZ.OSSO if nc != "" else APAGADO, 0)
 	# linhas das ações
 	for i in CTRL.ACOES.size():
 		var a: String = CTRL.ACOES[i]
 		var y := LIN_Y + i * LIN_H
 		if i % 2 == 0: _r(12, y - 2, W - 24, LIN_H, CLARO)
-		if i == linha: _r(12, y - 2, 98, LIN_H, CZ.TINTA)
-		_txt(17, y + 7, CTRL.NOME_ACAO[a], CZ.OSSO if i == linha else CZ.TINTA)
+		if i == linha: _r(12, y - 2, 98, LIN_H, CZ.AMA)
+		_txt(17, y + 7, CTRL.NOME_ACAO[a], CZ.TINTA if i == linha else CZ.OSSO)
 		for c in 4:
 			var j := 1 if c < 2 else 2
 			var x: int = COL_X[c]
 			var sel := i == linha and c == coluna
 			if sel: _r(x, y - 2, COL_W, LIN_H, CZ.LADO[j - 1] if not esperando or fmod(t, 0.5) < 0.3 else CZ.TINTA)
 			var cx := x + COL_W / 2
-			var cor := CZ.OSSO if sel else CZ.TINTA
+			var cor := CZ.OSSO
 			if sel and esperando:
 				_txt(cx, y + 7, "APERTE..." if fmod(t, 0.6) < 0.4 else "", CZ.AMA, 0)
 				continue
@@ -220,30 +220,30 @@ func _desenhar() -> void:
 				CTRL.desenhar_botao(ui, CZ._f(CZ.P), ix, y - 1, j, b)
 				if iw == 11: _txt(ix + 15, y + 7, nome, cor)
 	# volume (barra de 10 gomos) e modo de tela
-	_r(12, LIN_Y + 8 * LIN_H, W - 24, 1, CZ.TINTA)
+	_r(12, LIN_Y + 8 * LIN_H, W - 24, 1, CZ.TINTA2)
 	for k in 3:
 		var y := LIN_Y + 8 * LIN_H + 4 + k * 12
 		var sel := linha == 8 + k
-		if sel: CZ.faixa(ui, 138, y - 1, 226, 12, CZ.TINTA, 4)
-		var cor := CZ.OSSO if sel else CZ.TINTA
+		if sel: CZ.faixa(ui, 138, y - 1, 226, 12, CZ.AMA, 4)
+		var cor := CZ.TINTA if sel else CZ.OSSO
 		_txt(150, y + 7, ["MÚSICA", "EFEITOS", "TELA"][k], cor)
 		var fim := 90
 		if k < 2:
 			var v: float = Som.vol_musica if k == 0 else Som.vol_efeitos
 			for g in 10:
 				var aceso := g < int(round(v * 10.0))
-				CZ.faixa(ui, 230 + g * 9, y + 1, 6, 7, (CZ.AMA if sel else CZ.VERM) if aceso else (CZ.TINTA2 if sel else CLARO.darkened(0.08)), 2)
+				CZ.faixa(ui, 230 + g * 9, y + 1, 6, 7, (CZ.TINTA if sel else CZ.AMA) if aceso else (Color8(214, 152, 104) if sel else CZ.TINTA2), 2)
 			_txt(358, y + 7, "%d%%" % int(round(v * 100.0)), cor, 1)
 		else:
-			_txt(230, y + 7, Tela.NOMES[Tela.modo], CZ.AMA if sel else CZ.VERM_ESC); fim = CZ.larg(CZ.P, Tela.NOMES[Tela.modo]) + 2
-		if sel and fmod(t, 0.8) < 0.55: CZ.seta(ui, 221, y + 5, -1, CZ.AMA); CZ.seta(ui, 230 + fim + 7, y + 5, 1, CZ.AMA)
+			_txt(230, y + 7, Tela.NOMES[Tela.modo], CZ.TINTA if sel else CZ.AMA); fim = CZ.larg(CZ.P, Tela.NOMES[Tela.modo]) + 2
+		if sel and fmod(t, 0.8) < 0.55: CZ.seta(ui, 221, y + 5, -1, CZ.TINTA); CZ.seta(ui, 230 + fim + 7, y + 5, 1, CZ.TINTA)
 	# PADRÃO e VOLTAR
 	for k in 2:
 		var s: String = ["RESTAURAR O PADRÃO", "VOLTAR"][k]
 		var y := LIN_Y + 8 * LIN_H + 41 + k * 15
 		var sel := linha == 11 + k
-		if sel: CZ.faixa(ui, W / 2 - CZ.larg(CZ.M, s) / 2 - 20, y, CZ.larg(CZ.M, s) + 34, 15, CZ.VERM, 6)
-		CZ.txt(ui, CZ.M, W / 2, y + 12, s, CZ.OSSO if sel else CZ.TINTA, 0)
+		if sel: CZ.faixa(ui, W / 2 - CZ.larg(CZ.M, s) / 2 - 20, y, CZ.larg(CZ.M, s) + 34, 15, CZ.AMA, 6)
+		CZ.txt(ui, CZ.M, W / 2, y + 12, s, CZ.TINTA if sel else CZ.OSSO, 0)
 	# dica / aviso
 	var dica := "SETAS  ESCOLHEM    ENTER  TROCA    ESC  VOLTA"
 	if linha == 10: dica = "ESQUERDA E DIREITA  MUDAM A TELA    F11  TELA CHEIA    ESC  VOLTA"

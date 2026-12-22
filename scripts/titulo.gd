@@ -499,9 +499,7 @@ func _fundo_titulo() -> void:
 		for x in range(LOGO_X[0], ultimo):
 			fundo.draw_rect(Rect2(x, LOGO_POS.y + roundf(ye + 1.0 - x * LOGO_INCL), 1, 1 if g >= 1.0 else 2), CZ.LUZ)
 	# chão: a mesma tinta das ruínas, com um fio de luz no horizonte
-	for x in range(0, W, 30):
-		var y := 212 - x / 30
-		fundo.draw_rect(Rect2(x, y, 30, H - y), CZ.TINTA); fundo.draw_rect(Rect2(x, y, 30, 1), CZ.AMA)
+	CZ.chao(fundo, 212)
 
 ## menu deitado no chão: os espaços entre os itens são iguais
 func _desenhar_titulo() -> void:
@@ -558,12 +556,15 @@ func _desenhar_vs() -> void:
 			var pol := PackedVector2Array([Vector2(-60, Y0), Vector2(264, Y0), Vector2(208, Y1), Vector2(-60, Y1)] if lado == 0 \
 				else [Vector2(272, Y0), Vector2(540, Y0), Vector2(540, Y1), Vector2(216, Y1)])
 			for i in 4: pol[i].x += dx
-			var tarja := PackedVector2Array([pol[0] + Vector2(0, -4), pol[1] + Vector2(4 * -sinal, -4), pol[2] + Vector2(4 * -sinal, 4), pol[3] + Vector2(0, 4)] if lado == 0 \
-				else [pol[0] + Vector2(-4, -4), pol[1] + Vector2(0, -4), pol[2] + Vector2(0, 4), pol[3] + Vector2(-4, 4)])
-			ui.draw_colored_polygon(tarja, CZ.OSSO)
-			ui.draw_colored_polygon(pol, CZ.LADO[lado])
-			CZ.reticula_pol(ui, _na_tela(pol), CZ.LADO_ESC[lado], 40.0)
-			CZ.retrato(ui, _ret(id, 96), (6 if lado == 0 else W - 198) + dx, Y0 + 6, Rect2(0, 2, 96, 77), 2, lado == 1, Color.WHITE, 3)
+			# o mesmo céu da escolha, com um fio de luz em volta; as ruínas chegam junto com o lutador
+			for f in [[3, CZ.TINTA], [1, CZ.LUZ]]:
+				var n: float = f[0]; var meio := n * -sinal
+				ui.draw_colored_polygon(PackedVector2Array([pol[0] + Vector2(meio if lado == 1 else 0.0, -n), pol[1] + Vector2(meio if lado == 0 else 0.0, -n),
+					pol[2] + Vector2(meio if lado == 0 else 0.0, n), pol[3] + Vector2(meio if lado == 1 else 0.0, n)]), f[1])
+			CZ.ceu(ui, pol, lado)
+			var topo := float(Y1 - CZ.RUINAS.get_height()); var xt := lerpf(pol[1].x if lado == 0 else pol[0].x, pol[2].x if lado == 0 else pol[3].x, (topo - Y0) / (Y1 - Y0))
+			CZ.ruinas(ui, -150 + dx, Y1, [Color8(122, 48, 88), Color8(30, 26, 72)][lado], PackedVector2Array([Vector2(pol[0].x if lado == 0 else xt, topo), Vector2(xt if lado == 0 else pol[1].x, topo), pol[2], pol[3]]))
+			CZ.retrato(ui, _ret(id, 96), (6 if lado == 0 else W - 198) + dx, Y0 + 6, Rect2(0, 2, 96, 77), 2, lado == 1, Color.WHITE, 2)
 			# nome em cima da fita de tinta
 			var w := CZ.larg(CZ.X, id) + 26
 			CZ.faixa(ui, (-20 if lado == 0 else W + 14 - w) + dx, 172, w + 6, 40, CZ.TINTA, 12 if lado == 0 else -12)
@@ -573,19 +574,14 @@ func _desenhar_vs() -> void:
 			CZ.txt(ui, CZ.P, (9 if lado == 0 else W - 9) + dx, 209, quem, CZ.AMA, -1 if lado == 0 else 1)
 	if t_estado > 0.34:
 		var tremor := 0 if t_estado > 0.55 else randi_range(-2, 2)
-		CZ.letras(ui, W / 2 - CZ.larg_letras("VS") + tremor, 88, "VS", CZ.TINTA, CZ.OSSO, 1.0, PackedInt32Array(), 2)
-	if t_estado > 0.36 and t_estado < 0.42: _r(0, 0, W, H, CZ.OSSO)
+		CZ.letras(ui, W / 2 - CZ.larg_letras("VS") + tremor, 88, "VS", CZ.OSSO, CZ.TINTA, 1.0, PackedInt32Array(), 2)
+	if t_estado > 0.36 and t_estado < 0.42: _r(0, 0, W, H, CZ.LUZ)
 	if t_estado > 0.6:
 		var nome_palco := Cenarios.nome(palco_id); var mundo := Planetas.nome_do(palco_id)
 		var w := maxi(CZ.larg(CZ.G, nome_palco), 80) + 40
 		CZ.faixa(ui, W / 2 - w / 2 - 4, 224, w, 34, CZ.TINTA, 9)
 		CZ.txt(ui, CZ.P, W / 2, 233, mundo if mundo != "" else "PALCO", CZ.AMA, 0)
 		CZ.txt(ui, CZ.G, W / 2, 253, nome_palco, CZ.OSSO, 0)
-
-## prende o polígono na tela (a retícula só cobre 480x270)
-func _na_tela(pol: PackedVector2Array) -> PackedVector2Array:
-	for i in pol.size(): pol[i].x = clampf(pol[i].x, 0.0, W)
-	return pol
 
 # ---- escolha de lutador
 func _quem(lado: int) -> String:

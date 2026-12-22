@@ -80,19 +80,15 @@ func _process(dt: float) -> void:
 func _desenhar() -> void:
 	var W := 480; var H := 270
 	tela.draw_rect(Rect2(0, 0, W, H), Color(CZ.TINTA, 0.55))
-	# a faixa vermelha corta a luta na diagonal
+	# o pôr do sol corta a luta na diagonal; embaixo dele, o chão do título com as opções
 	var k := minf(1.0, t / 0.10); var x1 := W * k
-	for f in [[-7.0, 150.0, CZ.TINTA], [-4.0, 144.0, CZ.OSSO], [0.0, 136.0, CZ.VERM]]:
-		var pol := PackedVector2Array([Vector2(0, 76 + f[0]), Vector2(x1, 76 + f[0] - x1 * 0.05), Vector2(x1, 76 + f[0] + f[1] - x1 * 0.05), Vector2(0, 76 + f[0] + f[1])])
-		tela.draw_colored_polygon(pol, f[2])
-		if f[0] == 0.0: CZ.reticula_pol(tela, pol, CZ.VERM_ESC, 40.0)
+	var dy := x1 * 0.05
+	tela.draw_colored_polygon(PackedVector2Array([Vector2(0, 136), Vector2(x1, 136 - dy), Vector2(x1, 226 - dy), Vector2(0, 226)]), CZ.TINTA)
+	CZ.tira(tela, 66, 42, 78, 0, Color.WHITE, 40.0, x1)
 	if k < 1.0: return
-	CZ.letras(tela, W / 2 - CZ.larg_letras("PAUSA"), 72, "PAUSA", CZ.TINTA, CZ.VERM_ESC, 1.0, PackedInt32Array(), 2)
+	CZ.letras(tela, W / 2 - CZ.larg_letras("PAUSA"), 66, "PAUSA", CZ.TINTA, Color(0, 0, 0, 0), 1.0, PackedInt32Array(), 2)
 	for i in OPCOES.size():
-		var s: String = OPCOES[i]; var y := 134 + i * 19; var sel := i == cursor
-		if sel:
-			var w := CZ.larg(CZ.M, s) + 50; var anda := 2 if fmod(t, 0.8) < 0.4 else 0
-			CZ.faixa(tela, W / 2 - w / 2 - 4, y, w, 18, CZ.TINTA, 7)
-			CZ.seta(tela, W / 2 - w / 2 + 14 + anda, y + 9, -1, CZ.AMA); CZ.seta(tela, W / 2 + w / 2 - 14 - anda, y + 9, 1, CZ.AMA)
-		CZ.txt(tela, CZ.M, W / 2, y + 14, s, CZ.AMA if sel else CZ.OSSO, 0)
+		var s: String = OPCOES[i]; var y := 146 + i * 19; var sel := i == cursor
+		if sel: CZ.faixa(tela, W / 2 - CZ.larg(CZ.M, s) / 2 - 18, y, CZ.larg(CZ.M, s) + 28, 18, CZ.AMA, 7)
+		CZ.txt(tela, CZ.M, W / 2, y + 14, s, CZ.TINTA if sel else CZ.OSSO, 0)
 	CZ.dica(tela, "W S  ESCOLHER    ENTER  CONFIRMA    ESC  VOLTA À LUTA")

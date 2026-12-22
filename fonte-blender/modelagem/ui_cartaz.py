@@ -88,7 +88,7 @@ def main(jogo, ttf):
     f = 45 - xx*.22; a = np.array(ceu((64, 64), TARDE, -4, 66)); a[m] = TINTA; a[(np.abs(yy-f-1.2) < .8) & ~m & (xx > 7) & (xx < 58)] = LUZ
     Image.fromarray(a).resize((256, 256), 0).save(f"{ui}/icone.png")
     # degraus de céu em branco transparente: escurecem uma cor chapada de cima para baixo (o jogo pinta com modulate)
-    d = degraus((480, 270), 40, 270, 5); a = np.full((270, 480, 4), 255, np.uint8); a[..., 3] = (d*255//4); Image.fromarray(a).save(f"{ui}/reticula.png")
+    d = degraus((480, 270), 30, 205, 6); a = np.full((270, 480, 4), 255, np.uint8); a[..., 3] = (d*255//5); Image.fromarray(a).save(f"{ui}/reticula.png")
     # letras dos avisos, brancas (a cor e o corte são feitos na hora por cartaz.gd)
     p = f"{ttf}/russo-one.ttf"; x = TTFont(p); t = round(CAP*x["head"].unitsPerEm/x["OS/2"].sCapHeight); f = ImageFont.truetype(p, t*8)
     at = Image.new("RGBA", (CEL[0]*COLS, CEL[1]*-(-len(CHARS)//COLS)))

@@ -1,8 +1,8 @@
 extends Control
 ## Mapa de escolha de palco, em dois níveis: "sistema" (os planetas girando no espaço) e "planeta" (o globo de perto,
 ## com um pino em cada palco e uma janela mostrando o palco marcado ao vivo).
-## O espaço é impresso como cartaz (cartaz.gd): cor chapada do mundo marcado, retícula, o nome gigante atrás e os planetas
-## recortados com borda de papel. A janela é um BURACO nesse desenho: o palco de verdade já fica desenhado atrás do menu (titulo.gd), então
+## O céu vai da noite até a cor do mundo marcado e termina no mesmo chão do título, onde fica o nome dele (peças em cartaz.gd).
+## A janela é um BURACO nesse desenho: o palco de verdade já fica desenhado atrás do menu (titulo.gd), então
 ## não precisa de outra tela nem de miniatura, e ao confirmar o buraco cresce até o palco tomar a tela toda.
 ## Quem lê as teclas é o titulo.gd; aqui ficam o estado do mapa e o desenho.
 
@@ -25,7 +25,7 @@ var t := 0.0
 var _giro := []            # longitude virada para a tela, em graus
 var _t_troca := 9.0        # tempo desde a última troca de palco (a janela pisca)
 var _globos := []
-var _papeis := []          # silhueta de papel atrás de cada globo
+var _papeis := []          # silhueta clara atrás de cada globo: o contorno do marcado
 var _tex := []             # [mapa grande, mapa pequeno]
 var _frente: Node2D
 var _estrelas := []
@@ -39,13 +39,13 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE; texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	planetas = Planetas.todos()
 	var sh: Shader = load("res://shaders/planeta.gdshader")
-	for p in planetas:   # todos os papéis primeiro, para nenhum cobrir o planeta vizinho
-		var g := ColorRect.new(); g.material = _material(sh, p, Color(CZ.OSSO, 1.0)); g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for p in planetas:   # os contornos primeiro, para nenhum cobrir o planeta vizinho
+		var g := ColorRect.new(); g.material = _material(sh, p, Color(CZ.LUZ, 1.0)); g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(g); _papeis.append(g)
 	for p in planetas:
 		var base := "res://assets/ui/planetas/" + str(p["id"])
 		_tex.append([load(base + ".png"), load(base + "_p.png")])
-		var m := _material(sh, p, Color(Color(p["ar"]), 0.0))   # sem halo: no papel a borda é seca
+		var m := _material(sh, p, Color(p["ar"]))
 		var g := ColorRect.new(); g.material = m; g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(g); _globos.append(g); _giro.append(float(p["lugares"][0]["lon"])); local.append(0)
 	_frente = Node2D.new(); add_child(_frente); _frente.draw.connect(_desenhar_frente)
@@ -159,11 +159,12 @@ func _posicionar() -> void:
 		m.set_shader_parameter("lon_nuvem", deg_to_rad(_giro[i] - t * float(planetas[i].get("nuvens", 2.5))))
 		m.set_shader_parameter("brilho", 0.5 + 0.5 * sin(t * 2.2 + i))
 		var b: ColorRect = _papeis[i]; var mb: ShaderMaterial = b.material
-		b.visible = g.visible; b.color = g.color; b.size = g.size + Vector2(12, 12); b.position = g.position - Vector2(6, 6)
+		b.visible = g.visible and i == cursor - 1 and not planetas[i].get("oco", false)   # os cacos soltos d'A Ruína ficariam cheios de fiapos
+		b.color = g.color; b.size = g.size + Vector2(12, 12); b.position = g.position - Vector2(6, 6)
 		mb.set_shader_parameter("mapa", _tex[i][0 if r > 38.0 else 1])
 		mb.set_shader_parameter("lado", lado + 12.0); mb.set_shader_parameter("raio", r)
 		mb.set_shader_parameter("lon_nuvem", m.get_shader_parameter("lon_nuvem"))
-		mb.set_shader_parameter("papel", 4.0 if i == cursor - 1 else 2.0)
+		mb.set_shader_parameter("papel", 2.0)
 
 ## ponto do globo na tela (z > 0 = do lado de cá); a conta inversa da que o shader faz
 func _na_tela(i: int, lugar: Dictionary) -> Vector3:
@@ -202,27 +203,32 @@ func _draw() -> void:
 	if b.size.y > 0.0: passa = 1.0
 	for p in partes:
 		if p.size.x <= 0.0 or p.size.y <= 0.0: continue
-		draw_rect(p, _cor if passa >= 1.0 else _cor_antes)
-	if passa < 1.0:   # a cor nova entra varrendo na diagonal, com um fio de papel na frente
+		_ceu(p, _cor if passa >= 1.0 else _cor_antes)
+	if passa < 1.0:   # a cor nova entra varrendo na diagonal, com um fio de luz na frente
 		var x := roundf(lerpf(-90.0, W + 10.0, passa))
 		var pol := PackedVector2Array([Vector2(-90, 0), Vector2(x + 80, 0), Vector2(x, H), Vector2(-90, H)])
-		var fio := PackedVector2Array([Vector2(x + 80, 0), Vector2(x + 90, 0), Vector2(x + 10, H), Vector2(x, H)])
+		var fio := PackedVector2Array([Vector2(x + 80, 0), Vector2(x + 82, 0), Vector2(x + 2, H), Vector2(x, H)])
 		if _sentido < 0:
 			for v in [pol, fio]:
 				for k in v.size(): v[k].x = W - v[k].x
-		draw_colored_polygon(pol, _cor); draw_colored_polygon(fio, CZ.OSSO)
-	for p in partes:
-		if p.size.x > 0.0 and p.size.y > 0.0: CZ.reticula(self, p, _cor.darkened(0.16))
+		for v in [pol, fio]:
+			for k in v.size(): v[k].x = clampf(v[k].x, 0.0, W)   # a textura do céu só cobre a tela
+		if x > -80.0 and x < W: draw_colored_polygon(pol, _alto(_cor)); CZ.reticula_pol(self, pol, _cor); draw_colored_polygon(fio, CZ.LUZ)
 	if abre > 0.0: return
-	if zoom < 0.5 and passa >= 1.0:   # nome gigante, tom sobre tom
-		var nome: String = "RUINA" if cursor == 0 else str(planetas[cursor - 1]["nome"])
-		CZ.txt(self, CZ.XX, W / 2.0, 100, nome, _cor.darkened(0.16), 0)
 	for e in _estrelas:
 		if b.has_point(Vector2(e[0], e[1])): continue
 		var k := 0.5 + 0.5 * sin(t * e[3] + e[2])
 		if k > 0.45: _r(self, e[0], e[1], 1, 1, CZ.OSSO)
 		if k > 0.85: _r(self, e[0] - 1, e[1], 3, 1, CZ.OSSO); _r(self, e[0], e[1] - 1, 1, 3, CZ.OSSO)
 	if zoom < 0.5: _rota()
+	CZ.chao(self, 222, _cor.lerp(CZ.LUZ, 0.55))
+
+## a cor do alto do céu: noite com um pouco da cor do mundo
+func _alto(cor: Color) -> Color:
+	return Color8(44, 24, 84).lerp(cor, 0.08)
+
+func _ceu(r: Rect2, cor: Color) -> void:
+	draw_rect(r, _alto(cor)); CZ.reticula(self, r, cor)
 
 ## caminho pontilhado que liga os mundos, com uma luz correndo por ele
 func _rota() -> void:
@@ -234,7 +240,7 @@ func _rota() -> void:
 			var u := (k + 0.5) / passos
 			var pt := a.lerp(c, u) + Vector2(0, -7.0 * sin(u * PI)); n += 1
 			var viva := posmod(n - int(t * 14.0), 22) < 3
-			_r(self, int(pt.x) - (1 if viva else 0), int(pt.y) - (1 if viva else 0), 4 if viva else 2, 4 if viva else 2, Color(CZ.AMA if viva else CZ.TINTA, 1.0 - zoom * 2.0))
+			_r(self, int(pt.x) - (1 if viva else 0), int(pt.y) - (1 if viva else 0), 4 if viva else 2, 4 if viva else 2, Color(CZ.LUZ if viva else CZ.FIO, 1.0 - zoom * 2.0))
 		a = c
 
 func _desenhar_frente() -> void:
@@ -259,17 +265,15 @@ func _frente_sistema(alfa: float) -> void:
 		var lw := CZ.larg(CZ.G, nome) / 2
 		CZ.seta(_frente, W / 2 - lw - 14, 230, -1, CZ.AMA); CZ.seta(_frente, W / 2 + lw + 13, 230, 1, CZ.AMA)
 
-## placa de tinta com o nome e, embaixo, a frase
+## no chão: o nome e, embaixo, a frase
 func _placa(cx: int, y: int, nome: String, frase: String) -> void:
-	var w := maxi(CZ.larg(CZ.G, nome) + 44, CZ.larg(CZ.P, frase) + 16)
-	CZ.faixa(_frente, cx - w / 2 - 3, y + 3, w, 36, _cor.darkened(0.35), 10); CZ.faixa(_frente, cx - w / 2 - 5, y, w, 36, CZ.TINTA, 10)
 	CZ.txt(_frente, CZ.G, cx, y + 20, nome, CZ.OSSO, 0); CZ.txt(_frente, CZ.P, cx, y + 31, frase, CZ.AMA, 0)
 
 ## redemoinho do ALEATÓRIO, num disco de tinta recortado como os planetas
 func _portal() -> void:
 	var c := PORTAL if cursor == 0 or zoom <= 0.0 else PORTAL + (_centro(cursor - 1) - Vector2(planetas[cursor - 1]["mapa"][0], planetas[cursor - 1]["mapa"][1]))
 	var sel := cursor == 0
-	for d in [[19 + (4 if sel else 2), CZ.OSSO], [19, CZ.TINTA]]:
+	for d in [[19 + (2 if sel else 1), CZ.LUZ if sel else CZ.FIO], [19, CZ.TINTA]]:
 		var r: int = d[0]
 		for y in range(-r, r + 1):
 			var w := int(sqrt(float(r * r + r - y * y)))
@@ -321,14 +325,12 @@ func _frente_planeta() -> void:
 	var n: int = p["lugares"].size()
 	for k in n:   # um losango por palco do mundo
 		var x := int(cx) - n * 6 + k * 12 + 6; var aqui: bool = k == local[i]
-		for dy in range(-4, 5): _r(_frente, x - 4 + absi(dy), 211 + dy, 9 - absi(dy) * 2, 1, CZ.TINTA)
-		for dy in range(-2, 3): _r(_frente, x - 2 + absi(dy), 211 + dy, 5 - absi(dy) * 2, 1, CZ.AMA if aqui else CZ.CINZA)
+		for dy in range(-4, 5): _r(_frente, x - 4 + absi(dy), 208 + dy, 9 - absi(dy) * 2, 1, CZ.TINTA)
+		for dy in range(-2, 3): _r(_frente, x - 2 + absi(dy), 208 + dy, 5 - absi(dy) * 2, 1, CZ.AMA if aqui else CZ.CINZA)
 
-## borda de papel da janela, com a sombra impressa
+## moldura da janela: tinta com um fio de luz
 func _moldura(b: Rect2) -> void:
-	var e := b.grow(4)
-	_r(_frente, e.position.x + 4, e.end.y, e.size.x, 4, CZ.TINTA); _r(_frente, e.end.x, e.position.y + 4, 4, e.size.y, CZ.TINTA)
-	CZ.quadro(_frente, e, 4, CZ.OSSO)
+	CZ.quadro(_frente, b.grow(4), 4, CZ.TINTA); CZ.quadro(_frente, b.grow(2), 1, CZ.LUZ)
 
 ## pino de cristal espetado no lugar do palco; em órbita, uma navezinha
 func _pino(q: Vector3, sel: bool, lugar: Dictionary) -> void:

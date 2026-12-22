@@ -22,7 +22,7 @@ const VAZIO := Color8(58, 24, 58)      # barra gasta
 # posições (lado 1; o lado 2 é o espelho em x)
 const RET := Vector2i(3, 3)            # retrato 24x24 com borda de 2
 const BARRA := Rect2i(33, 6, 172, 11)  # vida; a ponta de dentro é inclinada
-const FIO := Color8(150, 118, 190)     # fio lilás das molduras
+const FIO := CZ.FIO
 const INC := 5                         # inclinação da ponta
 
 var nomes := ["", ""]

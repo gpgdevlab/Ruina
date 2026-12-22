@@ -21,7 +21,7 @@ Tem skins, modo história, palcos, teclas editáveis e controle de Xbox/PlayStat
 - VERSUS contra a CPU: na tela do palco, W/S muda a dificuldade (FÁCIL, NORMAL ou DIFÍCIL). Fica salva sozinha.
 - TREINO: escolha você e o boneco. TAB troca o que o boneco faz (parado, defende, defende baixo, agachado, pula, CPU),
   F1 mostra as áreas de acerto, F4 volta às posições. O painel embaixo mostra preparação, ativo, recuperação e vantagem do golpe.
-- Skins: na tela de escolha, o botão de soco forte (K / Num 2 / Y / triângulo) troca a roupa.
+- Skins: na tela de escolha, o botão de soco forte (K / Num 2 / Y / triângulo) troca a roupa. A última casa da grade, "?", sorteia um lutador.
 - Segredo: logo depois de vencer, faça trás, frente, trás, frente + chute (P1: A D A D + U ou I) em até 5 segundos.
 
 ESPECIAIS (cada lutador tem dois; os comandos valem olhando para a direita, do outro lado inverta)
