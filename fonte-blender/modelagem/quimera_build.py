@@ -14,6 +14,8 @@ BASE, SAIDA, OPC = sys.argv[-3:]
 CATALOGO = {n: (n, c, o) for n, c, o in [
     ("grifo", "marfim", "cristal"), ("pantera", "noite", "magenta"), ("dragao", "vermelho", "ambar"), ("touro", "vermelho", "ambar"), ("lobo", "gelo", "jade"),
     ("naja", "ocre", "ciano"), ("leviata", "verde", "ambar"), ("escorpiao", "roxo", "jade"),                      # seres
+    ("galhardo", "madeira", "jade"), ("nuvarraia", "mar", "ambar"), ("trovonho", "bronze", "faisca"), ("geludo", "pelo", "jade"),           # a fauna dos palcos (cenarios/gerar_fauna.py)
+    ("avesso", "bruma", "ciano"), ("auries", "la", "faisca"), ("fornalho", "basalto", "lava"),
     ("magma", "basalto", "lava"), ("geada", "gelo", "neve"), ("raio", "prata", "faisca"), ("ruina", "aco", "cristal"), ("raiz", "madeira", "jade"), ("corda", "bronze", "rubi")]}      # elementos
 ELEMENTOS = ("magma", "geada", "raio", "ruina", "raiz", "corda")
 OPCOES = [CATALOGO[n] for n in {"A": "pantera,pantera,grifo,grifo", "B": "pantera,touro,lobo,naja", "C": "dragao,pantera,pantera,pantera"}.get(OPC, OPC).split(",")]
@@ -37,7 +39,7 @@ def mat(nome, cor, luz=0.0):
     if luz: b.inputs["Emission Color"].default_value = (*cor, 1); b.inputs["Emission Strength"].default_value = luz
     MAT[nome] = m
 for n, c in dict(marfim=(.85, .80, .70), ouro=(.85, .58, .16), aco=(.10, .11, .16), prata=(.55, .60, .70), vermelho=(.70, .12, .08),
-                 gelo=(.20, .45, .60), noite=(.10, .08, .20), roxo=(.45, .15, .55), basalto=(.14, .11, .12), madeira=(.35, .20, .10), bronze=(.60, .36, .14), ocre=(.82, .52, .14), verde=(.12, .48, .26)).items(): mat(n, c)
+                 gelo=(.20, .45, .60), noite=(.10, .08, .20), roxo=(.45, .15, .55), basalto=(.14, .11, .12), madeira=(.35, .20, .10), bronze=(.60, .36, .14), mar=(.16, .42, .44), pelo=(.40, .52, .52), bruma=(.24, .34, .42), la=(.90, .78, .70), ocre=(.82, .52, .14), verde=(.12, .48, .26)).items(): mat(n, c)
 for n, c, l in [("cristal", (.70, .35, 1.0), 3.0), ("ambar", (1, .70, .15), 3.0), ("jade", (.3, 1, .6), 3.0), ("ciano", (.3, .95, 1), 3.0), ("energia", (.80, .55, 1), 3.0), ("magenta", (1, .25, .8), 3.0), ("lava", (1, .35, .05), 3.0), ("neve", (.8, .97, 1), 3.0), ("faisca", (1, .95, .3), 3.0), ("rubi", (1, .15, .25), 3.0)]: mat(n, c, l)
 
 
@@ -180,6 +182,62 @@ def fera(nome, osso, e, k, cor, olho, tipo):
         pf("garra_b", [(-.020, -.100), (.080, -.125), (.190, -.095), (.262, -.010), (.180, -.040), (.090, -.045), (.020, -.010)], .050, cor, .010, 0, .45)
         for i, a in enumerate((-.120, -.060, .0)): pf("placa%d" % i, [(a - .012, .070), (a - .020, .135), (a + .020, .140), (a + .022, .070)], .060, "aco", .005)
         olho_, presas = (-.020, .045, .096), []
+    elif tipo == "galhardo":     # cervo de madeira viva: focinho fino e galhada em folha dourada
+        pf("cranio", [(-.140, -.055), (-.140, .060), (-.030, .098), (.055, .076), (.190, .036), (.232, .010), (.222, -.022), (.03, -.014), (-.02, -.055)], .080, cor, .013, 0, .52)
+        pf("queixo", [(-.08, -.045), (.02, -.044), (.190, -.044), (.180, -.068), (-.05, -.092)], .058, cor, .008, 0, .55)
+        for l in (-1, 1):
+            G = [(-.020, .085, .045), (-.060, .190, .085), (-.150, .270, .110), (.050, .270, .100), (-.250, .290, .120), (-.130, .360, .115), (.020, .365, .100), (.130, .310, .110)]
+            for i, (a, b) in enumerate([(0, 1), (1, 2), (1, 3), (2, 4), (2, 5), (3, 6), (3, 7)]): A, B = G[a], G[b]; tubo(nome + "galho%d%d" % (i, l), osso, e.p(A[0] * k, A[1] * k, A[2] * k * l), e.p(B[0] * k, B[1] * k, B[2] * k * l), .021 * k, .014 * k, cor, 6)
+            for i in (4, 5, 6, 7): f, u, z_ = G[i]; perfil(nome + "folha%d%d" % (i, l), osso, e, q([(f - .062, u - .012), (f - .030, u + .040), (f + .030, u + .042), (f + .064, u - .004), (f, u - .034)]), .034 * k, "ouro", .010 * k, z_ * k * l)
+        par("orelha", [(-.060, .060), (-.030, .085), (-.170, .110)], .012, cor, .004, .084); olho_, presas = (.060, .044, .070), []
+    elif tipo == "nuvarraia":    # arraia: cabeça chata, lobos ao lado da boca e as asas abertas para os lados
+        pf("cranio", [(-.200, -.030), (-.150, .055), (-.020, .088), (.110, .066), (.200, .018), (.200, -.028), (-.02, -.050)], .100, cor, .014, 0, .74)
+        pf("barriga", [(-.160, -.040), (.180, -.034), (.150, -.078), (-.120, -.086)], .088, "marfim", .008, 0, .7)
+        par("lobo", [(.120, .030), (.215, .034), (.300, .000), (.292, -.040), (.200, -.034), (.120, -.030)], .024, cor, .006, .070)
+        for l in (-1, 1):
+            bm = bmesh.new(); A = [(.120, .010, .085), (.020, .060, .190), (-.130, .150, .285), (-.250, .175, .300), (-.170, .050, .175), (-.150, .0, .085)]
+            a = [bm.verts.new(e.p(f * k, (u + .010) * k, z_ * k * l)) for f, u, z_ in A]; b = [bm.verts.new(e.p(f * k, (u - .010) * k, z_ * k * l)) for f, u, z_ in A]; bm.faces.new(a); bm.faces.new(b[::-1])
+            for i in range(6): bm.faces.new((a[i], b[i], b[(i + 1) % 6], a[(i + 1) % 6]))
+            por(nome + "asa%d" % l, osso, bm, cor)
+        pf("vela", [(.0, .080), (-.080, .200), (-.230, .235), (-.150, .060)], .012, cor, .004); par("lampada", [(-.110, .030), (-.050, .050), (-.040, .026), (-.100, .006)], .008, olho, .002, .098); olho_, presas = (.090, .040, .084), []
+    elif tipo == "trovonho":     # carapaça em placas e o chifre para-raios, com a carga correndo nele
+        pf("cranio", [(-.150, -.070), (-.160, .070), (-.050, .115), (.050, .092), (.120, .062), (.195, .050), (.215, .0), (.195, -.028), (.03, -.026), (-.02, -.070)], .106, cor, .018, 0, .68)
+        pf("queixo", [(-.08, -.055), (.02, -.052), (.175, -.052), (.160, -.090), (-.05, -.108)], .082, cor, .011, 0, .68)
+        pf("chifre", [(.105, .055), (.200, .044), (.290, .105), (.335, .220), (.325, .345), (.268, .235), (.205, .155), (.120, .110)], .036, "marfim", .010, 0, .45)
+        pf("carga", [(.195, .100), (.258, .150), (.292, .225), (.318, .330), (.300, .215), (.262, .130), (.205, .075)], .040, olho, .003, 0, .62); pf("chifre2", [(.010, .095), (.075, .080), (.078, .180)], .024, "marfim", .006)
+        for i, (a, h) in enumerate([(-.150, .118), (-.085, .138), (-.020, .130)]): pf("placa%d" % i, [(a - .020, h - .150), (a - .040, h - .010), (a + .022, h + .014), (a + .040, h - .140)], .118 - i * .006, "ouro" if i == 1 else cor, .008)
+        olho_, presas = (.066, .050, .092), []
+    elif tipo == "geludo":       # pelo em mechas, neve na testa e duas presas de gelo curvas
+        pf("cranio", [(-.150, -.080), (-.160, .080), (-.060, .145), (.060, .120), (.130, .060), (.170, .010), (.160, -.040), (.03, -.040), (-.02, -.080)], .112, cor, .024, 0, .72)
+        pf("neve", [(-.110, .115), (-.050, .165), (.050, .145), (.095, .095), (.040, .100), (-.040, .118)], .080, "neve", .010)
+        for i, (a, b) in enumerate([(-.150, .088), (-.090, .100), (-.030, .108)]): par("mecha%d" % i, [(a, .070 + i * .012), (a + .075, .080 + i * .010), (a + .050, -.040), (a + .022, -.112 + i * .014), (a + .006, -.050)], .014, "prata" if i == 1 else cor, .005, b)
+        pf("barba", [(.020, -.035), (.150, -.035), (.110, -.085), (.080, -.060), (.055, -.110), (.030, -.066)], .060, cor, .006)
+        for l in (-1, 1):
+            P = [(.090, -.010, .100), (.190, -.066, .125), (.300, -.040, .118), (.350, .060, .090), (.330, .140, .066)]
+            for i in range(4): tubo(nome + "presa%d%d" % (i, l), osso, e.p(*[c * k * (l if j == 2 else 1) for j, c in enumerate(P[i])]), e.p(*[c * k * (l if j == 2 else 1) for j, c in enumerate(P[i + 1])]), (.036 - i * .008) * k, (.030 - i * .008) * k, "gelo" if i == 0 else "neve", 7)
+        olho_, presas = (.070, .040, .098), []
+    elif tipo == "avesso":       # morcego: focinho curto, orelhas enormes, quatro olhos e a asa dobrada atrás
+        pf("cranio", [(-.140, -.060), (-.150, .050), (-.080, .110), (.020, .114), (.090, .072), (.150, .046), (.168, .004), (.155, -.022), (.03, -.014), (-.02, -.060)], .094, cor, .020, 0, .66)
+        pf("queixo", [(-.08, -.050), (.02, -.048), (.130, -.050), (.120, -.080), (-.05, -.104)], .070, cor, .010, 0, .66)
+        par("orelha", [(-.090, .080), (.030, .100), (.010, .220), (-.080, .350), (-.110, .200)], .016, cor, .005, .064); par("orelha_l", [(-.066, .110), (.004, .118), (-.010, .210), (-.070, .290), (-.082, .190)], .006, olho, .002, .080)
+        par("asa", [(-.080, -.070), (-.060, .070), (-.180, .160), (-.330, .170), (-.250, .090), (-.300, .030), (-.210, .000), (-.230, -.070)], .010, "prata", .003, .100); olho_, presas = (.050, .064, .082), [(.140, .044, .076), (.095, .050, .036)]
+        for l in (-1, 1): caixa(nome + "olho_b%d" % l, osso, e, (.094 * k, .026 * k, l * .072 * k), (.018 * k, .011 * k, .012 * k), olho, .003 * k)
+    elif tipo == "auries":       # carneiro: chifre em espiral de cada lado e o disco do sol na nuca
+        pf("cranio", [(-.130, -.060), (-.140, .070), (-.040, .115), (.060, .086), (.150, .036), (.200, .014), (.202, -.022), (.03, -.018), (-.02, -.060)], .088, cor, .018, 0, .60)
+        pf("queixo", [(-.08, -.048), (.02, -.046), (.170, -.046), (.160, -.072), (-.05, -.098)], .064, cor, .010, 0, .60)
+        for l in (-1, 1):
+            P = [(-.045 + math.cos(a) * (.128 - i * .0075), .020 + math.sin(a) * (.128 - i * .0075), .100 + .040 * i / 13) for i, a in enumerate([1.2 + 2 * math.pi * 1.15 * j / 13 for j in range(14)])]
+            for i in range(13): tubo(nome + "chifre%d%d" % (i, l), osso, e.p(P[i][0] * k, P[i][1] * k, P[i][2] * k * l), e.p(P[i + 1][0] * k, P[i + 1][1] * k, P[i + 1][2] * k * l), (.042 - i * .0020) * k, (.040 - i * .0020) * k, "ouro", 7)
+        R = [(-.060 + math.cos(math.pi * i / 10) * rr, .150 + math.sin(math.pi * i / 10) * rr) for i in range(1, 20) for rr in ((.150 if i % 2 else .096),)]; pf("sol", R, .014, "ouro", 0); tubo(nome + "sol_d", osso, e.p(-.060 * k, .150 * k, -.026 * k), e.p(-.060 * k, .150 * k, .026 * k), .072 * k, .072 * k, olho, 12)
+        for i, (f, u) in enumerate([(-.150, .060), (-.165, .0), (-.150, -.060), (-.110, .105)]):
+            for l in (-1, 1): bola(nome + "la%d%d" % (i, l), osso, e.p(f * k, u * k, l * .050 * k), .052 * k, cor)
+        olho_, presas = (.078, .036, .066), []
+    elif tipo == "fornalho":     # tartaruga: bico de pedra e o casco rachado de lava, com a boca da forja acesa
+        pf("cranio", [(-.060, -.050), (-.060, .055), (.040, .080), (.120, .060), (.205, .030), (.235, -.030), (.215, -.074), (.185, -.030), (.03, -.026)], .074, "bronze", .013, 0, .62)
+        pf("queixo", [(-.05, -.050), (.02, -.046), (.165, -.044), (.140, -.080), (-.05, -.092)], .062, "bronze", .009, 0, .62); bola(nome + "brasa", osso, e.p(-.085 * k, .035 * k), .138 * k, olho)
+        for i, (f, u, l_, a, b, c) in enumerate([(-.085, .150, .0, .058, .045, .070), (.020, .110, .0, .044, .042, .082), (-.185, .100, .0, .044, .052, .082)] + [(f, u, z_ * l, a, b, .030) for l in (-1, 1) for f, u, z_, a, b in ((-.025, .042, .125, .050, .040), (-.140, .046, .125, .052, .042), (-.085, -.046, .130, .064, .038), (-.200, -.040, .095, .040, .040))]):
+            caixa(nome + "placa%d" % i, osso, e, (f * k, u * k, l_ * k), (a * k, b * k, c * k), cor, .014 * k)
+        tubo(nome + "forja", osso, e.p(-.085 * k, .170 * k), e.p(-.085 * k, .235 * k), .062 * k, .050 * k, "bronze", 8); tubo(nome + "forja_l", osso, e.p(-.085 * k, .232 * k), e.p(-.085 * k, .252 * k), .044 * k, .036 * k, olho, 8); olho_, presas = (.090, .030, .068), []
     elif tipo == "grifo":        # o mesmo bico do peito, menor
         pf("cranio", [(-.13, -.050), (-.14, .060), (-.03, .110), (.070, .085), (.110, .020), (.03, -.012), (-.02, -.050)], .084, cor, .014, 0, .70)
         pf("bico", [(.050, .072), (.150, .062), (.225, .0), (.228, -.075), (.180, -.040), (.050, -.020)], .056, "ouro", .008, 0, .40); pf("queixo", [(-.07, -.040), (.150, -.046), (.120, -.078), (-.05, -.090)], .050, "ouro", .007, 0, .6)
