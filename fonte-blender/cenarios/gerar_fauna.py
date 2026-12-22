@@ -231,9 +231,13 @@ FAUNA = [
     dict(id="nuvarraia", palco="planalto", faz=nuvarraia, esc=0.36, fps=9, y=-186, lugar=(-60, 0.10, 0.36, -92), v=6.0, ramp="465362 536171 64727f 7a8894", fio="dce4ec", olho="", mais=[(-112, -196, 4), (-20, -200, 8)]),
     dict(id="brasenho", palco="feixe", faz=brasenho, esc=0.36, fps=13, y=-80, lugar=(-60, 0.31, 0.86, -83), v=24.0, ramp="0e0405 180808 280e0a 40180e", fio="ff9a40", olho="ffe090", mais=[(-108, -82, 5), (-142, -79, 9)]),
     dict(id="abissal", palco="invertido", faz=abissal, esc=0.42, fps=7, y=-138, lugar=(70, 0.09, 0.32, -97), v=-5.0, ramp="16293a 1a3040 203848 284452", fio="5c8898", olho="a0f0f0", vira_y=True),
-    dict(id="caudalume", palco="jardins", faz=caudalume, esc=0.44, fps=10, y=-96, lugar=(-84, 0.22, 0.46, -86), v=11.0, ramp="2a1840 38224e 4a2c60 603a72", fio="d890a8", olho="", mais=[(150, -140, 4)]),
+    dict(id="caudalume", palco="jardins", faz=caudalume, esc=0.44, fps=10, y=-96, lugar=(-84, 0.22, 0.46, -86), v=11.0, ramp="2a1840 38224e 4a2c60 603a72", fio="d890a8", olho="", mais=[(-176, -124, 4)]),
     dict(id="aurilo", palco="orbe", faz=aurilo, esc=0.46, fps=10, y=-150, lugar=(-20, 0.08, 0.32, -95), v=9.0, ramp="3c4664 4c5878 64708e 8490ac", fio="ffe48c", olho=""),
 ]
+DESCANSO = 15.5         # segundos com o palco vazio entre uma passagem e outra
+def trajeto(v, f, w, xs):
+    """[velocidade, x mínimo, x máximo]: depois que o ÚLTIMO do bando sai, ninguém aparece por DESCANSO segundos, onde quer que a câmera esteja (ela vai até ±240)"""
+    borda = 240 + 240 * f + 2; volta = 2 * borda + w + (max(xs) - min(xs)) + DESCANSO * abs(v); return v, round(borda - volta), round(borda)
 if __name__ == "__main__":
     for palco in sorted({b["palco"] for b in FAUNA}):
         arq = f"{DEST}/{palco}/layout.json"; l = json.load(open(arq)); l["animados"] = [a for a in l.get("animados", []) if not a["tex"].startswith("fauna_")]
@@ -242,6 +246,7 @@ if __name__ == "__main__":
             v = b["v"] if "v" in b else round(veloz(b["s"], N, b["fps"]) * ESC, 1)
             if v < 0: Q = [i[:, ::-1] for i in Q]
             h, w = Q[0].shape[:2]; x, f, fy, z = b["lugar"]; Image.fromarray(np.concatenate(Q, 1)).save(f"{DEST}/{palco}/fauna_{b['id']}.png", optimize=True)
-            for x, y, fase in [(x, b["y"], 0)] + b.get("mais", []): l["animados"].append(dict(tex=f"fauna_{b['id']}.png", quadros=N, fps=b["fps"], pos=[x, y - h], f=f, fy=fy, z=z, fase=fase, anda=[v, -420 - w, 420]))
+            bando = [(x, b["y"], 0)] + b.get("mais", []); a, de, ate = trajeto(v, f, w, [m[0] for m in bando])
+            for x, y, fase in bando: l["animados"].append(dict(tex=f"fauna_{b['id']}.png", quadros=N, fps=b["fps"], pos=[x, y - h], f=f, fy=fy, z=z, fase=fase, anda=[a, de, ate]))
             print(b["id"], palco, (w, h), "vel", v)
         json.dump(l, open(arq, "w"), indent=1)
