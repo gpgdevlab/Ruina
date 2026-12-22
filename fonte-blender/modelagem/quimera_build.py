@@ -1,14 +1,21 @@
-"""QUIMERA, o Colosso de Cinco Feras: cinco feras-máquina, uma de cada mundo, encaixadas em volta de um estilhaço.
-Tronco e cabeça = grifo de Aureon (marfim e ouro); braço direito = chifrudo de Karvan (vermelho, morde o cabo da espada);
-braço esquerdo = lobo de Nocthera (gelo); perna direita = couraçado de Ossara (ocre); perna esquerda = leviatã de Selvara (verde).
+"""QUIMERA: feras-máquina de mundos diferentes encaixadas em volta de um estilhaço.
+Tronco, cabeça e asas = grifo de Aureon (marfim e ouro). Os braços e as pernas mudam conforme a opção (OPCOES, abaixo);
+a pantera é a da Savana da Aurora Roxa, de Selvara. Quem está no braço direito segura a espada na boca.
 Usa o esqueleto e as ações de outro lutador de espada; cada peça é rígida e presa a UM osso, como num robô de verdade.
-uso: python quimera_build.py <modelos/vaelor.blend> <saida/quimera.blend>      (python com o bpy instalado)
+uso: python quimera_build.py <modelos/vaelor.blend> <saida/quimera.blend> <A|B|C>      (python com o bpy instalado)
 """
 import bpy, bmesh, sys, math
 import numpy as np
 from mathutils import Vector, Matrix
 
-BASE, SAIDA = sys.argv[-2], sys.argv[-1]
+BASE, SAIDA, OPC = sys.argv[-3:]
+# (fera, cor, luz dos olhos) de: braço direito (o da espada), braço esquerdo, perna direita, perna esquerda
+PANTERA, GRIFO = ("pantera", "noite", "magenta"), ("grifo", "marfim", "cristal")
+OPCOES = {
+    "A": [PANTERA, PANTERA, GRIFO, GRIFO],                                                                       # só pantera e grifo
+    "B": [PANTERA, ("touro", "vermelho", "ambar"), ("lobo", "gelo", "jade"), ("naja", "ocre", "ciano")],         # cinco feras
+    "C": [("dragao", "vermelho", "ambar"), PANTERA, PANTERA, PANTERA],                                           # dragão, pantera e grifo
+}[OPC]
 bpy.ops.wm.open_mainfile(filepath=BASE)
 arm = [o for o in bpy.data.objects if o.type == "ARMATURE"][0]
 V = lambda *a: Vector(a)
@@ -29,8 +36,8 @@ def mat(nome, cor, luz=0.0):
     if luz: b.inputs["Emission Color"].default_value = (*cor, 1); b.inputs["Emission Strength"].default_value = luz
     MAT[nome] = m
 for n, c in dict(marfim=(.85, .80, .70), ouro=(.85, .58, .16), aco=(.10, .11, .16), prata=(.55, .60, .70), vermelho=(.70, .12, .08),
-                 gelo=(.20, .45, .60), ocre=(.82, .52, .14), verde=(.12, .48, .26)).items(): mat(n, c)
-for n, c, l in [("cristal", (.70, .35, 1.0), 3.0), ("ambar", (1, .70, .15), 3.0), ("jade", (.3, 1, .6), 3.0), ("ciano", (.3, .95, 1), 3.0), ("energia", (.80, .55, 1), 3.0)]: mat(n, c, l)
+                 gelo=(.20, .45, .60), noite=(.10, .08, .20), ocre=(.82, .52, .14), verde=(.12, .48, .26)).items(): mat(n, c)
+for n, c, l in [("cristal", (.70, .35, 1.0), 3.0), ("ambar", (1, .70, .15), 3.0), ("jade", (.3, 1, .6), 3.0), ("ciano", (.3, .95, 1), 3.0), ("energia", (.80, .55, 1), 3.0), ("magenta", (1, .25, .8), 3.0)]: mat(n, c, l)
 
 
 # ================================================================ peças
@@ -123,44 +130,64 @@ for l in (-1, 1):
     perfil("antena%d" % l, "head", hd, [(-.045, .040), (-.010, .045), (-.090, .190), (-.150, .235)], .010, "ouro", .003, l * .120)
 
 
-# ================================================================ cabeças de fera (punhos e pés), desenhadas de perfil
+# ================================================================ cabeças de fera, desenhadas de perfil (punhos e canelas)
 def fera(nome, osso, e, k, cor, olho, tipo):
-    q = lambda pts: [(a * k, b * k) for a, b in pts]; pf = lambda n, pts, w, m, ch=.007, l=0.0, fino=1.0: perfil(nome + n, osso, e, q(pts), w * k, m, ch * k, l * k, fino)
-    pf("goela", [(-.06, -.050), (-.06, .02), (.12, .015), (.12, -.045)], .062, "aco")
-    if tipo == "chifrudo":
-        pf("cranio", [(-.13, -.055), (-.13, .085), (-.02, .125), (.075, .098), (.125, .062), (.205, .058), (.222, .015), (.195, -.012), (.03, -.012), (-.02, -.055)], .096, cor, .014, 0, .70)
-        pf("queixo", [(-.07, -.045), (.02, -.040), (.165, -.036), (.180, -.062), (.120, -.098), (-.05, -.100)], .074, cor, .010, 0, .70)
-        pf("chifre", [(.090, .070), (.185, .050), (.205, .140), (.180, .270), (.110, .170)], .030, "marfim", .006, 0, .6)
-        pf("chifre2", [(-.02, .105), (.055, .095), (.055, .200), (-.005, .165)], .024, "marfim", .005)
-        for l in (-1, 1): pf("aba%d" % l, [(-.145, -.03), (-.10, .10), (-.185, .175), (-.215, .03)], .014, "ouro", .004, l * .088)
+    q = lambda pts: [(a * k, b * k) for a, b in pts]
+    pf = lambda n, pts, w, m, ch=.007, l=0.0, fino=1.0: perfil(nome + n, osso, e, q(pts), w * k, m, ch * k, l * k, fino)
+    par = lambda n, pts, w, m, ch, l: [pf(n + str(x), pts, w, m, ch, l * x) for x in (-1, 1)]
+    pf("goela", [(-.06, -.055), (-.06, .02), (.13, .015), (.13, -.050)], .060, "aco")
+    olho_, presas = (.060, .058, .082), [(.150, .046, .070), (.105, .056, .040)]
+    if tipo == "pantera":        # crânio redondo, focinho curto, orelha redonda, presas grandes; só o olho brilha
+        pf("cranio", [(-.140, -.060), (-.155, .035), (-.105, .110), (-.010, .128), (.060, .100), (.098, .056), (.170, .048), (.196, .018), (.188, -.018), (.03, -.012), (-.02, -.060)], .100, cor, .022, 0, .66)
+        pf("focinho", [(.150, .052), (.200, .034), (.206, .008), (.165, .012)], .034, "aco", .005)
+        pf("queixo", [(-.08, -.050), (.02, -.048), (.150, -.050), (.160, -.074), (.100, -.108), (-.05, -.112)], .076, cor, .014, 0, .66)
+        par("orelha", [(-.110, .080), (-.135, .175), (-.085, .225), (-.025, .180), (-.010, .095)], .024, cor, .008, .066)
+        par("risco", [(-.150, -.030), (-.060, .000), (-.060, -.014), (-.140, -.046)], .006, olho, .002, .100)
+        olho_, presas = (.048, .062, .084), [(.158, .040, .092), (.090, .060, .046)]
+    elif tipo == "dragao":       # focinho longo, narina alta, chifres para trás e gola de espinhos
+        pf("cranio", [(-.150, -.060), (-.150, .070), (-.030, .118), (.060, .086), (.190, .058), (.245, .082), (.280, .040), (.268, -.012), (.03, -.012), (-.02, -.060)], .098, cor, .013, 0, .56)
+        pf("queixo", [(-.08, -.048), (.02, -.044), (.235, -.044), (.225, -.072), (.090, -.100), (.050, -.165), (.0, -.108), (-.06, -.108)], .072, cor, .009, 0, .60)
+        par("chifre", [(-.030, .095), (.030, .112), (-.080, .200), (-.290, .250), (-.150, .150)], .018, "ouro", .005, .058)
+        par("gola", [(-.110, -.080), (-.080, .080), (-.250, .130), (-.170, .050), (-.280, .010), (-.175, -.020), (-.235, -.090)], .013, "ouro", .004, .094)
+        pf("crista", [(.050, .085), (.100, .070), (.080, .140), (.010, .165), (-.020, .110)], .012, "ouro", .004); olho_, presas = (.052, .062, .082), [(.225, .046, .066), (.160, .056, .040), (.100, .062, .040)]
+    elif tipo == "touro":        # testa larga, focinho quadrado com argola e chifres grandes para a frente
+        pf("cranio", [(-.140, -.060), (-.150, .085), (-.030, .135), (.070, .105), (.150, .050), (.215, .046), (.222, -.030), (.03, -.030), (-.02, -.060)], .108, cor, .018, 0, .70)
+        pf("queixo", [(-.08, -.052), (.02, -.052), (.190, -.052), (.180, -.092), (-.05, -.108)], .082, cor, .012, 0, .72)
+        par("chifre", [(-.060, .090), (.0, .070), (.105, .110), (.200, .205), (.225, .320), (.140, .215), (.010, .170)], .024, "marfim", .008, .118)
+        pf("argola", [(.205, .004), (.250, -.010), (.250, -.070), (.215, -.076), (.232, -.052), (.232, -.022)], .030, "ouro", .004); olho_, presas = (.070, .068, .092), []
     elif tipo == "lobo":
-        pf("cranio", [(-.13, -.055), (-.13, .075), (-.02, .105), (.065, .080), (.215, .030), (.228, -.004), (.200, -.016), (.03, -.012), (-.02, -.055)], .090, cor, .012, 0, .50)
-        pf("queixo", [(-.07, -.045), (.02, -.036), (.185, -.036), (.180, -.062), (.05, -.095), (-.05, -.098)], .064, cor, .009, 0, .55)
-        for l in (-1, 1):
-            pf("orelha%d" % l, [(-.055, .070), (.030, .085), (-.045, .215), (-.100, .130)], .018, cor, .005, l * .058)
-            pf("juba%d" % l, [(-.10, -.070), (-.07, .070), (-.245, .115), (-.180, .035), (-.255, -.005), (-.180, -.040)], .014, "prata", .004, l * .086)
-    elif tipo == "couracado":
-        pf("cranio", [(-.15, -.080), (-.15, .080), (-.06, .110), (.05, .100), (.110, .062), (.200, .060), (.232, .020), (.228, -.030), (.02, -.030), (-.02, -.080)], .100, cor, .014, 0, .72)
-        pf("queixo", [(-.10, -.060), (.02, -.058), (.185, -.058), (.180, -.088), (-.10, -.088)], .092, cor, .006, 0, .80)
-        for i, (a, h) in enumerate([(-.125, .122), (-.065, .132), (-.005, .122), (.055, .102)]): pf("placa%d" % i, [(a - .022, h - .080), (a - .030, h), (a + .022, h + .006), (a + .034, h - .070)], .108 - i * .006, "aco", .006)
-    elif tipo == "leviata":
-        pf("cranio", [(-.15, -.080), (-.15, .070), (-.04, .105), (.055, .088), (.100, .042), (.225, .040), (.262, -.002), (.255, -.030), (.02, -.030), (-.02, -.080)], .088, cor, .012, 0, .58)
-        pf("queixo", [(-.10, -.060), (.02, -.056), (.205, -.056), (.195, -.088), (-.10, -.088)], .078, cor, .006, 0, .62)
-        pf("barbatana", [(-.13, .055), (.02, .075), (-.055, .150), (-.190, .215), (-.165, .120)], .012, "gelo", .004)
-        for l in (-1, 1): pf("nadadeira%d" % l, [(-.09, -.045), (-.03, .040), (-.165, .085), (-.255, .045), (-.180, -.010)], .010, "gelo", .003, l * .094)
-    alto = {"chifrudo": (.062, .070), "lobo": (.050, .055), "couracado": (.070, .052), "leviata": (.062, .052)}[tipo]
+        pf("cranio", [(-.13, -.055), (-.14, .070), (-.03, .112), (.055, .090), (.100, .046), (.215, .034), (.236, .004), (.215, -.016), (.03, -.012), (-.02, -.055)], .092, cor, .013, 0, .50)
+        pf("queixo", [(-.07, -.045), (.02, -.040), (.185, -.040), (.180, -.066), (.05, -.098), (-.05, -.100)], .064, cor, .009, 0, .55)
+        par("orelha", [(-.055, .080), (.020, .095), (-.045, .235), (-.100, .140)], .018, cor, .005, .058)
+        par("juba", [(-.10, -.090), (-.06, .080), (-.245, .125), (-.180, .035), (-.265, -.005), (-.180, -.045)], .014, "prata", .004, .088); olho_ = (.052, .056, .076)
+    elif tipo == "naja":         # capuz aberto e presas finas
+        pf("cranio", [(-.12, -.045), (-.12, .050), (-.02, .088), (.080, .066), (.190, .026), (.204, -.006), (.185, -.020), (.03, -.014)], .080, cor, .014, 0, .60)
+        pf("queixo", [(-.08, -.040), (.02, -.046), (.160, -.046), (.150, -.068), (-.06, -.084)], .066, cor, .008, 0, .60)
+        caixa(nome + "capuz", osso, e, (-.115 * k, -.010 * k, 0), (.020 * k, .165 * k, .150 * k), cor, .030 * k); caixa(nome + "capuz_f", osso, e, (-.092 * k, -.030 * k, 0), (.006 * k, .110 * k, .100 * k), "aco", .020 * k)
+        olho_, presas = (.066, .040, .066), [(.150, .040, .105)]
+    elif tipo == "grifo":        # o mesmo bico do peito, menor
+        pf("cranio", [(-.13, -.050), (-.14, .060), (-.03, .110), (.070, .085), (.110, .020), (.03, -.012), (-.02, -.050)], .084, cor, .014, 0, .70)
+        pf("bico", [(.050, .072), (.150, .062), (.225, .0), (.228, -.075), (.180, -.040), (.050, -.020)], .056, "ouro", .008, 0, .40); pf("queixo", [(-.07, -.040), (.150, -.046), (.120, -.078), (-.05, -.090)], .050, "ouro", .007, 0, .6)
+        par("penas", [(-.08, -.050), (-.05, .080), (-.235, .150), (-.180, .070), (-.260, .040), (-.180, .0)], .014, "ouro", .004, .078); olho_, presas = (.040, .052, .070), []
     for l in (-1, 1):
-        caixa(nome + "olho%d" % l, osso, e, (alto[0] * k, alto[1] * k, l * .080 * k), (.034 * k, .019 * k, .016 * k), olho, .004 * k)
-    if tipo in ("couracado", "leviata"):       # presas para fora da boca
-        for a, b in ((.195, .070), (.125, .080)):
-            for l in (-1, 1): tubo(nome + "presa%d%d" % (a * 1000, l), osso, e.p(a * k, -.018 * k, l * b * k * .92), e.p((a + .006) * k, -.082 * k, l * b * k * .98), .017 * k, .003, "marfim", 5)
-    else:
-        for i in range(3):
-            for l in (-1, 1): tubo(nome + "dente%d%d" % (i, l), osso, e.p((.085 + i * .045) * k, .0, l * (.056 - i * .008) * k), e.p((.090 + i * .045) * k, -.046 * k, l * (.056 - i * .008) * k), .013 * k, .002, "marfim", 5)
+        caixa(nome + "olho%d" % l, osso, e, (olho_[0] * k, olho_[1] * k, l * olho_[2] * k), (.034 * k, (.013 if tipo == "pantera" else .018) * k, .014 * k), olho, .004 * k)
+        for i, (a, b, c) in enumerate(presas): tubo(nome + "presa%d%d" % (i, l), osso, e.p(a * k, -.004 * k, l * b * k), e.p((a + .010) * k, -c * k, l * b * k), .016 * k, .002, "marfim", 5)
+
+
+def pata(nome, osso, bola_, e, k, cor, garra, ave=False):
+    """pé de bicho: peito do pé, três dedos e uma garra em cada"""
+    q = lambda pts: [(a * k, b * k) for a, b in pts]
+    perfil(nome + "pe", osso, e, q([(-.110, -.088), (-.125, -.020), (-.070, .070), (.040, .060), (.125, -.010), (.135, -.088)]), .078 * k, cor, .016 * k, 0, 1.12)
+    for i, l in enumerate((-.070, 0, .070)):
+        x = .02 if l == 0 else 0
+        perfil(nome + "dedo%d" % i, bola_, e, q([(.085, -.088), (.090, -.018), (.150 + x, .004), (.205 + x, -.030), (.215 + x, -.088)]), .032 * k, "ouro" if ave else cor, .010 * k, l * k)
+        perfil(nome + "garra%d" % i, bola_, e, q([(.190 + x, -.035), (.235 + x, -.030), (.285 + x, -.088), (.215 + x, -.078)]), .014 * k, garra, .003 * k, l * k, .4)
+    perfil(nome + "espora", osso, e, q([(-.105, -.030), (-.110, -.075), (-.190, -.088), (-.150, -.045)]), .016 * k, garra, .003 * k)
 
 
 # ================================================================ BRAÇOS
-for s, l, cor, olho, tipo in [("r", -1, "vermelho", "ambar", "chifrudo"), ("l", 1, "gelo", "jade", "lobo")]:
+ESCURAS = ("noite",)          # nas feras escuras o friso é claro, para a peça não sumir no contorno
+for s, l, (tipo, cor, olho) in [("r", -1, OPCOES[0]), ("l", 1, OPCOES[1])]:
     ub, lb, hb = "upperarm_" + s, "lowerarm_" + s, "hand_" + s; o, c, m = H(ub), H(lb), H(hb)
     bola("junta_o" + s, ub, o, .072, "aco"); tubo("braco" + s, ub, o.lerp(c, .12), c, .058, .052, "prata"); bola("cotovelo" + s, lb, c, .064, "aco")
     eo = Eixo(o + V(l * .035, 0, .035), V(0, -1, 0))                               # ombreira: concha com friso de ouro e ponta
@@ -169,21 +196,22 @@ for s, l, cor, olho, tipo in [("r", -1, "vermelho", "ambar", "chifrudo"), ("l", 
     caixa("ombro_luz" + s, ub, eo, (0, .030, l * .078), (.045, .018, .008), olho, .004)
     f = m - c; e = Eixo(c, f)                                                      # antebraço que engrossa até o punho
     caixa("ante" + s, lb, e, (f.length * .56, 0, 0), (f.length * .46, .068, .068), cor, .016, (1.36, 1.30))
-    caixa("ante_fr" + s, lb, e, (f.length * .98, 0, 0), (.022, .100, .096), "ouro", .008); caixa("ante_ca" + s, lb, e, (f.length * .5, .074, 0), (.080, .016, .034), "prata", .006)
+    caixa("ante_fr" + s, lb, e, (f.length * .98, 0, 0), (.022, .100, .096), "ouro", .008); caixa("ante_ca" + s, lb, e, (f.length * .5, .074, 0), (.080, .016, .034), "ouro" if cor in ESCURAS else "prata", .006)
     fe = Eixo(m + e.f * .125, f)
     if s == "r": bola("munheca", hb, m + e.f * .02, .070, "aco"); fe = Eixo(m + e.f * .050 + FIO * .085, FIO * .85 + e.f * .15, V(0, 0, 1)); BOCA = fe.p(.09, -.026)
     fera("fera_" + s + "_", hb, fe, 1.16 if s == "r" else 1.08, cor, olho, tipo)
 
 # ================================================================ PERNAS
-for s, l, cor, olho, tipo in [("r", -1, "ocre", "ciano", "couracado"), ("l", 1, "verde", "ambar", "leviata")]:
+for s, l, (tipo, cor, olho) in [("r", -1, OPCOES[2]), ("l", 1, OPCOES[3])]:
     tb, cb, fb = "thigh_" + s, "calf_" + s, "foot_" + s; q, j, t = H(tb), H(cb), H(fb)
     bola("quadril" + s, tb, q, .080, "aco"); tubo("femur" + s, tb, q, j, .070, .060, "prata"); bola("joelho" + s, cb, j, .070, "aco")
-    e = Eixo(q, j - q, V(0, -1, 0)); caixa("coxa" + s, tb, e, ((j - q).length * .50, .012, 0), (.135, .078, .082), cor, .020, (.86, .86))
+    e = Eixo(q, j - q, V(0, -1, 0)); caixa("coxa" + s, tb, e, ((j - q).length * .50, .012, 0), (.150, .088, .090), cor, .024, (.84, .84))
+    caixa("coxa_fr" + s, tb, e, ((j - q).length * .74, .012, 0), (.016, .084, .086), "ouro", .006)
     ec = Eixo(j, t - j, V(0, -1, 0)); L = (t - j).length
-    caixa("canela" + s, cb, ec, (L * .56, -.004, 0), (L * .40, .078, .078), cor, .018, (1.30, 1.24))
-    perfil("joelheira" + s, cb, ec, [(-.075, .040), (-.045, .110), (.060, .122), (.120, .085), (.06, .055)], .056, "prata", .010)
-    caixa("canela_fr" + s, cb, ec, (L * .93, 0, 0), (.022, .106, .102), "prata", .008); caixa("canela_luz" + s, cb, ec, (L * .55, .090, 0), (.062, .010, .018), olho, .004)
-    fera("fera_p" + s + "_", fb, Eixo(V(t.x, t.y - .035, .092), V(l * .10, -1, 0)), 1.06, cor, olho, tipo)
+    caixa("canela" + s, cb, ec, (L * .52, -.012, 0), (L * .42, .080, .080), cor, .020, (1.22, 1.20))
+    caixa("canela_fr" + s, cb, ec, (L * .93, -.006, 0), (.020, .100, .098), "ouro", .008)
+    fera("fera_p" + s + "_", cb, Eixo(j + V(l * .015, -.075, -.045), V(l * .06, -1, .10)), .86, cor, olho, tipo)      # a cabeça olha para a frente, no joelho
+    pata("pata" + s, fb, "ball_" + s, Eixo(V(t.x, t.y - .020, .092), V(l * .10, -1, 0)), 1.08, cor, "ouro" if cor in ESCURAS else ("aco" if tipo == "grifo" else "marfim"), tipo == "grifo")
 
 # ================================================================ ESPADA (na boca do chifrudo)
 hb = "hand_r"; e = Eixo(BOCA, FIO, FIO.cross(CHATO))
