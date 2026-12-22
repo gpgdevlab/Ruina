@@ -3,8 +3,8 @@
  "prologo": [
   "Antes de ser ruína, a cidade girava no céu em volta do Cristal-Mãe. Suas pontes eram de luz trançada, seus sinos tocavam sozinhos e o pôr do sol durava o dia inteiro.",
   "O cristal tinha um guardião: SOLENNAR. Mil anos de vigília lhe ensinaram cada veio da pedra viva. Na noite em que ele pousou as duas mãos sobre o cristal, não foi para protegê-lo. Foi para tê-lo.",
-  "O Cristal-Mãe rachou. A cidade despencou e parou no meio do ar, torta, presa ao pouco de luz que restava. Os estilhaços choveram sobre o mundo, e o guardião afundou no próprio silêncio, com a coroa partida flutuando em volta da cabeça.",
-  "Cada estilhaço achou alguém: uma armadura, uma semente, um braço de vidro, um sino caído, uma lâmina na sombra. E cada portador ouviu o mesmo chamado: subir às ruínas e tomar os estilhaços dos outros.",
+  "O Cristal-Mãe rachou. A cidade despencou e parou no meio do ar, torta, presa ao pouco de luz que restava. Os estilhaços atravessaram o céu e choveram sobre outros mundos, e o guardião afundou no próprio silêncio, com a coroa partida flutuando em volta da cabeça.",
+  "Cada estilhaço achou alguém: uma armadura, uma semente, um braço de vidro, um sino caído, uma lâmina na sombra. E cada portador ouviu o mesmo chamado: seguir a luz de um mundo a outro, até as ruínas, e tomar os estilhaços dos outros.",
   "Nenhum deles sabe que cada vitória devolve um fio de luz ao cristal... e acorda quem ainda o chama de seu. No círculo de runas, sob o pôr do sol que nunca acaba, a primeira luta começa."
  ],
  "lutadores": {
@@ -36,7 +36,7 @@
    "resposta_ao_rei": "Eu tenho seis frascos e pouquíssima paciência. Vamos testar."
   },
   "GRAEL": {
-   "motivo": "Na queda, o grande sino da torre de vigia desabou sobre o próprio sentinela. Grael saiu dos escombros com o sino em volta da cabeça e um estilhaço badalando lá dentro, sem parar. Cada estilhaço do mundo responde ao dobre, e ele luta para calar todos, um por um.",
+   "motivo": "Na queda, o grande sino da torre de vigia desabou sobre o próprio sentinela. Grael saiu dos escombros com o sino em volta da cabeça e um estilhaço badalando lá dentro, sem parar. Cada estilhaço, em qualquer mundo, responde ao dobre, e ele luta para calar todos, um por um.",
    "final": [
     "Com Solennar no chão, o dobre dentro do elmo para pela primeira vez desde a queda. No silêncio, Grael ouve algo que tinha esquecido: a própria respiração.",
     "Ele pendura as correntes na torre de vigia e toca o sino uma última vez, para marcar a hora em que a cidade parou de cair. Ainda não tirou o elmo. Diz que vai tirar quando alguém lhe perguntar as horas."
@@ -99,7 +99,7 @@
    "resposta_ao_rei": "Já ouvi. Elas pedem que você desça."
   },
   "VESSRA": {
-   "motivo": "Vessra atravessava o mar de dunas a pé quando a cidade caiu do céu. Um estilhaço do Cristal-Mãe rasgou a tempestade de areia e abriu um poço de água onde nunca houve nenhum. O povo que a acolheu bebe dele agora, e ela luta para que ninguém leve o estilhaço embora.",
+   "motivo": "Vessra atravessava o mar de dunas a pé quando a cidade caiu, muito além do céu dela. Um estilhaço do Cristal-Mãe rasgou a tempestade de areia e abriu um poço de água onde nunca houve nenhum. O povo que a acolheu bebe dele agora, e ela luta para que ninguém leve o estilhaço embora.",
    "final": [
     "Vessra crava a adaga no trono vazio e a areia engole a coroa de Solennar. Nenhum caminho leva até ela, e a andarilha é a única que sabe se mover sem deixar rastro.",
     "Ela volta para o poço antes da lua nascer. Iskra a espera na beira da água e diz só uma coisa: os ancestrais já sabiam que ela voltaria."
