@@ -1,10 +1,10 @@
 """Fauna de fundo: bichos inventados, desenhados em código (original) e postos no layout.json de cada palco.
   bosque     GALHARDO   cervo de madeira viva, entre as árvores
   planalto   NUVARRAIA  arraias que planam em bando por cima da serra
-  salao      DUNALTO    caravana de pernas de garça e cauda comprida, cruzando o sol
   feixe      BRASENHO   matilha de crina em brasa, correndo contra o clarão
   invertido  ABISSAL    gigante que nada na névoa de barriga para cima
-  olimpo     VENTANO    corredores do vento, galopando sobre as nuvens
+  jardins    CAUDALUME  ave de três caudas em fita, no pôr do sol
+  orbe       AURILO     serpente alada que ondula na frente da esfera
 São discretos de propósito, como as panteras da savana: pequenos, em silhueta e com as cores do próprio palco.
 Rodar DEPOIS dos geradores dos palcos (eles reescrevem o layout.json). Pode rodar de novo à vontade: troca só o que é dela.
 uso: python gerar_fauna.py <pasta assets/cenarios>"""
@@ -167,18 +167,6 @@ def galope(t, f, quadril, ombro, chao, l1, l2, r, longe):
         j = junta((x, y), alvo, l1, l2, lado); t.volume([(x, y, *j, r, r * 0.55), (*j, *alvo, r * 0.55, r * 0.34)], CZ, -0.25 if longe else 0.02)
 
 
-# ---- VENTANO: corre por cima das nuvens, com a crina e a cauda desmanchando no vento
-def ventano(q, n):
-    t = Tela(150, 104); f = q / n; b = np.sin(f * TAU) * 2.6; g = np.cos(f * TAU) * 2.0
-    galope(t, f, (56, 52 + b), (91, 50 - b), 100, 22, 24, 6, True)
-    fita(t, 50, 46 + b, 46, f, 9, 0.9, 3.4, 0.6, cai=6)
-    t.volume([(57, 50 + b, 72, 49, 9, 6.5), (72, 49, 91, 47 - b, 6.5, 9.5), (92, 43 - b, 109, 25 - b + g, 6.6, 3.8)], CZ, 0.05)
-    hx, hy = 110, 24 - b + g; t.volume([(hx, hy, hx + 13, hy + 6, 4.0, 1.9)], CZ, 0.1)
-    for i in range(4): fita(t, 107 - i * 5, 23 + i * 5.4 - b + g, 30 - i * 3, f, 5, 0.8, 2.3, 0.5, n=9, atraso=i * 0.12, cai=2)
-    for dx in (0, 3): t.volume([(hx + dx, hy - 3, hx - 7 + dx, hy - 14, 1.5, 1.2), (hx - 7 + dx, hy - 14, hx - 20 + dx, hy - 19, 1.2, 0.5)], CZ, 0.2)      # chifres deitados
-    galope(t, f, (56, 53 + b), (91, 51 - b), 100, 22, 24, 6.8, False); return t.im
-
-
 # ---- BRASENHO: cão esguio de orelhas compridas, com a crina em brasa
 def brasenho(q, n):
     t = Tela(150, 88); f = q / n; b = np.sin(f * TAU) * 3.0; g = np.cos(f * TAU) * 1.6
@@ -190,16 +178,29 @@ def brasenho(q, n):
     t.ponto(hx + 5, hy - 0.2, 1.6, CZ[0]); t.ponto(hx + 5, hy - 0.2, 1.0, BR); galope(t, f, (54, 43 + b), (89, 41 - b), 84, 19, 20, 6.2, False); return t.im
 
 
-# ---- DUNALTO: pernas de garça, corpo fino, pescoço e cauda compridos que se equilibram, e um leque de espinhos na nuca
-def dunalto(q, n):
-    t = Tela(210, 184); f = q / n; ch = 180; b = np.sin(f * 2 * TAU) * 1.4; v = np.sin(f * TAU) * 2.4; s = 17
-    for (x, d) in [(84, 0.5), (112, 0.0)]: perna(t, (x + 4, 72 + b), ch - 3, f + d + 0.25, s, 12, 54, 56, 1 if x < 95 else -1, (5, 2.8, 2.0), CZ, -0.25)
-    fita(t, 82, 68 + b, 70, f, 6, 0.45, 5.0, 1.0, n=14, cai=-20)
-    t.volume([(80, 70 + b, 98, 71 + b, 7, 7.6), (98, 71 + b, 114, 69 + b, 7.6, 7.6), (116, 66 + b, 134, 48 + b, 6, 4.2), (134, 48 + b, 140, 22 + b + v * 0.3, 4.2, 3.2)], CZ, 0.05)
-    hx, hy = 141, 17 + b + v * 0.3; t.volume([(hx, hy, hx + 20, hy + 7, 4.6, 1.8)], CZ, 0.1)
-    for k, (dx, dy) in enumerate([(-20, -13), (-24, -4), (-22, 6)]): t.volume([(hx - 1, hy + k, hx + dx, hy + dy, 2.0, 0.6)], CZ, 0.2)
-    for (x, d) in [(80, 0.0), (116, 0.5)]: perna(t, (x, 73 + b), ch, f + d, s, 12, 54, 56, 1 if x < 95 else -1, (6, 3.0, 2.2), CZ, 0.02)
-    return t.im
+# ---- CAUDALUME: ave de três caudas em fita, com um ponto de luz na ponta de cada uma
+def caudalume(q, n):
+    t = Tela(196, 116); f = q / n; b = np.sin(f * TAU); b2 = np.sin(f * TAU - 0.9); cy = 58 - b * 3.0
+    def asa(k, claro): t.poli([(150, cy - 1), (147 + 4 * abs(b), cy - 22 * b - k), (136, cy - 46 * b2 - k * 2), (118, cy - 50 * b2 + 2), (127, cy - 30 * b2), (118, cy - 25 * b2 + 3), (129, cy - 12 * b2), (133, cy + 3)], CZ, claro)
+    asa(6, 0.15)
+    for i in range(3): P = fita(t, 134, cy + 1 + i, 112 + (i == 1) * 14, f, 10 + i * 2.5, 1.15, 3.0, 1.5, n=20, atraso=i * 0.13, cai=(i - 1) * 17); t.volume([(P[-1][0] - 1, P[-1][1], P[-1][0] - 7, P[-1][1], 4.6, 1.4)], CZ, 0.4)
+    t.volume([(133, cy + 2, 151, cy, 4.4, 6.2), (152, cy - 1, 167, cy - 9, 3.8, 2.4), (167, cy - 9, 173, cy - 9, 3.2, 2.2), (173, cy - 9, 183, cy - 7, 1.6, 0.6)], CZ, 0.05)
+    for i in range(3): fita(t, 167 - i, cy - 12 + i, 15 - i * 2, f, 2, 0.4, 1.3, 0.5, n=6, cai=-9 + i * 4)
+    asa(0, 0.4); return t.im
+
+
+# ---- AURILO: serpente do ar, com pares de asas que batem em onda da cabeça à cauda
+def aurilo(q, n):
+    t = Tela(250, 116); f = q / n; eixo = lambda u: (16 + 208 * u, 60 + np.sin(f * TAU + (1 - u) * -9.5) * (17 - 9 * u) - 16 * max(0, u - 0.8)); U = np.linspace(0, 1, 60)
+    R = lambda u: np.interp(u, [0, 0.1, 0.5, 0.86, 0.94, 1], [1.0, 2.6, 6.6, 5.6, 7.4, 3.2])
+    def asas(k, claro):         # asa em foice, varrida para trás: é ela que faz a serpente não parecer um galho
+        for u in np.linspace(0.26, 0.80, 5):
+            x, y = eixo(u); c = 26 * np.interp(u, [0.2, 0.6, 0.84], [0.5, 0.9, 1.2]); a = np.sin(f * TAU - (1 - u) * 5 + k * 0.6) * 0.55 + 0.55; h = np.sin(a) * c * 1.35
+            t.poli([(x + 9, y), (x + 1, y - h * 0.72), (x - c * 0.55, y - h), (x - c * 1.25, y - h * 0.92), (x - c * 0.55, y - h * 0.50), (x - 9, y + 1)], CZ, claro)
+    asas(1, 0.1); t.volume([(*eixo(U[i]), *eixo(U[i + 1]), R(U[i]), R(U[i + 1])) for i in range(59)], CZ, 0.05); x, y = eixo(1.0)
+    t.volume([(x - 4, y, x + 9, y + 2, 5.4, 2.0)], CZ, 0.1)
+    for k in (0, 1): fita(t, x - 3, y - 4 + k * 9, 30, f, 5, 0.7, 1.4, 0.5, n=9, cai=-8 + k * 14, atraso=k * 0.2)
+    x, y = eixo(0.0); t.poli([(x + 6, y), (x - 12, y - 10), (x - 6, y), (x - 12, y + 9)], CZ, 0.4); asas(0, 0.5); return t.im
 
 
 # ---- ABISSAL: corpo de baleia e nadadeiras de véu; nada de barriga para cima (virado no fim)
@@ -228,10 +229,10 @@ def assenta(im, tela, ramp, fio, olho, vira_y=False):
 FAUNA = [
     dict(id="galhardo", palco="bosque", faz=galhardo, esc=0.40, fps=9, y=-86, lugar=(-150, 0.28, 0.62, -87), s=8, ramp="3c4c6c 4a5c7e 5a6e92 6e84a6", fio="b8c8dc", olho="fff0b0"),
     dict(id="nuvarraia", palco="planalto", faz=nuvarraia, esc=0.36, fps=9, y=-186, lugar=(-60, 0.10, 0.36, -92), v=6.0, ramp="465362 536171 64727f 7a8894", fio="dce4ec", olho="", mais=[(-112, -196, 4), (-20, -200, 8)]),
-    dict(id="dunalto", palco="salao", faz=dunalto, esc=0.25, fps=8, y=-103, lugar=(4, 0.20, 0.70, -89), s=17, ramp="1c0e0a 26140c 341c10 482816", fio="d88c38", olho="", mais=[(-52, -103, 5), (-100, -103, 9)]),
-    dict(id="ventano", palco="olimpo", faz=ventano, esc=0.36, fps=12, y=-160, lugar=(-70, 0.12, 0.38, -93), v=17.0, ramp="5a3054 6c3c5a 844c60 a0626a", fio="fff0c0", olho="", mais=[(-116, -156, 4), (-150, -163, 9)]),
     dict(id="brasenho", palco="feixe", faz=brasenho, esc=0.36, fps=13, y=-80, lugar=(-60, 0.31, 0.86, -83), v=24.0, ramp="0e0405 180808 280e0a 40180e", fio="ff9a40", olho="ffe090", mais=[(-108, -82, 5), (-142, -79, 9)]),
     dict(id="abissal", palco="invertido", faz=abissal, esc=0.42, fps=7, y=-138, lugar=(70, 0.09, 0.32, -97), v=-5.0, ramp="16293a 1a3040 203848 284452", fio="5c8898", olho="a0f0f0", vira_y=True),
+    dict(id="caudalume", palco="jardins", faz=caudalume, esc=0.44, fps=10, y=-96, lugar=(-84, 0.22, 0.46, -86), v=11.0, ramp="2a1840 38224e 4a2c60 603a72", fio="d890a8", olho="", mais=[(150, -140, 4)]),
+    dict(id="aurilo", palco="orbe", faz=aurilo, esc=0.46, fps=10, y=-150, lugar=(-20, 0.08, 0.32, -95), v=9.0, ramp="3c4664 4c5878 64708e 8490ac", fio="ffe48c", olho=""),
 ]
 if __name__ == "__main__":
     for palco in sorted({b["palco"] for b in FAUNA}):

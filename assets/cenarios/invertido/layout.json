@@ -131,7 +131,26 @@
    "vel": -17.0
   }
  ],
- "animados": [],
+ "animados": [
+  {
+   "tex": "fauna_abissal.png",
+   "quadros": 12,
+   "fps": 7,
+   "pos": [
+    70,
+    -192
+   ],
+   "f": 0.09,
+   "fy": 0.32,
+   "z": -97,
+   "fase": 0,
+   "anda": [
+    -5.0,
+    -559,
+    420
+   ]
+  }
+ ],
  "ruinas_f": 0.5,
  "brilhos": [],
  "vagalumes": [],
