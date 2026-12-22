@@ -153,6 +153,60 @@
    "fy": 0.48,
    "z": -90,
    "fase": 1
+  },
+  {
+   "tex": "fauna_nuvarraia.png",
+   "quadros": 12,
+   "fps": 9,
+   "pos": [
+    -60,
+    -217
+   ],
+   "f": 0.1,
+   "fy": 0.36,
+   "z": -92,
+   "fase": 0,
+   "anda": [
+    6.0,
+    -505,
+    266
+   ]
+  },
+  {
+   "tex": "fauna_nuvarraia.png",
+   "quadros": 12,
+   "fps": 9,
+   "pos": [
+    -112,
+    -227
+   ],
+   "f": 0.1,
+   "fy": 0.36,
+   "z": -92,
+   "fase": 4,
+   "anda": [
+    6.0,
+    -505,
+    266
+   ]
+  },
+  {
+   "tex": "fauna_nuvarraia.png",
+   "quadros": 12,
+   "fps": 9,
+   "pos": [
+    -20,
+    -231
+   ],
+   "f": 0.1,
+   "fy": 0.36,
+   "z": -92,
+   "fase": 8,
+   "anda": [
+    6.0,
+    -505,
+    266
+   ]
   }
  ],
  "ruinas_f": 0.5,

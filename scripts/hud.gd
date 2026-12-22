@@ -509,6 +509,23 @@ static func texto_px(ci: CanvasItem, f: Font, pos: Vector2, txt: String, tam: in
 			ci.draw_string(f, pos + o, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, contorno)
 	ci.draw_string(f, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, cor)
 
+## Na Press Start 2P a maiúscula com acento vem encolhida (o Í parece um i): aqui vai a letra inteira sem acento e o
+## acento desenhado por cima, em pixels. Só para textos em maiúsculas de 8 px; precisa de 3 px livres acima da linha.
+const _ACENTOS := {"Á": "A/", "É": "E/", "Í": "I/", "Ó": "O/", "Ú": "U/", "À": "A\\", "Â": "A^", "Ê": "E^", "Ô": "O^", "Ã": "A~", "Õ": "O~", "Ç": "C,"}
+const _TRACOS := {"/": [[4, -9], [3, -8]], "\\": [[2, -9], [3, -8]], "^": [[3, -9], [2, -8], [4, -8]], "~": [[2, -9], [5, -9], [1, -8], [3, -8], [4, -8]],
+	",": [[3, 1], [2, 2], [3, 2]]}
+static func texto_nome(ci: CanvasItem, f: Font, pos: Vector2, txt: String, cor: Color, contorno: Color) -> void:
+	var limpo := ""; var marcas := []
+	pos = pos.round()
+	for i in txt.length():
+		var a: String = _ACENTOS.get(txt[i], "")
+		limpo += a[0] if a != "" else txt[i]
+		if a != "":
+			for d in _TRACOS[a[1]]: marcas.append(pos + Vector2(i * 8 + d[0], d[1]))
+	for m in marcas: ci.draw_rect(Rect2(m - Vector2(1, 1), Vector2(3, 3)), contorno)
+	texto_px(ci, f, pos, limpo, 8, cor, contorno, true)
+	for m in marcas: ci.draw_rect(Rect2(m, Vector2(1, 1)), cor)
+
 static func _extensoes(img: Image, cel: Vector2i, cols: int, n: int) -> Array:
 	var r := []
 	for i in n:

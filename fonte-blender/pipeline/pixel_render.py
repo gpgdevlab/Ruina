@@ -70,6 +70,9 @@ def parse_args():
     if not o["out"]: o["out"] = WORK + "/out/pixelB/" + o["id"]
     o["out"] = os.path.abspath(o["out"])          # o Blender grava caminho relativo em outra pasta
     if o.get("blend"): o["blend"] = os.path.abspath(o["blend"])
+    if o.get("largo"):                            # --largo 12x5.2 : tela virtual maior (metros), para cenas que entram de longe
+        global CANVAS_W, CANVAS_H
+        CANVAS_W, CANVAS_H = (float(x) for x in o["largo"].split("x"))
     o["ss"] = int(o["ss"]); o["threads"] = int(o["threads"]); o["nopack"] = o["nopack"] not in ("0", "")
     o["actions"] = [x for x in o["actions"].split(",") if x]
     o["only"] = {tuple(x.split(":")) for x in o["only"].split(",") if x}
@@ -285,6 +288,8 @@ def main():
         z_off0 = -float(S.mesh_points(meshes)[:, 2].min())
         pel_z0 = (arm.matrix_world @ arm.pose.bones["pelvis"].head).z + z_off0
         root = arm.matrix_world @ arm.pose.bones["pelvis"].head
+        if props.pop("origem_fim", 0):                   # o corpo só chega ao lugar no fim (a transformação do Hexagor)
+            sc.frame_set(f1); root = arm.matrix_world @ arm.pose.bones["pelvis"].head; sc.frame_set(f0)
         src_org = props.get("origem_de", ORIGEM_DE.get(cid, {}).get(an))
         if src_org and src_org in bpy.data.actions:      # ex.: getup continua de onde o knockdown deixou
             a2 = bpy.data.actions[src_org]
@@ -351,7 +356,7 @@ def main():
             rgba = ST.stylize(raw, style_cfg)
             ST.save_png(os.path.join(out, "frames", name + ".png"), rgba)
             ossos = {}
-            for b in BONES:
+            for b in list(BONES) + (["arma"] if "arma" in arm.pose.bones else []):      # "arma": ponta da arma, se o esqueleto tiver
                 pb = arm.pose.bones[b]
                 p = (pb.head + pb.tail) / 2 if b in MID else pb.head
                 q = pr.px4([tuple(arm.matrix_world @ p)])[0] / ss

@@ -30,6 +30,7 @@ const LISTA := {
 	"SAEL": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "CREPUSCULO"]],
 	"CASSIO": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "CASO NOTURNO"]],
 	"THOR": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "INVERNO LONGO"]],
+	"HEXAGOR": [["normal", "NORMAL"], ["furtivo", "MODO FURTIVO"]],
 }
 
 ## escolha de cada jogador (índice em opcoes(personagem))

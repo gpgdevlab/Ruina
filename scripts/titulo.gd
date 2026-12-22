@@ -9,6 +9,7 @@ extends Node2D
 
 const HUD := preload("res://scripts/hud.gd")
 const ModoHistoria := preload("res://scripts/modo_historia.gd")
+const MapaPalcos := preload("res://scripts/mapa_palcos.gd")
 const ORDEM := Personagens.ORDEM
 const W := 480
 const H := 270
@@ -37,8 +38,7 @@ var camada_palco: CanvasLayer
 var mod_palco: CanvasModulate
 var palco_fundo: Node2D
 var palco_id := ""
-var palco_cursor := 0          # escolha do palco: 0 = ALEATÓRIO, 1.. = Cenarios.disponiveis()
-var _prev_aleatorio := -1
+var mapa: MapaPalcos           # escolha do palco: planetas e, dentro deles, os palcos
 var campeoes := ["YSOLDE", "MORROWEN"]   # bustos do título (sorteados a cada volta ao título)
 var historia := false       # escolha do modo história: só o 1P escolhe, a CPU é sorteada
 var cursor := [0, 1]
@@ -96,6 +96,7 @@ func _ready() -> void:
 	for i in 2: cursor[i] = maxi(0, cursor[i])
 	_cena()
 	var cl := CanvasLayer.new(); add_child(cl)
+	mapa = MapaPalcos.new(); mapa.visible = false; cl.add_child(mapa)
 	ui = Control.new(); ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	ui.draw.connect(_desenhar)
@@ -155,12 +156,15 @@ func _mover_palco() -> void:
 	if palco_fundo == null: return
 	var c := Vector2(roundf(sin(t * 0.06) * 200.0), -110.0)
 	palco_fundo.centro_fixo = c
-	camada_palco.offset = Vector2(240.0 - c.x, 135.0 - c.y)
+	# no mapa, o palco aparece por uma janela: o centro da câmera vai para o meio dela
+	var meio := mapa.centro_palco() if mapa and mapa.visible else Vector2(240.0, 135.0)
+	camada_palco.offset = meio - c
 
 ## tom do palco do fundo e o que aparece em cada estado
 func _aplicar_visual() -> void:
 	var tons := {"titulo": Color(0.80, 0.76, 0.88), "palco": Color.WHITE, "vs": Color(0.38, 0.32, 0.5)}
 	mod_palco.color = tons.get(estado, Color(0.40, 0.34, 0.54))
+	if mapa: mapa.visible = estado in ["palco", "vs"]
 	ceu.visible = false; ilhas.visible = false
 	for n in nuvens: n.visible = false
 	var escolha := estado in ["escolha", "saindo"]
@@ -292,10 +296,14 @@ func _process(dt: float) -> void:
 		"palco":
 			_escolha_palco()
 		"vs":
+			# a janela do mapa cresce até o palco tomar a tela; só então ele escurece atrás dos retratos
+			mod_palco.color = Color.WHITE.lerp(Color(0.38, 0.32, 0.5), clampf((t_estado - 0.15) / 0.35, 0.0, 1.0))
+			if mapa.abre >= 1.0: mapa.visible = false
 			if t_estado > 2.1 and not _indo:
 				_indo = true
 				get_tree().change_scene_to_file("res://scenes/main.tscn")
 	_mover_palco()
+	camada_palco.visible = estado != "palco" or mapa.mostra_palco()
 	for k in _TODAS:
 		_seguradas[k] = _pressionado(k)
 	# cintilações do logotipo
@@ -401,38 +409,44 @@ func _escolha() -> void:
 		await get_tree().create_timer(0.7).timeout
 		if estado != "saindo": return
 		estado = "palco"; t_estado = 0.0
+		mapa.reiniciar()
 		_aplicar_visual()
-		_ver_palco()
 
 var _indo := false
-## escolha do palco (versus): ◄ ► troca, confirma vai para a tela VS, ESC volta para a escolha do adversário
+## a dificuldade só existe contra a CPU (com 2P não há CPU; no treino o boneco tem os próprios modos)
+func _tem_dificuldade() -> bool:
+	return not p2_entrou and not Personagens.treino and not historia
+
+## escolha do palco (versus), no mapa dos planetas (mapa_palcos.gd): ◄ ► anda, ▲ ▼ muda a dificuldade da CPU, confirma
+## entra no planeta e depois vai para a tela VS; ESC sai do planeta e depois volta para a escolha do adversário
 func _escolha_palco() -> void:
-	var l := Cenarios.disponiveis()
-	var n := l.size() + 1
-	if _apertou([KEY_A, KEY_LEFT, "j0_esq", "j1_esq"]):
-		palco_cursor = posmod(palco_cursor - 1, n); _ver_palco(); Som.tocar("menu_mover", 0.0, 0.0)
-	if _apertou([KEY_D, KEY_RIGHT, "j0_dir", "j1_dir"]):
-		palco_cursor = posmod(palco_cursor + 1, n); _ver_palco(); Som.tocar("menu_mover", 0.0, 0.0)
-	if palco_cursor == 0 and l.size() > 1:   # ALEATÓRIO: o fundo vai mostrando os palcos
-		var k := int(t_estado / 1.3) % l.size()
-		if k != _prev_aleatorio:
-			_prev_aleatorio = k; _trocar_palco(l[k]["id"])
+	var lado := int(_apertou([KEY_D, KEY_RIGHT, "j0_dir", "j1_dir"])) - int(_apertou([KEY_A, KEY_LEFT, "j0_esq", "j1_esq"]))
+	if lado != 0:
+		mapa.andar(lado); _ver_palco(); Som.tocar("menu_mover", 0.0, 0.0)
+	if _tem_dificuldade():
+		var d := int(_apertou([KEY_W, KEY_UP, "j0_cima"])) - int(_apertou([KEY_S, KEY_DOWN, "j0_baixo"]))
+		if d != 0 and Dificuldade.mudar(d): Som.tocar("menu_mover", 0.0, 0.0)
 	if _apertou([KEY_ESCAPE, "j0_volta", "j1_volta"]):
-		confirmado[1] = false; Som.tocar("menu_voltar", 0.0, 0.0)
+		Som.tocar("menu_voltar", 0.0, 0.0)
+		if mapa.voltar(): return
+		confirmado[1] = false
 		estado = "escolha"; t_estado = 0.0
 		_aplicar_visual(); return
-	if _apertou([KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_J, "j0_ok", "j1_ok"]):
-		var id: String = l[palco_cursor - 1]["id"] if palco_cursor > 0 else l[randi() % l.size()]["id"]
-		Cenarios.escolhido = id
-		Som.tocar("round", -4.0, 0.0); Som.parar_musica(1.6)
-		_trocar_palco(id)
-		estado = "vs"; t_estado = 0.0
-		_aplicar_visual()
+	if _apertou([KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_J, "j0_ok", "j1_ok"]): _confirmar_palco()
 
+func _confirmar_palco() -> void:
+	var id: String = mapa.confirmar()
+	if id == "":   # entrou no planeta
+		Som.tocar("menu_ok", 0.0, 0.0); _ver_palco(); return
+	Cenarios.escolhido = id
+	Som.tocar("round", -4.0, 0.0); Som.parar_musica(1.6)
+	_trocar_palco(id)
+	estado = "vs"; t_estado = 0.0
+	_aplicar_visual()
+
+## o palco marcado no planeta é o que fica vivo atrás da janela do mapa
 func _ver_palco() -> void:
-	var l := Cenarios.disponiveis()
-	_prev_aleatorio = -1
-	if palco_cursor > 0 and palco_cursor <= l.size(): _trocar_palco(l[palco_cursor - 1]["id"])
+	if mapa.nivel == "planeta": _trocar_palco(mapa.palco_marcado())
 
 ## Roupa (skins.gd), na escolha e antes de confirmar: P1 troca com K (o lado que ele controla, inclusive o da CPU),
 ## P2 com Num 2. Fica num _input próprio para não mexer no laço de teclas de _escolha().
@@ -516,31 +530,35 @@ func _faixa(y0: int, y1: int, larg: int, alfa: float) -> void:
 		var k := 1.0 - absf(y + 1 - meio) / raio
 		ui.draw_rect(Rect2(0, y, W, 2), Color(TINTA, alfa * clampf(k * 2.2, 0.0, 1.0)))
 
-## ESCOLHA O PALCO: o palco escolhido fica vivo ao fundo; faixa com o nome e as setas
+## por cima do mapa dos planetas: título, dificuldade, comandos e quem luta
 func _desenhar_palco() -> void:
-	_faixa(0, 40, 0, 0.55)
-	HUD.desenhar_arte(ui, W / 2 - HUD.largura_arte("ESCOLHA O PALCO") / 2, -3, "ESCOLHA O PALCO", "ouro")
-	var l := Cenarios.disponiveis()
-	var nome := "ALEATÓRIO" if palco_cursor == 0 else str(l[palco_cursor - 1]["nome"])
-	_faixa(206, 262, 0, 0.8)
-	var lw := _largura(f8, nome)
-	_txt_centro(f8, W / 2, 230, nome, OURO if palco_cursor > 0 else LILAS)
-	if fmod(t, 0.8) < 0.55:
-		_seta(W / 2 - lw / 2 - 14, 226, -1, OURO); _seta(W / 2 + lw / 2 + 12, 226, 1, OURO)
-	# pontinhos: quantos palcos e qual está marcado
-	var n := l.size() + 1
-	for i in n:
-		var x := W / 2 - n * 5 + i * 10 + 2
-		_r(x - 1, 239, 6, 6, TINTA)
-		_r(x, 240, 4, 4, OURO if i == palco_cursor else Color8(90, 70, 120))
-	_txt_centro(fs, W / 2, 258, "A D  ESCOLHER    ENTER  LUTAR    ESC  VOLTA", Color8(190, 170, 220))
+	var no_planeta: bool = mapa.nivel == "planeta"
+	var titulo := "ESCOLHA O PALCO" if no_planeta else "ESCOLHA O MUNDO"
+	HUD.desenhar_arte(ui, W / 2 - HUD.largura_arte(titulo) / 2, -3, titulo, "ouro")
+	var dica := "A D  %s    " % ("PALCO" if no_planeta else "MUNDO")
+	if _tem_dificuldade():
+		dica += "W S  DIFICULDADE    "; _desenhar_dificuldade()
+	dica += "ENTER  %s    ESC  VOLTA" % ("LUTAR" if no_planeta or mapa.cursor == 0 else "ENTRAR")
+	_txt_centro(fs, W / 2, 262, dica, Color8(190, 170, 220))
 	# quem luta, nos cantos de cima
 	for lado in 2:
 		var r := _ret(ORDEM[cursor[lado]], 32)
 		if r == null: continue
 		var x := 6 if lado == 0 else W - 38
-		_r(x - 1, 41, 34, 34, TINTA)
-		ui.draw_texture(r, Vector2(x, 42))
+		_r(x - 1, 4, 34, 34, TINTA)
+		ui.draw_texture(r, Vector2(x, 5))
+
+## embaixo do título: "CPU" e os três níveis, com o escolhido na cor dele
+func _desenhar_dificuldade() -> void:
+	var cores := [Color8(130, 226, 150), OURO, Color8(255, 104, 96)]
+	var x := W / 2 - 92
+	_r(x - 6, 41, 196, 14, Color(0.06, 0.02, 0.1, 0.78))
+	_r(x - 2, 41, 188, 1, OURO_ESC); _r(x - 2, 54, 188, 1, OURO_ESC)
+	_txt(fs, x, 51, "CPU", COR_CPU)
+	for i in Dificuldade.NIVEIS.size():
+		var sel := i == Dificuldade.nivel
+		_txt_centro(fs, x + 56 + i * 52, 51, Dificuldade.NIVEIS[i]["nome"], cores[i] if sel else Color8(112, 92, 142))
+		if sel: _r(x + 34 + i * 52, 52, 44, 1, cores[i])
 
 ## tela VS antes da luta: retratos grandes entram pelos lados, VS no meio, nome do palco embaixo
 func _desenhar_vs() -> void:
@@ -564,15 +582,18 @@ func _desenhar_vs() -> void:
 				ui.draw_texture(r, Vector2(x, 64))
 		var nome: String = id
 		_txt_centro(f8, x + 48, 176, nome, COR_P1 if lado == 0 else (COR_P2 if Personagens.p2_humano else COR_CPU))
-		_txt_centro(fs, x + 48, 190, _quem(lado), CREME)
+		var quem := _quem(lado)
+		if lado == 1 and _tem_dificuldade(): quem += " " + Dificuldade.nome()
+		_txt_centro(fs, x + 48, 190, quem, CREME)
 	if t_estado > 0.3:
 		var esc := "sangue"
 		var vw := HUD.largura_arte("VS", esc)
 		var tremor := 0 if t_estado > 0.5 else randi_range(-2, 2)
 		HUD.desenhar_arte(ui, W / 2 - vw / 2 + tremor, 96, "VS", esc)
 	if t_estado > 0.6:
-		_txt_centro(fs, W / 2, 222, "PALCO", Color8(170, 150, 200))
-		_txt_centro(f8, W / 2, 236, Cenarios.nome(palco_id), OURO)
+		var nome_palco := Cenarios.nome(palco_id); var mundo := Planetas.nome_do(palco_id)
+		_txt_centro(fs, W / 2, 220, mundo if mundo != "" else "PALCO", Color8(170, 150, 200))
+		HUD.texto_nome(ui, f8, Vector2(W / 2 - _largura(f8, nome_palco) / 2, 236), nome_palco, OURO, TINTA)
 
 ## cintilação de 4 pontas (4 quadros)
 func _brilho(x: int, y: int, dt: float) -> void:
@@ -851,11 +872,14 @@ func _capturar() -> void:
 	elif estado == "escolha" and t_estado > 1.5:
 		_salvar(captura.get_basename() + "_escolha.png")
 		if historia: get_tree().quit(); return
-		confirmado = [true, true]; estado = "palco"; t_estado = 0.0; palco_cursor = 3
-		_aplicar_visual(); _ver_palco()
-	elif estado == "palco" and t_estado > 1.2:
+		confirmado = [true, true]; estado = "palco"; t_estado = 0.0
+		mapa.reiniciar(); mapa.cursor = 4; _aplicar_visual()
+	elif estado == "palco" and mapa.nivel == "sistema" and t_estado > 1.2:
+		_salvar(captura.get_basename() + "_mundos.png")
+		_confirmar_palco()
+	elif estado == "palco" and mapa.nivel == "planeta" and t_estado > 3.0:
 		_salvar(captura.get_basename() + "_palco.png")
-		Cenarios.escolhido = palco_id; estado = "vs"; t_estado = 0.0; _aplicar_visual()
+		_confirmar_palco()
 	elif estado == "vs" and t_estado > 1.0:
 		_salvar(captura.get_basename() + "_vs.png")
 		get_tree().quit()
