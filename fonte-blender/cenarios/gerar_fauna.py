@@ -1,6 +1,10 @@
 """Fauna de fundo: bichos inventados, desenhados em código (original) e postos no layout.json de cada palco.
   bosque     GALHARDO   cervo de madeira viva, entre as árvores
   planalto   NUVARRAIA  arraias que planam em bando por cima da serra
+  salao      DUNALTO    caravana de pernas de garça e cauda comprida, cruzando o sol
+  feixe      BRASENHO   matilha de crina em brasa, correndo contra o clarão
+  invertido  ABISSAL    gigante que nada na névoa de barriga para cima
+  olimpo     VENTANO    corredores do vento, galopando sobre as nuvens
 São discretos de propósito, como as panteras da savana: pequenos, em silhueta e com as cores do próprio palco.
 Rodar DEPOIS dos geradores dos palcos (eles reescrevem o layout.json). Pode rodar de novo à vontade: troca só o que é dela.
 uso: python gerar_fauna.py <pasta assets/cenarios>"""
@@ -148,27 +152,94 @@ def nuvarraia(q, n):
     return t.im
 
 
+# ================================================================ os esguios: só silhueta, por isso usam uma rampa neutra (as cores de verdade vêm do palco)
+CZ = hexs("101010 303030 505050 787878 a0a0a0 c8c8c8 f0f0f0"); BR = hexs("ffffff")[0]
+def fita(t, x, y, comp, f, onda, voltas, r0, r1, n=14, cai=0.0, atraso=0.0, claro=0.1):
+    """tira que voa para trás a partir de (x, y), ondulando da raiz para a ponta"""
+    P = [(x - comp * u, y + cai * u * u + np.sin((f - atraso) * TAU - u * voltas * TAU) * onda * u) for u in np.linspace(0, 1, n)]
+    t.volume([(*P[i], *P[i + 1], r0 + (r1 - r0) * i / n, r0 + (r1 - r0) * (i + 1) / n) for i in range(n - 1)], CZ, claro); return P
+
+
+def galope(t, f, quadril, ombro, chao, l1, l2, r, longe):
+    """as duas patas de um lado; as de trás empurram e as da frente buscam o chão meio ciclo depois"""
+    for (x, y), fase, lado in ((quadril, 0.0, 1), (ombro, 0.45, -1)):
+        p = (f + fase + (0.12 if longe else 0)) * TAU; alvo = np.array([x + 2 + np.cos(p) * 25, chao - max(0, -np.sin(p)) * 17]); d = alvo - (x, y); k = np.hypot(*d); alvo = np.array([x, y]) + d * min(1, (l1 + l2) * 0.98 / k)
+        j = junta((x, y), alvo, l1, l2, lado); t.volume([(x, y, *j, r, r * 0.55), (*j, *alvo, r * 0.55, r * 0.34)], CZ, -0.25 if longe else 0.02)
+
+
+# ---- VENTANO: corre por cima das nuvens, com a crina e a cauda desmanchando no vento
+def ventano(q, n):
+    t = Tela(150, 104); f = q / n; b = np.sin(f * TAU) * 2.6; g = np.cos(f * TAU) * 2.0
+    galope(t, f, (56, 52 + b), (91, 50 - b), 100, 22, 24, 6, True)
+    fita(t, 50, 46 + b, 46, f, 9, 0.9, 3.4, 0.6, cai=6)
+    t.volume([(57, 50 + b, 72, 49, 9, 6.5), (72, 49, 91, 47 - b, 6.5, 9.5), (92, 43 - b, 109, 25 - b + g, 6.6, 3.8)], CZ, 0.05)
+    hx, hy = 110, 24 - b + g; t.volume([(hx, hy, hx + 13, hy + 6, 4.0, 1.9)], CZ, 0.1)
+    for i in range(4): fita(t, 107 - i * 5, 23 + i * 5.4 - b + g, 30 - i * 3, f, 5, 0.8, 2.3, 0.5, n=9, atraso=i * 0.12, cai=2)
+    for dx in (0, 3): t.volume([(hx + dx, hy - 3, hx - 7 + dx, hy - 14, 1.5, 1.2), (hx - 7 + dx, hy - 14, hx - 20 + dx, hy - 19, 1.2, 0.5)], CZ, 0.2)      # chifres deitados
+    galope(t, f, (56, 53 + b), (91, 51 - b), 100, 22, 24, 6.8, False); return t.im
+
+
+# ---- BRASENHO: cão esguio de orelhas compridas, com a crina em brasa
+def brasenho(q, n):
+    t = Tela(150, 88); f = q / n; b = np.sin(f * TAU) * 3.0; g = np.cos(f * TAU) * 1.6
+    galope(t, f, (54, 42 + b), (89, 40 - b), 84, 19, 20, 5.4, True); fita(t, 48, 38 + b, 38, f, 7, 0.7, 2.0, 0.5, cai=-7)
+    t.volume([(55, 41 + b, 71, 36, 8, 5.4), (71, 36, 89, 39 - b, 5.4, 9.4), (91, 34 - b, 106, 26 - b + g, 6, 3.8)], CZ, 0.05)
+    hx, hy = 107, 25 - b + g; t.volume([(hx, hy, hx + 17, hy + 4.5, 4.0, 1.5)], CZ, 0.1); t.volume([(hx + 4, hy + 5, hx + 13, hy + 8.5, 1.6, 0.8)], CZ, 0.0)
+    for i in range(6): k = 5 + 3 * np.sin(f * TAU * 2 + i * 1.9); x, y = 104 - i * 8, 21 + i * 2.6 - b * (1 - i / 3); t.volume([(x, y, x - 9, y - 4 - k, 2.8, 0.6)], CZ, 0.3)
+    for dx in (0, 3): fita(t, hx - 1 + dx, hy - 3, 22, f, 4, 0.5, 2.1, 0.6, n=8, cai=-5, atraso=dx * 0.05)
+    t.ponto(hx + 5, hy - 0.2, 1.6, CZ[0]); t.ponto(hx + 5, hy - 0.2, 1.0, BR); galope(t, f, (54, 43 + b), (89, 41 - b), 84, 19, 20, 6.2, False); return t.im
+
+
+# ---- DUNALTO: pernas de garça, corpo fino, pescoço e cauda compridos que se equilibram, e um leque de espinhos na nuca
+def dunalto(q, n):
+    t = Tela(210, 184); f = q / n; ch = 180; b = np.sin(f * 2 * TAU) * 1.4; v = np.sin(f * TAU) * 2.4; s = 17
+    for (x, d) in [(84, 0.5), (112, 0.0)]: perna(t, (x + 4, 72 + b), ch - 3, f + d + 0.25, s, 12, 54, 56, 1 if x < 95 else -1, (5, 2.8, 2.0), CZ, -0.25)
+    fita(t, 82, 68 + b, 70, f, 6, 0.45, 5.0, 1.0, n=14, cai=-20)
+    t.volume([(80, 70 + b, 98, 71 + b, 7, 7.6), (98, 71 + b, 114, 69 + b, 7.6, 7.6), (116, 66 + b, 134, 48 + b, 6, 4.2), (134, 48 + b, 140, 22 + b + v * 0.3, 4.2, 3.2)], CZ, 0.05)
+    hx, hy = 141, 17 + b + v * 0.3; t.volume([(hx, hy, hx + 20, hy + 7, 4.6, 1.8)], CZ, 0.1)
+    for k, (dx, dy) in enumerate([(-20, -13), (-24, -4), (-22, 6)]): t.volume([(hx - 1, hy + k, hx + dx, hy + dy, 2.0, 0.6)], CZ, 0.2)
+    for (x, d) in [(80, 0.0), (116, 0.5)]: perna(t, (x, 73 + b), ch, f + d, s, 12, 54, 56, 1 if x < 95 else -1, (6, 3.0, 2.2), CZ, 0.02)
+    return t.im
+
+
+# ---- ABISSAL: corpo de baleia e nadadeiras de véu; nada de barriga para cima (virado no fim)
+def abissal(q, n):
+    t = Tela(330, 128, (-0.35, 0.75, 0.55)); f = q / n; eixo = lambda u: (26 + 270 * u, 56 + np.sin(f * TAU - (1 - u) * 4.2) * (13 * (1 - u) ** 1.4 + 1.5)); U = np.linspace(0, 1, 60)
+    R = lambda u: np.interp(u, [0, 0.12, 0.35, 0.62, 0.82, 0.94, 1], [1.4, 3.0, 9, 19, 21, 15, 7])
+    def veu(u0, c, k, claro): x, y = eixo(u0); m = np.sin(f * TAU - k); t.poli([(x + 10, y + 8), (x - c * 0.25, y + c * 0.55 + m * 5), (x - c * 0.85, y + c * 0.95 + m * 10), (x - c * 0.72, y + c * 0.55 + m * 7), (x - c * 0.95, y + c * 0.45 + m * 8), (x - 14, y + 8)], CZ, claro)
+    veu(0.76, 62, 0.6, 0.15); t.volume([(*eixo(U[i]), *eixo(U[i + 1]), R(U[i]), R(U[i + 1])) for i in range(59)], CZ, 0.05, contorno=False)
+    x, y = eixo(0.0); m = np.sin(f * TAU - 4.4) * 5
+    for k in (-1, 1): t.poli([(x + 8, y), (x - 8, y + k * 15 + m), (x - 22, y + k * 22 + m * 1.5), (x - 10, y + k * 5 + m * 0.6)], CZ, 0.35)
+    for i in range(7): x, y = eixo(0.30 + i * 0.085); r = R(0.30 + i * 0.085); t.volume([(x, y - r + 1, x - 9, y - r - 8 - 3 * np.sin(f * TAU - i * 0.7), 1.8, 0.7)], CZ, 0.3)
+    veu(0.80, 76, 0.0, 0.42); x, y = eixo(0.95); t.ponto(x + 1, y + 3, 3.2, CZ[0]); t.ponto(x + 1, y + 3, 1.6, BR); return t.im[::-1].copy()
+
+
 # ================================================================ onde cada um vive: palco, quadros, fps, [x, y do pé (ou do centro), camada f, fy, z, passo, vira, escala]
 N = 12
-def assenta(im, tela, ramp, fio, olho):
+def assenta(im, tela, ramp, fio, olho, vira_y=False):
     """põe o bicho na luz do palco: silhueta de quatro tons do próprio cenário, com um fio de luz em cima e sem contorno"""
     m = im[..., 3] > 0; L = im[..., :3] @ np.array([0.299, 0.587, 0.114]); lo, hi = np.percentile(L[m], [5, 95]); ramp, o = hexs(ramp), np.zeros_like(im)
     v = np.clip((L - lo) / max(1, hi - lo), 0, 1) * (len(ramp) - 1); o[m, :3] = ramp[np.clip(np.round(v), 0, len(ramp) - 1).astype(int)][m]; o[m, 3] = 255
     topo = m & ~np.pad(m, 1)[:-2, 1:-1]; o[topo, :3] = hexs(fio)[0]
     for x, y in tela.olhos if olho else []:
-        px, py = int(x * tela.e), int((y + tela.sobra) * tela.e); o[py, px] = (*hexs(olho)[0], 255)
+        px, py = int(x * tela.e), int((y + tela.sobra) * tela.e); py = im.shape[0] - 1 - py if vira_y else py; o[py, px] = (*hexs(olho)[0], 255)
     return o
 # regra da casa (medida nas panteras, nos pernaltas e no leviatã): bicho de fundo tem de 20 a 45 px de altura, usa a paleta do palco e fica atrás de alguma coisa
 FAUNA = [
     dict(id="galhardo", palco="bosque", faz=galhardo, esc=0.40, fps=9, y=-86, lugar=(-150, 0.28, 0.62, -87), s=8, ramp="3c4c6c 4a5c7e 5a6e92 6e84a6", fio="b8c8dc", olho="fff0b0"),
     dict(id="nuvarraia", palco="planalto", faz=nuvarraia, esc=0.36, fps=9, y=-186, lugar=(-60, 0.10, 0.36, -92), v=6.0, ramp="465362 536171 64727f 7a8894", fio="dce4ec", olho="", mais=[(-112, -196, 4), (-20, -200, 8)]),
+    dict(id="dunalto", palco="salao", faz=dunalto, esc=0.25, fps=8, y=-103, lugar=(4, 0.20, 0.70, -89), s=17, ramp="1c0e0a 26140c 341c10 482816", fio="d88c38", olho="", mais=[(-52, -103, 5), (-100, -103, 9)]),
+    dict(id="ventano", palco="olimpo", faz=ventano, esc=0.36, fps=12, y=-160, lugar=(-70, 0.12, 0.38, -93), v=17.0, ramp="5a3054 6c3c5a 844c60 a0626a", fio="fff0c0", olho="", mais=[(-116, -156, 4), (-150, -163, 9)]),
+    dict(id="brasenho", palco="feixe", faz=brasenho, esc=0.36, fps=13, y=-80, lugar=(-60, 0.31, 0.86, -83), v=24.0, ramp="0e0405 180808 280e0a 40180e", fio="ff9a40", olho="ffe090", mais=[(-108, -82, 5), (-142, -79, 9)]),
+    dict(id="abissal", palco="invertido", faz=abissal, esc=0.42, fps=7, y=-138, lugar=(70, 0.09, 0.32, -97), v=-5.0, ramp="16293a 1a3040 203848 284452", fio="5c8898", olho="a0f0f0", vira_y=True),
 ]
 if __name__ == "__main__":
     for palco in sorted({b["palco"] for b in FAUNA}):
         arq = f"{DEST}/{palco}/layout.json"; l = json.load(open(arq)); l["animados"] = [a for a in l.get("animados", []) if not a["tex"].startswith("fauna_")]
         for b in [b for b in FAUNA if b["palco"] == palco]:
-            ESC = b["esc"]; Q = [assenta(b["faz"](q, N), ULTIMA, b["ramp"], b["fio"], b["olho"]) for q in range(N)]
+            ESC = b["esc"]; Q = [assenta(b["faz"](q, N), ULTIMA, b["ramp"], b["fio"], b["olho"], b.get("vira_y", False)) for q in range(N)]
             v = b["v"] if "v" in b else round(veloz(b["s"], N, b["fps"]) * ESC, 1)
+            if v < 0: Q = [i[:, ::-1] for i in Q]
             h, w = Q[0].shape[:2]; x, f, fy, z = b["lugar"]; Image.fromarray(np.concatenate(Q, 1)).save(f"{DEST}/{palco}/fauna_{b['id']}.png", optimize=True)
             for x, y, fase in [(x, b["y"], 0)] + b.get("mais", []): l["animados"].append(dict(tex=f"fauna_{b['id']}.png", quadros=N, fps=b["fps"], pos=[x, y - h], f=f, fy=fy, z=z, fase=fase, anda=[v, -420 - w, 420]))
             print(b["id"], palco, (w, h), "vel", v)
