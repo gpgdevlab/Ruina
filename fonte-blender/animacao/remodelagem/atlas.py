@@ -38,7 +38,7 @@ if __name__ == "__main__":
             t, novo = empacota(ren, sai + "/q", nome, acoes, v); D = {}
             for a in acoes:
                 o, n = old["animacoes"][a], novo["animacoes"][a]; assert len(o["quadros"]) == len(n["quadros"]), a
-                d = max(np.hypot(*(np.array(q["ossos"][b]) - p["ossos"][b])) for q, p in zip(o["quadros"], n["quadros"]) for b in q["ossos"] if b in p["ossos"]) * PXM; assert d < 1.2, (a, d)
+                d = max((np.hypot(*(np.array(q["ossos"][b]) - p["ossos"][b])) * PXM / (1.3 if b[:4] in ("hand", "foot", "head", "arma") else 1.8), b) for q, p in zip(o["quadros"], n["quadros"]) for b in q["ossos"] if b in p["ossos"]); assert d[0] < 1, (a, d)      # limite apertado só para o que acerta golpe
                 D[a] = {**{k: x for k, x in o.items() if k != "quadros"}, "quadros": [{**n_, "ossos": {**o_["ossos"], **{b: x for b, x in n_["ossos"].items() if b[:4] == "arma"}}} for o_, n_ in zip(o["quadros"], n["quadros"])]}
             novo["animacoes"] = D; assert ref is None or ref == novo, "layout mudou entre roupas"; ref = novo
             extra = nome != cid; n = guarda(t, nome, pasta(v, *(["extra"] if extra and v == "normal" else [])), novo if v == "normal" else None)

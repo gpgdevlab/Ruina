@@ -29,6 +29,13 @@ passa a sair da arma (osso `arma`), não mais da mão.
 `varko.py` monta o humano e, com `lobo` no fim, o lobo. Cada forma tem seu passo 3 e 4 (o lobo usa as poses de `varko_poses.py` e só as
 ações `lobo_*`); os dois renders vão com `--id varko` para a mesma pasta e o `atlas.py` junta tudo em `varko.json`.
 
+## Tisne e Limiar (mesmo corpo)
+`gigantes.py` guarda o que os dois dividem: olho em fenda colado na órbita, faixa colada na pele e grade alisada.
+- **Tisne** é todo escuro; só o olho e o contorno acendem. O cabelo é a tinta das manchas que ele atira: `tinta()` faz uma língua que se parte em
+  pingos, e `fios(..., onda=, cai=)` a mantém ondulando sozinha. `dentro` na paleta dá outra cor à linha interna do sprite.
+- **Limiar** é todo dourado, em três ouros (polido, velho e tecido). `vira_palma()` mostra a palma para o adversário quando a mão está aberta e
+  erguida. `punho_limiar.py` refaz o punho gigante do Golpe Distante, um por roupa.
+
 ## Cabelo
 Cada mecha é um fio de partículas com a raiz presa no couro cabeludo. `prende` é a força que devolve cada ponto ao penteado:
 maior = cabelo duro, menor = solto. O crânio é uma esfera de colisão. `ponta` pinta o fim da mecha de outra cor.

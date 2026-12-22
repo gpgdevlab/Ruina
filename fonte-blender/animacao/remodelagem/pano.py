@@ -47,6 +47,20 @@ mistura = lambda A, C, u: rigido(A * (1 - u) + C * u)
 FIXO = {b: np.array(m) for b, m in CFG.get("fixos", {}).items()}; FIXO_EM = CFG.get("fixos_em", {})      # dedos fechados na arma em todos os quadros, ou só em algumas ações
 TORCE = CFG.get("torce", {}); TORCE_EM = CFG.get("torce_em", {})
 ESC = CFG.get("escala", {})      # osso inteiro maior ou menor (mão, por exemplo): os filhos vão junto
+def rot(e, g): e = e / np.linalg.norm(e); K = np.array([[0, -e[2], e[1]], [e[2], 0, -e[0]], [-e[1], e[0], 0]]); return np.eye(3) + math.sin(g) * K + (1 - math.cos(g)) * K @ K
+def vira_palma(L, T, l, fr, pa, graus):
+    """mão aberta, erguida e com a palma para o próprio dono: gira em volta dos dedos até a palma olhar para o adversário. O antebraço leva metade da
+    torção (é assim que o braço faz) e a raiz da mão não sai do lugar. Entra e sai aos poucos: punho fechado e mão caída ficam como eram"""
+    a, m, d = IX["lowerarm_" + l], IX["hand_" + l], IX["middle_02_" + l]; s = lambda x, y, v: (lambda u: u * u * (3 - 2 * u))(min(1., max(0., (v - x) / (y - x)))); L = L.copy(); usa = []
+    for k in range(len(L)):
+        G = fk(L[k], T[k]); g = lambda i, v: (lambda w: w / np.linalg.norm(w))(rigido(G[i])[:3, :3] @ R0[i][:3, :3].T @ v); f, p = g(m, fr), g(m, pa); fecha = math.degrees(math.acos(max(-1., min(1., float(g(d, fr) @ f))))); w = s(.35, .75, f[2]) * s(.20, .55, p[1]) * s(65, 30, fecha); usa.append(w)
+        if w < .01: continue
+        t = math.radians(180 * w) * (1 if l == "l" else -1); y = np.eye(4); y[:3, :3] = rot(np.array([0., 1., 0.]), t * graus / 180); A_ = G[a] @ y; H = G[m].copy(); H[:3, :3] = rot(f, t) @ H[:3, :3]; L[k, a] = L[k, a] @ y; L[k, m] = np.linalg.inv(np.linalg.inv(R0[PAI[m]]) @ R0[m]) @ np.linalg.inv(A_) @ H
+    return L, usa
+for l_, c_ in CFG.get("palma", {}).items():
+    for a_ in POSE:
+        L_, u_ = vira_palma(*POSE[a_], l_, np.array(c_[0]), np.array(c_[1]), c_[2]); POSE[a_] = (L_, POSE[a_][1])
+        if max(u_) > .01 and (not SO or a_ in SO): print("PALMA %s %-13s %d de %d quadros" % (l_, a_, sum(x > .5 for x in u_), len(u_)))
 R_ = CFG.get("raios", {}); r_ = lambda k, d: R_.get(k, d)      # raios do corpo vestido (medidos por fora da calça e da bota)
 CAPS = {"tronco": [("pelvis", "spine_01", *r_("quadril", (.165, .165))), ("spine_01", "spine_03", *r_("barriga", (.165, .170))), ("spine_03", "neck_01", *r_("peito", (.175, .120)))],
         "pernas": [(a + l, b + l, *r_(a, d)) for l in "lr" for a, b, d in (("thigh_", "calf_", (.115, .095)), ("calf_", "foot_", (.095, .085)), ("foot_", "ball_", (.075, .060)))],
@@ -102,7 +116,8 @@ def simula(nome, L, T):
     EST = {}
     def mecha(p, e, x, v, dq, ven, tt):
         nl, nc = p["nl"], p["nc"]; alvo = corpo(p, e); seg = p["prende"]; fixo = seg[:, 0] >= .999; w = np.where(fixo, 0., 1.); desce = np.repeat(np.linspace(0, 1, nl), nc)[:, None]; i = np.tile(np.arange(nc), nl)
-        raj = np.stack([.25 * np.sin(tt * 6.1 + i * 1.7), .55 * np.sin(tt * 4.7 + i * .5) + .3 * np.sin(tt * 9.3 + i), .35 * np.sin(tt * 5.9 + i * .9)], 1); f = ((ven + raj) * p["vento"] - v) * 4.2 / p["peso"]; f[:, 2] -= 2.5
+        if p.get("onda"): g = 2 * math.pi * tt / (n * dur) * max(1, round(n * dur * .8)) - desce[:, 0] * 3.2 + i * 1.9; alvo = alvo + p["onda"] * desce * np.stack([.5 * np.cos(g), .5 * np.sin(g + 1), np.sin(g)], 1)      # volta ao começo junto com o laço da animação
+        raj = np.stack([.25 * np.sin(tt * 6.1 + i * 1.7), .55 * np.sin(tt * 4.7 + i * .5) + .3 * np.sin(tt * 9.3 + i), .35 * np.sin(tt * 5.9 + i * .9)], 1); f = ((ven + raj) * p["vento"] - v) * 4.2 / p["peso"]; f[:, 2] -= p.get("cai", 2.5)
         v = (v + f * dt) * .965; y = x + v * dt + dq * p["inercia"] * (1 - desce); y[fixo] = alvo[fixo]; y += (alvo - y) * seg
         for _ in range(8): estica(y, w, *p["fios"])
         if p["bola"]:

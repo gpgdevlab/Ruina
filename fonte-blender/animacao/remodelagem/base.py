@@ -196,6 +196,9 @@ def torce(osso, eixo, grau, menos=()):
 def torce_em(osso, eixo, acao, graus):
     """gira o osso só numa animação, com um ângulo por quadro (0 nas pontas, para não dar pulo): o pulso que joga a arma para a frente no golpe"""
     r = np.array(M.arm.data.bones[osso].matrix_local)[:3, :3]; M.cfg.setdefault("torce_em", {}).setdefault(osso, {})[acao] = [np.round(r.T @ un(eixo), 6).tolist(), list(map(float, graus))]
+def vira_palma(l, antebraco=80):
+    """mão aberta e erguida mostra a palma para o adversário (o pano.py acha os quadros). antebraco: graus da meia-volta que saem do antebraço"""
+    fr, la, pa = eixos_mao(l); M.cfg.setdefault("palma", {})[l] = [fr.tolist(), pa.tolist(), antebraco]
 def aparece(osso, so_em=None, menos=None):
     """arma que surge do nada: so_em / menos = {ação: [primeiro quadro, último quadro]}"""
     M.cfg.setdefault("aparece", {})[osso] = [so_em, menos]
@@ -272,10 +275,10 @@ def veste(nome_pano, nome, U, Q, e, mats, fora=0, dentro=None, borda=None, deslo
             g = o.vertex_groups.new(name="pano_%s_%d_%d" % (nome_pano, j // nc, j % nc))
             for v in q: g.add([int(v)], float(WW[v, j]), "REPLACE")
     o["solto"] = 1; o.parent = M.arm; o.modifiers.new("Arm", "ARMATURE").object = M.arm; p["malhas"].append(nome); return o
-def fios(nome, mechas, m, osso="head", linhas=5, prende=(1, .10, .030, .016, .011), bola_=None, vento=.8, peso=1., ponta=None):
+def fios(nome, mechas, m, osso="head", linhas=5, prende=(1, .10, .030, .016, .011), bola_=None, vento=.8, peso=1., ponta=None, onda=0., cai=2.5):
     """cabelo com física. mechas: lista de (pontos da curva, raios, lados do tubo, achatamento, eixo ou None).
     Cada mecha é um fio de partículas com a raiz presa; prende = força que devolve cada ponto ao penteado. bola_: (centro, raio) do crânio, para não entrar na cabeça.
-    ponta: (material, de onde ela começa, 0 a 1)"""
+    ponta: (material, de onde ela começa, 0 a 1). onda: metros que a ponta ondula sozinha (tinta viva, fogo); cai: força do peso"""
     G = np.zeros((linhas, len(mechas), 3)); VV, FF, dono, us = [], [], [], []
     for i, mc in enumerate(mechas):
         if isinstance(mc, dict):      # mecha com malha própria (trança): p = curva guia, V, F e u (posição de cada vértice na curva)
@@ -284,7 +287,7 @@ def fios(nome, mechas, m, osso="head", linhas=5, prende=(1, .10, .030, .016, .01
         p, r, ns, ach, eixo = mc
         p = np.asarray(p, float); u = np.linspace(0, 1, len(p)); G[:, i] = np.stack([I(np.linspace(0, 1, linhas), u, p[:, k]) for k in range(3)], 1)
         P, F = tubo(p, r, ns, ach, eixo); n = len(VV); VV += [tuple(x) for x in P]; FF += [tuple(a + n for a in f) for f in F]; dono += [i] * len(P); us += list(np.repeat(u, ns) * (linhas - 1))
-    M.panos.append(dict(nome=nome, tipo="fio", nl=linhas, nc=len(mechas), fecha=False, G=np.round(G, 5).ravel().tolist(), pai=osso, ossos=[osso], W=[[1.]] * (linhas * len(mechas)), prende=list(prende), folga=0., vento=vento, bate=[], bola=[list(map(float, bola_[0])), bola_[1]] if bola_ else None, peso=peso, dobra=.6, dentro=0., inercia=.35, malhas=[nome]))
+    M.panos.append(dict(nome=nome, tipo="fio", nl=linhas, nc=len(mechas), fecha=False, G=np.round(G, 5).ravel().tolist(), pai=osso, ossos=[osso], W=[[1.]] * (linhas * len(mechas)), prende=list(prende), folga=0., vento=vento, bate=[], bola=[list(map(float, bola_[0])), bola_[1]] if bola_ else None, peso=peso, dobra=.6, dentro=0., inercia=.35, onda=onda, cai=cai, malhas=[nome]))
     me = bpy.data.meshes.new(nome); me.from_pydata(VV, [], FF); me.update(); o = D.new(nome, me); bpy.context.scene.collection.objects.link(o); me.materials.append(m); me.polygons.foreach_set("use_smooth", [True] * len(FF))
     if ponta: me.materials.append(ponta[0]); me.polygons.foreach_set("material_index", [int(np.mean([us[v] for v in f]) > ponta[1] * (linhas - 1)) for f in FF])
     B = bases(linhas, us)

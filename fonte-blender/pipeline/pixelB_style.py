@@ -274,7 +274,7 @@ def finalize(lab, Nf, Zf, raw, cfg):
         b = np.clip(band[m], 0, c["nb"] - 1)
         cc = c["pal_a"][b]
         k = kind[m]
-        cc[k == 1] = c["line_a"] * 0.6 + c["pal_a"][0] * 0.4
+        cc[k == 1] = np.array(c["dentro"], F32) if "dentro" in c else c["line_a"] * 0.6 + c["pal_a"][0] * 0.4      # dentro: linha interna de outra cor (contorno aceso por fora, escuro por dentro)
         if (k == 3).any():
             top = c["pal_a"][max(0, c["nb"] - 2)]
             cc[k == 3] = top * 0.35 + RIM_COL * 0.65

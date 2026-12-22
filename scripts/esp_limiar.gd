@@ -120,6 +120,14 @@ static func _distante(l: Lutador, _dt: float) -> int:
 	if op == null: return 1
 	return 0
 
+## o punho gigante na cor da roupa que ele está usando
+static func _punho(l: Lutador, caminho: String) -> Texture2D:
+	var roupa := Skins.de(l.jogador, l.personagem)
+	if roupa > 0:
+		var p := caminho.replace("pixel/", "pixel/skins/%s/" % Skins.opcoes(l.personagem)[roupa][0])
+		if ResourceLoader.exists(p): return load(p)
+	return load(caminho)
+
 ## escolhe de onde o punho sai e TRAVA o lugar: o aviso é a própria porta aberta antes do soco
 static func _abrir_saida(l: Lutador) -> void:
 	var ef := l.ef
@@ -139,8 +147,8 @@ static func _abrir_saida(l: Lutador) -> void:
 		_: pos = Vector2(ox, clampf(op.posicao_osso("head").y - 50.0, -182.0, -100.0)); dir = Vector2.DOWN
 	ef["pos"] = pos.round(); ef["dir"] = dir; ef["modo"] = modo
 	ef["t_soco"] = l.tempo_estado + float(l.esp["aviso_fraco"] if fraco else l.esp["aviso"])
-	var p := {"rx": 10.0, "ry": 33.0, "punho": load(PUNHO), "e": 0.0, "avisa": float(ef["t_soco"]) - l.tempo_estado}
-	if modo == "cima": p = {"rx": 34.0, "ry": 9.0, "punho": load(PUNHO_V), "e": 0.0, "cima": true, "avisa": p["avisa"]}
+	var p := {"rx": 10.0, "ry": 33.0, "punho": _punho(l, PUNHO), "e": 0.0, "avisa": float(ef["t_soco"]) - l.tempo_estado}
+	if modo == "cima": p = {"rx": 34.0, "ry": 9.0, "punho": _punho(l, PUNHO_V), "e": 0.0, "cima": true, "avisa": p["avisa"]}
 	ef["saida"] = _no(l, "limiar_saida", pos, 9.0, p, 21, 1 if modo == "cima" else int(dir.x))
 	Som.tocar("especial", -9.0, 0.1)
 

@@ -36,7 +36,7 @@ def caixa(c, ex, r, ch=.25):
 def base_local(g_, z, e):
     """(ponto, lado, cima, fora) na superfície do tronco: para prender bolsa, fivela e emblema"""
     p = tronco(g_, z, e); q = tronco(g_ + 6, z, e); f = math.radians(g_); o = V(math.cos(f), math.sin(f), 0); l = un(q - p); o = un(o - l * (o @ l)); return p, l, Z_, o
-def rosto(bra, iri, cil, sbr, som, boca, iris_z=0.):
+def rosto(bra, iri, cil, sbr, som, boca, iris_z=0., boca_z=1.505):
     """olho grande de sprite, mas colado na pele. som = sombra da pálpebra"""
     R = C.R; am = lambda u: math.sin(math.pi * min(1, max(0, u)) ** .85) ** .7
     if som: R.remendo("sombra_", 10, 52, lambda u: .0205 * am(.12 + .8 * u) + .004 * u, lambda u: .004, .0014, som)
@@ -45,7 +45,7 @@ def rosto(bra, iri, cil, sbr, som, boca, iris_z=0.):
     R.remendo("cilio_", 7, 53, lambda u: .0168 * am(.14 + .74 * u) + .0065 * u, lambda u: .0102 * am(.14 + .74 * u) + .005 * u, .0054, cil)
     R.remendo("sobrancelha_", 6, 56, lambda u: I(u, [0, .3, .7, 1], [.0255, .0300, .0350, .0300]), lambda u: I(u, [0, .3, .7, 1], [.0195, .0235, .0295, .0275]), .0055, sbr, 11)
     for l in (1, -1):
-        G = lambda a, b: np.array([[R.cola(l * 15 * u, 1.505 + (a(u) if v else b(u)), .0018) for u in np.linspace(0, 1, 6)] for v in (1, 0)]); s_ = "l" if l > 0 else "r"
+        G = lambda a, b: np.array([[R.cola(l * 15 * u, boca_z + (a(u) if v else b(u)), .0018) for u in np.linspace(0, 1, 6)] for v in (1, 0)]); s_ = "l" if l > 0 else "r"
         for nome, a, b in (("boca_c", lambda u: .0085 * (1 - u) ** .7, lambda u: .0006), ("boca_b", lambda u: -.0010, lambda u: -.0090 * (1 - u * u))): g = G(a, b); peca(nome + s_, placa(g if l < 0 else g[:, ::-1], .003), boca, "head")
 def bota(couro, sola, metal, altura=.40):
     """tira os dedos da bota antiga e põe biqueira e sola"""
