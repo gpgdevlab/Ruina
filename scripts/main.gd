@@ -105,6 +105,11 @@ func _ready() -> void:
 	_camera()
 	_interface()
 	if ModoHistoria.ativo: ModoHistoria.preparar_luta(self)   # dificuldade, vida do chefe, placa "LUTA N DE 7"
+	elif p1.ia == null and p2.ia and not Personagens.treino: Dificuldade.aplicar(p2.ia)   # versus contra a CPU
+	for a in args:   # teste: -- --soak=20 --niveis=0,2 (CPU FÁCIL no P1 x DIFÍCIL no P2)
+		if a.begins_with("--niveis=") and demo:
+			var nv := a.split("=")[1].split(",")
+			Dificuldade.aplicar(p1.ia, int(nv[0])); Dificuldade.aplicar(p2.ia, int(nv[-1]))
 	if soak > 0: _soak_preparar()
 	if "--treino" in args: Personagens.treino = true
 	if Personagens.treino and soak == 0 and not ModoHistoria.ativo:

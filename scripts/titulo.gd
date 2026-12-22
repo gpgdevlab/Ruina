@@ -405,7 +405,11 @@ func _escolha() -> void:
 		_ver_palco()
 
 var _indo := false
-## escolha do palco (versus): ◄ ► troca, confirma vai para a tela VS, ESC volta para a escolha do adversário
+## a dificuldade só existe contra a CPU (com 2P não há CPU; no treino o boneco tem os próprios modos)
+func _tem_dificuldade() -> bool:
+	return not p2_entrou and not Personagens.treino and not historia
+
+## escolha do palco (versus): ◄ ► troca, ▲ ▼ muda a dificuldade da CPU, confirma vai para a tela VS, ESC volta para a escolha do adversário
 func _escolha_palco() -> void:
 	var l := Cenarios.disponiveis()
 	var n := l.size() + 1
@@ -413,6 +417,9 @@ func _escolha_palco() -> void:
 		palco_cursor = posmod(palco_cursor - 1, n); _ver_palco(); Som.tocar("menu_mover", 0.0, 0.0)
 	if _apertou([KEY_D, KEY_RIGHT, "j0_dir", "j1_dir"]):
 		palco_cursor = posmod(palco_cursor + 1, n); _ver_palco(); Som.tocar("menu_mover", 0.0, 0.0)
+	if _tem_dificuldade():
+		var d := int(_apertou([KEY_W, KEY_UP, "j0_cima"])) - int(_apertou([KEY_S, KEY_DOWN, "j0_baixo"]))
+		if d != 0 and Dificuldade.mudar(d): Som.tocar("menu_mover", 0.0, 0.0)
 	if palco_cursor == 0 and l.size() > 1:   # ALEATÓRIO: o fundo vai mostrando os palcos
 		var k := int(t_estado / 1.3) % l.size()
 		if k != _prev_aleatorio:
@@ -533,7 +540,11 @@ func _desenhar_palco() -> void:
 		var x := W / 2 - n * 5 + i * 10 + 2
 		_r(x - 1, 239, 6, 6, TINTA)
 		_r(x, 240, 4, 4, OURO if i == palco_cursor else Color8(90, 70, 120))
-	_txt_centro(fs, W / 2, 258, "A D  ESCOLHER    ENTER  LUTAR    ESC  VOLTA", Color8(190, 170, 220))
+	var dica := "A D  ESCOLHER    ENTER  LUTAR    ESC  VOLTA"
+	if _tem_dificuldade():
+		dica = "A D  PALCO    W S  DIFICULDADE    ENTER  LUTAR    ESC  VOLTA"
+		_desenhar_dificuldade()
+	_txt_centro(fs, W / 2, 258, dica, Color8(190, 170, 220))
 	# quem luta, nos cantos de cima
 	for lado in 2:
 		var r := _ret(ORDEM[cursor[lado]], 32)
@@ -541,6 +552,18 @@ func _desenhar_palco() -> void:
 		var x := 6 if lado == 0 else W - 38
 		_r(x - 1, 41, 34, 34, TINTA)
 		ui.draw_texture(r, Vector2(x, 42))
+
+## embaixo do título: "CPU" e os três níveis, com o escolhido na cor dele
+func _desenhar_dificuldade() -> void:
+	var cores := [Color8(130, 226, 150), OURO, Color8(255, 104, 96)]
+	var x := W / 2 - 92
+	_r(x - 6, 41, 196, 14, Color(0.06, 0.02, 0.1, 0.78))
+	_r(x - 2, 41, 188, 1, OURO_ESC); _r(x - 2, 54, 188, 1, OURO_ESC)
+	_txt(fs, x, 51, "CPU", COR_CPU)
+	for i in Dificuldade.NIVEIS.size():
+		var sel := i == Dificuldade.nivel
+		_txt_centro(fs, x + 56 + i * 52, 51, Dificuldade.NIVEIS[i]["nome"], cores[i] if sel else Color8(112, 92, 142))
+		if sel: _r(x + 34 + i * 52, 52, 44, 1, cores[i])
 
 ## tela VS antes da luta: retratos grandes entram pelos lados, VS no meio, nome do palco embaixo
 func _desenhar_vs() -> void:
@@ -564,7 +587,9 @@ func _desenhar_vs() -> void:
 				ui.draw_texture(r, Vector2(x, 64))
 		var nome: String = id
 		_txt_centro(f8, x + 48, 176, nome, COR_P1 if lado == 0 else (COR_P2 if Personagens.p2_humano else COR_CPU))
-		_txt_centro(fs, x + 48, 190, _quem(lado), CREME)
+		var quem := _quem(lado)
+		if lado == 1 and _tem_dificuldade(): quem += " " + Dificuldade.nome()
+		_txt_centro(fs, x + 48, 190, quem, CREME)
 	if t_estado > 0.3:
 		var esc := "sangue"
 		var vw := HUD.largura_arte("VS", esc)

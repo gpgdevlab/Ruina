@@ -16,6 +16,7 @@ Tem skins, modo história, palcos, teclas editáveis e controle de Xbox/PlayStat
 - Agarrão: colado no outro, frente + soco forte (P1: D + K). Quem é agarrado escapa apertando soco forte logo em seguida.
 - Golpe alto (pega quem defende agachado): frente + chute forte (P1: D + I). Rasteira e golpes agachados pegam quem defende em pé.
 - Guarda: a barra fina embaixo do nome gasta a cada golpe defendido e volta sozinha. Se zerar, a guarda quebra e você fica tonto.
+- VERSUS contra a CPU: na tela do palco, W/S muda a dificuldade (FÁCIL, NORMAL ou DIFÍCIL). Fica salva sozinha.
 - TREINO: escolha você e o boneco. TAB troca o que o boneco faz (parado, defende, defende baixo, agachado, pula, CPU),
   F1 mostra as áreas de acerto, F4 volta às posições. O painel embaixo mostra preparação, ativo, recuperação e vantagem do golpe.
 - Skins: na tela de escolha, o botão de soco forte (K / Num 2 / Y / triângulo) troca a roupa.
