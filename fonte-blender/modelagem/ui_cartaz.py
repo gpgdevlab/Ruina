@@ -76,9 +76,8 @@ INCL = .115     # quanto o corte sobe por pixel; scripts/titulo.gd usa a mesma c
 
 def main(jogo, ttf):
     ui = os.path.join(jogo, "assets/ui"); fo = os.path.join(jogo, "assets/fontes")
-    # logotipo do título (escuro, para o céu claro) e a versão pequena, osso, para fundo escuro. O risco de luz é do código do jogo
+    # logotipo do título (escuro, para o céu claro). O risco de luz é do código do jogo
     logo((480, 100), 6, 78, 62, 22, 6, (5, 4), TINTA).save(f"{ui}/logo.png")
-    logo((150, 42), 3, 34, 28, 10, 3, (3, 2), OSSO).save(f"{ui}/logo_p.png")
     # os dois céus (título e metades da escolha) e as ruínas do Santuário só em silhueta
     ceu((480, 270), TARDE, -10, 190).save(f"{ui}/ceu_tarde.png"); ceu((480, 270), NOITE, 0, 170).save(f"{ui}/ceu_noite.png")
     r = np.array(Image.open(os.path.join(jogo, "assets/cenario_pixel/ruinas.png")).convert("RGBA")); m = r[..., 3] > 127
