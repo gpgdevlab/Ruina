@@ -14,6 +14,7 @@ const SUBSTITUTOS := {
 	"crouch_punch": ["jab"], "crouch_kick": ["kick_front"], "jump": ["idle"],
 	"jump_kick": ["kick_front"], "jump_punch": ["jump_kick", "jab"], "special": ["cross"],
 	"getup": ["idle"], "intro": ["idle"], "victory": ["idle"],
+	"dash_fwd": ["walk_fwd"], "dash_back": ["walk_back", "walk_fwd"],
 	"walk_fwd": ["idle"], "walk_back": ["walk_fwd", "idle"], "hit_low": ["hit_high"], "hit_high": ["hit_low"],
 }
 

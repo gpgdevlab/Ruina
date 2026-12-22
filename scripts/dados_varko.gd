@@ -23,9 +23,9 @@ const DADOS := {
 	# estilo rápido: sai e volta antes dos outros, com um pouco menos de dano
 	"golpes": {
 		"jab": {"vel": 2.0, "recup": 0.11, "dano": 42.0, "empurra": 150.0},
-		"direto": {"vel": 1.333, "recup": 0.2, "dano": 72.0, "empurra": 210.0},
-		"chute": {"vel": 1.333, "recup": 0.16, "dano": 64.0, "empurra": 170.0},
-		"chute_alto": {"vel": 1.333, "recup": 0.24, "dano": 98.0},
+		"direto": {"vel": 1.333, "recup": 0.2, "dano": 72.0, "empurra": 190.0},
+		"chute": {"ossos": ["hand_l"], "vel": 1.333, "recup": 0.16, "dano": 64.0, "empurra": 170.0},
+		"chute_alto": {"ossos": ["hand_r", "hand_l"], "vel": 1.333, "recup": 0.24, "dano": 98.0},
 		"soco_baixo": {"vel": 2.0, "recup": 0.11, "dano": 38.0},
 		"rasteira": {"vel": 1.333, "recup": 0.32, "dano": 78.0},
 	},

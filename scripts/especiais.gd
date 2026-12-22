@@ -115,6 +115,7 @@ static func iniciar(l: Lutador, vel: float) -> void:
 	var t: String = l.esp.get("tipo", "")
 	l.ef["t0"] = 0.0
 	l.vel = Vector2.ZERO
+	FxForca.carga(l)
 	var nv := novo(t)
 	if nv: nv.iniciar(l, vel); return
 	if t in ["cupula", "sino"]: EspGrael.iniciar(l, t, vel); return

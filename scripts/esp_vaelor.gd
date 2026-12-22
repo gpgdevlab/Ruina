@@ -43,6 +43,13 @@ class Corte extends Projetil:
 			FxEsp.r(self, x - w - 5.0 + treme, y, w + 5.0, 1, c[1])
 			FxEsp.r(self, x - w, y, w, 1, c[2]); FxEsp.r(self, x - w * 0.6, y, w * 0.6 + 1.0, 1, c[3])
 			if lombo > 0.3: FxEsp.r(self, x - w * 0.28, y, w * 0.28 + 1.0, 1, c[4])
+		var piso := -position.y                                      # o corte rasga o chão por onde passa
+		for i in 13:
+			var fx := -4.0 - i * 6.0
+			if -fx > foi: break
+			var fh := (3.0 + FxEsp.h(i + int(tempo * 16.0) * 3) * 9.0) * (1.0 - i / 13.0) * fim
+			FxEsp.r(self, fx - 1, piso - fh - 1, 5, fh + 2, c[0]); FxEsp.r(self, fx, piso - fh, 3, fh, c[2]); FxEsp.r(self, fx + 1, piso - fh * 0.6, 1, fh * 0.6, c[4])
+		FxEsp.r(self, -minf(foi, 84.0), piso, minf(foi, 84.0), 2, c[1]); FxEsp.r(self, -minf(foi, 40.0), piso, minf(foi, 40.0), 1, c[3])
 		for i in 7:                                                 # línguas que ficam para trás
 			var y2 := (FxEsp.h(i + 3) - 0.5) * r * 1.7; var v := fposmod(tempo * 3.4 + FxEsp.h(i), 1.0)
 			FxEsp.r(self, -10.0 - v * 26.0, y2 - v * 4.0, 6.0 * (1.0 - v) + 1.0, 2 if v < 0.5 else 1, c[2 if v < 0.5 else 1])

@@ -4,14 +4,14 @@
   -101
  ],
  "fundo_rgb": [
-  16,
-  21,
-  27
+  10,
+  18,
+  28
  ],
  "luz": [
-  150,
-  172,
-  184
+  168,
+  196,
+  208
  ],
  "camadas": [
   {
@@ -81,6 +81,54 @@
    "f": 0.5,
    "fy": 1.0,
    "z": -60
+  },
+  {
+   "nome": "neblina_campo_a",
+   "tex": "neblina_campo_a.png",
+   "pos": [
+    0,
+    -96
+   ],
+   "f": 0.52,
+   "fy": 1.0,
+   "z": -39,
+   "vel": 6.0
+  },
+  {
+   "nome": "neblina_campo_b",
+   "tex": "neblina_campo_b.png",
+   "pos": [
+    0,
+    -66
+   ],
+   "f": 0.72,
+   "fy": 1.0,
+   "z": -38,
+   "vel": -9.0
+  },
+  {
+   "nome": "neblina_campo_c",
+   "tex": "neblina_campo_c.png",
+   "pos": [
+    0,
+    -34
+   ],
+   "f": 0.92,
+   "fy": 1.0,
+   "z": -37,
+   "vel": 13.0
+  },
+  {
+   "nome": "neblina_pes",
+   "tex": "neblina_pes.png",
+   "pos": [
+    0,
+    -14
+   ],
+   "f": 1.06,
+   "fy": 1.0,
+   "z": 22,
+   "vel": -17.0
   }
  ],
  "animados": [],

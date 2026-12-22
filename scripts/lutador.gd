@@ -12,6 +12,7 @@ signal nocauteado(quem: Lutador)
 signal pousou(quem: Lutador)
 signal caiu_no_chao(quem: Lutador)
 signal lancou(quem: Lutador, tipo: String, pos: Vector2)
+signal arrancou(quem: Lutador, dir: int)
 signal aviso_luta(quem: Lutador, texto: String)   # "GUARDA QUEBRADA", "AGARRÃO", "ESCAPOU" (a HUD mostra pequeno)
 
 const FLASH := preload("res://shaders/lutador.gdshader")
@@ -55,8 +56,8 @@ const HITSTOP := {"fraco": 0.1, "forte": 0.15, "especial": 0.2}
 # A área que acerta ("hitbox") é uma cápsula no membro inteiro: do cotovelo (ou joelho) até além da mão (ou do
 # pé). "alem" (m) = quanto o desenho do punho, da arma ou do pé passa do osso, medido nos sprites por
 # tools/alcance_px.py e guardado em data/alcance_golpes.json (lança da Crysse, cajado da Iskra...).
-const PAI_GOLPE := {"hand_l": "lowerarm_l", "hand_r": "lowerarm_r", "foot_l": "calf_l", "foot_r": "calf_r"}
-const RAIZ_GOLPE := {"hand_l": "upperarm_l", "hand_r": "upperarm_r", "foot_l": "thigh_l", "foot_r": "thigh_r"}
+const PAI_GOLPE := {"hand_l": "lowerarm_l", "hand_r": "lowerarm_r", "foot_l": "calf_l", "foot_r": "calf_r", "arma": "hand_r", "arma_b": "hand_r"}   # arma: ponta do cajado; arma_b: a outra ponta
+const RAIZ_GOLPE := {"hand_l": "upperarm_l", "hand_r": "upperarm_r", "foot_l": "thigh_l", "foot_r": "thigh_r", "arma": "upperarm_r", "arma_b": "upperarm_r"}
 const ALEM_PADRAO := {"hand": 0.09, "foot": 0.1}
 static var _alcances := {}
 # Partes do corpo que podem ser atingidas: osso -> raio (metros). A área de acerto ("hurtbox") é feita de cápsulas
@@ -114,7 +115,7 @@ var oponente: Lutador
 var vida := 1000.0
 var vida_max := 1000.0
 ## estados possíveis: um nome errado (de qualquer script) avisa na hora em vez de virar um estado novo
-const ESTADOS := ["parado", "andando", "agachado", "pouso", "pulo", "golpe", "especial", "agarrao", "agarrado", "atordoado",
+const ESTADOS := ["parado", "andando", "agachado", "arranque", "pouso", "pulo", "golpe", "especial", "agarrao", "agarrado", "atordoado",
 	"defendendo", "preso", "queda", "caido", "levantando", "nocaute", "vitoria"]
 var _gancho_ar: GDScript = null
 var estado := "parado":
@@ -131,10 +132,31 @@ var corrente := 0            # quantos golpes já foram emendados nesta sequênc
 var jabs := 0                # jabs seguidos
 const EMENDA_JANELA := 0.12  # s depois do golpe esticado em que ainda dá para emendar
 const JABS_SEGUIDOS := 3
+const SEQUENCIA_MAX := 4     # golpes emendados depois do primeiro
+var estilo := {}             # Estilos.de(personagem)
+var _usados := []            # golpes que já saíram nesta sequência
+var _levantou := false       # o golpe atual jogou o rival para o alto (dá para pular atrás)
+var bateu_parede := false     # o último golpe forte me jogou contra a parede
+var sofridos := 0            # golpes seguidos que estou levando sem conseguir agir
+var _dano_sofrido := 0.0
+# arranque: → → avança, ← ← recua
+const ARRANQUE := {1: [58.0, 0.2], -1: [50.0, 0.26]}   # [px, s]
+const DUPLO_TOQUE := 0.24
+var _pede_arranque := 0
+var _pede_t := -9.0
+var _arr_dir := 1
+var _arr_ant := 0.0
+var _arr_espera := 0.0
+# defesa perfeita: começar a defender no instante do golpe (quem já segurava "trás" só defende normal)
+const PERFEITA := 0.1
+var _tras_desde := -9.0
+var _tras_fim := -9.0
+var cpu_perfeita := false    # a CPU sorteia uma vez por ameaça (ela reage no quadro exato; sem isto apararia tudo)
 var tempo_estado := 0.0
 var duracao_estado := 0.0
 var vel := Vector2.ZERO   # px/s (no ar)
 var empurrao := 0.0       # px/s no chão (recuo ao apanhar/bater)
+var veio_especial := false
 var congelado := 0.0      # "hitstop"
 var _tremor := 0.0        # px de tremida de quem apanha durante o hitstop (só visual)
 var invencivel := false
@@ -265,14 +287,18 @@ func _chamar_parceiro() -> void:
 
 ## Mede no JSON as janelas de acerto de cada golpe (anima substituta incluída) e os tempos da queda.
 func _preparar_golpes() -> void:
+	estilo = Estilos.de(personagem)
 	var fps := boneco.fps
 	for g in GOLPES:
 		var d: Dictionary = GOLPES[g].duplicate(true)
 		var proprio: Dictionary = dados.get("golpes", {}).get(g, {})
 		for k in proprio:   # chave escrita errado não passa calada
 			if not (d.has(k) or k in CHAVES_GOLPE): push_error("%s: chave desconhecida '%s' no golpe %s" % [personagem, k, g])
+		var do_estilo: Dictionary = estilo.get("golpes", {}).get(g, {}) if boneco.tem(estilo.get("golpes", {}).get(g, {}).get("anim", "")) else {}
+		d.merge(do_estilo, true)
 		d.merge(proprio, true)
-		d.merge(_tempos_de(personagem).get(g, {}), true)   # tempos fixos (não mudam se a animação ganhar desenhos)
+		if estilo.get("levanta", {}).get("golpe", "") == g: d["levanta_min"] = int(estilo["levanta"]["min"])
+		if do_estilo.is_empty(): d.merge(_tempos_de(personagem).get(g, {}), true)   # tempos fixos (não mudam se a animação ganhar desenhos)
 		d["nome"] = g
 		var a := boneco.anim_de(d["anim"])
 		var m := Sprites.medir_golpe(a, d["ossos"]) if not a.is_empty() else {}
@@ -486,6 +512,13 @@ func _registrar(e: Dictionary) -> void:
 	if _hist.is_empty() or _hist[-1][1] != d:
 		_hist.append([_relogio, d])
 		if _hist.size() > 24: _hist.pop_front()
+		var n := _hist.size()
+		if d in [4, 6] and n >= 3 and _hist[n - 2][1] == 5 and _hist[n - 3][1] == d and _relogio - float(_hist[n - 3][0]) <= DUPLO_TOQUE:
+			_pede_arranque = 1 if d == 6 else -1; _pede_t = _relogio
+		if d in [1, 4]:
+			if n < 2 or _hist[n - 2][1] not in [1, 4]: _tras_desde = _relogio
+		elif n >= 2 and _hist[n - 2][1] in [1, 4]: _tras_fim = _relogio
+	if e.has("arranque"): _pede_arranque = int(e["arranque"]); _pede_t = _relogio
 	for g in ["chute_alto", "chute", "direto", "jab"]:
 		if e.get(g, false):
 			_buf = g; _buf_t = _relogio
@@ -591,6 +624,7 @@ func _passo(dt: float) -> void:
 	tempo_estado += dt
 	if sem_especial_t > 0.0: sem_especial_t -= dt
 	if lento_t > 0.0: lento_t -= dt
+	if _arr_espera > 0.0: _arr_espera -= dt
 	for k in espera_uso: espera_uso[k] = maxf(0.0, float(espera_uso[k]) - dt)
 	if estado == "defendendo": _t_sem_defender = 0.0
 	else:
@@ -612,6 +646,8 @@ func _passo(dt: float) -> void:
 		"pouso":
 			_virar_pro_oponente()
 			if tempo_estado >= duracao_estado: _neutro(e, dt)
+		"arranque":
+			_arranque(e, dt)
 		"pulo":
 			_no_ar(e, dt)
 		"golpe":
@@ -654,13 +690,17 @@ func _passo(dt: float) -> void:
 				boneco.t_max = -1.0
 				empurrao = signf(empurrao) * 50.0
 				estado = "nocaute" if vida <= 0.0 else "caido"
+				invencivel = true
 				tempo_estado = 0.0
 				boneco.t = maxf(boneco.t, queda["t_deitado"] - 0.14)
 		"caido", "nocaute":
 			if not _deitou and boneco.t >= queda["t_deitado"] - 0.07:
 				_deitou = true; _t_deitado_real = tempo_estado
 				caiu_no_chao.emit(self)
-			if estado == "caido" and _deitou and tempo_estado - _t_deitado_real > 0.42:
+			# levantar rápido: segurar cima ou apertar um botão ao tocar o chão
+			var pressa: bool = float(e.get("y", 0.0)) < -0.5 or e.get("rapido", false) or _botao() != ""
+			if estado == "caido" and _deitou and tempo_estado - _t_deitado_real > (0.14 if pressa else 0.42):
+				_consumir()
 				_levantar()
 		"levantando":
 			if boneco.t >= boneco.duracao() or tempo_estado >= duracao_estado:
@@ -719,7 +759,7 @@ func _vigiar(dt: float) -> void:
 	if estado != _soak_estado:
 		_soak_estado = estado; _soak_t = 0.0
 	_soak_t += dt
-	var lim := {"agarrao": 1.5, "agarrado": 1.5, "pulo": 2.0, "queda": 3.0, "golpe": 2.0, "especial": 3.0, "atordoado": 2.0, "defendendo": 2.0,
+	var lim := {"agarrao": 1.5, "agarrado": 1.5, "pulo": 2.0, "arranque": 0.6, "queda": 3.0, "golpe": 2.0, "especial": 3.0, "atordoado": 2.0, "defendendo": 2.0,
 		"caido": 4.0, "levantando": 3.0, "pouso": 1.0, "preso": 1.5}
 	if lim.has(estado) and _soak_t > lim[estado]: _aviso("preso em '%s' %.1fs (congelado=%.2f t=%.2f anim=%s)" % [estado, _soak_t, congelado, boneco.t, boneco.nome])
 	if invencivel and estado in ["parado", "andando", "agachado", "golpe", "pulo", "pouso", "atordoado", "defendendo"]:
@@ -756,7 +796,7 @@ func _virar_pro_oponente() -> void:
 
 ## em pé/andando/agachado (ou voltando para lá): decide o que fazer com a entrada
 func _neutro(e: Dictionary, dt: float, voltando := false) -> void:
-	corrente = 0; jabs = 0
+	corrente = 0; jabs = 0; _usados = []; _levantou = false; sofridos = 0
 	if voltando:
 		golpe = {}; golpe_nome = ""; tempo_estado = 0.0
 		if estado != "agachado": estado = "parado"
@@ -781,6 +821,10 @@ func _neutro(e: Dictionary, dt: float, voltando := false) -> void:
 		if baixo: _comecar_golpe("soco_baixo" if b in ["jab", "direto"] else "rasteira")
 		else: _comecar_golpe(b)
 		return
+	if _pede_arranque != 0:
+		var ad := _pede_arranque; _pede_arranque = 0
+		if _relogio - _pede_t < 0.1 and not baixo and not cima and _arr_espera <= 0.0 and lento_t <= 0.0:
+			_arrancar(ad); return
 	if cima:
 		_pular(0 if absf(fx) < 0.3 else int(signf(fx)))
 		return
@@ -812,6 +856,29 @@ func _ameacado() -> bool:
 	if ameaca_projetil: return true
 	if not oponente: return false
 	return oponente.atacando() and absf(oponente.position.x - position.x) < 150.0
+
+func _arrancar(dir: int) -> void:
+	estado = "arranque"; agachado = false; tempo_estado = 0.0
+	golpe = {}; golpe_nome = ""
+	_arr_dir = dir; _arr_ant = 0.0
+	duracao_estado = float(ARRANQUE[dir][1])
+	if dir < 0: _arr_espera = 0.55
+	invencivel = dir < 0 and float(estilo.get("esquiva", 0.0)) > 0.0
+	var acao := "dash_fwd" if dir > 0 else "dash_back"
+	tocar(acao, boneco.anim_de(acao).get("duracao", 0.3) / duracao_estado if boneco.tem(acao) else 2.2, true)
+	Som.tocar("pulo", -13.0, 0.12)
+	arrancou.emit(self, dir)
+
+## avança (ou recua) rápido e freando; para a frente já dá para sair golpeando ou agarrando na metade do caminho
+func _arranque(e: Dictionary, dt: float) -> void:
+	var k := clampf(tempo_estado / duracao_estado, 0.0, 1.0)
+	var anda := 1.0 - (1.0 - k) * (1.0 - k)
+	position.x += olhando * _arr_dir * (anda - _arr_ant) * float(ARRANQUE[_arr_dir][0]) * float(estilo.get("arranque", 1.0))
+	_arr_ant = anda
+	if invencivel and tempo_estado >= float(estilo.get("esquiva", 0.0)): invencivel = false
+	if k >= 1.0 or (_arr_dir > 0 and tempo_estado > 0.09 and _botao() != ""):
+		invencivel = false
+		_neutro(e, dt, true)
 
 func _pular(dir: int) -> void:
 	estado = "pulo"; agachado = false; tempo_estado = 0.0
@@ -854,27 +921,61 @@ func _no_ar(e: Dictionary, dt: float) -> void:
 		pousou.emit(self)
 		_virar_pro_oponente()
 
-## emenda: golpe fraco que encostou (acertou ou foi defendido) pode virar especial; jab que acertou emenda em outro
-## jab (até JABS_SEGUIDOS) ou no direto. Só enquanto o golpe está esticado e um instante depois. true = emendou
+## golpes em que o atual pode emendar agora (cadeias do estilo). A CPU também lê daqui.
+func emendas() -> Array:
+	if contato_golpe == "" or golpe.is_empty() or corrente >= SEQUENCIA_MAX: return []
+	if boneco.t > float(golpe["ativo"][1]) + EMENDA_JANELA * float(golpe["vel"]): return []
+	var fraco: bool = golpe.get("forca", "") == "fraco"
+	if contato_golpe != "acertou" and not (fraco and estilo.get("na_defesa", false)): return []
+	var r := []
+	for g in estilo.get("cadeias", {}).get(golpe_nome, []):
+		if contato_golpe != "acertou" and golpes[g].get("forca", "") != "fraco": continue
+		if g == "jab" and jabs < JABS_SEGUIDOS: r.append(g)
+		elif g != "jab" and g not in _usados: r.append(g)
+	return r
+
+## emenda: golpe que encostou vira outro (cadeias do estilo) ou, se for fraco, um especial (acertou ou foi defendido).
+## Só enquanto o golpe está esticado e um instante depois. Se levantou o rival, segurar cima pula atrás dele.
 func _emendar() -> bool:
-	if contato_golpe == "" or not controle or golpe.get("forca", "") != "fraco": return false
+	if contato_golpe == "" or not controle: return false
 	if boneco.t > float(golpe["ativo"][1]) + EMENDA_JANELA * float(golpe["vel"]): return false
+	if _levantou and float(ultima.get("y", 0.0)) < -0.5:
+		_levantou = false; corrente += 1
+		_virar_pro_oponente()
+		_pular(1)
+		if oponente:   # sobe atrás dele: mira chegar à distância do soco no alto do pulo
+			var quando := 0.34
+			var alvo := oponente.position.x + oponente.vel.x * quando - olhando * 26.0
+			vel.x = olhando * clampf((alvo - position.x) * olhando / quando, 20.0, 240.0)
+		return true
 	var b := _botao()
 	if b == "": return false
 	var si := _especial_pedido(b)
-	if si >= 0 and pode_especial(si):
+	if si >= 0 and pode_especial(si) and golpe.get("forca", "") == "fraco":
 		_consumir()
 		golpe = {}; golpe_nome = ""; corrente += 1
 		_virar_pro_oponente()
 		_comecar_especial(si)
 		return true
-	if golpe_nome != "jab" or contato_golpe != "acertou": return false
-	if b == "direto" or (b == "jab" and jabs < JABS_SEGUIDOS):
-		_consumir()
-		corrente += 1
-		_comecar_golpe(b)
-		return true
-	return false
+	if b.begins_with("esp"): return false
+	if float(ultima.get("y", 0.0)) > 0.5: b = "soco_baixo" if b in ["jab", "direto"] else "rasteira"
+	if b not in emendas(): return false
+	_consumir()
+	corrente += 1
+	_virar_pro_oponente()
+	var pegou := contato_golpe == "acertou"
+	_comecar_golpe(b)
+	# emendado, o golpe sai com menos preparação: chega antes de o rival se recuperar (até 1,9x; o impacto não muda)
+	if pegou and oponente and oponente.estado == "atordoado":
+		var resta := oponente.duracao_estado - oponente.tempo_estado + oponente.congelado - congelado - 0.05
+		var leva := float(golpe["ativo"][0]) / boneco.vel
+		if leva > resta: boneco.vel *= clampf(leva / maxf(resta, 0.02), 1.0, 1.9)
+	# o recuo do golpe anterior afasta os dois: dá um passo para o próximo alcançar (até 60 px)
+	if oponente:
+		var falta := absf(oponente.position.x - position.x) + oponente.empurrao * oponente.empurrao / (2.0 * ATRITO) \
+			- (float(golpe["alcance"]) + oponente.frente_corpo() - 34.0)
+		if falta > 0.0: empurrao = olhando * sqrt(2.0 * ATRITO * minf(falta, 60.0))
+	return true
 
 ## dano de quem vem emendado: cada golpe da sequência tira um pouco menos
 func escala_corrente() -> float:
@@ -885,6 +986,7 @@ func _comecar_golpe(nome: String) -> void:
 	ja_acertou = false
 	contato_golpe = ""
 	jabs = jabs + 1 if nome == "jab" else 0
+	_usados.append(nome); _levantou = false
 	Som.tocar("ar_forte" if float(golpe.get("dano", 0.0)) >= 70.0 else "ar_fraco", -8.0, 0.1)
 	if golpe.get("ar", false):
 		ataque_ar_usado = true
@@ -912,9 +1014,9 @@ func _salto_alto() -> void:
 # ---------------- agarrão ----------------
 func _pode_agarrar() -> bool:
 	if not oponente or oponente.invencivel or oponente.no_ar() or oponente.position.y < -2.0: return false
-	if oponente.estado not in ["parado", "andando", "agachado", "golpe", "pouso", "especial"]: return false
+	if oponente.estado not in ["parado", "andando", "agachado", "arranque", "golpe", "pouso", "especial"]: return false
 	if oponente.estado == "especial" and oponente.oculto: return false
-	return absf(oponente.position.x - position.x) <= AGARRAO_DIST
+	return absf(oponente.position.x - position.x) <= AGARRAO_DIST + float(estilo.get("agarra", {}).get("dist", 0.0))
 
 func _comecar_agarrao() -> void:
 	estado = "agarrao"; tempo_estado = 0.0; agachado = false
@@ -948,7 +1050,8 @@ func _agarrao(_e: Dictionary) -> void:
 		var ponto := oponente.posicao_osso("spine_03")
 		oponente.estado = "parado"   # volta a poder receber (receber decide a queda)
 		oponente.agarrado_por = null
-		oponente.receber(self, AGARRAO, ponto, position.x)
+		var ag := AGARRAO.duplicate(); ag["dano"] = float(ag["dano"]) * float(estilo.get("agarra", {}).get("dano", 1.0))
+		oponente.receber(self, ag, ponto, position.x)
 		Som.tocar("queda", -4.0, 0.0)
 	if ja_acertou and boneco.t >= boneco.duracao() * 0.8:
 		_neutro(_e, 0.0, true)
@@ -1192,7 +1295,7 @@ func _checar_acerto() -> void:
 	var sg := _segmento_golpe()
 	if _dbg_acerto:
 		print("[%s %s] t=%.2f p=%s folga=%.1fpx op=%s ag=%s" % [name, golpe_nome, t, sg[1] - global_position, c["folga"], oponente.estado, oponente.agachado])
-	if c["folga"] < 0.0:
+	if c["folga"] < (10.0 if golpe.get("ar", false) and oponente.estado == "queda" else 0.0):   # quem foi levantado: folga para acertar no ar
 		ja_acertou = true
 		oponente.levar(self, golpe, c["ponto_golpe"].lerp(c["ponto"], 0.5), position.x)
 
@@ -1324,6 +1427,7 @@ func receber(atacante: Lutador, g: Dictionary, ponto: Vector2, de_x: float) -> b
 		if r == 1: return true     # golpe anulado/absorvido (o projétil some)
 		if r == 2: return false    # passou por cima (esquiva)
 	var defendeu := _defende(g, de_x)
+	var perfeita := defendeu and _na_hora()
 	# multiplicadores: brilho roubado do Thallow (+30%) e a joia de gelo da Crysse que estilhaça (+40%)
 	var mult := 1.0
 	var estilhaca := estado == "preso" and preso_tipo == "gelo" and atacante != null and atacante == preso_por
@@ -1335,16 +1439,19 @@ func receber(atacante: Lutador, g: Dictionary, ponto: Vector2, de_x: float) -> b
 			mult *= 1.4
 			FxEsp.tocar(camada_fx if camada_fx else get_parent(), "estilhaco_joia", posicao_osso("spine_03"), olhando, 0.6, {})
 			g = g.duplicate(); g["derruba"] = true   # (18/12) o plano: a joia estilhaça e o oponente cai
+	var estado_ant := estado
 	if estado == "preso": _fim_preso_visual()
 	if estado == "especial": _limpar_especial()
 	var hs: float = g.get("hitstop", 0.08)
 	congelado = hs
+	veio_especial = g.get("nome", "") == "especial" or bool(g.get("projetil", false))   # main reforça o impacto
 	if atacante and not g.get("projetil", false): atacante.congelado = hs; atacante._tremor = 0.0
 	# quem apanha treme no congelamento (forte treme mais); quem bate fica parado, dá leitura de quem levou
 	_tremor = 1.0 if (defendeu or g.get("forca", "") == "fraco") else 2.0
-	foi_contra = not defendeu and (estado in ["golpe", "especial"] or (estado == "pulo" and not golpe.is_empty()))
+	bateu_parede = false
+	foi_contra = not defendeu and (estado == "especial" or (estado == "golpe" and not golpe.is_empty() and boneco.t <= float(golpe["ativo"][1])) or (estado == "pulo" and not golpe.is_empty()))
 	var do_golpe: bool = atacante != null and not atacante.golpe.is_empty() and g.get("nome", "") == atacante.golpe_nome
-	if do_golpe: atacante.contato_golpe = "defendeu" if defendeu else "acertou"
+	if do_golpe: atacante.contato_golpe = "" if perfeita else ("defendeu" if defendeu else "acertou")
 	if atacante and atacante.corrente > 0 and not defendeu: mult *= atacante.escala_corrente()
 	var dano: float
 	tempo_estado = 0.0
@@ -1356,7 +1463,16 @@ func receber(atacante: Lutador, g: Dictionary, ponto: Vector2, de_x: float) -> b
 		agachado = agach
 		empurrao = lado * g["empurra"] * 1.15
 		tocar("crouch_block" if agachado else "block", 1.0, true)
-		guarda -= float(GUARDA_CUSTO.get(g.get("forca", "fraco"), 10.0)) * (1.25 if g.get("nome", "") == "especial" or g.get("projetil", false) else 1.0)
+		if perfeita:   # sem dano, sem gastar guarda, e quem bateu fica preso no golpe mais um instante
+			vida += maxf(dano, 0.0); dano = 0.0
+			guarda = minf(GUARDA_MAX, guarda + 12.0)
+			duracao_estado *= 0.5; empurrao *= 0.35; flash = 0.9
+			congelado = hs * 0.7; _tremor = 0.0
+			if atacante and not g.get("projetil", false) and atacante.estado in ["golpe", "pulo"]: atacante.congelado = hs + 0.13
+			aviso_luta.emit(self, "DEFESA PERFEITA")
+		else:
+			var gasta := float(atacante.estilo.get("guarda", 1.0)) if do_golpe else 1.0
+			guarda -= float(GUARDA_CUSTO.get(g.get("forca", "fraco"), 10.0)) * gasta * (1.25 if g.get("nome", "") == "especial" or g.get("projetil", false) else 1.0)
 		if float(g.get("lenta", 0.0)) > 0.0: lento_t = maxf(lento_t, float(g["lenta"]))
 		if guarda <= 0.0:   # guarda quebrada: fica aberto (atordoado, sem poder defender) por um instante
 			guarda = GUARDA_MAX
@@ -1365,7 +1481,17 @@ func receber(atacante: Lutador, g: Dictionary, ponto: Vector2, de_x: float) -> b
 			flash = 1.0; congelado = maxf(congelado, 0.18)
 			aviso_luta.emit(self, "GUARDA QUEBRADA")
 	else:
-		dano = g["dano"] * (1.25 if foi_contra else 1.0) * mult
+		if do_golpe:
+			mult *= _bonus_estilo(atacante, g)
+		dano = g["dano"] * (float(atacante.estilo.get("contra", 1.25)) if foi_contra and do_golpe else (1.25 if foi_contra else 1.0)) * mult
+		if atacante: dano *= Estilos.forca(atacante.personagem)
+		dano *= Estilos.pele(personagem)
+		var seguido := estado_ant in ["atordoado", "queda", "preso", "agarrado"]
+		sofridos = sofridos + 1 if seguido else 1
+		_dano_sofrido = _dano_sofrido + dano if seguido else dano
+		if atacante:
+			if sofridos >= 2: atacante.aviso_luta.emit(atacante, "%d GOLPES  %d" % [sofridos, roundi(_dano_sofrido)])
+			elif foi_contra: atacante.aviso_luta.emit(atacante, "CONTRA-GOLPE")
 		vida = maxf(0.0, vida - dano)
 		flash = 1.0 if dano > 0.0 else 0.4
 		golpe = {}; golpe_nome = ""
@@ -1377,12 +1503,16 @@ func receber(atacante: Lutador, g: Dictionary, ponto: Vector2, de_x: float) -> b
 			_lancar(lado)
 		elif float(g.get("prende", 0.0)) > 0.0:
 			_prender(float(g["prende"]), g.get("prende_pose", "gelo"), atacante)
+		elif do_golpe and atacante.corrente >= int(g.get("levanta_min", 99)) and not no_ar():
+			_subir(lado); atacante._levantou = true
 		elif no_ar() or position.y < -2.0:
 			_cair(lado, false)
 		elif g.get("derruba", false):
 			_cair(lado, false)
 		else:
 			estado = "atordoado"; duracao_estado = g["atordoa"] + (0.08 if foi_contra else 0.0)
+			bateu_parede = do_golpe and g.get("forca", "") == "forte" and absf(position.x) >= limite_x - 6.0 and signf(position.x) == lado
+			if bateu_parede: duracao_estado += 0.1   # bate as costas na parede: fica aberto um pouco mais
 			agachado = agach
 			empurrao = lado * g["empurra"]
 			if agachado:
@@ -1408,7 +1538,7 @@ func receber(atacante: Lutador, g: Dictionary, ponto: Vector2, de_x: float) -> b
 ## derrubado: no ar cai em arco; no chão a animação de queda começa já tombando (rasteira) ou inteira (nocaute)
 func _cair(lado: float, ko: bool) -> void:
 	agachado = false; invencivel = true; _deitou = false
-	frascos = 0   # Calyx perde as amostras quando é derrubada
+	frascos = maxi(0, frascos - 1)   # Calyx: a queda quebra um frasco (antes perdia os três, e o Catalisador quase nunca saía)
 	_fim_preso_visual()
 	if queda_espelhada: boneco.olhando = -olhando
 	var no_alto := no_ar() or position.y < -2.0
@@ -1428,6 +1558,24 @@ func _cair(lado: float, ko: bool) -> void:
 	if ko: invencivel = true
 	if kd.is_empty(): _deitou = true
 	if soak and ko: print("[soak] f=%d KO %s(%s)" % [Engine.get_physics_frames(), personagem, name])
+
+## a defesa começou agora mesmo? (quem já vinha segurando, ou fica batendo "trás" sem parar, só defende normal)
+func _na_hora() -> bool:
+	if ia: return cpu_perfeita
+	return _relogio - _tras_desde <= float(estilo.get("perfeita", PERFEITA)) and _tras_desde - _tras_fim > 0.2
+
+## vantagem do estilo em cada golpe comum
+func _bonus_estilo(de: Lutador, g: Dictionary) -> float:
+	var ponta := float(de.estilo.get("ponta", 1.0))
+	if ponta > 1.0 and absf(position.x - de.position.x) > float(g.get("alcance", 60.0)) * 0.8 + frente_corpo(): return ponta
+	return 1.0
+
+## levantado por um golpe de sequência: sobe e ainda pode ser acertado uma vez no ar
+func _subir(lado: float) -> void:
+	position.y = minf(position.y, -4.0)
+	_cair(lado, false)
+	vel = Vector2(lado * 26.0, -505.0)
+	invencivel = false
 
 ## (18/12) jogado para o alto (Mergulho no Abismo, Chamado da Duna, Nado na Areia): cai em arco e fica deitado
 func _lancar(lado: float) -> void:
@@ -1509,6 +1657,7 @@ func reiniciar(x: float) -> void:
 	vel = Vector2.ZERO; empurrao = 0.0; congelado = 0.0; invencivel = false
 	golpe = {}; golpe_nome = ""; flash = 0.0; _quer_comemorar = false; _deitou = false
 	projetil = null; foi_contra = false; _pendente = []
+	sofridos = 0; corrente = 0; _usados = []; _levantou = false; _pede_arranque = 0; _arr_espera = 0.0; cpu_perfeita = false
 	guarda = GUARDA_MAX; agarrado_por = null
 	boneco.position.x = 0.0
 	_limpar_especial()

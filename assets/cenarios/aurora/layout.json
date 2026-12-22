@@ -158,42 +158,6 @@
    "fase": 63
   },
   {
-   "tex": "pantera_longe.png",
-   "quadros": 12,
-   "fps": 6,
-   "pos": [
-    150,
-    -135
-   ],
-   "f": 0.18,
-   "fy": 0.4,
-   "z": -92,
-   "fase": 0,
-   "anda": [
-    -5.616,
-    -390,
-    300
-   ]
-  },
-  {
-   "tex": "pantera.png",
-   "quadros": 12,
-   "fps": 6,
-   "pos": [
-    -120,
-    -138
-   ],
-   "f": 0.3,
-   "fy": 0.55,
-   "z": -89,
-   "fase": 0,
-   "anda": [
-    7.8,
-    -400,
-    428
-   ]
-  },
-  {
    "tex": "olhos_mato.png",
    "quadros": 48,
    "fps": 8,
@@ -238,19 +202,6 @@
    ]
   },
   {
-   "tex": "pantera_galho.png",
-   "quadros": 16,
-   "fps": 5,
-   "pos": [
-    -172,
-    -146
-   ],
-   "f": 0.5,
-   "fy": 1.0,
-   "z": -59,
-   "fase": 0
-  },
-  {
    "tex": "capim_vento.png",
    "quadros": 8,
    "fps": 7,
@@ -261,6 +212,55 @@
    "f": 0.5,
    "fy": 1.0,
    "z": -38,
+   "fase": 0
+  },
+  {
+   "tex": "pantera.png",
+   "quadros": 16,
+   "fps": 9,
+   "pos": [
+    -120,
+    -141
+   ],
+   "f": 0.3,
+   "fy": 0.55,
+   "z": -89,
+   "fase": 0,
+   "anda": [
+    15.8,
+    -420,
+    440
+   ]
+  },
+  {
+   "tex": "pantera_longe.png",
+   "quadros": 16,
+   "fps": 8,
+   "pos": [
+    150,
+    -140
+   ],
+   "f": 0.18,
+   "fy": 0.4,
+   "z": -92,
+   "fase": 0,
+   "anda": [
+    -11.2,
+    -400,
+    310
+   ]
+  },
+  {
+   "tex": "pantera_galho.png",
+   "quadros": 24,
+   "fps": 7,
+   "pos": [
+    -179,
+    -152
+   ],
+   "f": 0.5,
+   "fy": 1.0,
+   "z": -59,
    "fase": 0
   }
  ],

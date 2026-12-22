@@ -23,7 +23,12 @@ class Dardo extends Projetil:
 		super.explodir(com_fx)
 	func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(dir, 1))
-		var c := minf(44.0, foi)                     # a cauda cresce até o tamanho todo: não atravessa a mão dela
+		for i in 6:      # runas que se soltam da cauda
+			var u := fposmod(tempo * 2.6 + FxEsp.h(i + 2), 1.0); var ux := -12.0 - u * 48.0
+			if -ux < foi: FxEsp.runa(self, ux, (FxEsp.h(i + 8) - 0.5) * 18.0 - 2.0 - u * 5.0, i, AZUL[4] if u < 0.35 else (AZUL[3] if u < 0.65 else AZUL[1]))
+		for i in 9:      # ar cortado em V na frente da ponta
+			FxEsp.r(self, 13 - i * 3, -i - 3, 3, 1, AZUL[3 if i < 4 else 2]); FxEsp.r(self, 13 - i * 3, i + 3, 3, 1, AZUL[3 if i < 4 else 2])
+		var c := minf(66.0, foi)                     # a cauda cresce até o tamanho todo: não atravessa a mão dela
 		FxEsp.r(self, -c, 0, c, 1, AZUL[1])
 		FxEsp.r(self, -c * 0.7, -2, c * 0.55, 1, AZUL[0]); FxEsp.r(self, -c * 0.6, 2, c * 0.45, 1, AZUL[0])
 		FxEsp.r(self, -c * 0.4, -1, c * 0.4, 3, AZUL[2])

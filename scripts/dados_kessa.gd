@@ -22,7 +22,7 @@ const DADOS := {
 	"golpes": {
 		"jab": {"dano": 40.0, "empurra": 230.0, "recup": 0.14},
 		"direto": {"dano": 78.0, "empurra": 330.0, "recup": 0.24},
-		"chute": {"dano": 72.0, "empurra": 320.0, "recup": 0.19},
+		"chute": {"ossos": ["hand_r", "hand_l"], "dano": 72.0, "empurra": 320.0, "recup": 0.19},
 		"chute_alto": {"dano": 100.0, "empurra": 300.0, "recup": 0.32},
 		"soco_baixo": {"dano": 34.0, "empurra": 200.0},
 	},

@@ -179,7 +179,10 @@ static func selo(ci: CanvasItem, t: float, p: Dictionary) -> void:
 	# empurrão: clarão branco e onda no primeiro instante
 	if t < 0.12:
 		var q := t / 0.12
-		_disco(ci, 0, 0, (R - 2.0) * (1.0 - q * 0.5), _a(c[4], 1.0 - q))
+		for i in 10:      # estouro de runas saindo do aro (antes era um disco branco liso)
+			var a3 := TAU * i / 10.0 + giro; var v3 := Vector2(cos(a3), sin(a3))
+			FxEsp.lin(ci, v3 * (R + 1.0 + q * 6.0), v3 * (R + 9.0 * (1.0 - q) + q * 12.0), _a(c[4], 1.0 - q * 0.6), 2 if i % 2 else 1)
+		_arco(ci, Vector2.ZERO, R - 4.0, R - 4.0, 24, c[4], -giro)
 		FxEsp.anel(ci, Vector2.ZERO, R + 2.0 + q * 10.0, R + 2.0 + q * 10.0, 16, _a(c[4], 1.0 - q), 0.0, 1)
 
 ## a Ysolde traça o selo na frente da mão: três anéis tracejados que se fecham no selo

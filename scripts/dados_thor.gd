@@ -24,7 +24,7 @@ const DADOS := {
 	"golpes": {
 		"direto": {"dano": 92.0, "prep_max": 16},
 		"chute_alto": {"dano": 122.0, "prep_max": 18, "ossos": ["hand_r", "hand_l"]},   # Badalo: martelo de baixo para cima
-		"rasteira": {"dano": 95.0},
+		"rasteira": {"ossos": ["hand_r", "hand_l"], "dano": 95.0},
 		"soco_ar": {"ossos": ["hand_r", "hand_l"]},
 	},
 }

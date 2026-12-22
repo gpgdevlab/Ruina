@@ -7,9 +7,10 @@ extends RefCounted
 ## Os desenhos são pixel art feitos com retângulos e polígonos (contorno escuro, poucos tons), um nó por efeito.
 ## Grãos de areia soltos por especial: ~35 no pior quadro (o limite pedido é 40).
 
-const H_VERME := 150.0      # altura do Devorador em px de tela (a Vessra tem ~96 px)
-const GULA := [Color8(122, 54, 46), Color8(84, 30, 34), Color8(44, 12, 22), Color8(16, 4, 12)]
-const DENTE := [Color8(240, 226, 186), Color8(200, 176, 132), Color8(128, 104, 78)]
+const VERME := preload("res://assets/vessra/pixel/extra/verme_golpe.png")
+const VERME_TAM := Vector2(150, 196)
+const VERME_PE := Vector2(60, 180)
+const H_VERME := 168.0      # altura do Devorador em px de tela (a Vessra tem ~96 px)
 
 static func _a() -> Array: return FxEsp.PAL["areia"]
 static func _cr() -> Array: return FxEsp.PAL["cristal"]
@@ -109,15 +110,11 @@ static func duna_carrega(o, a: Lutador) -> void:
 	if float(o.t_fase) < 0.3:
 		var k := clampf(float(o.t_fase) / 0.24, 0.0, 1.0)
 		var alt := H_VERME * sin(k * PI * 0.5)
-		a.position = Vector2(o.position.x + dir * (_cx(1.0, float(o.tempo)) + 2.0), minf(-4.0, -alt + 36.0))
+		a.position = Vector2(o.position.x + dir * (4.0 + 20.0 * k), minf(-4.0, -alt + 40.0))
 		a.vel = Vector2.ZERO
 	else:
 		p["boca"] = false; p["solta"] = float(o.tempo)
 		a.vel = Vector2(dir * 120.0, -240.0)
-
-## centro do corpo na altura f (0 = chão, 1 = cabeça): ondula pouco, como um corpo pesado
-static func _cx(f: float, t: float) -> float:
-	return f * 6.0 + sin(f * 3.4 + t * 3.2) * 4.0 * f
 
 ## onda que corre por baixo da areia até o oponente: crista com luz e contorno, sombra pontilhada, ondulações
 ## que ficam para trás e um brilho roxo de cristal (o que vem por baixo)
@@ -154,32 +151,16 @@ static func devorador(ci: CanvasItem, t: float, p: Dictionary) -> void:
 		_funil(ci, t, k)
 		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		return
-	var alt := H_VERME * (sin(k * PI * 0.5) if fase == "sobe" else cos(k * PI * 0.5))
+	# (22/12) o mesmo verme do mapa das dunas, no tamanho do golpe (fonte: m3/verme_golpe.py): 20 quadros
 	var ts := float(p.get("ts", 0.0)) if fase == "sobe" else 0.5
 	if fase == "sobe" or k < 0.75: _rajadas(ci, t, 1.0 if fase == "sobe" else 1.0 - k / 0.75)
-	if alt >= 3.0:
-		# anéis de baixo para cima (o de cima cobre a borda do de baixo, como placas sobrepostas)
-		var n := int((alt - 28.0) / 9.0) + 2
-		for ii in n:
-			var i := n - 1 - ii
-			var y := -alt + 32.0 + i * 9.0
-			if y > 2.0 or y < -alt + 20.0: continue
-			var fb := clampf(1.0 - i * 9.0 / H_VERME, 0.0, 1.0)
-			_anel_corpo(ci, _cx(fb, t), y, 21.0 + minf(i, 8) * 0.85 + (FxEsp.h(i + 90) - 0.5) * 1.6, i)
-		var abre := 1.0
-		if fase == "sobe": abre = clampf(k * 1.6, 0.0, 1.0)
-		else: abre = maxf(0.0, 1.0 - k * 3.0)
-		if p.has("solta"): abre = minf(abre, 0.35 + clampf((t - float(p["solta"])) * 4.0, 0.0, 0.5))
-		_cabeca(ci, Vector2(_cx(1.0, t), -alt + 14.0), abre, t)
-		if fase == "sobe" or k < 0.4:   # areia escorrendo do corpo
-			for i in 7:
-				var yy := -alt + 28.0 + fposmod(t * 90.0 + i * 23.0, maxf(alt - 30.0, 1.0))
-				FxEsp.px(ci, _cx(1.0, t) + (-18.0 + FxEsp.h(i) * 36.0), yy, a[3] if i % 2 else a[4])
-	_colar(ci, t, 1.0 - (clampf((k - 0.7) / 0.3, 0.0, 1.0) if fase == "desce" else 0.0))
+	var q := 0
+	if fase == "sobe":
+		q = clampi(int(ts / 0.24 * 8.0), 0, 7) if ts < 0.24 else clampi(8 + int((ts - 0.24) / 0.18 * 4.0), 8, 11)
+		if p.get("boca", false) and q > 7: q = 7      # com o rival na boca, ela só fecha depois de soltar
+	else: q = clampi(12 + int(k * 8.0), 12, 19)
+	ci.draw_texture_rect_region(VERME, Rect2(-VERME_PE.x, -VERME_PE.y, VERME_TAM.x, VERME_TAM.y), Rect2(q * VERME_TAM.x, 0, VERME_TAM.x, VERME_TAM.y))
 	if fase == "sobe" and ts < 0.42: _erupcao(ci, ts)
-	if fase == "desce" and k > 0.55:   # cristais afundando por último (como no GIF)
-		for i in 3:
-			_cristal(ci, Vector2(6 + i * 7, -1 + (k - 0.55) * 14.0), Vector2(0.5, -1).normalized(), 9.0 - i * 2.0, 2.5, i)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 ## o chão afunda num funil: anéis achatados girando para dentro e grãos escorregando para o centro
@@ -203,124 +184,6 @@ static func _funil(ci: CanvasItem, t: float, k: float) -> void:
 	for i in 3:
 		var x := -rx + 6 + i * rx * 0.8
 		FxEsp.pontilhado(ci, int(x), int(-5 - FxEsp.h(i + int(t * 10.0)) * 4.0), 5, 3, a[3], i % 2)
-
-## um anel de quitina: cilindro com as bordas arredondadas, luz à esquerda, sombra pontilhada à direita, a borda
-## de baixo curva (fazendo sombra no anel de baixo), poros e, nas costas (+x), cristais roxos e um espinho de quitina
-static func _anel_corpo(ci: CanvasItem, x: float, y: float, w: float, i: int) -> void:
-	var a := _a()
-	var x0 := roundf(x - w); var ww := roundf(w * 2.0)
-	# costas: espinho de quitina (anéis ímpares) e dois cristais (todos), atrás do anel
-	if i % 2 == 1:
-		FxEsp.poli(ci, PackedVector2Array([Vector2(x0 + ww - 2, y - 3), Vector2(x0 + ww + 8, y - 8), Vector2(x0 + ww, y + 1)]), a[3], FxEsp.T)
-	var tam := 12.0 + FxEsp.h(i + 3) * 6.0 + (3.0 if i % 2 == 0 else 0.0)
-	var ang := -0.66 if i % 2 == 0 else -0.4
-	_cristal(ci, Vector2(x0 + ww - 1, y - 1), Vector2(cos(ang), sin(ang)), tam, 3.5, i)
-	if i % 2 == 0: _cristal(ci, Vector2(x0 + ww - 3, y - 3), Vector2(cos(-1.05), sin(-1.05)), tam * 0.6, 2.2, i + 11)
-	else: _cristal(ci, Vector2(x0 + ww - 2, y + 2), Vector2(cos(-0.12), sin(-0.12)), tam * 0.55, 2.2, i + 11)
-	# contorno arredondado e o recheio
-	FxEsp.r(ci, x0 - 1, y - 3, ww + 2, 6, FxEsp.T)
-	FxEsp.r(ci, x0, y - 4, ww, 8, FxEsp.T)
-	FxEsp.r(ci, x0 + 1, y - 5, ww - 2, 10, FxEsp.T)
-	FxEsp.r(ci, x0, y - 3, ww, 6, a[2])
-	FxEsp.r(ci, x0 + 1, y - 4, ww - 2, 7, a[2])
-	FxEsp.r(ci, x0 + 2, y - 4, ww - 4, 1, a[3])                            # borda de cima pegando luz
-	FxEsp.r(ci, x0 + roundf(ww * 0.18), y - 3, roundf(ww * 0.28), 4, a[3])  # brilho do cilindro
-	FxEsp.r(ci, x0 + roundf(ww * 0.24), y - 4, 4, 3, a[4])
-	FxEsp.r(ci, x0, y - 2, 1, 4, a[1]); FxEsp.r(ci, x0 + 1, y - 3, 1, 5, a[1])   # aro escuro na borda
-	FxEsp.pontilhado(ci, int(x0 + ww * 0.62), int(y - 3), int(ww * 0.34), 5, a[1], i % 2)
-	FxEsp.r(ci, x0 + ww - 2, y - 3, 1, 5, a[1]); FxEsp.r(ci, x0 + ww - 1, y - 2, 1, 4, a[0])
-	FxEsp.r(ci, x0 + 2, y + 2, ww - 4, 2, a[1])                            # parte de baixo da placa, curva
-	FxEsp.r(ci, x0 + roundf(ww * 0.22), y + 3, roundf(ww * 0.56), 1, a[0])
-	for j in 2:   # poros e sulcos (os mesmos no mesmo anel: sobem junto com o corpo)
-		var xp := x0 + 4.0 + FxEsp.h(i * 3 + j) * (ww - 10.0)
-		FxEsp.px(ci, xp, y - 1 + j, a[1]); FxEsp.px(ci, xp + 1, y - 1 + j, a[0] if j else a[1])
-
-## cristal do estilhaço: lasca facetada com uma face clara, contorno roxo escuro e brilho na ponta
-static func _cristal(ci: CanvasItem, base: Vector2, d: Vector2, comp: float, larg: float, i: int) -> void:
-	var cr := _cr()
-	var nm := Vector2(-d.y, d.x)
-	var tip := base + d * comp
-	var m1 := base + d * comp * 0.62 - nm * larg * 0.9
-	var m2 := base + d * comp * 0.62 + nm * larg * 0.9
-	FxEsp.poli(ci, PackedVector2Array([base - nm * larg, m1, tip, m2, base + nm * larg]), cr[2], FxEsp.T)
-	FxEsp.poli(ci, PackedVector2Array([base + nm * (larg - 1.0), m2 - nm, tip - d]), cr[1])
-	FxEsp.poli(ci, PackedVector2Array([base - nm * (larg - 1.0), m1 + nm, tip - d]), cr[3])
-	FxEsp.px(ci, (tip - d * 2.0).x, (tip - d * 2.0).y, cr[4])
-	if i % 3 == 0: FxEsp.px(ci, (base + d * comp * 0.35).x, (base + d * comp * 0.35).y, cr[4])
-
-## cabeça: o corpo se alarga num sino de quitina e a boca fica no topo, virada para a câmera. É a boca de um bicho
-## de verdade: placas de lábio grossas em volta, garganta que escurece para dentro e fileiras de dentes pequenos e
-## curvos apontando para dentro (nada de dentes grandes de desenho animado), com as mandíbulas laterais em gancho.
-## Fechada (abre ~0), as placas se juntam numa cúpula com as emendas marcadas.
-static func _cabeca(ci: CanvasItem, hc: Vector2, abre: float, t: float) -> void:
-	var a := _a()
-	# mandíbulas atrás da cabeça: foice grossa que abre para os lados e fecha em gancho, com serrilha por dentro
-	for s in [-1.0, 1.0]:
-		var base := hc + Vector2(s * 21.0, 6.0)
-		var pts := []
-		for u in 7:
-			var f := float(u) / 6.0
-			pts.append(base + Vector2(s * (4.0 + 11.0 * abre) * sin(f * PI * 0.85) - s * 8.0 * f * f, -f * (22.0 + 6.0 * abre)))
-		for u in 6: FxEsp.lin(ci, pts[u], pts[u + 1], FxEsp.T, 6 if u < 3 else (4 if u < 5 else 3))
-		for u in 6: FxEsp.lin(ci, pts[u], pts[u + 1], a[2] if u < 4 else a[1], 4 if u < 3 else (2 if u < 5 else 1))
-		for u in 4: FxEsp.lin(ci, pts[u] + Vector2(s, 0), pts[u + 1] + Vector2(s, 0), a[3])
-		for u in [2, 3, 4]: FxEsp.px(ci, pts[u].x - s * 2.0, pts[u].y + 1, DENTE[1])   # serrilha
-		FxEsp.r(ci, pts[2].x - 1, pts[2].y, 3, 1, a[0])                                   # junta
-		FxEsp.px(ci, pts[6].x, pts[6].y, FxEsp.T)
-	# sino: dois anéis que se alargam até a boca
-	_anel_corpo(ci, hc.x, hc.y + 12.0, 23.0, 1)
-	_anel_corpo(ci, hc.x, hc.y + 4.0, 25.0, 2)
-	var m := hc + Vector2(0, -2)
-	var rx := 20.0; var ry := 11.0
-	if abre > 0.25:
-		var g := lerpf(0.55, 1.0, abre)
-		# placas do lábio de trás: blindagem grossa e baixa, do mesmo tom do corpo (atrás da boca)
-		for j in 5:
-			var an := PI + PI * (j + 0.5) / 5.0
-			var b0 := m + Vector2(cos(an - 0.3) * rx, sin(an - 0.3) * ry)
-			var b1 := m + Vector2(cos(an + 0.3) * rx, sin(an + 0.3) * ry)
-			var c := (b0 + b1) * 0.5
-			var out := Vector2(cos(an) * (2.0 + 2.0 * abre), -3.0 - 1.5 * abre)
-			FxEsp.poli(ci, PackedVector2Array([b0 + Vector2(0, 2), b1 + Vector2(0, 2), b1 + out * 0.9, c + out, b0 + out * 0.9]), a[2], FxEsp.T)
-			FxEsp.lin(ci, b0 + out * 0.9 + Vector2(1, 1), c + out + Vector2(0, 1), a[3])
-		FxEsp.poli(ci, _elipse(m, rx + 1, ry + 1), FxEsp.T)
-		FxEsp.poli(ci, _elipse(m, rx, ry), a[1])
-		FxEsp.poli(ci, _elipse(m + Vector2(0, -0.5), rx * 0.88 * g, ry * 0.84 * g), GULA[0])
-		FxEsp.poli(ci, _elipse(m + Vector2(0, -1), rx * 0.74 * g, ry * 0.68 * g), GULA[1])
-		FxEsp.poli(ci, _elipse(m + Vector2(0, -1.5), rx * 0.58 * g, ry * 0.52 * g), GULA[2])
-		FxEsp.poli(ci, _elipse(m + Vector2(0, -2), rx * 0.4 * g, ry * 0.34 * g), GULA[3])
-		for j in 10:   # dobras da garganta descendo para o fundo
-			var an := TAU * j / 10.0 + 0.3
-			var q0 := m + Vector2(cos(an) * rx * 0.7 * g, sin(an) * ry * 0.64 * g)
-			var q1 := m + Vector2(cos(an) * rx * 0.42 * g, -2.0 + sin(an) * ry * 0.36 * g)
-			FxEsp.lin(ci, q0, q1, GULA[0] if sin(an) > 0.0 else GULA[1])
-		_dentes(ci, m, rx * 0.88 * g, ry * 0.84 * g, 12, 3.0 + abre * 2.0, 0, t)
-		_dentes(ci, m + Vector2(0, -1), rx * 0.6 * g, ry * 0.54 * g, 9, 2.2, 1, t)
-		FxEsp.r(ci, m.x - rx + 3, m.y + ry - 1, rx * 2 - 6, 1, a[3])   # lábio da frente pegando luz
-	else:   # fechada: cúpula de placas
-		var top := m + Vector2(0, -11)
-		var dome := PackedVector2Array([m + Vector2(-rx, 1), m + Vector2(-rx * 0.8, -5), m + Vector2(-rx * 0.4, -9), top,
-			m + Vector2(rx * 0.4, -9), m + Vector2(rx * 0.8, -5), m + Vector2(rx, 1), m + Vector2(0, ry * 0.6)])
-		FxEsp.poli(ci, dome, a[2], FxEsp.T)
-		FxEsp.pontilhado(ci, int(m.x + 4), int(m.y - 7), int(rx * 0.8), 8, a[1], 0)
-		for j in 5:
-			var x := m.x - rx * 0.8 + j * rx * 0.4
-			FxEsp.lin(ci, top + Vector2(0, 1), Vector2(x, m.y + 1), a[1])
-		FxEsp.lin(ci, top + Vector2(-2, 2), m + Vector2(-rx * 0.6, -4), a[4])
-		FxEsp.r(ci, m.x - 1, m.y - 3, 2, 4, GULA[3])
-
-## fileira de dentes curvos que apontam para o centro da boca
-static func _dentes(ci: CanvasItem, m: Vector2, rx: float, ry: float, n: int, comp: float, fila: int, t: float) -> void:
-	for i in n:
-		var an := TAU * i / n + fila * 0.22
-		var q := m + Vector2(cos(an) * rx, sin(an) * ry)
-		var dd := (m - q).normalized()
-		var nm := Vector2(-dd.y, dd.x)
-		var tip := q + dd * comp + nm * 0.8   # a ponta entorta para o lado: dente em gancho
-		var c: Color = DENTE[fila] if sin(an) > -0.2 else DENTE[fila + 1]
-		FxEsp.poli(ci, PackedVector2Array([q - nm * 1.8, q + nm * 1.8, tip]), c)
-		FxEsp.px(ci, (q + nm * 1.2).x, (q + nm * 1.2).y, DENTE[2])
-		FxEsp.px(ci, tip.x, tip.y, DENTE[2])
 
 ## colar de areia em volta do buraco (cobre a base do corpo); a = 1 cheio, 0 sumiu
 static func _colar(ci: CanvasItem, t: float, al: float) -> void:

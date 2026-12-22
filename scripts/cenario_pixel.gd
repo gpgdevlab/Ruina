@@ -50,6 +50,15 @@ var _rnd := RandomNumberGenerator.new()
 var _pulsos: Array = []       # {no, a0, a1, per}: luz que pulsa (mistura aditiva, alfa em degraus)
 var _por_tex := {}            # textura -> nós (a chegada esconde e mostra camadas pelo nome do PNG)
 var pulso_extra := 0.0        # a chegada acende os pulsos além do normal logo depois do impacto
+# povo do palco (chave opcional "povo"): figurantes que andam por um caminho, param e cuidam da vida. A cada luta
+# são sorteados quais aparecem e um ou dois que assistem desde o começo; só esses reagem aos golpes fortes.
+var _povo: Array = []         # {it, no, n, g, x, dir, vel, modo, t, cd, fps, plateia}
+var _sorte := RandomNumberGenerator.new()   # sorteio próprio: não mexe na sequência fixa dos outros enfeites
+static var _viram_antes: Array = []   # quem assistiu à luta anterior não assiste à seguinte
+const POVO_ANDA := 0
+const POVO_PARA := 1
+const POVO_VE := 2
+const POVO_VIBRA := 3
 var _andam: Array = []        # {it, vx, x0, x1}: animados que andam (chave opcional "anda": [vx, x_min, x_max])
 
 func _ready() -> void:
@@ -153,6 +162,7 @@ func _montar() -> void:
 			var an: Array = a["anda"]; ita["din"] = true
 			_andam.append({"it": ita, "vx": float(an[0]), "x0": float(an[1]), "x1": float(an[2])})
 		_registrar(a["tex"], s)
+	_montar_povo()
 	for pu in _lay.get("pulsos", []):
 		var s := _sprite(_tex(pu["tex"]))
 		var mat := CanvasItemMaterial.new(); mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
@@ -198,6 +208,90 @@ func _montar() -> void:
 				"w1": _rnd.randf_range(0.15, 0.45), "w2": _rnd.randf_range(0.2, 0.6),
 				"p1": _rnd.randf() * TAU, "p2": _rnd.randf() * TAU,
 				"pisca": _rnd.randf_range(0.25, 0.5), "fase": _rnd.randf()})
+
+func _montar_povo() -> void:
+	var grupos: Array = _lay.get("povo", [])
+	if grupos.is_empty(): return
+	_sorte.randomize()
+	var assistem := _sorte.randi_range(1, 2)          # quantos olham a luta desde o começo, no palco inteiro
+	var usados: Array = []; var viram: Array = []      # a mesma pessoa nunca está em dois lugares
+	var onde: Array = []
+	for i in assistem: onde.append(_sorte.randi_range(0, grupos.size() - 1))
+	for gi in grupos.size():
+		var g: Dictionary = grupos[gi]
+		var quem: Array = range((g["tex"] as Array).size())
+		for i in range(quem.size() - 1, 0, -1):
+			var j := _sorte.randi_range(0, i); var tr = quem[i]; quem[i] = quem[j]; quem[j] = tr
+		quem = quem.filter(func(i): return not int(g["id"][i]) in usados)
+		var novos: Array = quem.filter(func(i): return not int(g["id"][i]) in _viram_antes)
+		var lugares: Array = (g["ver"] as Array).duplicate()
+		var plateia: int = onde.count(gi)
+		var total: int = plateia + _sorte.randi_range(int(g["qtd"][0]), int(g["qtd"][1]))
+		if plateia > 0:      # os espectadores vêm primeiro na fila, e são gente nova
+			var frente: Array = novos.slice(0, plateia)
+			quem = frente + quem.filter(func(i): return not i in frente)
+		var cam: Array = g["caminho"]
+		var x0: float = float(cam[0][0]); var x1: float = float(cam[-1][0])
+		for k in mini(total, quem.size()):
+			var tex := _tex(g["tex"][quem[k]])
+			if tex == null: continue
+			var ident := int(g["id"][quem[k]]); usados.append(ident)
+			if k < plateia: viram.append(ident)
+			var s := _sprite(tex, int(g["quadros"]), 4)
+			s.offset = -_v2(g["pe"])
+			var it := _item(s, Vector2.ZERO, float(g["f"]), float(g["fy"]), int(g["z"])); it["din"] = true
+			var p := {"it": it, "no": s, "n": int(g["quadros"]), "g": g, "x": lerpf(x0, x1, (float(k) + _sorte.randf()) / float(total)),
+				"dir": 1.0 if _sorte.randf() < 0.5 else -1.0, "vel": _sorte.randf_range(float(g["vel"][0]), float(g["vel"][1])),
+				"modo": POVO_ANDA, "t": _sorte.randf_range(1.0, 12.0), "cd": _sorte.randf_range(6.0, 30.0), "fps": _sorte.randf_range(4.5, 7.0),
+				"fase": _sorte.randf() * 12.0, "plateia": k < plateia, "id": ident}
+			if k < plateia:
+				var v: Array = lugares.pop_at(_sorte.randi_range(0, lugares.size() - 1))
+				p["x"] = float(v[0]); p["modo"] = POVO_VE; p["t"] = _sorte.randf_range(9.0, 20.0)
+			_povo.append(p)
+	_viram_antes = viram
+
+func _altura_povo(cam: Array, x: float) -> float:
+	for i in range(1, cam.size()):
+		if x <= float(cam[i][0]):
+			return lerpf(float(cam[i - 1][1]), float(cam[i][1]), clampf(inverse_lerp(float(cam[i - 1][0]), float(cam[i][0]), x), 0.0, 1.0))
+	return float(cam[-1][1])
+
+func _mover_povo(dt: float) -> void:
+	var olhando := 0
+	for p in _povo:
+		if not p["plateia"] and p["modo"] == POVO_VE: olhando += 1
+	for p in _povo:
+		var g: Dictionary = p["g"]; var cam: Array = g["caminho"]; var s: Sprite2D = p["no"]
+		p["t"] -= dt; p["cd"] -= dt
+		if p["plateia"]:      # assiste o tempo todo, com uma olhada para o lado de vez em quando
+			if p["t"] <= 0.0:
+				p["modo"] = POVO_PARA if p["modo"] == POVO_VE else POVO_VE
+				p["t"] = _sorte.randf_range(1.2, 2.6) if p["modo"] == POVO_PARA else _sorte.randf_range(9.0, 20.0)
+		elif p["modo"] == POVO_ANDA:
+			p["x"] += float(p["dir"]) * float(p["vel"]) * dt
+			var x0: float = float(cam[0][0]); var x1: float = float(cam[-1][0])
+			if p["x"] < x0 or p["x"] > x1:      # saiu de cena: volta depois, para o outro lado
+				p["x"] = clampf(p["x"], x0, x1); p["dir"] = -float(p["dir"]); p["vel"] = _sorte.randf_range(float(g["vel"][0]), float(g["vel"][1]))
+			if p["t"] <= 0.0:
+				var livre := true
+				for o in _povo:
+					if o != p and o["g"] == g and o["modo"] != POVO_ANDA and absf(float(o["x"]) - float(p["x"])) < float(g["passo"]): livre = false
+				if not livre: p["t"] = 0.8
+				elif olhando == 0 and p["cd"] <= 0.0:      # no máximo um passante espia a luta por vez, e por pouco tempo
+					p["modo"] = POVO_VE; p["t"] = _sorte.randf_range(1.6, 3.2); p["cd"] = _sorte.randf_range(25.0, 50.0); olhando += 1
+				else: p["modo"] = POVO_PARA; p["t"] = _sorte.randf_range(2.5, 8.0)
+		elif p["t"] <= 0.0:
+			p["modo"] = POVO_ANDA; p["t"] = _sorte.randf_range(4.0, 15.0)
+			if _sorte.randf() < 0.3: p["dir"] = -float(p["dir"])
+		var linha: int = p["modo"]
+		if p["plateia"] and linha == POVO_VE and _agito > 0.75: linha = POVO_VIBRA
+		var n: int = p["n"]; var q: int
+		if linha == POVO_ANDA: q = posmod(floori(float(p["x"]) * float(p["dir"]) / float(g["passo"]) * n), n)   # o passo segue o chão
+		else: q = int(floor(_t * float(p["fps"]) + float(p["fase"]))) % n
+		s.frame = linha * n + q
+		if linha < POVO_VE: s.flip_h = float(p["dir"]) < 0.0
+		else: s.flip_h = false
+		(p["it"] as Dictionary)["extra"] = Vector2(roundf(p["x"]), roundf(_altura_povo(cam, p["x"])))
 
 func _montar_chao() -> void:
 	var ch: Dictionary = _lay["chao"]
@@ -293,6 +387,7 @@ func _atualizar(dt: float) -> void:
 		var lar: float = float(an["x1"]) - float(an["x0"])
 		var bx: float = (ia["base"] as Vector2).x
 		ia["extra"] = Vector2(roundf(fposmod(bx - float(an["x0"]) + _t_anim * float(an["vx"]), lar) + float(an["x0"]) - bx), 0)
+	if not _povo.is_empty(): _mover_povo(dt)
 	# paralaxe. Node2D.position não confere se o valor mudou (cada atribuição manda a transformação ao
 	# RenderingServer e avisa os filhos), então só reposiciona o que de fato mudou: com a câmera parada, só os
 	# itens que se mexem sozinhos (vagalumes, fragmentos, brilhos) e as faixas que rolam.

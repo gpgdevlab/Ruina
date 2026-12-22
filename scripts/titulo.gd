@@ -632,6 +632,13 @@ func _painel(lado: int) -> void:
 	_txt(f8, nx, 152, nome, c.lightened(0.55))
 	var tx := fx + 2 if not esp else W - fx - 2 - _largura(fs, titulo)
 	_txt(fs, tx, 163, titulo, Color8(220, 200, 180))
+	# estilo de luta, numa faixa dentro da moldura (some quando aparece o PRONTO)
+	if not confirmado[lado]:
+		var es: String = Estilos.de(id).get("nome", "")
+		var le := _largura(fs, es)
+		var ex := fx + 4 if not esp else W - fx - 98
+		_r(ex - 1, 125, 96, 10, Color(0.05, 0.02, 0.1, 0.78)); _r(ex - 1, 125, 96, 1, c)
+		_txt(fs, ex + 47 - le / 2, 133, es, Color8(255, 220, 140), TINTA, false)
 	# roupa (skin): nome + tecla, com setinhas enquanto o lado ainda pode trocar
 	if Skins.quantas(id) > 1:
 		var rs := Skins.nome(id, skin[lado])

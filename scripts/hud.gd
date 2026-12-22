@@ -74,6 +74,7 @@ var _alvo: CanvasItem = self # onde _r() desenha
 var _larg_nome := [0, 0]
 var guarda := [1.0, 1.0]
 var _aviso_lado := [["", -9.0], ["", -9.0]]
+var _sequencia := [[0, "", -9.0], [0, "", -9.0]]   # [golpes, dano, quando]
 var marcas := [[], []]
 var treino := ""             # modo treino: texto do painel de números (vazio = desligado)
 
@@ -116,6 +117,10 @@ func definir_guarda(lado: int, v: float) -> void:
 	guarda[lado] = clampf(v, 0.0, 1.0)
 
 func aviso_lado(lado: int, texto: String) -> void:
+	var p := texto.split(" GOLPES  ")
+	if p.size() == 2 and p[0].is_valid_int():   # sequência: número grande do lado de quem bate
+		_sequencia[lado] = [int(p[0]), p[1], t]
+		return
 	_aviso_lado[lado] = [texto, t]
 
 func definir_treino(texto: String) -> void:
@@ -371,6 +376,19 @@ func _guarda_e_marcas(lado: int) -> void:
 		var ay := 66 - int(minf(idade, 0.15) / 0.15 * 6.0)
 		var c2 := Color8(255, 214, 120) if int(t * 10.0) % 2 == 0 or idade > 0.4 else Color.WHITE
 		texto_px(self, f8, Vector2(ax, ay), av[0], 8, c2, TINTA, true)
+	# contador da sequência: número grande que salta a cada golpe
+	var sq: Array = _sequencia[lado]
+	var id_s: float = t - float(sq[2])
+	if int(sq[0]) >= 2 and id_s < 1.4:
+		var n := str(sq[0])
+		var salto := int(maxf(0.0, 1.0 - id_s / 0.12) * 5.0)
+		var cn := Color.WHITE if id_s < 0.06 else (Color8(255, 120, 70) if int(sq[0]) >= 5 else Color8(255, 206, 96))
+		var ln := int(f8.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x)
+		var lg := maxi(int(f8.get_string_size("GOLPES", HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x), int(f8.get_string_size("DANO " + str(sq[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x))
+		var sx := 14 if lado == 0 else W - 14 - ln - 4 - lg
+		texto_px(self, f8, Vector2(sx, 98 - salto), n, 24, cn, TINTA, true)
+		texto_px(self, f8, Vector2(sx + ln + 4, 87), "GOLPES", 8, CREME, TINTA, true)
+		texto_px(self, f8, Vector2(sx + ln + 4, 98), "DANO " + str(sq[1]), 8, cn, TINTA, true)
 
 ## (18/12, correção) cada frasco da Calyx com a cor do seu estouro no Catalisador: laranja, verde, roxo (piscam cheios)
 const FRASCO_CORES := [Color8(255, 150, 40), Color8(110, 220, 80), Color8(170, 120, 255)]

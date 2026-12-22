@@ -58,6 +58,13 @@ static func agulha(ci: CanvasItem, t: float, p: Dictionary) -> void:
 		var y := -1.0 if i % 3 != 1 else 0.0
 		var c: Color = a[4] if i < 2 else (a[3] if i < 5 else Color(a[2], 0.75))
 		FxEsp.r(ci, x, y, 2 if i < 4 else 1, 1, c)
+	for i in 22:      # fita âmbar que afina, com brilho em cima
+		var fx := -18.0 - i * 2.0; var fh := 3 if i < 6 else (2 if i < 13 else 1)
+		FxEsp.r(ci, fx, -1 if fh > 1 else 0, 2, fh, a[3] if i < 6 else (a[2] if i < 15 else a[1]))
+		if i < 9: FxEsp.px(ci, fx, -1, a[4])
+	for i in 6:       # gotas que pingam e caem
+		var u := fposmod(t * 3.0 + FxEsp.h(i + 4), 1.0)
+		FxEsp.r(ci, -14.0 - u * 34.0, 3.0 + u * u * 26.0, 2, 3 if u < 0.6 else 2, a[3] if u < 0.4 else a[2])
 	# êmbolo
 	FxEsp.r(ci, -17, -4, 4, 8, T); FxEsp.r(ci, -16, -3, 2, 6, v[1]); FxEsp.r(ci, -16, -3, 1, 6, v[2])
 	FxEsp.r(ci, -13, -1, 2, 2, T)

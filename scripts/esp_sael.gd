@@ -23,19 +23,26 @@ class Tiro extends Projetil:
 		super.explodir(com_fx)
 	func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(dir, 1))
-		var c := minf(18.0 if curto else 34.0, foi)
-		FxEsp.r(self, -c, 0, c, 1, CR[1]); FxEsp.r(self, -c * 0.55, -1, c * 0.55, 3, CR[1]); FxEsp.r(self, -c * 0.4, 0, c * 0.4, 1, CR[3])
+		var c := minf(30.0 if curto else 62.0, foi)
+		FxEsp.r(self, -c, 0, c, 1, CR[1]); FxEsp.r(self, -c * 0.6, -1, c * 0.6, 3, CR[1]); FxEsp.r(self, -c * 0.45, 0, c * 0.45, 1, CR[4])
+		if not curto:      # duas fitas de luz se cruzam na cauda
+			for x in range(4, int(c), 2):
+				var y := sin(x * 0.22 - tempo * 40.0) * 5.0 * (1.0 - x / 70.0)
+				FxEsp.r(self, -x, y, 2, 1, CR[3] if x < 26 else CR[2]); FxEsp.r(self, -x, -y, 2, 1, CR[2] if x < 26 else CR[1])
+		for k in (3 if curto else 7):      # lascas que se soltam e caem
+			var u := fposmod(tempo * 3.6 + FxEsp.h(k + 3), 1.0); var lx := -6.0 - u * c * 0.9
+			if -lx > foi: continue
+			var ly := (FxEsp.h(k + 17) - 0.5) * 12.0 * u + u * u * 5.0
+			FxEsp.r(self, lx, ly, 2 if u < 0.6 else 1, 2 if u < 0.4 else 1, CR[4] if u < 0.3 else CR[2])
 		# lasca de cristal facetada: metade de cima clara, metade de baixo escura
-		var n := 7 if curto else 11; var alt := 2.0 if curto else 3.6
-		for x in range(-4, n):
-			var h := int(roundf(alt * (float(x) + 5.0) / 5.0 if x < 1 else alt * (float(n) - float(x)) / float(n - 1)))
+		var n := 10 if curto else 17; var alt := 3.0 if curto else 5.4
+		for x in range(-6, n):
+			var h := int(roundf(alt * (float(x) + 7.0) / 7.0 if x < 1 else alt * (float(n) - float(x)) / float(n - 1)))
 			FxEsp.r(self, x, -h - 1, 1, h * 2 + 3, T)
-		for x in range(-3, n - 1):
-			var h2 := int(roundf((alt - 0.4) * (float(x) + 4.0) / 4.0 if x < 1 else (alt - 0.4) * (float(n) - 1.0 - float(x)) / float(n - 2)))
-			FxEsp.r(self, x, -h2, 1, h2 + 1, CR[3] if x < 3 else CR[4]); FxEsp.r(self, x, 1, 1, h2, CR[2])
-		if not curto and foi > 14.0:      # duas lasquinhas acompanham o tiro grande
-			var g := sin(tempo * 22.0) * 5.0
-			FxEsp.r(self, -9, g - 1, 3, 2, CR[3]); FxEsp.r(self, -16, -g - 1, 2, 2, CR[2])
+		for x in range(-5, n - 1):
+			var h2 := int(roundf((alt - 0.4) * (float(x) + 6.0) / 6.0 if x < 1 else (alt - 0.4) * (float(n) - 1.0 - float(x)) / float(n - 2)))
+			FxEsp.r(self, x, -h2, 1, h2 + 1, CR[3] if x < 4 else CR[4]); FxEsp.r(self, x, 1, 1, h2, CR[2] if x < 7 else CR[1])
+			if x == 2: FxEsp.r(self, x, -h2, 1, h2 * 2 + 1, CR[4])
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 static func iniciar(l: Lutador, vel: float) -> void:
@@ -58,7 +65,7 @@ static func _atira(l: Lutador, extra: Dictionary) -> void:
 	var e: Dictionary = l.esp.duplicate()
 	e["classe"] = Tiro; e.merge(extra, true)
 	l.main_ref.criar_objeto(l, e, _boca(l))
-	Especiais._fx(l, "sael_boca", _boca(l), 0.14, {})
+	Especiais._fx(l, "sael_boca", _boca(l), 0.17, {})
 	Som.tocar("golpe_fraco_cristal", -4.0, 0.08); Som.tocar("ar_fraco", -7.0, 0.05)
 
 ## 1 = acabou
@@ -85,9 +92,10 @@ static func desenhar(ci: CanvasItem, nome: String, _t: float, p: Dictionary, k: 
 	match nome:
 		"sael_boca":                       # clarão em leque na boca do cano
 			for i in 5:
-				var v := Vector2(16.0 - absf(i - 2) * 4.0, 0).rotated((i - 2) * 0.55) * (1.0 - k * 0.6)
+				var v := Vector2(27.0 - absf(i - 2) * 7.0, 0).rotated((i - 2) * 0.55) * (1.0 - k * 0.6)
 				FxEsp.lin(ci, Vector2.ZERO, v, CR[2], 3); FxEsp.lin(ci, Vector2.ZERO, v * 0.7, CR[4], 1)
 			FxEsp.r(ci, -3, -3, 6, 6, CR[4])
+			FxEsp.anel(ci, Vector2(4, 0), 3.0 + k * 5.0, 7.0 + k * 9.0, 14, CR[3], 0.0, 1)
 		"sael_quebra":                     # o cristal se parte em lascas
 			var rr := float(p.get("r", 20.0))
 			for i in 9:

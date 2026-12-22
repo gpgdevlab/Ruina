@@ -141,6 +141,16 @@ class Martelo extends Projetil:
 		return super.origem_x(alvo)
 
 	func _draw() -> void:
+		var sentido := dir if fase == "voo" else -dir
+		for s in 2:      # dois arcos do giro em volta do martelo
+			for i in 16:
+				var a := giro * dir + s * PI - i * 0.13 * dir
+				var q0 := Vector2(cos(a), sin(a)) * (17.0 - i * 0.25)
+				FxEsp.r(self, q0.x, q0.y, 3 if i < 5 else (2 if i < 10 else 1), 3 if i < 5 else (2 if i < 10 else 1), RAIO[3] if i < 3 else (RAIO[2] if i < 7 else (RAIO[1] if i < 12 else RAIO[0])))
+		for i in 3:      # raios que ficam no caminho
+			EspThor.raio(self, Vector2(-sentido * (10.0 + i * 15.0), (FxEsp.h(i + int(tempo * 24.0)) - 0.5) * 12.0), Vector2(-sentido * (24.0 + i * 15.0), (FxEsp.h(i + 4 + int(tempo * 24.0)) - 0.5) * 16.0), i * 9 + int(tempo * 30.0), 8.0, 2 if i == 0 else 1, 0, 1.0 - i * 0.25)
+		if fase == "volta" and is_instance_valid(dono):      # a mão chama o martelo de volta
+			EspThor.raio(self, Vector2.ZERO, dono.posicao_osso(EspThor.MAO) - position, int(tempo * 24.0) * 7, 14.0, 1, 1, 0.8, int(tempo * 30.0))
 		if not poses.is_empty():
 			var qd: Dictionary = poses[posmod(int(giro / (PI / 4.0)), poses.size())]
 			var at: AtlasTexture = qd["tex"]

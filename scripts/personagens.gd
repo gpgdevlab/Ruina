@@ -180,7 +180,7 @@ const DADOS := {
 		"cor_escura": Color(0.08, 0.3, 0.1),
 		"tom_alt": Color(0.8, 0.85, 1.05),
 		"especiais": ESP_MORROWEN,
-		"golpes": {},
+		"golpes": {"chute_alto": {"ossos": ["hand_r", "hand_l"]}},
 	},
 	"CALYX": {
 		"nome": "CALYX",
@@ -202,7 +202,7 @@ const DADOS := {
 		"cor_escura": Color(0.1, 0.2, 0.26),  # bronze oxidado
 		"tom_alt": Color(1.08, 0.9, 0.74),
 		"especiais": ESP_GRAEL,
-		"golpes": {},
+		"golpes": {"chute_alto": {"ossos": ["hand_r", "hand_l"]}},
 	},
 	"VESPERA": {
 		"nome": "VESPERA",
@@ -224,7 +224,7 @@ const DADOS := {
 		"cor_escura": Color(0.24, 0.07, 0.04),
 		"tom_alt": Color(0.8, 0.9, 1.1),
 		"especiais": ESP_OGRUM,
-		"golpes": {"direto": {"prep_max": 16}, "chute_alto": {"prep_max": 18}},   # mais pesado: sai mais devagar
+		"golpes": {"direto": {"prep_max": 16}, "chute_alto": {"ossos": ["hand_r", "hand_l"], "prep_max": 18}},   # mais pesado: sai mais devagar
 	},
 	"CRYSSE": {
 		"nome": "CRYSSE",
@@ -236,7 +236,7 @@ const DADOS := {
 		"tom_alt": Color(1.08, 0.86, 0.86),
 		"especiais": ESP_CRYSSE,
 		"fx_vitoria": "geada_nevasca",
-		"golpes": {},
+		"golpes": {"rasteira": {"ossos": ["hand_r", "hand_l"]}, "chute_alto": {"ossos": ["hand_r", "hand_l"]}},
 	},
 	"QUILLON": {
 		"nome": "QUILLON",
@@ -258,7 +258,7 @@ const DADOS := {
 		"cor_escura": Color(0.1, 0.09, 0.2),  # negro-azulado
 		"tom_alt": Color(0.85, 0.95, 1.1),
 		"especiais": ESP_THALLOW,
-		"golpes": {},
+		"golpes": {"chute_alto": {"ossos": ["hand_r", "hand_l"]}},
 	},
 	"ODRANE": {
 		"nome": "ODRANE",
@@ -269,7 +269,7 @@ const DADOS := {
 		"cor_escura": Color(0.03, 0.2, 0.24),
 		"tom_alt": Color(1.08, 0.86, 0.8),
 		"especiais": ESP_ODRANE,
-		"golpes": {},
+		"golpes": {"chute_alto": {"ossos": ["hand_r", "hand_l"]}},
 	},
 	"VESSRA": {
 		"nome": "VESSRA",
@@ -293,7 +293,10 @@ const DADOS := {
 		"eco": Color(1.0, 0.78, 0.3),        # ancestrais de pó dourado repetem os golpes dela
 		"especiais": ESP_ISKRA,
 		"fx_vitoria": "coro_lancamento",
-		"golpes": {},
+		"golpes": {   # (21/12) o cajado é que acerta: estocada, golpe de cima, gancho, estocada baixa, varrida e golpe no ar
+			"jab": {"ossos": ["arma"]}, "direto": {"ossos": ["arma"]}, "chute_alto": {"ossos": ["arma"]},
+			"soco_baixo": {"ossos": ["arma"]}, "rasteira": {"ossos": ["arma"]}, "soco_ar": {"ossos": ["arma"]},
+		},
 	},
 	"VAELOR": _D_VAELOR.DADOS,
 	"KESSA": _D_KESSA.DADOS,

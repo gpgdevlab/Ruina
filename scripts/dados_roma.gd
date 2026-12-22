@@ -20,8 +20,8 @@ const DADOS := {
 	"golpes": {
 		"jab": {"dano": 52.0, "prep_max": 8, "recup": 0.17, "empurra": 190.0},
 		"direto": {"dano": 98.0, "prep_max": 17, "recup": 0.34, "empurra": 280.0, "atordoa": 0.46},
-		"chute": {"dano": 82.0, "prep_max": 14, "recup": 0.26, "empurra": 250.0},
-		"chute_alto": {"dano": 128.0, "prep_max": 20, "recup": 0.38, "empurra": 280.0},
+		"chute": {"ossos": ["hand_r", "hand_l"], "dano": 82.0, "prep_max": 14, "recup": 0.26, "empurra": 250.0},
+		"chute_alto": {"ossos": ["hand_r", "hand_l"], "dano": 128.0, "prep_max": 20, "recup": 0.38, "empurra": 280.0},
 		"soco_baixo": {"dano": 48.0, "prep_max": 7, "recup": 0.18},
 		"rasteira": {"dano": 96.0, "prep_max": 15, "recup": 0.46},
 		"soco_ar": {"dano": 78.0}, "chute_ar": {"dano": 100.0},

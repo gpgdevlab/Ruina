@@ -25,8 +25,8 @@ const DADOS := {
 		"jab": {"vel": 2.0, "recup": 0.11, "dano": 42.0, "empurra": 130.0},
 		"direto": {"vel": 1.333, "recup": 0.2, "dano": 88.0, "empurra": 190.0},
 		"chute": {"vel": 1.333, "recup": 0.15, "dano": 70.0, "empurra": 160.0},
-		"chute_alto": {"vel": 1.333, "recup": 0.27, "dano": 106.0, "empurra": 200.0},
+		"chute_alto": {"ossos": ["hand_r", "hand_l"], "vel": 1.333, "recup": 0.27, "dano": 106.0, "empurra": 200.0},
 		"soco_baixo": {"vel": 1.333, "recup": 0.12, "dano": 40.0},
-		"rasteira": {"vel": 1.333, "recup": 0.36},
+		"rasteira": {"ossos": ["hand_r", "hand_l"], "vel": 1.333, "recup": 0.36},
 	},
 }

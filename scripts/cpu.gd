@@ -19,11 +19,20 @@ var plano := "esperar"
 var tempo_plano := 0.0
 var espera := 0.4           # intervalo mínimo entre golpes
 var _ameaca_vista := ""   # última ameaça já rolada (uma rolagem por ameaça; outra quando muda de tipo)
+var _viu_erro := false      # já rolou o castigo deste golpe no vazio
 var _viu_contato := false   # já rolou a emenda deste golpe
 var _apertou := false       # o golpe do plano já saiu
 var _defesa_baixa := false
 var _tentou_escapar := false   # já rolou a chance de escapar deste agarrão
 var _op_defendeu := 0.0        # há quanto tempo o oponente defendeu (contra quem só defende: agarrão / golpe alto)
+
+# (22/12) a CPU guarda o especial: depois de usar um, luta um bom tempo só com golpes e evita repetir o mesmo
+const PAUSA_ESPECIAL := [9.0, 17.0]   # s entre um especial e a vontade de usar outro
+var _pausa_esp := 0.0
+static var _RITMO: float = 0.15 if "--esp_teste" in OS.get_cmdline_user_args() else 1.0   # só para medir acertos
+var _esp_usado := -1        # último especial usado
+var _esp_pedido := 0        # o que ela acabou de pedir
+var _estado_ant := ""
 
 var stats := {}             # contadores do --soak do main.gd (vazio = desligado; só contam, não decidem nada)
 var _ultimo_botao := ""
@@ -51,6 +60,7 @@ var _atraso_seguinte := 0.05
 func _ready() -> void:
 	rng.randomize()
 	rng.seed = rng.seed ^ hash(get_instance_id())   # duas CPUs criadas no mesmo quadro não decidem igual
+	_pausa_esp = rng.randf_range(3.0, 7.0) * _RITMO   # não abre a luta com especial
 
 func decidir(eu: Lutador) -> Dictionary:
 	var e := {"x": 0.0, "y": 0.0, "jab": false, "direto": false, "chute": false, "chute_alto": false, "especial": false}
@@ -78,17 +88,21 @@ func decidir(eu: Lutador) -> Dictionary:
 		e = _roteiro(eu, op, e, frente, dist, dt)
 		ultima = e
 		return e
-	espera -= dt; tempo_plano -= dt
+	espera -= dt; tempo_plano -= dt; _pausa_esp -= dt
+	if eu.estado == "especial" and _estado_ant != "especial":
+		_pausa_esp = _RITMO * rng.randf_range(PAUSA_ESPECIAL[0], PAUSA_ESPECIAL[1]) / clampf(ritmo, 0.8, 1.4); _esp_usado = _esp_pedido
+	_estado_ant = eu.estado
 	# emenda: o golpe fraco encostou; às vezes continua com jab/direto ou solta um especial (uma rolagem por golpe)
 	if eu.estado == "golpe" and eu.contato_golpe != "":
 		if not _viu_contato:
 			_viu_contato = true
-			if rng.randf() < reacao * 0.6:
+			if rng.randf() < reacao * (0.75 if eu.contato_golpe == "acertou" else 0.45):
 				var ek := _escolher(eu, op, dist, "")
-				if float(ek[0]) >= 0.35:
+				if eu.golpe.get("forca", "") == "fraco" and float(ek[0]) >= 0.35 and (eu.emendas().is_empty() or rng.randf() < 0.4):
 					e["especial" if ek[1] == 0 else "especial2"] = true; e["forca"] = _esp_forca
-				elif eu.golpe_nome == "jab" and eu.contato_golpe == "acertou":
-					e["direto" if eu.jabs >= 2 or rng.randf() < 0.5 else "jab"] = true
+				elif eu._levantou:   # o rival subiu: às vezes pula atrás e bate no ar
+					e["y"] = -1.0; plano = "pulo_frente"; _apertou = true; tempo_plano = 0.9
+				else: _emenda(eu, e)
 				if not stats.is_empty(): _contar(eu, e)
 				ultima = e
 				return e
@@ -101,11 +115,16 @@ func decidir(eu: Lutador) -> Dictionary:
 		ultima = e
 		return e
 	_tentou_escapar = false
+	if eu.estado == "caido":   # às vezes levanta rápido, às vezes demora (senão o rival decora o tempo)
+		e["rapido"] = int(eu._relogio * 0.7 + eu.jogador) % 2 == 0
+		ultima = e
+		return e
 	_op_defendeu = 0.0 if op.estado == "defendendo" else _op_defendeu + dt
 	# ----- reações (uma rolagem por ameaça) -----
 	var ameaca := _ameaca(eu, op, dist)
 	if ameaca != "" and ameaca != _ameaca_vista:
 		_ameaca_vista = ameaca
+		eu.cpu_perfeita = rng.randf() < reacao * 0.16
 		# (18/12) um especial que responde a esta ameaça (bolso/espelho/armadura contra projétil e golpe,
 		# raízes/cúpula/grade contra pulo, mergulho/passo por baixo do projétil)
 		var resp := _escolher(eu, op, dist, ameaca)
@@ -124,20 +143,33 @@ func decidir(eu: Lutador) -> Dictionary:
 				"ar":
 					plano = "antiaereo" if rng.randf() < 0.35 and dist < 110 else "defender"
 					_defesa_baixa = false
-					if eu.esp.get("tipo", "") == "pilar" and _vale_especial(eu, op, dist) > 0.6 and rng.randf() < 0.6:
-						plano = "especial"; _esp_k = 0
+					if eu.esp.get("tipo", "") == "pilar" and _pausa_esp <= 3.0 and _vale_especial(eu, op, dist) > 0.6 and rng.randf() < 0.6:
+						plano = "especial"; _esp_k = 0; _esp_pedido = 0
 				_:
 					plano = "defender"
 					_defesa_baixa = op.altura_golpe() == "baixo" or (op.altura_golpe() == "medio" and rng.randf() < 0.3)
 			tempo_plano = 0.45; _apertou = false
 	elif ameaca == "":
 		_ameaca_vista = ""
+	# o rival errou o golpe no vazio e ainda está recolhendo: castiga com um forte (ou chega arrancando)
+	var errou: bool = op.estado == "golpe" and op.contato_golpe == "" and not op.golpe.is_empty() and op.boneco.t > float(op.golpe["ativo"][1])
+	if errou and not _viu_erro and eu.estado in ["parado", "andando", "agachado"]:
+		_viu_erro = true
+		if rng.randf() < reacao:
+			if eu.golpe_alcanca("direto", FOLGA_CPU): e["direto"] = true; ultima = e; return e
+			if _algum_alcanca(eu): plano = "atacar"; espera = 0.0; _apertou = false; tempo_plano = 0.3
+			elif dist < 150.0: e["arranque"] = 1; plano = "atacar"; espera = 0.0; _apertou = false; tempo_plano = 0.4
+	elif not errou: _viu_erro = false
 	# ----- planos -----
 	if tempo_plano <= 0.0 and eu.estado in ["parado", "andando", "agachado"]:
 		_novo_plano(eu, op, dist)
 	match plano:
-		"aproximar": e["x"] = frente
-		"recuar": e["x"] = -frente
+		"aproximar", "recuar":
+			var vai := 1 if plano == "aproximar" else -1
+			e["x"] = frente * vai
+			if not _apertou:   # uma vez por plano: talvez arranque em vez de só andar
+				_apertou = true
+				if eu.estado in ["parado", "andando"] and rng.randf() < (0.4 if vai > 0 and dist > 110.0 else (0.35 if vai < 0 else 0.0)): e["arranque"] = vai
 		"agachar": e["y"] = 1.0
 		"esperar": pass
 		"defender":
@@ -169,15 +201,26 @@ func decidir(eu: Lutador) -> Dictionary:
 		"agarrar":   # anda colado e agarra (contra quem fica defendendo)
 			if not _apertou:
 				var kf := _k_tipo(eu, "forja")
-				if kf >= 0 and eu.pode_especial(kf) and dist <= float(eu.especiais[kf].get("alcance", 72.0)) - 4.0 \
+				if kf >= 0 and _pausa_esp <= 0.0 and eu.pode_especial(kf) and dist <= float(eu.especiais[kf].get("alcance", 72.0)) - 4.0 \
 						and eu.estado in ["parado", "andando"] and rng.randf() < 0.35:
-					e["especial" if kf == 0 else "especial2"] = true; e["forca"] = "forte"; _apertou = true   # Três Golpes de Forja
+					e["especial" if kf == 0 else "especial2"] = true; e["forca"] = "forte"; _apertou = true; _esp_pedido = kf   # Três Golpes de Forja
 				elif dist <= Lutador.AGARRAO_DIST - 4.0 and eu.estado in ["parado", "andando"]:
 					e["direto"] = true; e["x"] = frente; _apertou = true
 				else: e["x"] = frente
 	if not stats.is_empty(): _contar(eu, e)
 	ultima = e
 	return e
+
+## continua a sequência do estilo: prefere o que levanta o rival quando já dá
+func _emenda(eu: Lutador, e: Dictionary) -> void:
+	var op := eu.emendas()
+	if op.is_empty(): return
+	var g: String = op[rng.randi() % op.size()]
+	for o in op:
+		if eu.corrente + 1 >= int(eu.golpes[o].get("levanta_min", 99)) and rng.randf() < 0.6: g = o
+	e[BOTAO[g][0]] = true
+	if g == "rasteira": e["chute"] = true
+	e["y"] = float(BOTAO[g][1])
 
 ## estatística para o --soak: tempo parada, empurrando a parede, sequência do mesmo botão
 func _contar(eu: Lutador, e: Dictionary) -> void:
@@ -236,13 +279,17 @@ func _livre_especial(eu: Lutador) -> bool:
 ## (projetil, projetil_longe, ar, golpe). Também decide a força (_esp_forca) pela distância.
 func _escolher(eu: Lutador, op: Lutador, dist: float, reage: String) -> Array:
 	var melhor := [0.0, 0]
+	# responder a uma ameaça (projétil, pulo) pode vir um pouco antes do fim da pausa
+	if _pausa_esp > (3.0 if reage != "" else 0.0): return melhor
 	for k in eu.especiais.size():
 		if not eu.pode_especial(k): continue
 		var e: Dictionary = eu.especiais[k]
 		if e.has("catalisador") and eu.frascos >= 3: e = e["catalisador"]
 		var v := _vale_um(eu, op, dist, e, reage) * rng.randf_range(0.7, 1.3)   # sorteio: os dois especiais aparecem
+		if k == _esp_usado: v *= 0.55
 		if v > float(melhor[0]): melhor = [minf(v, 1.0), k]
 	if float(melhor[0]) > 0.0:
+		_esp_pedido = melhor[1]
 		var e2: Dictionary = eu.especiais[melhor[1]]
 		_esp_forca = "forte"
 		match e2.get("tipo", ""):

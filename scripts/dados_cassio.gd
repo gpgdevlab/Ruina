@@ -23,11 +23,11 @@ const DADOS := {
 	# boxe: os dois botões de chute também são socos; só a rasteira usa a perna
 	"golpes": {
 		"jab": {"vel": 2.0, "recup": 0.1, "dano": 43.0},
-		"direto": {"vel": 1.333, "dano": 82.0, "recup": 0.22},
-		"chute": {"ossos": ["hand_r", "hand_l"], "vel": 1.333, "dano": 70.0, "raio": 0.085},
+		"direto": {"vel": 1.333, "dano": 82.0, "recup": 0.22, "empurra": 205.0},
+		"chute": {"ossos": ["hand_r", "hand_l"], "vel": 1.333, "dano": 70.0, "raio": 0.12},
 		"chute_alto": {"ossos": ["hand_r", "hand_l"], "vel": 1.333, "dano": 108.0, "raio": 0.09},
 		"soco_baixo": {"vel": 2.0, "dano": 38.0},
 		"salto_alto": {"ossos": ["hand_r", "hand_l"]},
-		"chute_ar": {"ossos": ["hand_r", "hand_l"]},
+		"chute_ar": {},
 	},
 }

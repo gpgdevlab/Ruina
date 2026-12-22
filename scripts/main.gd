@@ -147,6 +147,9 @@ func _lutadores(roteiro1: Array, roteiro2: Array) -> void:
 		p.caiu_no_chao.connect(_ao_cair)
 		p.lancou.connect(_ao_lancar)
 		p.aviso_luta.connect(_ao_aviso)
+		p.arrancou.connect(_ao_arrancar)
+		var ra := RastroGolpe.new(); ra.dono = p; ra.z_index = 9
+		ra.cor = p.dados.get("cor", Color.WHITE); add_child(ra)
 	p1.oponente = p2; p2.oponente = p1
 
 ## monta (e guarda no cache do FX) as animações de efeito que a luta vai usar, para o primeiro acerto da
@@ -400,6 +403,7 @@ func _separar() -> void:
 	# um não atravessa o outro (a não ser pulando por cima)
 	if absf(p1.position.y - p2.position.y) > 62.0: return
 	if p1.oculto or p2.oculto: return
+	if (p1.estado == "queda" and p2.no_ar()) or (p2.estado == "queda" and p1.no_ar()): return   # perseguição no ar: chega perto
 	var d := p2.position.x - p1.position.x
 	var minimo := MEIA_LARGURA * 2.0
 	if absf(d) >= minimo: return
@@ -429,6 +433,7 @@ func criar_objeto(quem: Lutador, e: Dictionary, pos: Vector2, dir := 0) -> Proje
 	pr.iniciar(quem, esp, dir if dir != 0 else quem.olhando)
 	efeitos.add_child(pr)
 	projeteis.append(pr)
+	if pr.voador(): FxForca.luz(pr, quem)
 	var slot: String = esp.get("slot", "projetil" if not (pr is ObjEsp) else "")
 	if slot == "projetil": quem.projetil = pr
 	elif slot == "armadilha":
@@ -510,7 +515,18 @@ func _ao_acertar(atacante: Lutador, defensor: Lutador, dano: float, ponto: Vecto
 	else: particulas.impacto(ponto, dir, clampf((dano - 30.0) / 70.0, 0.0, 1.0) if not defensor.foi_contra else 1.0, pal)
 	tremor = 0.12 if defendeu else (0.22 if dano >= 80.0 else 0.14)
 	tremor_forca = 1 if defendeu else (3 if dano >= 80.0 else 2)
+	_tremor_dir = float(dir)
+	if not defendeu and defensor.foi_contra: tremor = 0.28; tremor_forca = 4
+	if not defendeu and defensor.bateu_parede:   # costas na parede: poeira na altura do corpo e baque
+		particulas.queda(Vector2(defensor.position.x, 0)); particulas.poeira(Vector2(defensor.position.x + dir * 10.0, -50), 6)
+		Som.tocar("queda", -5.0, 0.1); tremor = 0.28
+	if not defendeu and defensor.veio_especial: FxForca.impacto(efeitos, atacante, defensor, ponto, dano, dir)
 	if cenario: cenario.impacto(ponto, dano, defendeu)
+
+func _ao_arrancar(quem: Lutador, dir: int) -> void:
+	var pe := Vector2(quem.position.x - quem.olhando * dir * 12.0, 0)
+	FX.tocar_tinta(efeitos, "poeira_pouso", pe, quem.olhando * dir, 9, _cor_poeira(), _luz_fx())
+	particulas.poeira(pe, 3)
 
 func _ao_pousar(quem: Lutador) -> void:
 	FX.tocar_tinta(efeitos, "poeira_pouso", Vector2(quem.position.x, 0), quem.olhando, 9, _cor_poeira(), _luz_fx())
@@ -545,6 +561,7 @@ func _topo(p: Lutador) -> float:
 	var g := sp.get_global_transform()
 	return minf((g * r.position).y, (g * (r.position + r.size)).y)
 
+var _tremor_dir := 1.0
 func _atualizar_camera(dt: float, imediato := false) -> void:
 	var meio := (p1.position.x + p2.position.x) * 0.5
 	var alvo_x := clampf(meio, -CAM_LIMITE, CAM_LIMITE)
@@ -564,7 +581,10 @@ func _atualizar_camera(dt: float, imediato := false) -> void:
 	if _medir_cam: _medir_camera()
 	tremor = maxf(0.0, tremor - dt)
 	if tremor > 0.0 and tremor_forca > 0:
-		camera.offset = Vector2(randi_range(-tremor_forca, tremor_forca), randi_range(-tremor_forca, tremor_forca))
+		# o tranco vai na direção do golpe, volta e morre; o vertical é só um tremidinho
+		var f := float(tremor_forca) * minf(1.0, tremor / 0.12)
+		var ida := _tremor_dir if (Engine.get_physics_frames() / 2) % 2 == 0 else -_tremor_dir * 0.6
+		camera.offset = Vector2(roundf(f * ida), randi_range(-1, 1) if tremor_forca > 1 else 0)
 	else:
 		camera.offset = Vector2.ZERO
 

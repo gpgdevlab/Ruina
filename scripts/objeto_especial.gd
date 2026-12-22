@@ -71,6 +71,7 @@ func iniciar(dono_: Node2D, esp_: Dictionary, dir_: int) -> void:
 			fase = "desce"; p["alt"] = 96.0
 		"semente":
 			fase = "plantada"
+			FxForca.trilha.call_deferred(dono_.get_parent() if dono_.camada_fx == null else dono_.camada_fx, dono_.position.x + dir * 22.0, position.x)
 		"lanterna":
 			fase = "sobe"
 			var op := _alvo()
@@ -206,6 +207,9 @@ func apos_acerto(alvo: Node2D) -> void:
 			if alvo.estado != "defendendo" and is_instance_valid(dono):
 				dono.frascos = mini(3, dono.frascos + 1)
 				EspCalyx.gota_volta(self, alvo)
+			explodir()
+		"cacos":      # o revide do Espelho também colhe uma amostra
+			if alvo.estado != "defendendo" and is_instance_valid(dono): dono.frascos = mini(3, dono.frascos + 1)
 			explodir()
 		"catalisador":
 			EspCalyx.catalisador_acertou(self)
