@@ -7,9 +7,10 @@ O `cassio.blend` antigo estava atrás do jogo (faltavam `jab`, `kick_front`, `da
 | 1 | `poses.py` | Lê os ossos 2D de cada quadro do atlas e acha a pose 3D que cai em cima deles (erro máximo: 0,5 px). |
 | 2 | `modelo.py` | Monta em cima do corpo antigo: rosto, cabelo, gravata, sobretudo, arma e soco inglês. |
 | 3 | `tecido.py` | Simula casaco e gravata em cada animação e grava o resultado em ossos (`pano_*`). |
+| 3b | `roupa.py` + `../remodelagem/pano.py` | Rosto pela referência (`FORCA` diz quanto do traço entra: 1 vira caricatura), cabelo fixo, barba, calça em peça única, sapato e gravata (com física, presa perto da camisa), por cima do casaco já simulado. |
 | 4 | `fura.py` | Verificador: passa por todos os quadros e conta onde perna, mão ou arma atravessam o casaco. |
 | 5 | `../../pipeline/pixel_render.py` | Renderiza os quadros. |
-| 6 | `atlas.py` | Pinta as três roupas, junta tudo no atlas e para se um osso sair do lugar ou se o layout mudar entre as roupas. |
+| 6 | `../remodelagem/atlas.py` | Pinta as três roupas, junta tudo no atlas e para se um osso sair do lugar ou se o layout mudar entre as roupas. |
 | 7 | `retrato.py` | Faz os retratos de 24, 32, 64 e 96 px com o mesmo modelo. |
 
 As cores ficam em `../../modelagem/pxchar_cassio.py`.
@@ -35,11 +36,17 @@ A simulação fica no Blender, não no jogo: o Godot só toca os sprites prontos
 ```
 python poses.py cassio_antigo.blend cassio.json cassio_passinho.json poses.npz
 python modelo.py cassio_antigo.blend modelo.blend
-python tecido.py modelo.blend poses.npz cassio.blend "" pasta_sim
+python tecido.py modelo.blend poses.npz cassio_casaco.blend "" pasta_sim
+python roupa.py cassio_casaco.blend cassio_roupa.blend
+python ../remodelagem/pano.py cassio_roupa.blend poses.npz cassio.blend "" pasta_gravata soma
 python fura.py cassio.blend
 python ../../pipeline/pixel_render.py -- --id cassio --blend cassio.blend --out render --nopack 1
-python atlas.py render ../../../assets/cassio/pixel saida
+python ../remodelagem/atlas.py cassio render ../../../assets/cassio/pixel saida
 python retrato.py cassio.blend tmp ../../../assets/retratos
 ```
 
-O `cassio_antigo.blend` é a versão anterior de `fonte-blender/modelos/cassio.blend` (está no histórico do git). O de agora já é o resultado do `tecido.py`, com as 27 animações dentro.
+O `cassio_antigo.blend` é a primeira versão de `fonte-blender/modelos/cassio.blend` (está no histórico do git). O `modelos/cassio_casaco.blend` é o resultado do `tecido.py`: as 27 animações com o casaco já simulado, antes da calça e da gravata novas.
+
+## Calça
+
+Eram duas malhas por perna: a coxa colada no corpo e a canela solta por cima. Por isso o degrau no joelho e a barra serrilhada. Agora cintura e pernas são fundidas em um volume, com corte reto do joelho para baixo, vinco e a quebra do pano em cima do sapato. O corpo escondido embaixo foi apagado: não sobra nada para furar o pano.

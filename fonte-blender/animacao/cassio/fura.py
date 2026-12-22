@@ -16,6 +16,6 @@ for a in sorted(x.name for x in bpy.data.actions if not x.name.startswith("_") a
     for k in range(n):
         sc.frame_set(1 + 2 * k); ev = bpy.context.evaluated_depsgraph_get(); C = pts(cas, ev); T = BVHTree.FromPolygons([tuple(p) for p in C], fora); Q = pts(co, ev); arma = pts(D["pistola"], ev); usa = np.ptp(arma, axis=0).max() > .05
         cruza = lambda P, F: {x for x, _ in T.overlap(BVHTree.FromPolygons([tuple(p) for p in P], F))}; pol = lambda o: [tuple(p.vertices) for p in o.data.polygons]
-        res["perna"].append(len(set.union(cruza(Q, F_PERNA), *(cruza(pts(D[x + l], ev), pol(D[x + l])) for x in ("calca", "sapato") for l in "lr"))))
+        res["perna"].append(len(set.union(cruza(Q, F_PERNA), *(cruza(pts(D[x], ev), pol(D[x])) for x in ("calca", "calcal", "calcar", "sapatol", "sapator") if x in D))))
         res["mão"].append(len(cruza(Q, F_MAO))); res["arma"].append(len(cruza(arma, pol(D["pistola"]))) if usa else 0)
     print("FURA %-12s" % a, "  ".join("%s %s" % (t, "ok" if max(r) <= 6 else "%d (quadro %d; %d quadros)" % (max(r), r.index(max(r)), sum(x > 6 for x in r))) for t, r in res.items()), flush=True)
