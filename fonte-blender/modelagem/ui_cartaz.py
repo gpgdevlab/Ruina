@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw, ImageFont
 from fontTools.ttLib import TTFont
 OSSO, TINTA, LUZ = (246, 234, 210), (21, 10, 36), (255, 243, 210)
 TARDE = ["592e73", "803c7e", "ba5a8b", "d8697e", "e88a70", "f2ab72", "ffd08a"]       # céu do pôr do sol, do alto ao horizonte
-NOITE = ["1c1230", "241a48", "2c2a66", "35418a", "4660a8", "6488c0"]                 # céu do outro lado, já de noite
+NOITE = ["180e2c", "261546", "3a2068", "512e8c", "6f45b0", "9668d0"]                 # céu do outro lado, já de noite
 hexa = lambda c: tuple(int(c[i:i+2], 16) for i in (0, 2, 4))
 BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16
 CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?.,-:ÁÂÃÉÊÍÓÔÕÚÇ"      # a mesma ordem de scripts/hud.gd

@@ -16,7 +16,7 @@ const CZ := preload("res://scripts/cartaz.gd")
 const W := 480
 const H := 270
 const LETRAS_POR_S := 42.0
-const REI := Color(1.0, 0.62, 1.15)   # tinge a noite para o roxo do Rei
+const REI := Color(0.62, 0.5, 0.86)   # escurece a noite para o Rei
 const TRAVA := 0.22               # s sem aceitar tecla ao trocar de página (evita pular duas sem querer)
 
 var paginas: Array = []
@@ -271,10 +271,10 @@ func _cabecalho(y: int, s: String, rei := false) -> void:
 	CZ.tira(ui, y + 4, y - 6, 36, 1 if rei else 0, REI if rei else Color.WHITE, 60.0 - y if rei else 110.0 - y)
 	CZ.letras_c(ui, W / 2, y + 3, s, CZ.OSSO if rei else CZ.TINTA, CZ.TINTA if rei else Color(0, 0, 0, 0))
 
-## cor de quem aparece: o jogador é brasa, os rivais são noite e o Rei é roxo
+## cor de quem aparece: o jogador é o pôr do sol, os rivais são o cristal e o Rei é o roxo escuro
 func _cor(id: String) -> Color:
 	if id == MH.CHEFE: return CZ.ROXO
-	return CZ.VERM if id == MH.jogador else CZ.AZUL
+	return CZ.SOL if id == MH.jogador else CZ.CRISTAL
 
 ## retrato 96 contra o céu do lado dele; espelhado quando olha para a esquerda; apagado quando não fala
 func _retrato_grande(id: String, x: int, y: int, espelhar: bool, aceso: bool) -> void:
@@ -344,7 +344,7 @@ func _desenhar_fala(p: Dictionary) -> void:
 	var linhas := _quebrar("\u201c" + String(p.get("texto", "")) + "\u201d", W - 20 - 28)
 	var by := 201; var bh := 54
 	_folha(10, by, W - 24, bh)
-	CZ.etiqueta(ui, CZ.M, 20 if quem == esq else W - 24, by - 9, _nome(quem), CZ.OSSO, _cor(quem), -1 if quem == esq else 1, 6)
+	CZ.etiqueta(ui, CZ.M, 20 if quem == esq else W - 24, by - 9, _nome(quem), CZ.TINTA if quem == MH.jogador else CZ.OSSO, _cor(quem), -1 if quem == esq else 1, 6)
 	_escrever(linhas, 24, by + (24 if linhas.size() < 3 else 21), 14, int(letras))
 	_dica(letras >= _total_letras(), W - 14, by + bh)
 
@@ -361,7 +361,7 @@ func _escada() -> void:
 		var atual := i == MH.luta
 		var oculto := id == MH.CHEFE and i > MH.luta
 		if atual: _r(x - 2, y - 2, cel + 4, cel + 4, CZ.AMA if fmod(t, 0.5) < 0.33 else CZ.OSSO)
-		_r(x, y, cel, cel, (CZ.ROXO if id == MH.CHEFE else CZ.AZUL) if atual or oculto else CZ.TINTA2)
+		_r(x, y, cel, cel, (CZ.ROXO if id == MH.CHEFE else CZ.CRISTAL) if atual or oculto else CZ.TINTA2)
 		var mod := Color.WHITE
 		if i < MH.luta: mod = Color(0.4, 0.38, 0.38)
 		elif i > MH.luta: mod = Color(0.75, 0.72, 0.72)

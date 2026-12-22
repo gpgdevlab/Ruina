@@ -3,10 +3,12 @@ extends RefCounted
 ## cores do Santuário: pôr do sol do lado 1, noite do lado 2, ruínas em silhueta e luz só no que importa. Toda tela desenha com estas peças (const CZ := preload(...)),
 ## então mudar uma cor ou fonte aqui muda o jogo inteiro. As imagens saem de fonte-blender/modelagem/ui_cartaz.py.
 
-const VERM := Color8(214, 84, 82)        # brasa: cor do lado 1 e do perigo
+const VERM := Color8(214, 84, 82)        # brasa: perigo e nocaute
 const VERM_ESC := Color8(146, 50, 78)
-const AZUL := Color8(78, 112, 196)       # noite: lado 2 (2P ou CPU)
-const AZUL_ESC := Color8(48, 66, 140)
+const SOL := Color8(242, 146, 104)       # lado 1: o pôr do sol
+const SOL_ESC := Color8(204, 96, 104)
+const CRISTAL := Color8(142, 98, 214)    # lado 2 (2P ou CPU): o lilás do Cristal-Mãe
+const CRISTAL_ESC := Color8(92, 58, 160)
 const ROXO := Color8(74, 42, 140)        # o Rei Sem Coroa
 const ROXO_ESC := Color8(46, 24, 96)
 const OSSO := Color8(246, 234, 210)      # letra e fios claros
@@ -16,8 +18,9 @@ const AMA := Color8(255, 200, 115)       # luz do horizonte: destaque
 const LUZ := Color8(255, 243, 210)       # a luz que sai do corte
 const CINZA := Color8(158, 138, 192)     # texto apagado sobre a TINTA
 const FIO := Color8(150, 118, 190)       # fio lilás das molduras
-const LADO := [VERM, AZUL]
-const LADO_ESC := [VERM_ESC, AZUL_ESC]
+const LADO := [SOL, CRISTAL]
+const LADO_ESC := [SOL_ESC, CRISTAL_ESC]
+const LADO_LETRA := [TINTA, OSSO]        # cor da letra em cima da cor do lado
 
 # fontes: [arquivo, corpo em que cada ponto da letra cai num pixel da tela, altura da maiúscula]
 const P := 0      # Tiny5, 5 px: dicas e legendas

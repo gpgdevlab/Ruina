@@ -1,6 +1,6 @@
 extends Control
 ## Placar da luta (tela base 480x270, coordenadas inteiras; peças em cartaz.gd): barras de vida
-## na cor do pôr do sol, com um fio de luz em volta, retrato na cor do lado (brasa = 1, noite = 2), relógio numa placa de tinta
+## na cor do pôr do sol, com um fio de luz em volta, retrato na cor do lado (pôr do sol = 1, cristal = 2), relógio numa placa de tinta
 ## e avisos numa faixa que corta a tela, com as letras partidas pelo golpe.
 ##
 ## API usada pelo main.gd:
@@ -348,7 +348,7 @@ func _relogio() -> void:
 # ---------------------------------------------------------------- aviso central
 ## cores de cada tipo de aviso: [faixa, retícula, letra, sombra]
 const AVISOS := {"ouro": [CZ.AMA, Color8(240, 160, 110), CZ.TINTA, Color8(216, 122, 96)], "sangue": [CZ.VERM, CZ.VERM_ESC, CZ.OSSO, CZ.TINTA],
-	"runa": [CZ.AZUL, CZ.AZUL_ESC, CZ.OSSO, CZ.TINTA]}
+	"runa": [CZ.CRISTAL, CZ.CRISTAL_ESC, CZ.OSSO, CZ.TINTA]}
 
 func _aviso() -> void:
 	var txt := mostrado

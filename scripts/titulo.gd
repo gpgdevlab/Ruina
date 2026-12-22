@@ -563,7 +563,7 @@ func _desenhar_vs() -> void:
 					pol[2] + Vector2(meio if lado == 0 else 0.0, n), pol[3] + Vector2(meio if lado == 1 else 0.0, n)]), f[1])
 			CZ.ceu(ui, pol, lado)
 			var topo := float(Y1 - CZ.RUINAS.get_height()); var xt := lerpf(pol[1].x if lado == 0 else pol[0].x, pol[2].x if lado == 0 else pol[3].x, (topo - Y0) / (Y1 - Y0))
-			CZ.ruinas(ui, -150 + dx, Y1, [Color8(122, 48, 88), Color8(30, 26, 72)][lado], PackedVector2Array([Vector2(pol[0].x if lado == 0 else xt, topo), Vector2(xt if lado == 0 else pol[1].x, topo), pol[2], pol[3]]))
+			CZ.ruinas(ui, -150 + dx, Y1, [Color8(122, 48, 88), Color8(42, 22, 80)][lado], PackedVector2Array([Vector2(pol[0].x if lado == 0 else xt, topo), Vector2(xt if lado == 0 else pol[1].x, topo), pol[2], pol[3]]))
 			CZ.retrato(ui, _ret(id, 96), (6 if lado == 0 else W - 198) + dx, Y0 + 6, Rect2(0, 2, 96, 77), 2, lado == 1, Color.WHITE, 2)
 			# nome em cima da fita de tinta
 			var w := CZ.larg(CZ.X, id) + 26
@@ -600,17 +600,17 @@ func _fundo_escolha() -> void:
 		var rei := historia and lado == 1
 		var pol := PackedVector2Array([Vector2(0, 0), Vector2(CORTE[0], 0), Vector2(CORTE[1], BASE), Vector2(0, BASE)] if lado == 0 \
 			else [Vector2(CORTE[0], 0), Vector2(W, 0), Vector2(W, BASE), Vector2(CORTE[1], BASE)])
-		CZ.ceu(fundo, pol, lado, Color(1.0, 0.72, 1.1) if rei else Color.WHITE)
+		CZ.ceu(fundo, pol, lado, Color(0.62, 0.5, 0.86) if rei else Color.WHITE)
 		if confirmado[lado] and t - t_conf[lado] < 0.09: fundo.draw_colored_polygon(pol, CZ.LUZ)
 	var xf := int(_corte_x(FITA)); var topo := float(FITA + 2 - CZ.RUINAS.get_height())
 	var a := Vector2(_corte_x(topo), topo); var b := Vector2(_corte_x(FITA), FITA)   # o corte também parte as ruínas
 	CZ.ruinas(fundo, -150, FITA + 2, Color8(122, 48, 88), PackedVector2Array([Vector2(0, topo), a, b, Vector2(0, FITA)]))
-	CZ.ruinas(fundo, -150, FITA + 2, Color8(30, 26, 72), PackedVector2Array([a, Vector2(W, topo), Vector2(W, FITA), b]))
+	CZ.ruinas(fundo, -150, FITA + 2, Color8(42, 22, 80), PackedVector2Array([a, Vector2(W, topo), Vector2(W, FITA), b]))
 	for lado in 2:
 		if _id(lado) == "" and not (historia and lado == 1): CZ.txt(fundo, CZ.XX, MEIO_X[lado], 116, "?", CZ.OSSO, 0, CZ.TINTA, 2)
 	# chão: a tinta das silhuetas, onde ficam o nome, os golpes e a grade
 	fundo.draw_rect(Rect2(0, FITA, W, H - FITA), CZ.TINTA)
-	fundo.draw_rect(Rect2(0, FITA, xf, 1), CZ.AMA); fundo.draw_rect(Rect2(xf, FITA, W - xf, 1), CZ.AZUL)
+	fundo.draw_rect(Rect2(0, FITA, xf, 1), CZ.AMA); fundo.draw_rect(Rect2(xf, FITA, W - xf, 1), CZ.CRISTAL)
 	# o corte: um risco de luz
 	for y in BASE: fundo.draw_rect(Rect2(int(_corte_x(y)), y, 1, 1), CZ.LUZ)
 

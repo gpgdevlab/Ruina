@@ -183,7 +183,7 @@ func _desenhar() -> void:
 		var x0: int = COL_X[jj * 2]
 		var larg: int = COL_X[jj * 2 + 1] + COL_W - x0
 		CZ.faixa(ui, x0, 44, larg - 5, 15, CZ.LADO[jj], 5)
-		CZ.txt(ui, CZ.M, x0 + larg / 2, 56, "JOGADOR %d" % (jj + 1), CZ.OSSO, 0)
+		CZ.txt(ui, CZ.M, x0 + larg / 2, 56, "JOGADOR %d" % (jj + 1), CZ.LADO_LETRA[jj], 0)
 		_txt(COL_X[jj * 2] + COL_W / 2, 70, "TECLADO", CZ.CINZA, 0)
 		var nc: String = CTRL.nome_controle(jj + 1)
 		_txt(COL_X[jj * 2 + 1] + COL_W / 2, 70, nc if nc != "" else "SEM CONTROLE", CZ.OSSO if nc != "" else APAGADO, 0)
@@ -200,16 +200,16 @@ func _desenhar() -> void:
 			var sel := i == linha and c == coluna
 			if sel: _r(x, y - 2, COL_W, LIN_H, CZ.LADO[j - 1] if not esperando or fmod(t, 0.5) < 0.3 else CZ.TINTA)
 			var cx := x + COL_W / 2
-			var cor := CZ.OSSO
+			var cor: Color = CZ.LADO_LETRA[j - 1] if sel else CZ.OSSO
 			if sel and esperando:
 				_txt(cx, y + 7, "APERTE..." if fmod(t, 0.6) < 0.4 else "", CZ.AMA, 0)
 				continue
 			if c % 2 == 0:
 				_txt(cx, y + 7, CTRL.nome_tecla(int(CTRL.teclas[j][a])), cor, 0)
 			elif i < 4:
-				_txt(cx, y + 7, ["CIMA (FIXO)", "BAIXO (FIXO)", "ESQ. (FIXO)", "DIR. (FIXO)"][i], CZ.OSSO if sel else APAGADO, 0)
+				_txt(cx, y + 7, ["CIMA (FIXO)", "BAIXO (FIXO)", "ESQ. (FIXO)", "DIR. (FIXO)"][i], cor if sel else APAGADO, 0)
 			elif CTRL.dispositivo[j] < 0:
-				_txt(cx, y + 7, "-", CZ.OSSO if sel else APAGADO, 0)
+				_txt(cx, y + 7, "-", cor if sel else APAGADO, 0)
 			else:
 				var b := int(CTRL.botoes[j][a])
 				var nome := CTRL.nome_botao(j, b)
