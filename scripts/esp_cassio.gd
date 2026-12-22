@@ -146,7 +146,7 @@ static func _tiro(l: Lutador) -> int:
 			var e: Dictionary = l.esp.duplicate()
 			e["classe"] = Tiro; e["vel"] = float(l.esp["vel_fraco" if l.ef["fraco"] else "vel_forte"])
 			l.main_ref.criar_objeto(l, e, boca)
-		Especiais._fx(l, "cassio_boca", boca, 0.16, {})
+		Especiais._fx(l, "cassio_boca", boca + Vector2(l.olhando * 5.0, 1.0), 0.16, {})      # clarão na ponta do cano; o tiro nasce em "boca"
 		Som.tocar("golpe_fraco_magia", -3.0, 0.05); Som.tocar("ar_forte", -8.0, 0.05)
 	return 1 if Especiais._anim_acabou(l) else 0
 

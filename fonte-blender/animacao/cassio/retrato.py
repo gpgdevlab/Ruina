@@ -1,0 +1,19 @@
+"""Retratos do CÁSSIO (24, 32, 64 e 96) direto do modelo novo, com o mesmo desenho dos sprites.
+uso: python retrato.py <cassio.blend> <pasta de trabalho> <pasta de saida> [ação:quadro] [ângulo]"""
+import sys, os, json, subprocess
+A = os.path.dirname(os.path.abspath(__file__)); P = os.path.join(A, "..", "..", "pipeline")
+if sys.argv[1] == "--um":      # um tamanho por processo: o render muda a escala da tela inteira
+    _, _, blend, out, ppm, pose, yaw = sys.argv; sys.path[:0] = [P]
+    import sprite_common as S; S.CAM_YAW, S.CAM_PITCH = float(yaw), 3.0
+    import pixelB_style as ST; ST.ZLINE = .030 if int(ppm) > 80 else .055      # mais perto da câmera: linha interna em dobra menor
+    sys.argv = ["x", "--", "--id", "cassio", "--blend", blend, "--out", out, "--actions", pose.split(":")[0], "--only", pose, "--nopack", "1", "--threads", "1"]
+    import pixel_render as R; R.PXM = int(ppm); R.main(); sys.exit()
+from PIL import Image
+blend, tmp, sai = sys.argv[1:4]; pose = sys.argv[4] if len(sys.argv) > 4 else "_retrato:0"; yaw = sys.argv[5] if len(sys.argv) > 5 else "50"; an, k = pose.split(":")
+T = ((96, 150, .53, 4), (64, 100, .53, 3), (32, 66, .50, 1), (24, 50, .50, 1)); PR = [subprocess.Popen([sys.executable, __file__, "--um", blend, f"{tmp}/r{n}", str(p), pose, yaw], stdout=subprocess.DEVNULL) for n, p, *_ in T]
+for p in PR: assert p.wait() == 0
+os.makedirs(sai, exist_ok=True)
+for n, ppm, fx, dy in T:
+    im = Image.open(f"{tmp}/r{n}/frames/{an}_{int(k):02d}.png").convert("RGBA"); q = [q for q in json.load(open(f"{tmp}/r{n}/meta/{an}.json"))["quadros"] if q["i"] == int(k)][0]
+    x0 = int(q["origem"][0] + q["ossos"]["head"][0] * ppm - n * fx); y0 = im.getbbox()[1] - dy; o = Image.new("RGBA", (n, n)); o.paste(im.crop((x0, y0, x0 + n, y0 + n)), (0, 0)); o.save(f"{sai}/cassio_{n}.png")
+print("RETRATOS OK")

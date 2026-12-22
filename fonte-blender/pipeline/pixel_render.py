@@ -298,6 +298,7 @@ def main():
             root = arm.matrix_world @ arm.pose.bones["pelvis"].head
             arm.animation_data.action = act; arm.animation_data.action_slot = act.slots[0]
             sc.frame_set(f0)
+        if props.pop("origem_zero", 0): root = Vector((0.0, 0.0, 0.0))      # a action já está nas coordenadas do sprite do jogo
         org4 = pr.px4([(root.x, root.y, 0.0)])[0]
         ox4, oy4 = int(round(org4[0])), int(round(org4[1]))       # a origem cai num canto de bloco 4x4
         orgf = np.array([ox4, oy4], np.float64) / ss              # origem em px finais do canvas (inteira)
