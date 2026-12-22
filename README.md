@@ -7,12 +7,13 @@ Jogo de luta 2D em pixel art, feito com Godot 4.8 e Blender. Código e artes abe
 - **22 lutadores** e um chefe final, cada um com dois golpes especiais próprios
 - Golpes animados respeitando o corpo: joelhos, quadril, tronco e pés se movem juntos, e capas e casacos balançam
 - Parceiros que entram na luta, como o Ollo, o dragão-azul do detetive Cássio
-- **19 cenários** animados
+- **19 cenários** animados, escolhidos num mapa com 6 planetas
 - Modos **versus** (contra a CPU, com três dificuldades, ou outra pessoa no mesmo computador), **treino** e **história**
 - Teclado e controles de Xbox e PlayStation, com botões configuráveis
 
 | | |
 |---|---|
+| ![Mapa dos mundos](docs/mundos.png) | ![Escolha do palco dentro do planeta](docs/planeta.png) |
 | ![Escolha de lutador](docs/escolha.png) | ![Cássio e Ollo no Bosque de Ouro e Prata](docs/bosque.png) |
 | ![Vaelor e Kessa na Cidadela da Chama Verde](docs/cidadela.png) | ![Thor e Roma no Monte Olimpo](docs/olimpo.png) |
 | ![Nyra e Sael no Hangar da Nave-Fortaleza](docs/hangar.png) | ![Limiar e Tisne no Feixe Caído](docs/feixe.png) |
@@ -46,7 +47,7 @@ especiais está no [LEIA-ME.txt](LEIA-ME.txt), e os de cada lutador aparecem na 
 | `tools/` | Ferramentas de medição, de checagem das animações e o gerador dos sons |
 | `fonte-blender/` | Modelos e scripts que geram os sprites ([guia](fonte-blender/LEIA-ME.md)) |
 
-Um cenário novo é só uma pasta em `assets/cenarios/`: o jogo a encontra sozinho.
+Um cenário novo é só uma pasta em `assets/cenarios/`: o jogo a encontra sozinho. Para escolher o planeta e o lugar dele no mapa, ponha uma linha em `data/planetas.json` (sem isso, ele aparece em A Ruína).
 
 ## Licença
 - **Código:** [GPL-3.0 ou posterior](LICENSE)
