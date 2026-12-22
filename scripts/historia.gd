@@ -12,16 +12,9 @@ extends Node2D
 ##   --hist-direto          vai direto para a luta (junto com --capturas/--tempos/--lutadores do main.gd)
 
 const MH := preload("res://scripts/modo_historia.gd")
-const HUD := preload("res://scripts/hud.gd")
+const CZ := preload("res://scripts/cartaz.gd")
 const W := 480
 const H := 270
-const TINTA := Color8(14, 6, 24)
-const CREME := Color8(255, 240, 206)
-const OURO := Color8(242, 196, 92)
-const OURO_ESC := Color8(146, 88, 42)
-const LILAS := Color8(186, 160, 220)
-const PAINEL := Color8(24, 10, 38)
-const COR_CHEFE := Color8(186, 130, 255)
 const LETRAS_POR_S := 42.0
 const TRAVA := 0.22               # s sem aceitar tecla ao trocar de página (evita pular duas sem querer)
 
@@ -39,9 +32,6 @@ var cenario: Node2D
 var camera: Camera2D
 var modulador: CanvasModulate
 var ui: Control
-var f8: Font
-var fs: Font
-var tex_grande: Texture2D = preload("res://assets/ui/moldura_grande.png")
 var _cache_linhas := {}
 
 var captura := ""
@@ -50,8 +40,6 @@ var t_captura := 2.0
 func _ready() -> void:
 	Som.musica("mus_menu"); Som.parar_ambiente()
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	f8 = HUD.fonte("res://assets/fontes/press-start-2p-400.woff2")
-	fs = HUD.fonte("res://assets/fontes/silkscreen-400.woff2")
 	var pagina_ini := 0
 	var direto := false
 	var teste := ""
@@ -101,10 +89,10 @@ func _cena() -> void:
 	camera = Camera2D.new(); camera.position = Vector2(0, -101); add_child(camera); camera.make_current()
 	if cenario.has_method("configurar"): cenario.configurar(camera)
 	modulador = CanvasModulate.new(); add_child(modulador)
-	modulador.color = Color(0.34, 0.28, 0.44)
+	modulador.color = Color(0.46, 0.42, 0.42)
 
 func _ajustar_tom() -> void:
-	var c := Color(0.34, 0.28, 0.44)
+	var c := Color(0.46, 0.42, 0.42)
 	if estado == "continuar": c = Color(0.26, 0.14, 0.2)
 	elif not paginas.is_empty() and paginas[pag].has("tom"): c = paginas[pag]["tom"]
 	modulador.color = c
@@ -240,14 +228,14 @@ func _process(dt: float) -> void:
 	_capturar()
 
 # ---------------------------------------------------------------- texto
-func _quebrar(f: Font, txt: String, largura: int) -> PackedStringArray:
-	var k := "%d|%d|%s" % [f.get_instance_id(), largura, txt]
+func _quebrar(txt: String, largura: int) -> PackedStringArray:
+	var k := "%d|%s" % [largura, txt]
 	if _cache_linhas.has(k): return _cache_linhas[k]
 	var linhas := PackedStringArray()
 	var atual := ""
 	for palavra in txt.split(" ", false):
 		var tenta := palavra if atual == "" else atual + " " + palavra
-		if f.get_string_size(tenta, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x <= largura:
+		if CZ.larg(CZ.M, tenta) <= largura:
 			atual = tenta
 		else:
 			if atual != "": linhas.append(atual)
@@ -262,63 +250,40 @@ func _total_letras() -> int:
 	return String(p.get("texto", "")).length() + (2 if p["tipo"] == "fala" else 0)
 
 ## escreve as linhas mostrando só as primeiras `n` letras (máquina de escrever)
-func _escrever(linhas: PackedStringArray, x: int, y: int, passo: int, n: int, cor: Color) -> Vector2i:
+func _escrever(linhas: PackedStringArray, x: int, y: int, passo: int, n: int) -> void:
 	var resta := n
-	var fim := Vector2i(x, y)
 	for i in linhas.size():
 		if resta <= 0: break
-		var l: String = linhas[i]
-		var parte := l.substr(0, resta)
-		HUD.texto_px(ui, f8, Vector2(x, y + i * passo), parte, 8, cor, TINTA, false)
-		fim = Vector2i(x + int(f8.get_string_size(parte, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x), y + i * passo)
-		resta -= l.length() + 1
-	return fim
+		CZ.txt(ui, CZ.M, x, y + i * passo, linhas[i].substr(0, resta), CZ.TINTA)
+		resta -= linhas[i].length() + 1
 
 # ---------------------------------------------------------------- desenho
 func _r(x: int, y: int, w: int, h: int, c: Color) -> void:
 	if w > 0 and h > 0: ui.draw_rect(Rect2(x, y, w, h), c)
 
-func _txt(f: Font, x: int, y: int, s: String, cor: Color, sombra := true) -> void:
-	HUD.texto_px(ui, f, Vector2(x, y), s, 8, cor, TINTA, sombra)
+## folha de papel com sombra de tinta
+func _folha(x: int, y: int, w: int, h: int) -> void:
+	_r(x + 4, y + 4, w, h, CZ.TINTA); _r(x, y, w, h, CZ.OSSO)
 
-func _larg(f: Font, s: String) -> int:
-	return int(f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x)
+## título em letras cortadas numa faixa que atravessa a tela
+func _cabecalho(y: int, s: String, cor := CZ.VERM, esc := CZ.VERM_ESC) -> void:
+	for f in [[-4, 44, CZ.TINTA], [-2, 40, CZ.OSSO], [0, 36, cor]]:
+		var pol := PackedVector2Array([Vector2(0, y + f[0] + 4), Vector2(W, y + f[0] - 6), Vector2(W, y + f[0] + f[1] - 6), Vector2(0, y + f[0] + f[1] + 4)])
+		ui.draw_colored_polygon(pol, f[2])
+		if f[0] == 0: CZ.reticula_pol(ui, pol, esc, 130.0)
+	CZ.letras_c(ui, W / 2, y + 3, s, CZ.OSSO)
 
-func _txt_c(f: Font, cx: int, y: int, s: String, cor: Color, sombra := true) -> void:
-	_txt(f, cx - _larg(f, s) / 2, y, s, cor, sombra)
+## cor do cartaz de quem aparece: o jogador é vermelho, os rivais azuis e o Rei roxo
+func _cor(id: String) -> Array:
+	if id == MH.CHEFE: return [CZ.ROXO, CZ.ROXO_ESC]
+	return [CZ.VERM, CZ.VERM_ESC] if id == MH.jogador else [CZ.AZUL, CZ.AZUL_ESC]
 
-func _arte_c(cx: int, y: int, s: String, estilo := "ouro") -> void:
-	HUD.desenhar_arte(ui, cx - HUD.largura_arte(s, estilo) / 2, y, s, estilo)
-
-## caixa de pedra-runa: tinta, fundo escuro, aresta de bronze em cima e cantos marcados
-func _caixa(x: int, y: int, w: int, h: int) -> void:
-	_r(x, y, w, h, TINTA)
-	_r(x + 1, y + 1, w - 2, h - 2, Color(PAINEL, 0.84))
-	_r(x + 1, y + 1, w - 2, 1, OURO_ESC)
-	_r(x + 1, y + h - 2, w - 2, 1, Color8(60, 28, 46))
-	for c in [Vector2i(x + 2, y + 3), Vector2i(x + w - 4, y + 3), Vector2i(x + 2, y + h - 5), Vector2i(x + w - 4, y + h - 5)]:
-		_r(c.x, c.y, 2, 2, OURO)
-	# fio de runas pontilhado na borda de baixo
-	for k in range(x + 8, x + w - 8, 6):
-		_r(k, y + h - 4, 2, 1, Color8(80, 36, 160) if (k / 6 + int(t * 4.0)) % 5 != 0 else Color8(186, 140, 255))
-
-func _cor(id: String) -> Color:
-	if id == MH.CHEFE: return COR_CHEFE
-	return Personagens.dados(id).get("cor", CREME)
-
-## retrato 96 na moldura grande; espelhado quando olha para a esquerda; apagado quando não fala
+## retrato 96 numa moldura de papel; espelhado quando olha para a esquerda; apagado quando não fala
 func _retrato_grande(id: String, x: int, y: int, espelhar: bool, aceso: bool) -> void:
-	var d := Personagens.dados(id)
-	var c: Color = _cor(id); var ce: Color = d.get("cor_escura", Color8(20, 10, 30)) if id != MH.CHEFE else Color8(10, 10, 24)
-	if espelhar: ui.draw_set_transform(Vector2(2 * x + 102, 0), 0.0, Vector2(-1, 1))
-	_r(x + 3, y + 3, 96, 96, ce.darkened(0.5))
-	_r(x + 3, y + 3 + 48, 96, 24, ce.darkened(0.25))
-	_r(x + 3, y + 3 + 72, 96, 24, ce.lerp(c, 0.3).darkened(0.1))
-	var rt := MH.retrato(id, 96)
-	var mod := Color.WHITE if aceso else Color(0.42, 0.38, 0.5)
-	if rt: ui.draw_texture(rt, Vector2(x + 3, y + 3), mod)
-	ui.draw_texture(tex_grande, Vector2(x, y), Color.WHITE if aceso else Color(0.6, 0.55, 0.65))
-	ui.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var c := _cor(id)
+	_r(x + 4, y + 4, 102, 102, CZ.TINTA); _r(x, y, 102, 102, CZ.OSSO if aceso else CZ.CINZA)
+	_r(x + 3, y + 3, 96, 96, c[0] if aceso else c[1].darkened(0.35)); CZ.reticula(ui, Rect2(x + 3, y + 3, 96, 96), c[1] if aceso else c[1].darkened(0.5), 70.0)
+	CZ.retrato(ui, MH.retrato(id, 96), x + 3, y + 3, Rect2(0, 0, 96, 96), 1, espelhar, Color.WHITE if aceso else Color(0.45, 0.42, 0.42), 0)
 
 func _desenhar() -> void:
 	match estado:
@@ -333,123 +298,116 @@ func _desenhar() -> void:
 					"fim": _desenhar_fim(p)
 	if escuro > 0.0: _r(0, 0, W, H, Color(0, 0, 0, escuro))
 
-func _dica(completo: bool) -> void:
-	var s := "ENTER AVANÇA    ESC PULA"
-	_txt(fs, W - 8 - _larg(fs, s), 265, s, Color8(170, 150, 200), false)
-	if completo and fmod(t, 0.7) < 0.45:
-		# setinha de "continua" no canto da caixa
-		var x := W - 22; var y := 248
-		for i in 4: _r(x - 3 + i, y + i, 7 - i * 2, 1, OURO)
+## (x, y) = canto de baixo à direita da folha
+func _dica(completo: bool, x: int, y: int) -> void:
+	CZ.dica(ui, "ENTER  AVANÇA    ESC  PULA")
+	if completo and fmod(t, 0.7) < 0.45:   # setinha de "continua" no canto da folha
+		for i in 5: _r(x - 16 + i, y - 9 + i, 9 - i * 2, 1, CZ.VERM)
 
 func _desenhar_narra(p: Dictionary) -> void:
-	var tit: String = p.get("titulo", "")
-	if tit != "": _arte_c(W / 2, -4, tit, "ouro")
-	var sub: String = p.get("sub", "")
-	if sub != "": _txt_c(fs, W / 2, 40, sub, LILAS)
 	var rid: String = p.get("retrato", "")
 	var bx := 22; var bw := W - 44
 	if rid != "":
-		_retrato_grande(rid, 14, 104, false, true)
-		bx = 124; bw = W - bx - 12
-	var linhas := _quebrar(f8, p.get("texto", ""), bw - 24)
-	var passo := 14 if linhas.size() <= 9 else 12
+		bx = 126; bw = W - bx - 16
+	var linhas := _quebrar(p.get("texto", ""), bw - 28)
+	var passo := 15 if linhas.size() <= 9 else 13
 	var alto := linhas.size() * passo
-	# a caixa cresce com o texto (o cenário escurecido continua aparecendo em volta)
-	var bh := maxi(alto + 34, 110 if rid != "" else 0)
-	var by := clampi(156 - bh / 2, 50, 250 - bh)
-	_caixa(bx, by, bw, bh)
-	var ty := by + bh / 2 - alto / 2 + 9
-	_escrever(linhas, bx + 12, ty, passo, int(letras), CREME)
-	_dica(letras >= _total_letras())
+	# a folha cresce com o texto (o cenário escurecido continua aparecendo em volta)
+	var bh := maxi(alto + 26, 106 if rid != "" else 0)
+	var by := clampi(156 - bh / 2, 66, 252 - bh)
+	if rid != "": _retrato_grande(rid, 14, clampi(by, 66, 146), false, true)
+	_folha(bx, by, bw, bh)
+	_escrever(linhas, bx + 14, by + bh / 2 - alto / 2 + 12, passo, int(letras))
+	var tit: String = p.get("titulo", "")
+	var rei := tit == "O REI SEM COROA"
+	if tit != "": _cabecalho(10, tit, CZ.ROXO if rei else CZ.VERM, CZ.ROXO_ESC if rei else CZ.VERM_ESC)
+	var sub: String = p.get("sub", "")
+	if sub != "": CZ.etiqueta(ui, CZ.P, W / 2, 48, sub, CZ.AMA, CZ.TINTA, 0, 8)
+	_dica(letras >= _total_letras(), bx + bw, by + bh)
 
 func _desenhar_fala(p: Dictionary) -> void:
 	var esq: String = p["esq"]; var dir: String = p["dir"]; var quem: String = p["quem"]
 	_escada()
-	_arte_c(W / 2, 25, p.get("titulo", ""), "ouro")
+	CZ.etiqueta(ui, CZ.M, W / 2, 35, p.get("titulo", ""), CZ.TINTA, CZ.AMA, 0, 12)
 	# os dois retratos, um de frente para o outro, e o VS no meio
-	_retrato_grande(esq, 14, 58, false, quem == esq)
-	_retrato_grande(dir, W - 14 - 102, 58, true, quem == dir)
-	_arte_c(W / 2, 84, "VS", "sangue")
+	_retrato_grande(esq, 14, 48, false, quem == esq)
+	_retrato_grande(dir, W - 14 - 102, 48, true, quem == dir)
+	CZ.letras(ui, W / 2 - CZ.larg_letras("VS"), 82, "VS", CZ.VERM, CZ.TINTA, 1.0, PackedInt32Array(), 2)
 	for lado in 2:
 		var id := esq if lado == 0 else dir
-		var nome := _nome(id); var tit := _titulo_de(id).to_upper()
-		var nx := 16 if lado == 0 else W - 16 - _larg(f8, nome)
-		_txt(f8, nx, 172, nome, _cor(id).lightened(0.45))
-		var tx := 16 if lado == 0 else W - 16 - _larg(fs, tit)
-		_txt(fs, tx, 181, tit, Color8(220, 200, 180))
-	# caixa de fala com a etiqueta de quem fala, do lado dele
-	var bx := 10; var by := 205; var bw := W - 20; var bh := 51
-	_caixa(bx, by, bw, bh)
-	var nome_q := _nome(quem)
-	var lq := _larg(f8, nome_q) + 12
-	var ex := bx + 10 if quem == esq else bx + bw - 10 - lq
-	_r(ex, by - 9, lq, 11, TINTA); _r(ex + 1, by - 8, lq - 2, 9, _cor(quem).darkened(0.55))
-	_txt(f8, ex + 6, by, nome_q, _cor(quem).lightened(0.5), false)
-	var linhas := _quebrar(f8, "\u201c" + String(p.get("texto", "")) + "\u201d", bw - 24)
-	_escrever(linhas, bx + 12, by + 18, 13, int(letras), CREME)
-	_dica(letras >= _total_letras())
+		var x := 14 if lado == 0 else W - 14; var anc := -1 if lado == 0 else 1
+		var nome := _nome(id)
+		CZ.faixa(ui, 0 if lado == 0 else W - 24 - CZ.larg(CZ.G, nome), 156, CZ.larg(CZ.G, nome) + 24, 33, CZ.TINTA, 9 if lado == 0 else -9)
+		CZ.txt(ui, CZ.G, x, 175, nome, CZ.OSSO if quem == id else CZ.CINZA, anc)
+		CZ.txt(ui, CZ.P, x, 185, _titulo_de(id).to_upper(), CZ.AMA if quem == id else CZ.CINZA, anc, CZ.TINTA, 2)
+	# folha da fala com a etiqueta de quem fala, do lado dele
+	var linhas := _quebrar("\u201c" + String(p.get("texto", "")) + "\u201d", W - 20 - 28)
+	var by := 201; var bh := 54
+	_folha(10, by, W - 24, bh)
+	CZ.etiqueta(ui, CZ.M, 20 if quem == esq else W - 24, by - 9, _nome(quem), CZ.OSSO, _cor(quem)[0], -1 if quem == esq else 1, 6)
+	_escrever(linhas, 24, by + (24 if linhas.size() < 3 else 21), 14, int(letras))
+	_dica(letras >= _total_letras(), W - 14, by + bh)
 
-## escada do arcade: os 7 adversários; vencidos apagados com um X, o atual piscando, o Rei escondido até chegar
+## escada do arcade: os 7 adversários; vencidos riscados, o atual em amarelo, o Rei escondido até chegar
 func _escada() -> void:
 	var n := MH.total()
-	var cel := 22; var passo := 26
+	var cel := 24; var passo := 28
 	var x0 := W / 2 - (n * passo - (passo - cel)) / 2
-	var y := 4
+	var y := 5
+	_r(0, 0, W, 34, CZ.TINTA)
 	for i in n:
 		var id: String = MH.rivais[i]
 		var x := x0 + i * passo
 		var atual := i == MH.luta
-		_r(x, y, cel, cel, TINTA)
-		_r(x + 1, y + 1, cel - 2, cel - 2, OURO if atual else OURO_ESC)
-		_r(x + 2, y + 2, cel - 4, cel - 4, Color8(30, 14, 40))
-		var rt := MH.retrato(id, 24)
+		var oculto := id == MH.CHEFE and i > MH.luta
+		if atual: _r(x - 2, y - 2, cel + 4, cel + 4, CZ.AMA if fmod(t, 0.5) < 0.33 else CZ.OSSO)
+		_r(x, y, cel, cel, (CZ.ROXO if id == MH.CHEFE else CZ.AZUL) if atual or oculto else CZ.TINTA2)
 		var mod := Color.WHITE
-		if i < MH.luta: mod = Color(0.35, 0.3, 0.4)
-		elif i > MH.luta: mod = Color(0.6, 0.55, 0.7)
-		if id == MH.CHEFE and i > MH.luta: mod = Color(0.08, 0.05, 0.14)
-		if rt: ui.draw_texture_rect_region(rt, Rect2(x + 2, y + 2, cel - 4, cel - 4), Rect2(3, 1, 18, 18), mod)
-		if id == MH.CHEFE and i > MH.luta: _txt_c(f8, x + cel / 2, y + 16, "?", COR_CHEFE, false)
-		if i < MH.luta:   # X de vencido
-			for k in range(3, cel - 3):
-				_r(x + k, y + k, 1, 1, Color8(220, 60, 50)); _r(x + cel - 1 - k, y + k, 1, 1, Color8(220, 60, 50))
-		if atual and fmod(t, 0.5) < 0.33:
-			_r(x - 2, y - 2, cel + 4, 1, CREME); _r(x - 2, y + cel + 1, cel + 4, 1, CREME)
-			_r(x - 2, y - 2, 1, cel + 4, CREME); _r(x + cel + 1, y - 2, 1, cel + 4, CREME)
+		if i < MH.luta: mod = Color(0.4, 0.38, 0.38)
+		elif i > MH.luta: mod = Color(0.75, 0.72, 0.72)
+		var rt := MH.retrato(id, 24)
+		if oculto: CZ.txt(ui, CZ.G, x + cel / 2, y + 19, "?", CZ.OSSO, 0)
+		elif rt: ui.draw_texture(rt, Vector2(x, y), mod)
+		if i < MH.luta:   # riscado: vencido
+			for k in cel: _r(x + k, y + clampi(k - 1, 0, cel - 3), 1, 3, CZ.VERM); _r(x + cel - 1 - k, y + clampi(k - 1, 0, cel - 3), 1, 3, CZ.VERM)
 
 func _desenhar_fim(_p: Dictionary) -> void:
 	var tx: Dictionary = MH.texto().get("telas", {})
-	_arte_c(W / 2, 70, String(tx.get("fim", "FIM")), "runa")
 	var j := MH.jogador
-	var r := MH.retrato(j, 64)
-	if r: ui.draw_texture(r, Vector2(W / 2 - 32, 114))
-	_txt_c(f8, W / 2, 196, String(tx.get("agradecimento", "OBRIGADO POR JOGAR")), OURO)
-	_txt_c(fs, W / 2, 210, "%s VENCEU O REI SEM COROA" % _nome(j), LILAS)
+	for f in [[-6, 116, CZ.TINTA], [-3, 110, CZ.OSSO], [0, 104, CZ.VERM]]:
+		var pol := PackedVector2Array([Vector2(0, 74 + f[0]), Vector2(W, 50 + f[0]), Vector2(W, 50 + f[0] + f[1]), Vector2(0, 74 + f[0] + f[1])])
+		ui.draw_colored_polygon(pol, f[2])
+		if f[0] == 0: CZ.reticula_pol(ui, pol, CZ.VERM_ESC, 40.0)
+	CZ.retrato(ui, MH.retrato(j, 96), 24, 4, Rect2(0, 0, 96, 80), 2)
+	var fim := String(tx.get("fim", "FIM"))
+	CZ.letras(ui, 338 - CZ.larg_letras(fim), 82, fim, CZ.TINTA, CZ.VERM_ESC, 1.0, PackedInt32Array(), 2)
+	_r(0, 190, W, 80, CZ.TINTA)
+	CZ.txt(ui, CZ.G, W / 2, 212, String(tx.get("agradecimento", "OBRIGADO POR JOGAR")), CZ.OSSO, 0)
+	CZ.txt(ui, CZ.P, W / 2, 228, "%s VENCEU O REI SEM COROA" % _nome(j), CZ.AMA, 0)
 	var cont := "SEM USAR CONTINUAÇÕES!" if MH.continuacoes == 0 else "CONTINUAÇÕES USADAS: %d" % MH.continuacoes
-	_txt_c(fs, W / 2, 221, cont, Color8(170, 150, 200))
-	if fmod(t, 1.0) < 0.7: _txt_c(fs, W / 2, 262, "ENTER VOLTA AO TÍTULO", Color8(170, 150, 200), false)
+	CZ.txt(ui, CZ.P, W / 2, 240, cont, CZ.CINZA, 0)
+	if fmod(t, 1.0) < 0.7: CZ.txt(ui, CZ.P, W / 2, 258, "ENTER  VOLTA AO TÍTULO", CZ.OSSO, 0)
 
 func _desenhar_continuar() -> void:
 	var tx: Dictionary = MH.texto().get("telas", {})
-	_arte_c(W / 2, 6, String(tx.get("continuar", "CONTINUAR?")), "sangue")
+	_cabecalho(12, String(tx.get("continuar", "CONTINUAR?")))
 	var j := MH.jogador; var op := MH.adversario()
-	_retrato_grande(j, 40, 62, false, fmod(t, 1.0) < 0.5)
-	_retrato_grande(op, W - 40 - 102, 62, true, true)
-	# contagem regressiva grande (letras-arte ampliadas 2x)
+	_retrato_grande(j, 40, 66, false, fmod(t, 1.0) < 0.5)
+	_retrato_grande(op, W - 40 - 102, 66, true, true)
+	# contagem regressiva gigante, que salta a cada segundo
 	var n := clampi(9 - int(t_cont / 1.1), 0, 9)
+	var salta := int(6.0 * maxf(0.0, 1.0 - fmod(t_cont, 1.1) / 0.12))
 	var s := str(n)
-	var lw := HUD.largura_arte(s, "ouro")
-	ui.draw_set_transform(Vector2(W / 2 - lw, 52), 0.0, Vector2(2, 2))
-	HUD.desenhar_arte(ui, 0, 0, s, "ouro")
-	ui.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	_txt_c(f8, W / 2, 190, "CONTRA " + _nome(op), _cor(op).lightened(0.4))
-	_caixa(60, 204, W - 120, 40)
-	_txt_c(f8, W / 2, 222, "ENTER  LUTAR DE NOVO", OURO, false)
-	_txt_c(fs, W / 2, 236, "ESC  DESISTIR", LILAS, false)
+	CZ.letras(ui, W / 2 - CZ.larg_letras(s) * 3 / 2, 76 - salta, s, CZ.AMA if n > 3 else CZ.VERM, CZ.TINTA, 1.0, PackedInt32Array(), 3)
+	CZ.etiqueta(ui, CZ.M, W / 2, 180, "CONTRA " + _nome(op), CZ.OSSO, CZ.TINTA, 0, 10)
+	CZ.faixa(ui, 114 + 3, 211, 244, 20, CZ.TINTA, 8); CZ.faixa(ui, 114, 208, 244, 20, CZ.AMA, 8)
+	CZ.txt(ui, CZ.M, W / 2, 223, "ENTER  LUTAR DE NOVO", CZ.TINTA, 0)
+	CZ.dica(ui, "ESC  DESISTIR")
 
 func _desenhar_fim_de_jogo() -> void:
 	var tx: Dictionary = MH.texto().get("telas", {})
-	_arte_c(W / 2, 100, String(tx.get("fim_de_jogo", "FIM DE JOGO")), "sangue")
-	_txt_c(fs, W / 2, 160, "O REI SEM COROA CONTINUA DORMINDO... POR ENQUANTO.", LILAS)
+	_cabecalho(112, String(tx.get("fim_de_jogo", "FIM DE JOGO")))
+	CZ.etiqueta(ui, CZ.P, W / 2, 158, "O REI SEM COROA CONTINUA DORMINDO... POR ENQUANTO.", CZ.AMA, CZ.TINTA, 0, 8)
 
 # ---------------------------------------------------------------- captura (teste)
 func _capturar() -> void:

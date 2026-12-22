@@ -2,16 +2,11 @@
 ## Antes, Esc/Start no meio da luta voltava direto pro título e a partida se perdia num toque sem querer.
 extends CanvasLayer
 
-const HUD := preload("res://scripts/hud.gd")
+const CZ := preload("res://scripts/cartaz.gd")
 const CTRL := preload("res://scripts/controles.gd")
-const TINTA := Color8(14, 6, 24)
-const CREME := Color8(255, 240, 206)
-const OURO := Color8(255, 206, 92)
 const OPCOES := ["CONTINUAR", "RECOMEÇAR A LUTA", "SAIR PARA O MENU"]
 
 var tela := Control.new()
-var f8: Font
-var fs: Font
 var cursor := 0
 var t := 0.0
 var _antes := {}          # estado da tecla/botão no quadro anterior (pra detectar o toque)
@@ -21,8 +16,6 @@ var captura := ""
 func _ready() -> void:
 	layer = 60
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	f8 = HUD.fonte("res://assets/fontes/press-start-2p-400.woff2")
-	fs = HUD.fonte("res://assets/fontes/silkscreen-400.woff2")
 	tela.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	tela.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tela.draw.connect(_desenhar)
@@ -84,28 +77,22 @@ func _process(dt: float) -> void:
 			1: Som.tocar("menu_ok", -4.0, 0.0); _sair("res://scenes/main.tscn")
 			2: Som.tocar("menu_voltar", -4.0, 0.0); _sair("res://scenes/titulo.tscn")
 
-func _largura(f: Font, s: String) -> int:
-	return int(f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x)
-
 func _desenhar() -> void:
 	var W := 480; var H := 270
-	tela.draw_rect(Rect2(0, 0, W, H), Color(0.05, 0.02, 0.09, 0.62))
-	var bw := 200; var bh := 96
-	var bx := (W - bw) / 2; var by := (H - bh) / 2 + 6
-	tela.draw_rect(Rect2(bx - 2, by - 2, bw + 4, bh + 4), TINTA)
-	tela.draw_rect(Rect2(bx, by, bw, bh), Color8(40, 22, 58))
-	tela.draw_rect(Rect2(bx, by, bw, bh), Color8(190, 140, 60), false, 1.0)
-	tela.draw_rect(Rect2(bx + 2, by + 2, bw - 4, bh - 4), Color8(96, 60, 120), false, 1.0)
-	var tw := HUD.largura_arte("PAUSA", "ouro")
-	HUD.desenhar_arte(tela, W / 2 - tw / 2, by - 40, "PAUSA", "ouro")
+	tela.draw_rect(Rect2(0, 0, W, H), Color(CZ.TINTA, 0.55))
+	# a faixa vermelha corta a luta na diagonal
+	var k := minf(1.0, t / 0.10); var x1 := W * k
+	for f in [[-7.0, 150.0, CZ.TINTA], [-4.0, 144.0, CZ.OSSO], [0.0, 136.0, CZ.VERM]]:
+		var pol := PackedVector2Array([Vector2(0, 76 + f[0]), Vector2(x1, 76 + f[0] - x1 * 0.05), Vector2(x1, 76 + f[0] + f[1] - x1 * 0.05), Vector2(0, 76 + f[0] + f[1])])
+		tela.draw_colored_polygon(pol, f[2])
+		if f[0] == 0.0: CZ.reticula_pol(tela, pol, CZ.VERM_ESC, 40.0)
+	if k < 1.0: return
+	CZ.letras(tela, W / 2 - CZ.larg_letras("PAUSA"), 72, "PAUSA", CZ.TINTA, CZ.VERM_ESC, 1.0, PackedInt32Array(), 2)
 	for i in OPCOES.size():
-		var s: String = OPCOES[i]
-		var y := by + 26 + i * 22
-		var sel := i == cursor
-		var cor := OURO if sel else Color8(190, 170, 220)
-		var x := W / 2 - _largura(f8, s) / 2
-		HUD.texto_px(tela, f8, Vector2(x, y), s, 8, cor, TINTA, true)
-		if sel and fmod(t, 0.8) < 0.55:
-			HUD.texto_px(tela, f8, Vector2(x - 14, y), ">", 8, OURO, TINTA, true)
-	var dica := "W S ESCOLHER    ENTER CONFIRMA    ESC VOLTA À LUTA"
-	HUD.texto_px(tela, fs, Vector2(W / 2 - _largura(fs, dica) / 2, by + bh + 16), dica, 8, Color8(170, 150, 200), TINTA, true)
+		var s: String = OPCOES[i]; var y := 134 + i * 19; var sel := i == cursor
+		if sel:
+			var w := CZ.larg(CZ.M, s) + 50; var anda := 2 if fmod(t, 0.8) < 0.4 else 0
+			CZ.faixa(tela, W / 2 - w / 2 - 4, y, w, 18, CZ.TINTA, 7)
+			CZ.seta(tela, W / 2 - w / 2 + 14 + anda, y + 9, -1, CZ.AMA); CZ.seta(tela, W / 2 + w / 2 - 14 - anda, y + 9, 1, CZ.AMA)
+		CZ.txt(tela, CZ.M, W / 2, y + 14, s, CZ.AMA if sel else CZ.OSSO, 0)
+	CZ.dica(tela, "W S  ESCOLHER    ENTER  CONFIRMA    ESC  VOLTA À LUTA")

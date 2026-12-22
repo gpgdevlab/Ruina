@@ -1,6 +1,7 @@
 extends Node2D
-## Tela de título e escolha de personagem em PIXEL ART (tela base 480x270, coordenadas inteiras).
-## Grade de 22 lutadores (4 colunas; se a última linha ficar curta, ela é centralizada). P1: A/D (e W/S para trocar de linha) escolhem, Enter (ou J/Espaço) confirma.
+## Tela de título, escolha de lutador, escolha de palco e tela VS (base 480x270, coordenadas inteiras), no estilo "cartaz de
+## luta": as peças do desenho (cores, faixas, letras, recorte de papel) vêm de scripts/cartaz.gd.
+## Grade de 12 colunas x 2 linhas; a última casa é "?" (sorteia na hora de confirmar). P1: A/D/W/S escolhem, Enter (ou J/Espaço) confirma.
 ## P2 entra apertando ←/→ (ou Num 1 / Num Enter), escolhe com as setas e confirma com Num Enter ou Num 1.
 ## Nome, título e especial vêm de Personagens; retrato e sprites têm substitutos se ainda não existirem. Se só o P1 escolher, ele também escolhe o adversário da CPU (modo 1 jogador × CPU).
 ## Controle (joypad): o 1º é do P1 e o 2º do P2 — direcional ou analógico escolhem, A/Start confirma, B volta.
@@ -13,25 +14,20 @@ const MapaPalcos := preload("res://scripts/mapa_palcos.gd")
 const ORDEM := Personagens.ORDEM
 const W := 480
 const H := 270
-const TINTA := Color8(14, 6, 24)
-const CREME := Color8(255, 240, 206)
-const OURO := Color8(242, 196, 92)
-const OURO_ESC := Color8(146, 88, 42)
-const LILAS := Color8(186, 160, 220)
-const COR_P1 := Color8(255, 206, 90)
-const COR_P2 := Color8(120, 220, 255)
-const COR_CPU := Color8(220, 120, 255)
-const COLUNAS := 4            # grade de escolha: 4 colunas x 4 linhas (estreita: deixa um corredor livre para cada lutador)
-const CEL := 26               # célula (retrato + moldura de 1 px)
-const PASSO := 26
-const GRADE_Y := 38
-const BONECO_X := [146, 334]  # onde ficam os lutadores da escolha: no meio do corredor entre o retrato e a grade
-const FRENTE_MAX := 31        # quanto o corpo pode ocupar para o lado da grade...
-const COSTAS_MAX := 26        # ...e para o lado do retrato (onde passa o título) a partir de BONECO_X
+const COLUNAS := 12
+const CEL := Vector2i(34, 34)     # casa da grade: retrato de 32 + 1 de borda
+const PASSO := Vector2i(37, 36)
+const GRADE := Vector2i(20, 188)
+const BASE := 184                 # até onde vai a parte colorida da escolha
+const FITA := 138                 # topo da fita de tinta com nome e golpes (os pés pisam nela)
+const CORTE := [268, 212]         # diagonal entre os lados: x no topo e x em y = BASE
+const PES := 143                  # chão dos lutadores na escolha
+const MEIO_X := [138, 350]        # meio de cada lutador na escolha
 
 var estado := "titulo"      # titulo, escolha, saindo, palco (escolha do palco), vs (tela VS antes da luta)
 var opcao := 0              # menu do título: 0 = VERSUS, 1 = HISTÓRIA, 2 = OPÇÕES, 3 = SAIR (W/S ou setas)
 const MENU := ["VERSUS", "TREINO", "HISTÓRIA", "OPÇÕES", "SAIR"]
+const CZ := preload("res://scripts/cartaz.gd")
 const CTRL := preload("res://scripts/controles.gd")
 # palco vivo ao fundo de todas as telas (CenarioPixel numa camada própria, com a "câmera" passeando)
 var camada_palco: CanvasLayer
@@ -49,22 +45,15 @@ var t := 0.0
 var t_estado := 0.0
 var t_conf := [0.0, 0.0]
 var captura := ""
+var mundo_captura := 4
 
-var ceu: Sprite2D
-var nuvens := []
-var ilhas: Sprite2D
 var ui: Control
 var suportes := [null, null]   # Node2D no ponto do chão de cada lutador da escolha
 var bonecos := [null, null]    # Sprites.Boneco (folha pixel)
 var tex_logo: Texture2D = preload("res://assets/ui/logo.png")
-var tex_grande: Texture2D = preload("res://assets/ui/moldura_grande.png")
-var tex_mini: Texture2D = preload("res://assets/ui/moldura_mini.png")
-var f8: Font
-var fs: Font
-var brilhos := []              # cintilações no logotipo: [x, y, t0]
 var _retratos := {}            # cache: a textura precisa continuar viva até o desenho ir para a tela
-var fundo_escolha: Node2D      # feixes de luz e círculos de runas (atrás dos lutadores)
-var _cmd: Node2D               # camada dos painéis de comandos (por cima da ui; nada da ui fica sob ela)
+var fundo: Node2D              # o cartaz atrás dos lutadores (título e escolha)
+var _cmd: Node2D               # golpes especiais da escolha (por cima da ui)
 var _chave_cmd := []
 var _tela: CanvasItem          # onde _r()/_txt() desenham (a ui ou a camada de comandos)
 
@@ -85,15 +74,16 @@ func _ready() -> void:
 		if a.begins_with("--capturas=") or a == "--demo":
 			get_tree().change_scene_to_file.call_deferred("res://scenes/main.tscn"); return
 		if a.begins_with("--titulo-captura="): captura = a.split("=")[1]
+		if a.begins_with("--titulo-mundo="): mundo_captura = int(a.split("=")[1])
 		if a == "--titulo-opcoes": opcao = MENU.find("OPÇÕES")
 		if a.begins_with("--escolha="):   # teste: cursores iniciais, ex.: --escolha=CALYX,ODRANE
 			var l := a.split("=")[1].split(",")
 			Personagens.p1 = l[0]; Personagens.p2 = l[1] if l.size() > 1 else l[0]
+			_sortear_teste = l[0] == "?"
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	f8 = HUD.fonte("res://assets/fontes/press-start-2p-400.woff2")
-	fs = HUD.fonte("res://assets/fontes/silkscreen-400.woff2")
 	cursor = [ORDEM.find(Personagens.p1), ORDEM.find(Personagens.p2)]
 	for i in 2: cursor[i] = maxi(0, cursor[i])
+	if _sortear_teste: cursor[0] = ORDEM.size()
 	_cena()
 	var cl := CanvasLayer.new(); add_child(cl)
 	mapa = MapaPalcos.new(); mapa.visible = false; cl.add_child(mapa)
@@ -101,8 +91,7 @@ func _ready() -> void:
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	ui.draw.connect(_desenhar)
 	cl.add_child(ui)
-	# painéis de comandos da escolha: ~150 draw_string (texto com contorno) que só mudam com o lutador marcado ou
-	# com a entrada do P2; ficam numa camada filha redesenhada só nessas horas (antes: todo quadro, ~45% do desenho)
+	# os golpes só mudam com o lutador marcado ou com a entrada do P2: camada filha, redesenhada só nessas horas
 	_cmd = Node2D.new(); _cmd.name = "Comandos"; ui.add_child(_cmd)
 	_cmd.draw.connect(_desenhar_comandos)
 	_mudar_estado("titulo")
@@ -134,11 +123,8 @@ func _cena() -> void:
 	mod_palco = CanvasModulate.new(); camada_palco.add_child(mod_palco)
 	var ids := Cenarios.ids()
 	_trocar_palco(ids[randi() % ids.size()] if not ids.is_empty() else "santuario")
-	ceu = _spr("res://assets/ui/titulo_ceu.png", Vector2.ZERO)
-	for i in 2: nuvens.append(_spr("res://assets/ui/titulo_nuvens.png", Vector2(i * W, 150)))
-	ilhas = _spr("res://assets/ui/titulo_ilhas.png", Vector2(0, 120))
-	fundo_escolha = Node2D.new(); add_child(fundo_escolha)
-	fundo_escolha.draw.connect(_desenhar_fundo_escolha)
+	fundo = Node2D.new(); add_child(fundo)
+	fundo.draw.connect(_desenhar_fundo)
 	for i in 2:
 		var s := Node2D.new(); add_child(s); suportes[i] = s
 
@@ -160,30 +146,39 @@ func _mover_palco() -> void:
 	var meio := mapa.centro_palco() if mapa and mapa.visible else Vector2(240.0, 135.0)
 	camada_palco.offset = meio - c
 
-## tom do palco do fundo e o que aparece em cada estado
+## o que aparece em cada estado: no título e na escolha o cartaz cobre tudo; no mapa e no VS o palco fica vivo atrás
 func _aplicar_visual() -> void:
-	var tons := {"titulo": Color(0.80, 0.76, 0.88), "palco": Color.WHITE, "vs": Color(0.38, 0.32, 0.5)}
-	mod_palco.color = tons.get(estado, Color(0.40, 0.34, 0.54))
+	mod_palco.color = Color.WHITE
 	if mapa: mapa.visible = estado in ["palco", "vs"]
-	ceu.visible = false; ilhas.visible = false
-	for n in nuvens: n.visible = false
 	var escolha := estado in ["escolha", "saindo"]
-	for i in 2: suportes[i].visible = escolha and not (historia and i == 1)
-	fundo_escolha.visible = escolha
+	fundo.visible = escolha or estado == "titulo"
+	for i in 2: suportes[i].visible = estado == "titulo" or escolha and not (historia and i == 1)
 
-func _spr(p: String, pos: Vector2) -> Sprite2D:
-	var s := Sprite2D.new(); s.texture = load(p); s.centered = false; s.position = pos
-	add_child(s); return s
+## id do lutador marcado no lado ("" = a casa "?")
+func _id(lado: int) -> String:
+	return ORDEM[cursor[lado]] if cursor[lado] < ORDEM.size() else ""
 
 ## folha pixel do personagem (ou a do substituto, se a dele ainda não existir)
 static func folha_pixel(id: String) -> String:
 	return Personagens.folha(id)["caminho"]
 
 func _trocar_modelo(lado: int) -> void:
-	var id: String = ORDEM[cursor[lado]]
-	if bonecos[lado]: bonecos[lado].queue_free()
+	var id := _id(lado)
+	if id == "":
+		_tirar_boneco(lado); return
+	_por_boneco(lado, id, skin[lado], MEIO_X[lado], PES)
+	if lado == 1 and cursor[0] == cursor[1] and skin[0] == skin[1]:
+		bonecos[1].sprite.modulate *= Personagens.dados(id).get("tom_alt", Color(0.85, 0.85, 0.85))
+
+func _tirar_boneco(lado: int) -> void:
+	bonecos[lado] = null
+	for c in suportes[lado].get_children(): c.queue_free()
+
+## põe o lutador parado no lado, com a borda de papel em volta; x = meio do desenho dele, y = chão
+func _por_boneco(lado: int, id: String, roupa: int, x: int, y: int) -> void:
+	_tirar_boneco(lado)
 	var fo := Personagens.folha(id)
-	var m := Sprites.Boneco.new(fo["caminho"] if fo["substituto"] else Skins.caminho(fo["caminho"], id, skin[lado]))
+	var m := Sprites.Boneco.new(fo["caminho"] if fo["substituto"] else Skins.caminho(fo["caminho"], id, roupa))
 	m.sprite.modulate = fo["tom"]
 	m.sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var mat := ShaderMaterial.new(); mat.shader = preload("res://shaders/lutador.gdshader")   # mesmo acabamento da luta
@@ -191,23 +186,19 @@ func _trocar_modelo(lado: int) -> void:
 	var esc := 63.0 / m.ppm
 	m.scale = Vector2(esc, esc)
 	m.olhando = 1 if lado == 0 else -1   # um de frente para o outro
-	suportes[lado].add_child(m); bonecos[lado] = m
+	suportes[lado].add_child(CZ.Recorte.new(m)); suportes[lado].add_child(m); bonecos[lado] = m
 	m.tocar("idle")
-	suportes[lado].position.x = BONECO_X[lado] + _ajuste(m, esc) * m.olhando
+	suportes[lado].position = Vector2(x - _meio(m, esc) * m.olhando, y)
 	m.t = 0.37 * lado
-	if lado == 1 and cursor[0] == cursor[1] and skin[0] == skin[1]:
-		m.sprite.modulate = fo["tom"] * Personagens.dados(id).get("tom_alt", Color(0.85, 0.85, 0.85))
 
-## desloca o lutador parado para caber no corredor: arma e braços fora da grade; sobrando espaço, costas fora do título
-func _ajuste(m: Node2D, esc: float) -> int:
+## onde fica o meio do desenho do lutador parado, a partir do eixo do corpo (armas e caudas contam)
+func _meio(m: Node2D, esc: float) -> int:
 	var frente := 0.0
 	var costas := 0.0
 	for q in m.folha["anims"]["idle"]["quadros"]:
-		var larg: float = q["tex"].get_width()
-		frente = maxf(frente, (larg - q["origem"].x) * esc)
+		frente = maxf(frente, (q["tex"].get_width() - q["origem"].x) * esc)
 		costas = maxf(costas, q["origem"].x * esc)
-	var folga := FRENTE_MAX - int(ceilf(frente))
-	return folga if folga < 0 else mini(folga, maxi(0, int(ceilf(costas)) - COSTAS_MAX))
+	return int((frente - costas) / 2.0)
 
 func _golpe_de_confirmacao(lado: int) -> void:
 	Som.tocar("menu_ok", 0.0, 0.0)
@@ -216,19 +207,15 @@ func _golpe_de_confirmacao(lado: int) -> void:
 
 func _mudar_estado(e: String) -> void:
 	estado = e; t_estado = 0.0
-	var escolha := e == "escolha"
-	var tom := Color(0.5, 0.44, 0.66) if escolha else Color.WHITE
-	ceu.modulate = tom; ilhas.modulate = tom
-	for n in nuvens: n.modulate = tom
 	_aplicar_visual()
 	if e == "titulo":
 		var pool: Array = ORDEM.duplicate(); pool.shuffle()
 		campeoes = [pool[0], pool[1]]
-	if escolha:
+		for i in 2: _por_boneco(i, campeoes[i], 0, [70, 410][i], 257)
+	if e == "escolha":
 		confirmado = [false, false]; p2_entrou = false
-		for i in 2: skin[i] = Skins.de(i + 1, ORDEM[cursor[i]])
+		for i in 2: skin[i] = Skins.de(i + 1, _id(i)) if _id(i) != "" else 0
 		Skins.p1 = skin[0]; Skins.p2 = skin[1]
-		suportes[0].position = Vector2(BONECO_X[0], 172); suportes[1].position = Vector2(BONECO_X[1], 172)
 		_trocar_modelo(0); _trocar_modelo(1)
 
 # ---------------------------------------------------------------- entrada
@@ -261,6 +248,7 @@ static func _pressionado(k) -> bool:
 		"volta": return Input.is_joy_button_pressed(dev, JOY_BUTTON_B) or Input.is_joy_button_pressed(dev, JOY_BUTTON_BACK)
 	return false
 
+var _sortear_teste := false
 var _seguradas := {}
 func _apertou(teclas: Array) -> bool:
 	for k in teclas:
@@ -272,10 +260,6 @@ func _process(dt: float) -> void:
 	t += dt; t_estado += dt
 	for bo in bonecos:
 		if bo and is_instance_valid(bo) and bo.is_inside_tree(): bo.avancar(dt)
-	# nuvens rolam devagar (posições inteiras); ilha flutua 1 px
-	var off := int(t * 5.0) % W
-	for i in 2: nuvens[i].position.x = i * W - off
-	ilhas.position.y = 120 + (1 if fmod(t, 4.0) < 2.0 else 0)
 	match estado:
 		"titulo":
 			if _apertou([KEY_W, KEY_UP, "j0_cima", "j1_cima", "p1_cima"]): opcao = posmod(opcao - 1, MENU.size()); Som.tocar("menu_mover", 0.0, 0.0)
@@ -296,22 +280,17 @@ func _process(dt: float) -> void:
 		"palco":
 			_escolha_palco()
 		"vs":
-			# a janela do mapa cresce até o palco tomar a tela; só então ele escurece atrás dos retratos
-			mod_palco.color = Color.WHITE.lerp(Color(0.38, 0.32, 0.5), clampf((t_estado - 0.15) / 0.35, 0.0, 1.0))
+			# a janela do mapa cresce até o palco tomar a tela; as faixas do VS batem por cima
 			if mapa.abre >= 1.0: mapa.visible = false
 			if t_estado > 2.1 and not _indo:
 				_indo = true
 				get_tree().change_scene_to_file("res://scenes/main.tscn")
 	_mover_palco()
-	camada_palco.visible = estado != "palco" or mapa.mostra_palco()
+	camada_palco.visible = estado == "vs" or estado == "palco" and mapa.mostra_palco()
 	for k in _TODAS:
 		_seguradas[k] = _pressionado(k)
-	# cintilações do logotipo
-	if estado == "titulo" and (brilhos.is_empty() or t - brilhos[-1][2] > 0.45):
-		brilhos.append([randi_range(80, 400), randi_range(36, 74), t])
-		if brilhos.size() > 4: brilhos.pop_front()
 	ui.queue_redraw()
-	if fundo_escolha.visible: fundo_escolha.queue_redraw()
+	if fundo.visible: fundo.queue_redraw()
 	_pre_carregar()
 	_capturar()
 	_cmd.visible = estado in ["escolha", "saindo"]
@@ -330,13 +309,13 @@ func _pre_carregar() -> void:
 
 func _mover(lado: int, d: int) -> void:
 	var igual_antes: bool = cursor[0] == cursor[1]
-	cursor[lado] = posmod(cursor[lado] + d, ORDEM.size())
+	cursor[lado] = posmod(cursor[lado] + d, ORDEM.size() + 1)
 	_trocou(lado, igual_antes)
 
 ## troca de linha na grade (mesma coluna): d = -1 sobe, 1 desce; nas pontas dá a volta
 func _mover_linha(lado: int, d: int) -> void:
 	var igual_antes: bool = cursor[0] == cursor[1]
-	var n := ORDEM.size()
+	var n := ORDEM.size() + 1   # + a casa "?"
 	var linhas := (n + COLUNAS - 1) / COLUNAS
 	var lin := posmod(cursor[lado] / COLUNAS + d, linhas)
 	# a última linha pode ser mais curta e centralizada: anda pela posição na tela, não pela coluna
@@ -353,6 +332,14 @@ func _trocou(lado: int, igual_antes: bool) -> void:
 	# o P2 ganha outro tom quando os dois escolhem o mesmo: refaz o boneco dele se isso mudou
 	if lado == 0 and igual_antes != (cursor[0] == cursor[1]): _trocar_modelo(1)
 
+## a casa "?" vira um lutador de verdade na hora de confirmar
+func _confirmar_lado(lado: int) -> void:
+	if _id(lado) == "":
+		cursor[lado] = randi() % ORDEM.size(); skin[lado] = 0
+		_trocar_modelo(lado)
+		if lado == 0 and cursor[0] == cursor[1]: _trocar_modelo(1)
+	confirmado[lado] = true; _golpe_de_confirmacao(lado)
+
 ## modo história: só o 1P escolhe (A D W S, setas ou controle) e confirma; o modo sorteia os rivais
 func _escolha_historia() -> void:
 	if _apertou([KEY_ESCAPE, "j0_volta"]):
@@ -364,7 +351,7 @@ func _escolha_historia() -> void:
 	if _apertou([KEY_W, KEY_UP, "j0_cima", "p1_cima"]): _mover_linha(0, -1)
 	if _apertou([KEY_S, KEY_DOWN, "j0_baixo", "p1_baixo"]): _mover_linha(0, 1)
 	if _apertou([KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_J, "j0_ok", "p1_jab"]):
-		confirmado[0] = true; _golpe_de_confirmacao(0)
+		_confirmar_lado(0)
 		ModoHistoria.iniciar(ORDEM[cursor[0]])
 		estado = "saindo"
 		await get_tree().create_timer(1.1).timeout
@@ -391,14 +378,14 @@ func _escolha() -> void:
 		if _apertou([KEY_W, "j0_cima", "p1_cima"]): _mover_linha(lado_p1, -1)
 		if _apertou([KEY_S, "j0_baixo", "p1_baixo"]): _mover_linha(lado_p1, 1)
 		if _apertou([KEY_ENTER, KEY_SPACE, KEY_J, "j0_ok", "p1_jab"]):
-			confirmado[lado_p1] = true; _golpe_de_confirmacao(lado_p1)
+			_confirmar_lado(lado_p1)
 	if p2_entrou and not confirmado[1]:
 		if _apertou([KEY_LEFT, "j1_esq", "p2_esq"]): _mover(1, -1)
 		if _apertou([KEY_RIGHT, "j1_dir", "p2_dir"]): _mover(1, 1)
 		if _apertou([KEY_UP, "j1_cima", "p2_cima"]): _mover_linha(1, -1)
 		if _apertou([KEY_DOWN, "j1_baixo", "p2_baixo"]): _mover_linha(1, 1)
 		if _apertou([KEY_KP_ENTER, KEY_KP_1, "j1_ok", "p2_jab"]):
-			confirmado[1] = true; _golpe_de_confirmacao(1)
+			_confirmar_lado(1)
 	if confirmado[0] and confirmado[1] and t_estado > 0.0:
 		Personagens.p1 = ORDEM[cursor[0]]; Personagens.p2 = ORDEM[cursor[1]]
 		Personagens.p1_humano = true; Personagens.p2_humano = p2_entrou
@@ -460,7 +447,8 @@ func _input(ev: InputEvent) -> void:
 
 ## próxima roupa do lado (volta para a normal depois da última)
 func _trocar_skin(lado: int) -> void:
-	var n := Skins.quantas(ORDEM[cursor[lado]])
+	if _id(lado) == "": return
+	var n := Skins.quantas(_id(lado))
 	if n <= 1: return
 	var igual_antes: bool = cursor[0] == cursor[1] and skin[0] == skin[1]
 	skin[lado] = (skin[lado] + 1) % n
@@ -473,15 +461,6 @@ func _trocar_skin(lado: int) -> void:
 func _r(x: int, y: int, w: int, h: int, c: Color) -> void:
 	if w > 0 and h > 0: _tela.draw_rect(Rect2(x, y, w, h), c)
 
-func _txt(f: Font, x: int, y: int, s: String, cor: Color, contorno := TINTA, sombra := true) -> void:
-	HUD.texto_px(_tela, f, Vector2(x, y), s, 8, cor, contorno, sombra)
-
-func _largura(f: Font, s: String) -> int:
-	return int(f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x)
-
-func _txt_centro(f: Font, cx: int, y: int, s: String, cor: Color, contorno := TINTA, sombra := true) -> void:
-	_txt(f, cx - _largura(f, s) / 2, y, s, cor, contorno, sombra)
-
 func _desenhar() -> void:
 	_tela = ui
 	if estado == "titulo": _desenhar_titulo()
@@ -489,339 +468,244 @@ func _desenhar() -> void:
 	elif estado == "vs": _desenhar_vs()
 	else: _desenhar_escolha()
 
+func _desenhar_fundo() -> void:
+	if estado == "titulo": _fundo_titulo()
+	else: _fundo_escolha()
+
+# ---- título
+const GOLPE := 0.30          # quando o golpe parte o logotipo
+
+func _fundo_titulo() -> void:
+	fundo.draw_rect(Rect2(0, 0, W, 180), CZ.VERM)
+	CZ.reticula(fundo, Rect2(0, 0, W, 180), CZ.VERM_ESC, 60.0)
+	# o logotipo cai inteiro, leva o golpe e a metade de baixo escorrega (o corte e a posição final já vêm na imagem)
+	var cai := maxi(0, int((0.16 - t_estado) * 900.0))
+	var k := clampf((t_estado - GOLPE) / 0.10, 0.0, 1.0)
+	var tam := Vector2(tex_logo.get_size())
+	var ye := 97.0; var yd := 97.0 - tam.x * 0.115
+	for parte in [[Vector2(0, 0), Vector2(tam.x, 0), Vector2(tam.x, yd), Vector2(0, ye), Vector2(0, -cai)],
+			[Vector2(0, ye), Vector2(tam.x, yd), Vector2(tam.x, tam.y), Vector2(0, tam.y), Vector2(-7, -3) * (1.0 - k) - Vector2(0, cai)]]:
+		var pol := PackedVector2Array(); var uv := PackedVector2Array()
+		for i in 4: pol.append(parte[i] + (parte[4] as Vector2).round()); uv.append(parte[i] / tam)
+		fundo.draw_colored_polygon(pol, Color.WHITE, uv, tex_logo)
+	var g := (t_estado - GOLPE + 0.06) / 0.16
+	if g > 0.02 and g < 0.98:   # o risco do golpe
+		var x := g * W * 1.3; var m := 9.0 * (1.0 - g)
+		fundo.draw_colored_polygon(PackedVector2Array([Vector2(maxf(0, x - 420), ye - maxf(0, x - 420) * 0.115), Vector2(x, ye - x * 0.115 - m), Vector2(x + 30, ye - (x + 30) * 0.115), Vector2(x, ye - x * 0.115 + m)]), CZ.OSSO)
+	# chão de papel com a linha de tinta
+	fundo.draw_colored_polygon(PackedVector2Array([Vector2(0, 172), Vector2(W, 146), Vector2(W, H), Vector2(0, H)]), CZ.OSSO)
+	fundo.draw_colored_polygon(PackedVector2Array([Vector2(0, 176), Vector2(W, 150), Vector2(W, 153), Vector2(0, 181)]), CZ.TINTA)
+
 func _desenhar_titulo() -> void:
-	# bustos dos dois campeões nos cantos, um de frente para o outro
-	# faixas escuras atrás do logotipo e do menu (o palco vivo do fundo é cheio de detalhe)
-	_faixa(0, 22, 92, 0.62)
-	_faixa(140, 248, 88, 0.55)
-	var r1 := _ret(campeoes[0], 96); var r2 := _ret(campeoes[1], 96)
-	if r1: ui.draw_texture(r1, Vector2(6, H - 96))
-	if r2:
-		ui.draw_set_transform(Vector2(W, 0), 0.0, Vector2(-1, 1))
-		ui.draw_texture(r2, Vector2(6, H - 96))
-		ui.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# logotipo (entra descendo nos primeiros quadros)
-	var ly := 30 - maxi(0, int((0.5 - t) * 120.0))
-	ui.draw_texture(tex_logo, Vector2(W / 2 - tex_logo.get_width() / 2, ly))
-	for b in brilhos: _brilho(int(b[0]), int(b[1]) + ly - 30, t - b[2])
-	_txt_centro(fs, W / 2, 98, "- O CRISTAL-MÃE CHAMA SEUS PORTADORES -", LILAS)
-	# menu em letras-arte: VERSUS / HISTÓRIA / SAIR; a opção marcada fica em ouro com setas piscando
 	for i in MENU.size():
-		var s: String = MENU[i]
-		# menu em texto de 16 px: o logotipo manda na hierarquia e as opções ficam limpas e alinhadas
-		var sel := i == opcao
-		var lw := int(fs.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x)
-		var y := 146 + i * 22
-		if sel: _faixa_sel(W / 2 - lw / 2 - 22, y - 16, lw + 44, 22)
-		HUD.texto_px(ui, fs, Vector2(W / 2 - lw / 2, y), s, 16, OURO if sel else Color8(196, 176, 226), TINTA, true)
-		if sel and fmod(t, 0.8) < 0.55:
-			_seta(W / 2 - lw / 2 - 12, y - 6, 1, OURO); _seta(W / 2 + lw / 2 + 10, y - 6, -1, OURO)
-	_txt_centro(fs, W / 2, 264, "2026  RUÍNA ARCANA  ·  FEITO COM GODOT  ·  FONTES OFL", Color8(150, 120, 190))
+		var y := 167 + i * 18
+		if i == opcao:
+			var anda := 2 if fmod(t, 0.8) < 0.4 else 0
+			CZ.faixa(ui, 165 + 3, y + 2, 146, 18, CZ.TINTA, 7); CZ.faixa(ui, 163, y, 146, 18, CZ.VERM, 7)
+			CZ.seta(ui, 184 + anda, y + 9, -1, CZ.AMA); CZ.seta(ui, 296 - anda, y + 9, 1, CZ.AMA)
+		CZ.txt(ui, CZ.M, 240, y + 14, MENU[i], CZ.OSSO if i == opcao else CZ.TINTA, 0)
+	CZ.dica(ui, "2026  RUINA   ·   FEITO COM GODOT   ·   FONTES OFL")
 
-## fundo da opção marcada no menu: barra escura com fio de ouro em cima e embaixo
-func _faixa_sel(x: int, y: int, w: int, h: int) -> void:
-	_r(x, y, w, h, Color(0.06, 0.02, 0.1, 0.72))
-	_r(x + 4, y, w - 8, 1, OURO_ESC); _r(x + 4, y + h - 1, w - 8, 1, OURO_ESC)
-
-## faixa horizontal escura que some nas bordas de cima e de baixo (meio-tom em linhas de 2 px)
-func _faixa(y0: int, y1: int, larg: int, alfa: float) -> void:
-	var meio := (y0 + y1) * 0.5; var raio := (y1 - y0) * 0.5
-	for y in range(y0, y1, 2):
-		var k := 1.0 - absf(y + 1 - meio) / raio
-		ui.draw_rect(Rect2(0, y, W, 2), Color(TINTA, alfa * clampf(k * 2.2, 0.0, 1.0)))
-
+# ---- mapa e VS
 ## por cima do mapa dos planetas: título, dificuldade, comandos e quem luta
 func _desenhar_palco() -> void:
 	var no_planeta: bool = mapa.nivel == "planeta"
-	var titulo := "ESCOLHA O PALCO" if no_planeta else "ESCOLHA O MUNDO"
-	HUD.desenhar_arte(ui, W / 2 - HUD.largura_arte(titulo) / 2, -3, titulo, "ouro")
+	CZ.faixa(ui, 134, 0, 205, 22, CZ.TINTA, -8)
+	CZ.txt(ui, CZ.M, W / 2, 16, "ESCOLHA O PALCO" if no_planeta else "ESCOLHA O MUNDO", CZ.OSSO, 0)
 	var dica := "A D  %s    " % ("PALCO" if no_planeta else "MUNDO")
 	if _tem_dificuldade():
 		dica += "W S  DIFICULDADE    "; _desenhar_dificuldade()
 	dica += "ENTER  %s    ESC  VOLTA" % ("LUTAR" if no_planeta or mapa.cursor == 0 else "ENTRAR")
-	_txt_centro(fs, W / 2, 262, dica, Color8(190, 170, 220))
+	CZ.dica(ui, dica)
 	# quem luta, nos cantos de cima
 	for lado in 2:
-		var r := _ret(ORDEM[cursor[lado]], 32)
-		if r == null: continue
-		var x := 6 if lado == 0 else W - 38
-		_r(x - 1, 4, 34, 34, TINTA)
-		ui.draw_texture(r, Vector2(x, 5))
+		var x := 6 if lado == 0 else W - 40
+		_r(x + 2, 8, 34, 34, CZ.TINTA); _r(x, 6, 34, 34, CZ.OSSO); _r(x + 1, 7, 32, 32, CZ.LADO[lado])
+		var r := _ret(_id(lado), 32)
+		if r: ui.draw_texture(r, Vector2(x + 1, 7))
+		CZ.etiqueta(ui, CZ.P, x if lado == 0 else x + 34, 36, _quem(lado), CZ.OSSO, CZ.TINTA, -1 if lado == 0 else 1, 3)
 
-## embaixo do título: "CPU" e os três níveis, com o escolhido na cor dele
+## embaixo do título: "CPU" e os três níveis, com o escolhido marcado
 func _desenhar_dificuldade() -> void:
-	var cores := [Color8(130, 226, 150), OURO, Color8(255, 104, 96)]
-	var x := W / 2 - 92
-	_r(x - 6, 41, 196, 14, Color(0.06, 0.02, 0.1, 0.78))
-	_r(x - 2, 41, 188, 1, OURO_ESC); _r(x - 2, 54, 188, 1, OURO_ESC)
-	_txt(fs, x, 51, "CPU", COR_CPU)
+	var cores := [Color8(130, 214, 120), CZ.AMA, Color8(255, 104, 84)]
+	CZ.faixa(ui, 145, 22, 191, 13, CZ.TINTA2, -5)
+	CZ.txt(ui, CZ.P, 150, 31, "CPU", CZ.OSSO)
 	for i in Dificuldade.NIVEIS.size():
-		var sel := i == Dificuldade.nivel
-		_txt_centro(fs, x + 56 + i * 52, 51, Dificuldade.NIVEIS[i]["nome"], cores[i] if sel else Color8(112, 92, 142))
-		if sel: _r(x + 34 + i * 52, 52, 44, 1, cores[i])
+		var sel := i == Dificuldade.nivel; var x := 196 + i * 50
+		if sel: CZ.faixa(ui, x - 23, 24, 46, 9, cores[i], -3)
+		CZ.txt(ui, CZ.P, x, 31, Dificuldade.NIVEIS[i]["nome"], CZ.TINTA if sel else CZ.CINZA, 0)
 
-## tela VS antes da luta: retratos grandes entram pelos lados, VS no meio, nome do palco embaixo
+## tela VS antes da luta: as duas metades batem no meio, com os retratos dobrados; o palco segue vivo em cima e embaixo
 func _desenhar_vs() -> void:
-	var k := clampf(t_estado / 0.35, 0.0, 1.0)
-	k = 1.0 - pow(1.0 - k, 3.0)
-	_faixa(30, 240, 0, 0.6)
-	for lado in 2:
-		var id: String = ORDEM[cursor[lado]]
-		var r := _ret(id, 96)
-		var alvo_x := 52 if lado == 0 else W - 52 - 96
-		var x := int(lerpf(-110.0 if lado == 0 else W + 14.0, alvo_x, k))
-		var cor: Color = Personagens.dados(id)["cor"]
-		_r(x - 3, 61, 102, 102, cor.darkened(0.55)); _r(x - 2, 62, 100, 100, cor)
-		_r(x - 1, 63, 98, 98, TINTA)
-		if r:
-			if lado == 1:
-				ui.draw_set_transform(Vector2(x * 2 + 96, 0), 0.0, Vector2(-1, 1))
-				ui.draw_texture(r, Vector2(x, 64))
-				ui.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-			else:
-				ui.draw_texture(r, Vector2(x, 64))
-		var nome: String = id
-		_txt_centro(f8, x + 48, 176, nome, COR_P1 if lado == 0 else (COR_P2 if Personagens.p2_humano else COR_CPU))
-		var quem := _quem(lado)
-		if lado == 1 and _tem_dificuldade(): quem += " " + Dificuldade.nome()
-		_txt_centro(fs, x + 48, 190, quem, CREME)
-	if t_estado > 0.3:
-		var esc := "sangue"
-		var vw := HUD.largura_arte("VS", esc)
-		var tremor := 0 if t_estado > 0.5 else randi_range(-2, 2)
-		HUD.desenhar_arte(ui, W / 2 - vw / 2 + tremor, 96, "VS", esc)
+	var k := clampf((t_estado - 0.12) / 0.22, 0.0, 1.0); k = k * k
+	var abre := int(6.0 * maxf(0.0, 1.0 - absf(t_estado - 0.40) / 0.06))   # recuo do choque
+	const Y0 := 44; const Y1 := 204
+	if k > 0.0:
+		for lado in 2:
+			var sinal := -1 if lado == 0 else 1
+			var dx := int(sinal * (1.0 - k) * 300.0) + sinal * abre
+			var id := _id(lado)
+			var pol := PackedVector2Array([Vector2(-60, Y0), Vector2(264, Y0), Vector2(208, Y1), Vector2(-60, Y1)] if lado == 0 \
+				else [Vector2(272, Y0), Vector2(540, Y0), Vector2(540, Y1), Vector2(216, Y1)])
+			for i in 4: pol[i].x += dx
+			var tarja := PackedVector2Array([pol[0] + Vector2(0, -4), pol[1] + Vector2(4 * -sinal, -4), pol[2] + Vector2(4 * -sinal, 4), pol[3] + Vector2(0, 4)] if lado == 0 \
+				else [pol[0] + Vector2(-4, -4), pol[1] + Vector2(0, -4), pol[2] + Vector2(0, 4), pol[3] + Vector2(-4, 4)])
+			ui.draw_colored_polygon(tarja, CZ.OSSO)
+			ui.draw_colored_polygon(pol, CZ.LADO[lado])
+			CZ.reticula_pol(ui, _na_tela(pol), CZ.LADO_ESC[lado], 40.0)
+			CZ.retrato(ui, _ret(id, 96), (6 if lado == 0 else W - 198) + dx, Y0 + 6, Rect2(0, 2, 96, 77), 2, lado == 1, Color.WHITE, 3)
+			# nome em cima da fita de tinta
+			var w := CZ.larg(CZ.X, id) + 26
+			CZ.faixa(ui, (-20 if lado == 0 else W + 14 - w) + dx, 172, w + 6, 40, CZ.TINTA, 12 if lado == 0 else -12)
+			CZ.txt(ui, CZ.X, (8 if lado == 0 else W - 8) + dx, 200, id, CZ.OSSO, -1 if lado == 0 else 1)
+			var quem := _quem(lado)
+			if lado == 1 and _tem_dificuldade(): quem += "  " + Dificuldade.nome()
+			CZ.txt(ui, CZ.P, (9 if lado == 0 else W - 9) + dx, 209, quem, CZ.AMA, -1 if lado == 0 else 1)
+	if t_estado > 0.34:
+		var tremor := 0 if t_estado > 0.55 else randi_range(-2, 2)
+		CZ.letras(ui, W / 2 - CZ.larg_letras("VS") + tremor, 88, "VS", CZ.TINTA, CZ.OSSO, 1.0, PackedInt32Array(), 2)
+	if t_estado > 0.36 and t_estado < 0.42: _r(0, 0, W, H, CZ.OSSO)
 	if t_estado > 0.6:
 		var nome_palco := Cenarios.nome(palco_id); var mundo := Planetas.nome_do(palco_id)
-		_txt_centro(fs, W / 2, 220, mundo if mundo != "" else "PALCO", Color8(170, 150, 200))
-		HUD.texto_nome(ui, f8, Vector2(W / 2 - _largura(f8, nome_palco) / 2, 236), nome_palco, OURO, TINTA)
+		var w := maxi(CZ.larg(CZ.G, nome_palco), 80) + 40
+		CZ.faixa(ui, W / 2 - w / 2 - 4, 224, w, 34, CZ.TINTA, 9)
+		CZ.txt(ui, CZ.P, W / 2, 233, mundo if mundo != "" else "PALCO", CZ.AMA, 0)
+		CZ.txt(ui, CZ.G, W / 2, 253, nome_palco, CZ.OSSO, 0)
 
-## cintilação de 4 pontas (4 quadros)
-func _brilho(x: int, y: int, dt: float) -> void:
-	var q := int(dt * 12.0)
-	if q > 5: return
-	var tam: int = [0, 1, 2, 3, 2, 1][q]
-	var c := Color8(250, 240, 255)
-	_r(x, y, 1, 1, c)
-	if tam >= 1:
-		_r(x - tam, y, tam * 2 + 1, 1, Color8(214, 176, 255)); _r(x, y - tam, 1, tam * 2 + 1, Color8(214, 176, 255))
-		_r(x, y, 1, 1, c)
-	if tam >= 3:
-		_r(x - 1, y, 3, 1, c); _r(x, y - 1, 1, 3, c)
+## prende o polígono na tela (a retícula só cobre 480x270)
+func _na_tela(pol: PackedVector2Array) -> PackedVector2Array:
+	for i in pol.size(): pol[i].x = clampf(pol[i].x, 0.0, W)
+	return pol
 
-func _desenhar_escolha() -> void:
-	HUD.desenhar_arte(ui, W / 2 - HUD.largura_arte("ESCOLHA SEU CAMPEÃO") / 2, -3, "ESCOLHA SEU CAMPEÃO", "ouro")
-	for lado in 2:
-		if not (historia and lado == 1): _painel(lado)
-	_roster()
-	if historia: ModoHistoria.desenhar_escolha(ui, f8, fs, t)
-	var dica := "A D W S  ESCOLHER    ENTER  CONFIRMA    ESC  VOLTA" + ("" if p2_entrou else "    SETAS: 2P ENTRA")
-	if historia: dica = "A D W S  ESCOLHER    ENTER  COMEÇA A HISTÓRIA    ESC  VOLTA"
-	if confirmado[0] and not p2_entrou and not confirmado[1]: dica = "A D W S  ESCOLHE O RIVAL DA CPU    ENTER  CONFIRMA"
-	_txt_centro(fs, W / 2, 265, dica, Color8(170, 150, 200))
-
+# ---- escolha de lutador
 func _quem(lado: int) -> String:
 	if lado == 0: return "1P"
 	return "2P" if p2_entrou else "CPU"
 
-func _cor_quem(lado: int) -> Color:
-	if lado == 0: return COR_P1
-	return COR_P2 if p2_entrou else COR_CPU
+func _ativo(lado: int) -> bool:
+	return (lado == 0 and not confirmado[0]) or (lado == 1 and not confirmado[1] and (p2_entrou or confirmado[0]))
+
+func _corte_x(y: float) -> float:
+	return lerpf(CORTE[0], CORTE[1], y / BASE)
+
+func _fundo_escolha() -> void:
+	fundo.draw_rect(Rect2(0, BASE, W, H - BASE), CZ.OSSO)
+	for lado in 2:
+		var rei := historia and lado == 1
+		var pol := PackedVector2Array([Vector2(0, 0), Vector2(CORTE[0], 0), Vector2(CORTE[1], BASE), Vector2(0, BASE)] if lado == 0 \
+			else [Vector2(CORTE[0], 0), Vector2(W, 0), Vector2(W, BASE), Vector2(CORTE[1], BASE)])
+		var cor: Color = CZ.ROXO if rei else CZ.LADO[lado]; var esc: Color = CZ.ROXO_ESC if rei else CZ.LADO_ESC[lado]
+		if confirmado[lado] and t - t_conf[lado] < 0.09: cor = CZ.OSSO
+		fundo.draw_colored_polygon(pol, cor)
+		CZ.reticula_pol(fundo, pol, esc, 70.0)
+		var id := _id(lado) if not rei else ""
+		if id != "":   # nome gigante, tom sobre tom (nome comprido usa a letra menor)
+			var tipo := CZ.XX if CZ.larg(CZ.XX, id) < 236 else CZ.X
+			CZ.txt(fundo, tipo, 5 if lado == 0 else W - 5, 56 if tipo == CZ.XX else 34, id, cor.lerp(esc, 0.6), -1 if lado == 0 else 1)
+		elif not rei:
+			CZ.txt(fundo, CZ.XX, MEIO_X[lado], 116, "?", CZ.OSSO, 0, CZ.TINTA, 3)
+	# fita de tinta: chão dos lutadores e lugar do nome e dos golpes
+	var xf := _corte_x(FITA)
+	fundo.draw_colored_polygon(PackedVector2Array([Vector2(0, FITA), Vector2(xf, FITA), Vector2(CORTE[1], BASE), Vector2(0, BASE)]), CZ.TINTA)
+	fundo.draw_colored_polygon(PackedVector2Array([Vector2(xf, FITA), Vector2(W, FITA), Vector2(W, BASE), Vector2(CORTE[1], BASE)]), CZ.TINTA)
+	fundo.draw_colored_polygon(PackedVector2Array([Vector2(CORTE[0] - 3, 0), Vector2(CORTE[0] + 4, 0), Vector2(CORTE[1] + 4, BASE), Vector2(CORTE[1] - 3, BASE)]), CZ.OSSO)
+
+func _desenhar_escolha() -> void:
+	# modo de jogo, no alto, em cima da diagonal
+	var modo := "1P  VS  2P" if p2_entrou else "1P  VS  CPU"
+	if historia: modo = "HISTÓRIA  ·  7 LUTAS"
+	elif Personagens.treino: modo = "TREINO  ·  VOCÊ E O BONECO"
+	CZ.etiqueta(ui, CZ.P, 264, 4, modo, CZ.OSSO, CZ.TINTA, 0, 8)
+	for lado in 2:
+		if not (historia and lado == 1): _painel(lado)
+	if historia: ModoHistoria.desenhar_escolha(ui, t)
+	else: CZ.letras(ui, 238 - CZ.larg_letras("VS") / 2, 84, "VS", CZ.TINTA, CZ.OSSO)
+	_roster()
+	var dica := "A D W S  ESCOLHER    ENTER  CONFIRMA    ESC  VOLTA" + ("" if p2_entrou or Personagens.treino else "    SETAS  2P ENTRA")
+	if historia: dica = "A D W S  ESCOLHER    ENTER  COMEÇA A HISTÓRIA    ESC  VOLTA"
+	if confirmado[0] and not p2_entrou and not confirmado[1]:
+		dica = "A D W S  ESCOLHE O %s    ENTER  CONFIRMA    ESC  VOLTA" % ("BONECO" if Personagens.treino else "RIVAL DA CPU")
+	CZ.dica(ui, dica)
 
 func _painel(lado: int) -> void:
-	var id: String = ORDEM[cursor[lado]]
-	var d := Personagens.dados(id)
-	var c: Color = d["cor"]; var ce: Color = d["cor_escura"]
-	var esp := lado == 1
-	# moldura grande com o retrato (o do lado 2 olha para a esquerda)
-	var fx := 8
-	if esp: ui.draw_set_transform(Vector2(W, 0), 0.0, Vector2(-1, 1))
-	_r(fx + 3, 39, 96, 96, ce.darkened(0.5))
-	_r(fx + 3, 39 + 48, 96, 24, ce.darkened(0.25))
-	_r(fx + 3, 39 + 72, 96, 24, ce.lerp(c, 0.3).darkened(0.1))
-	for k in 6: _r(fx + 3 + k * 17 + int(t * 6.0) % 17, 39 + 70, 3, 1, c.lightened(0.3))
-	var rt := _ret(id, 96)
-	if rt: ui.draw_texture(rt, Vector2(fx + 3, 39), Color(1, 1, 1) if lado == 0 or cursor[0] != cursor[1] else d.get("tom_alt", Color.WHITE))
-	ui.draw_texture(tex_grande, Vector2(fx, 36))
-	ui.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# etiqueta 1P / 2P / CPU no canto de cima da moldura
-	var q := _quem(lado); var cq := _cor_quem(lado)
-	var qx := fx + 6 if not esp else W - fx - 6 - _largura(f8, q)
-	_txt(f8, qx, 48, q, cq)
-	# nome e título
-	var nome: String = d["nome"]; var titulo: String = String(d["titulo"]).to_upper()
-	var nx := fx + 2 if not esp else W - fx - 2 - _largura(f8, nome)
-	_txt(f8, nx, 152, nome, c.lightened(0.55))
-	var tx := fx + 2 if not esp else W - fx - 2 - _largura(fs, titulo)
-	_txt(fs, tx, 163, titulo, Color8(220, 200, 180))
-	# estilo de luta, numa faixa dentro da moldura (some quando aparece o PRONTO)
-	if not confirmado[lado]:
-		var es: String = Estilos.de(id).get("nome", "")
-		var le := _largura(fs, es)
-		var ex := fx + 4 if not esp else W - fx - 98
-		_r(ex - 1, 125, 96, 10, Color(0.05, 0.02, 0.1, 0.78)); _r(ex - 1, 125, 96, 1, c)
-		_txt(fs, ex + 47 - le / 2, 133, es, Color8(255, 220, 140), TINTA, false)
-	# roupa (skin): nome + tecla, com setinhas enquanto o lado ainda pode trocar
-	if Skins.quantas(id) > 1:
-		var rs := Skins.nome(id, skin[lado])
-		# tecla de soco forte de quem troca (segue o que foi remapeado em CONTROLES E SOM)
-		var tecla := CTRL.nome_tecla(int(CTRL.teclas[1 if lado == 0 or not p2_entrou else 2]["direto"]))
-		var rx := fx + 2 if not esp else W - fx - 2 - _largura(fs, rs)
-		_txt(fs, rx, 173, rs, c.lightened(0.25) if skin[lado] > 0 else Color8(170, 150, 200))
-		var pode: bool = (lado == 0 and not confirmado[0]) or (lado == 1 and not confirmado[1] and (p2_entrou or confirmado[0]))
-		if pode and fmod(t, 1.2) < 0.9:
-			var kx := rx + _largura(fs, rs) + 4 if not esp else rx - 4 - _largura(fs, tecla)
-			_txt(fs, kx, 173, tecla, cq, TINTA, false)
-	# setas de troca piscando ou PRONTO
-	var ativo: bool = (lado == 0 and not confirmado[0]) or (lado == 1 and not confirmado[1] and (p2_entrou or confirmado[0]))
-	var cy := 87
-	if ativo and fmod(t, 0.6) < 0.4:
-		var xa := fx + 2 + (2 if fmod(t, 0.3) < 0.15 else 0)
-		var xb := fx + 105 - (2 if fmod(t, 0.3) < 0.15 else 0)
-		if esp:
-			xa = W - fx - 108 + (2 if fmod(t, 0.3) < 0.15 else 0); xb = W - fx - 5 - (2 if fmod(t, 0.3) < 0.15 else 0)
-		_seta(xa, cy, -1, cq); _seta(xb, cy, 1, cq)
-	elif confirmado[lado]:
-		var dtc: float = t - t_conf[lado]
-		var s := "PRONTO!"
-		var lw := _largura(f8, s)
-		var px := fx + 51 - lw / 2 if not esp else W - fx - 51 - lw / 2
-		if dtc < 0.15: _r(fx + 3 if not esp else W - fx - 99, 39, 96, 96, Color(1, 1, 1, 0.6))
-		_r(px - 6, 120, lw + 12, 13, TINTA); _r(px - 5, 121, lw + 10, 11, cq.darkened(0.6))
-		_txt(f8, px, 130, s, cq, TINTA, false)
+	var id := _id(lado)
+	var esp := lado == 1; var anc := 1 if esp else -1
+	var bx := W - 5 if esp else 5
+	CZ.txt(ui, CZ.G, bx, 20, _quem(lado), CZ.OSSO, anc, CZ.TINTA, 1)
+	var j := lado + 1
+	if CTRL.dispositivo[j] >= 0 and not (lado == 1 and not p2_entrou):
+		CZ.txt(ui, CZ.P, bx + 26 * -anc, 13, CTRL.nome_controle(j), CZ.OSSO, anc)
+	if id == "":
+		CZ.txt(ui, CZ.G, bx, 158, "ALEATÓRIO", CZ.OSSO, anc)
+		CZ.txt(ui, CZ.P, bx, 170, "SORTEADO NA HORA DE CONFIRMAR", CZ.AMA, anc)
+	else:
+		var d := Personagens.dados(id)
+		var nome: String = d["nome"]
+		CZ.txt(ui, CZ.G, bx, 158, nome, CZ.OSSO, anc)
+		CZ.txt(ui, CZ.P, bx + (CZ.larg(CZ.G, nome) + 7) * -anc, 158, String(d["titulo"]).to_upper(), CZ.AMA, anc)
+		# estilo de luta e roupa, na beirada
+		CZ.etiqueta(ui, CZ.P, bx, 112, Estilos.de(id).get("nome", ""), CZ.TINTA, CZ.OSSO, anc, 4)
+		if Skins.quantas(id) > 1:
+			# tecla de soco forte de quem troca (segue o que foi remapeado em OPÇÕES)
+			var tecla := CTRL.nome_tecla(int(CTRL.teclas[1 if lado == 0 or not p2_entrou else 2]["direto"]))
+			var w := CZ.etiqueta(ui, CZ.P, bx, 124, Skins.nome(id, skin[lado]), CZ.AMA if skin[lado] > 0 else CZ.OSSO, CZ.TINTA, anc, 4)
+			if _ativo(lado) and fmod(t, 1.2) < 0.9:
+				CZ.etiqueta(ui, CZ.P, bx + (w + 6) * -anc, 124, tecla, CZ.TINTA, CZ.AMA, anc, 3)
+	if confirmado[lado]:   # carimbo
+		var solta := maxf(0.0, 1.0 - (t - t_conf[lado]) / 0.12)
+		var y := 84 - int(solta * 10.0)
+		var w := CZ.larg(CZ.G, "PRONTO!") + 26
+		CZ.faixa(ui, MEIO_X[lado] - w / 2 - 1, y + 3, w, 23, CZ.TINTA, 8); CZ.faixa(ui, MEIO_X[lado] - w / 2 - 4, y, w, 23, CZ.AMA, 8)
+		CZ.txt(ui, CZ.G, MEIO_X[lado], y + 19, "PRONTO!", CZ.TINTA, 0)
 
-func _desenhar_fundo_escolha() -> void:
-	for lado in 2:
-		if historia and lado == 1: continue
-		var d := Personagens.dados(ORDEM[cursor[lado]])
-		var c: Color = d["cor"]; var ce: Color = d["cor_escura"]
-		var sx := int(suportes[lado].position.x); var sy := int(suportes[lado].position.y)
-		# feixe de luz (pontilhado nas bordas): fixo, vira uma textura branca tingida (eram ~1000 draw_rect por quadro)
-		var fe := _feixe(sx, sy)
-		fundo_escolha.draw_texture(fe["tex"], fe["pos"], ce.lerp(c, 0.22).darkened(0.3))
-		# brilho no topo do feixe
-		for k in 5:
-			var yy := 36 + ((k * 37 + int(t * 30.0)) % (sy - 40))
-			fundo_escolha.draw_rect(Rect2(sx - 8 + (k * 7) % 17, yy, 1, 2), c.lightened(0.3))
-		# círculo de runas no chão
-		var rx := 26.0; var ry := 5.0
-		for i in 72:
-			var a := TAU * i / 72.0
-			var x := sx + int(round(cos(a) * rx)); var y := sy + int(round(sin(a) * ry))
-			var acesa := (i + int(t * 18.0)) % 9 < 2
-			fundo_escolha.draw_rect(Rect2(x, y, 1, 1), c.lightened(0.6) if acesa else c.darkened(0.25))
-
-var _feixes := {}
-## forma do feixe (mesmos pixels que antes eram desenhados linha a linha), em branco: é desenhada com
-## modulate = cor, que passa pelo mesmo caminho de cor do draw_rect (dá exatamente os mesmos bytes na tela)
-func _feixe(sx: int, sy: int) -> Dictionary:
-	var k := Vector2i(sx, sy)
-	if _feixes.has(k): return _feixes[k]
-	var lm := 12 + (sy - 36) / 7
-	var x0 := sx - lm
-	var img := Image.create(lm * 2 + 1, sy - 36 + 1, false, Image.FORMAT_RGBA8)
-	for y in range(36, sy + 1):
-		var larg := 12 + (y - 36) / 7
-		for x in range(sx - larg + 4, sx + larg - 3): img.set_pixel(x - x0, y - 36, Color.WHITE)
-		for x in range(sx - larg, sx - larg + 4):
-			if (x + y) % 2 == 0: img.set_pixel(x - x0, y - 36, Color.WHITE)
-		for x in range(sx + larg - 3, sx + larg + 1):
-			if (x + y) % 2 == 0: img.set_pixel(x - x0, y - 36, Color.WHITE)
-	var r := {"tex": ImageTexture.create_from_image(img), "pos": Vector2(x0, 36)}
-	_feixes[k] = r
-	return r
-
-func _seta(x: int, y: int, s: int, c: Color) -> void:
-	# triângulo 4x7 apontando para fora (s = -1 esquerda, 1 direita), com contorno
-	for i in 4:
-		var xx := x + i * s
-		_r(xx - (1 if s < 0 else 0), y - (4 - i), 1, (4 - i) * 2 + 1, TINTA)
-	for i in 3:
-		var xx := x + i * s
-		_r(xx, y - (3 - i), 1, (3 - i) * 2 + 1, c)
-
-## quanto a linha do lutador k é empurrada para ficar no meio (em meias células): 0 nas linhas cheias
+## quanto a linha da casa k é empurrada para ficar no meio (em meias casas): 0 nas linhas cheias
 func _recuo(k: int) -> int:
-	return COLUNAS - mini(COLUNAS, ORDEM.size() - (k / COLUNAS) * COLUNAS)
+	return COLUNAS - mini(COLUNAS, ORDEM.size() + 1 - (k / COLUNAS) * COLUNAS)
 
 func _roster() -> void:
-	var n := ORDEM.size()
-	var largura := COLUNAS * PASSO - (PASSO - CEL)
-	var x0 := W / 2 - largura / 2
-	for k in n:
-		var x := x0 + (k % COLUNAS) * PASSO + _recuo(k) * PASSO / 2
-		var y := GRADE_Y + (k / COLUNAS) * PASSO
-		var d := Personagens.dados(ORDEM[k])
-		var c: Color = d["cor"]; var ce: Color = d["cor_escura"]
-		var marcado: bool = cursor[0] == k or (cursor[1] == k and (p2_entrou or confirmado[0]) and not historia)
-		# moldura: tinta, bronze com aresta clara em cima; fundo em faixas da cor do lutador
-		_r(x, y, CEL, CEL, OURO if marcado else OURO_ESC)
-		_r(x, y, CEL, 1, CREME if marcado else OURO)
-		_r(x + 1, y + 1, 24, 24, ce.darkened(0.45))
-		_r(x + 1, y + 13, 24, 6, ce.darkened(0.15))
-		_r(x + 1, y + 19, 24, 6, ce.lerp(c, 0.3))
-		var rt := _ret(ORDEM[k], 24)
-		if rt: ui.draw_texture(rt, Vector2(x + 1, y + 1), Color.WHITE if marcado else Color(0.72, 0.68, 0.8))
-		else: _txt_centro(f8, x + 14, y + 19, String(d["nome"]).substr(0, 1), c.lightened(0.4))
+	for k in ORDEM.size() + 1:
+		var x := GRADE.x + (k % COLUNAS) * PASSO.x + _recuo(k) * PASSO.x / 2
+		var y := GRADE.y + (k / COLUNAS) * PASSO.y
+		var lados := []
 		for lado in 2:
-			if cursor[lado] != k: continue
-			if lado == 1 and (historia or not (p2_entrou or confirmado[0])): continue
-			var cq := _cor_quem(lado)
-			var pisca: bool = confirmado[lado] or fmod(t + lado * 0.2, 0.5) < 0.33
-			if pisca:
-				var o := 1 + lado * 2
-				_quadro(x - o, y - o, CEL + o * 2, CEL + o * 2, cq)
-				_quadro(x - o - 1, y - o - 1, CEL + o * 2 + 2, CEL + o * 2 + 2, TINTA)
-	# modo de jogo
-	var base_y := GRADE_Y + ((n + COLUNAS - 1) / COLUNAS) * PASSO
-	var modo := "1P VS 2P" if p2_entrou else "1P VS CPU"
-	var cheia := base_y + 18 > 200      # seis linhas: a grade encosta nas caixas de comandos, o modo vai para baixo delas
-	if historia: modo = "7 LUTAS"
-	elif Personagens.treino:
-		modo = "TREINO"
-		if cheia: modo = "TREINO: VOCÊ E O BONECO"
-		else: _txt_centro(fs, W / 2, base_y + 29, "ESCOLHA VOCÊ E O BONECO", LILAS)
-	_txt_centro(f8, W / 2, 252 if cheia else base_y + 18, modo, CREME)
-
-func _quadro(x: int, y: int, w: int, h: int, c: Color) -> void:
-	_r(x, y, w, 1, c); _r(x, y + h - 1, w, 1, c); _r(x, y, 1, h, c); _r(x + w - 1, y, 1, h, c)
+			if cursor[lado] == k and (lado == 0 or not historia and (p2_entrou or confirmado[0])): lados.append(lado)
+		var mostra := lados.filter(func(l): return confirmado[l] or fmod(t + l * 0.2, 0.5) < 0.36)
+		if not mostra.is_empty():   # marcada: a casa cresce na cor do lado (as duas, se os dois estão nela)
+			_r(x - 3, y - 2, CEL.x + 6, CEL.y + 4, CZ.TINTA)
+			for i in mostra.size():
+				var w := (CEL.x + 4) / mostra.size()
+				_r(x - 2 + i * w, y - 1, w, CEL.y + 2, CZ.LADO[mostra[i]])
+		else:
+			_r(x, y, CEL.x, CEL.y, CZ.TINTA)
+		if mostra.size() < 1: _r(x + 1, y + 1, 32, 32, CZ.TINTA2)
+		if k == ORDEM.size():
+			CZ.txt(ui, CZ.X, x + 17, y + 29, "?", CZ.OSSO, 0)
+		else:
+			var rt := _ret(ORDEM[k], 32)
+			if rt: ui.draw_texture(rt, Vector2(x + 1, y + 1), Color.WHITE if not lados.is_empty() else Color(0.82, 0.80, 0.80))
 
 func _desenhar_comandos() -> void:
 	_tela = _cmd
 	_comandos()
 	_tela = ui
 
+## os dois especiais: setas do comando + botão + nome (o lado 2 olha para a esquerda)
 func _comandos() -> void:
 	for lado in 2:
-		if historia and lado == 1: continue
-		var id: String = ORDEM[cursor[lado]]
-		var d := Personagens.dados(id)
-		var c: Color = d["cor"]
-		var bx := 6 if lado == 0 else 244
-		var by := 200
-		var bw := 230; var bh := 40
-		_r(bx, by, bw, bh, TINTA)
-		_r(bx + 1, by + 1, bw - 2, bh - 2, Color8(26, 12, 40))
-		_r(bx + 1, by + 1, bw - 2, 1, OURO_ESC)
-		_r(bx + 1, by + bh - 2, bw - 2, 1, Color8(60, 28, 46))
-		# os dois especiais: ícones do comando + botão + nome (o lado 2 olha para a esquerda)
+		if historia and lado == 1 or _id(lado) == "": continue
+		var lista := Personagens.lista_especiais(_id(lado))
 		var frente := 1 if lado == 0 else -1
-		var lista := Personagens.lista_especiais(id)
 		for k in mini(2, lista.size()):
 			var de: Dictionary = lista[k]
-			var iy := by + 5 + k * 17
-			var ix := bx + 6
-			for dv in _setas_comando(String(de.get("comando", "qcf")), frente):
-				_icone(ix, iy, dv); ix += 12
-			var bot := "+CHUTE" if String(de.get("botao", "P")) == "K" else "+SOCO"
-			_txt(fs, ix + 2, iy + 8, bot, CREME)
-			ix += _largura(fs, bot) + 6
+			var setas := _setas_comando(String(de.get("comando", "qcf")), frente)
+			var bot := "+ CHUTE" if String(de.get("botao", "P")) == "K" else "+ SOCO"
 			var esp: String = String(de.get("nome", "especial")).to_upper()
-			var nx := maxi(ix, bx + 112)
-			if nx + _largura(fs, esp) > bx + bw - 5: nx = maxi(ix, bx + bw - 5 - _largura(fs, esp))
-			_txt(fs, nx, iy + 8, esp, c.lightened(0.5))
-		var j := lado + 1
-		if CTRL.dispositivo[j] >= 0 and not (lado == 1 and not p2_entrou):
-			_txt(fs, bx + bw - 6 - _largura(fs, CTRL.nome_controle(j)), by - 3, CTRL.nome_controle(j), Color8(140, 200, 255), TINTA, false)
+			var y := 162 + k * 11
+			var x := 5 if lado == 0 else W - 5 - (setas.size() * 10 + 4 + CZ.larg(CZ.P, bot) + 6 + CZ.larg(CZ.P, esp))
+			for dv in setas:
+				_icone(x, y, dv); x += 10
+			CZ.txt(_cmd, CZ.P, x + 3, y + 7, bot, CZ.CINZA); x += 9 + CZ.larg(CZ.P, bot)
+			CZ.txt(_cmd, CZ.P, x, y + 7, esp, CZ.OSSO)
 
 ## setas de cada comando (frente = +1 olhando para a direita)
 func _setas_comando(cmd: String, frente: int) -> Array:
@@ -832,27 +716,16 @@ func _setas_comando(cmd: String, frente: int) -> Array:
 		"hcf": return [Vector2i(-frente, 0), Vector2i(-frente, 1), Vector2i(0, 1), Vector2i(frente, 1), Vector2i(frente, 0)]
 	return [Vector2i(0, 1), Vector2i(frente, 1), Vector2i(frente, 0)]
 
-## seta direcional 9x9 numa tecla de pedra
-func _icone(x: int, y: int, dirv: Vector2i) -> void:
-	_r(x, y, 11, 11, TINTA)
-	_r(x + 1, y + 1, 9, 9, Color8(92, 50, 28))
-	_r(x + 1, y + 1, 9, 1, Color8(198, 138, 64))
-	var cx := x + 5; var cy := y + 5
-	var cor := CREME
-	# haste + ponta
-	for k in range(-3, 4):
-		var px := cx + dirv.x * k if dirv.x != 0 else cx
-		var py := cy + dirv.y * k if dirv.y != 0 else cy
-		if dirv.x != 0 and dirv.y != 0: px = cx + dirv.x * k; py = cy + dirv.y * k
-		_r(px, py, 1, 1, cor)
-	var tip := Vector2i(cx, cy) + dirv * 3
-	if dirv.x != 0 and dirv.y != 0:
-		_r(tip.x - dirv.x, tip.y, 1, 1, cor); _r(tip.x - dirv.x * 2, tip.y, 1, 1, cor)
-		_r(tip.x, tip.y - dirv.y, 1, 1, cor); _r(tip.x, tip.y - dirv.y * 2, 1, 1, cor)
-	elif dirv.x != 0:
-		_r(tip.x - dirv.x, tip.y - 1, 1, 3, cor); _r(tip.x - dirv.x * 2, tip.y - 2, 1, 5, cor)
-	else:
-		_r(tip.x - 1, tip.y - dirv.y, 3, 1, cor); _r(tip.x - 2, tip.y - dirv.y * 2, 5, 1, cor)
+## seta de tinta 9x9 num quadradinho de papel
+func _icone(x: int, y: int, d: Vector2i) -> void:
+	_r(x, y, 9, 9, CZ.OSSO)
+	var c := Vector2i(x + 4, y + 4)
+	for k in range(-3, 4): _r(c.x + d.x * k, c.y + d.y * k, 1, 1, CZ.TINTA)
+	var p := c + d * 3
+	if d.x != 0 and d.y != 0:
+		for k in [1, 2, 3]: _r(p.x - d.x * k, p.y, 1, 1, CZ.TINTA); _r(p.x, p.y - d.y * k, 1, 1, CZ.TINTA)
+	elif d.x != 0: _r(p.x - d.x, p.y - 1, 1, 3, CZ.TINTA); _r(p.x - d.x * 2, p.y - 2, 1, 5, CZ.TINTA)
+	else: _r(p.x - 1, p.y - d.y, 3, 1, CZ.TINTA); _r(p.x - 2, p.y - d.y * 2, 5, 1, CZ.TINTA)
 
 # ---------------------------------------------------------------- captura
 func _salvar(p: String) -> void:
@@ -873,7 +746,7 @@ func _capturar() -> void:
 		_salvar(captura.get_basename() + "_escolha.png")
 		if historia: get_tree().quit(); return
 		confirmado = [true, true]; estado = "palco"; t_estado = 0.0
-		mapa.reiniciar(); mapa.cursor = 4; _aplicar_visual()
+		mapa.reiniciar(); mapa.cursor = mundo_captura; _aplicar_visual()
 	elif estado == "palco" and mapa.nivel == "sistema" and t_estado > 1.2:
 		_salvar(captura.get_basename() + "_mundos.png")
 		_confirmar_palco()
@@ -883,12 +756,3 @@ func _capturar() -> void:
 	elif estado == "vs" and t_estado > 1.0:
 		_salvar(captura.get_basename() + "_vs.png")
 		get_tree().quit()
-
-## (compatibilidade) textura de ponto suave usada por scripts antigos
-static func ponto_suave() -> Texture2D:
-	var gt := GradientTexture2D.new(); gt.width = 32; gt.height = 32
-	gt.fill = GradientTexture2D.FILL_RADIAL; gt.fill_from = Vector2(0.5, 0.5); gt.fill_to = Vector2(0.5, 0.0)
-	var g := Gradient.new(); g.set_color(0, Color(1, 1, 1, 1)); g.set_color(1, Color(1, 1, 1, 0))
-	g.add_point(0.3, Color(1, 1, 1, 0.6))
-	gt.gradient = g
-	return gt

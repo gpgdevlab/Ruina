@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gera todo o áudio do Ruína Arcana por síntese (numpy puro): efeitos, música e ambiente.
+"""Gera todo o áudio do Ruina por síntese (numpy puro): efeitos, música e ambiente.
 Nada é amostrado de outra obra: cada som nasce de senoides, ruído filtrado e envelopes.
 Uso: python3 tools/gerar_sons.py  -> assets/som/*.wav (mono, 16 bits, 32 kHz)"""
 import numpy as np, wave, os, sys

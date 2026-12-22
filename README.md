@@ -1,4 +1,4 @@
-# Ruína Arcana
+# RUINA
 
 Jogo de luta 2D em pixel art, feito com Godot 4.8 e Blender. Código e artes abertos.
 

@@ -1,6 +1,6 @@
-Ruína Arcana (Windows 64 bits): 23 lutadores + o chefe Solennar, 19 cenários. Novos: Varko, Tisne, Roma, Limiar, Vaelor, Kessa, Nyra, Sael, Cássio, Thor e Hexagor.
+RUINA (Windows 64 bits): 23 lutadores + o chefe Solennar, 19 cenários. Novos: Varko, Tisne, Roma, Limiar, Vaelor, Kessa, Nyra, Sael, Cássio, Thor e Hexagor.
 Tem skins, modo história, palcos, teclas editáveis e controle de Xbox/PlayStation.
-- Dê dois cliques em RuinaArcana.exe. Não precisa instalar nada.
+- Dê dois cliques em Ruina.exe. Não precisa instalar nada.
 - Se o Windows mostrar "O Windows protegeu o computador", clique em "Mais informações" e depois em "Executar assim mesmo"
   (o aviso aparece porque o .exe não tem assinatura digital).
 - No título: W/S escolhe VERSUS, TREINO, HISTÓRIA, OPÇÕES ou SAIR; Enter confirma.

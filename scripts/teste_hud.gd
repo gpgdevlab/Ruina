@@ -1,5 +1,5 @@
 extends Node2D
-## Cena de teste da HUD pixel: céu da tela de título, os dois lutadores parados e a HUD passando por
+## Cena de teste do placar: os dois lutadores parados e a HUD passando por
 ## valores e avisos. Com -- --captura-hud=DIR salva capturas (ampliadas 3x, nearest) e sai.
 
 const HUD := preload("res://scripts/hud.gd")
@@ -13,9 +13,7 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--captura-hud="): dir_captura = a.split("=")[1]
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var ceu := Sprite2D.new(); ceu.texture = load("res://assets/ui/titulo_ceu.png"); ceu.centered = false; add_child(ceu)
-	var nv := Sprite2D.new(); nv.texture = load("res://assets/ui/titulo_nuvens.png"); nv.centered = false; nv.position = Vector2(0, 150); add_child(nv)
-	var il := Sprite2D.new(); il.texture = load("res://assets/ui/titulo_ilhas.png"); il.centered = false; il.position = Vector2(0, 144); add_child(il)
+	var fundo := ColorRect.new(); fundo.color = Color8(70, 92, 110); fundo.size = Vector2(480, 270); add_child(fundo)
 	var ids := ["ysolde", "morrowen"]
 	for i in 2:
 		var p := "res://assets/%s/pixel/%s.json" % [ids[i], ids[i]]
@@ -55,6 +53,9 @@ func _process(dt: float) -> void:
 			"mostrar": hud.mostrar(r[2])
 			"vida":
 				hud.mostrar("")
+				hud.aviso_lado(0, "5 GOLPES  182"); hud.aviso_lado(1, "GUARDA QUEBRADA"); hud.definir_guarda(1, 0.2)
+				hud.definir_marcas(0, [{"tipo": "frascos", "n": 2, "max": 3}, {"tipo": "selo", "texto": "FÚRIA", "cor": Color8(255, 120, 60)}])
+				hud.definir_treino("SOCO FORTE\nPREPARAÇÃO 9   ATIVO 3   RECUPERAÇÃO 14\nVANTAGEM  +2 / -5")
 				hud.definir_vida(0, 0.64); hud.definir_vida(1, 0.21); hud.definir_rounds(0, 1)
 			"nocaute":
 				hud.definir_vida(1, 0.0); hud.mostrar("NOCAUTE!")

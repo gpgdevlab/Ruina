@@ -1,8 +1,10 @@
-# Ruína Arcana — créditos
+# RUINA — créditos
 - Personagens: corpos a partir do MakeHuman (dados CC0); armadura, casca e adereços modelados no Blender para este jogo
   e renderizados direto em pixel art (sombreado de desenho calculado por script).
 - Movimentos: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), uso livre, mais poses-chave feitas à mão.
-- Fontes: Press Start 2P e Silkscreen (SIL Open Font License); letras dos avisos derivadas da Cinzel (OFL). Licenças em assets/fontes.
+- Fontes (SIL Open Font License, licenças em assets/fontes): Jersey 10, 15 e 25 (Sarah Cadigan-Fried) e Tiny5 (Stefan Schmidt), com a
+  Jersey 10 ajustada para cair certinho nos pixels; letras dos avisos derivadas da Russo One (Jovanny Lemonad).
+  Press Start 2P, Silkscreen e Cinzel são da identidade antiga e continuam na pasta.
 - Cenário "O Santuário Partido", efeitos, HUD e telas: pixel art gerada por script para este jogo.
 - Engine: Godot 4 (licença MIT).
 A pasta `fonte-blender` tem os modelos do Blender e os scripts Python que geram personagens, sprites, efeitos e cenário.
@@ -10,7 +12,7 @@ A pasta `fonte-blender` tem os modelos do Blender e os scripts Python que geram 
 # Licença
 Copyright (C) 2026 gpgdevlab
 
-Ruína Arcana é um projeto open source, com uma licença para o código e outra para as artes:
+Ruina é um projeto open source, com uma licença para o código e outra para as artes:
 - **Código** (`scripts/`, `shaders/`, `scenes/`, `tools/`, `data/alcance_golpes.json`, arquivos do projeto
   e scripts de `fonte-blender/`):
   GNU General Public License, versão 3 ou posterior. Texto completo em `LICENSE`.

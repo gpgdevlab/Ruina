@@ -14,6 +14,7 @@ uniform vec4 ar : source_color = vec4(0.5, 0.7, 1.0, 1.0);
 uniform vec2 anel = vec2(0.0);       // raio de dentro e de fora (0 = sem anel)
 uniform bool oco = false;            // casca quebrada com o cristal dentro
 uniform float brilho = 1.0;          // pulso das luzes
+uniform float papel = 0.0;           // > 0: em vez do planeta, a silhueta dele (na cor `ar`) com esta sobra em pixels
 const vec3 LUZ = vec3(-0.52, 0.52, 0.68);
 
 float bayer(vec2 p) {
@@ -40,13 +41,27 @@ void fragment() {
 	float r2 = dot(q, q);
 	vec2 e = mat2(vec2(cos(tomba), sin(tomba)), vec2(-sin(tomba), cos(tomba))) * q;   // no eixo do planeta
 	vec3 le = vec3(mat2(vec2(cos(tomba), sin(tomba)), vec2(-sin(tomba), cos(tomba))) * luz.xy, luz.z);
+	if (papel > 0.0) {
+		float n = papel / raio; float si = sin(inclina);
+		bool dentro = r2 < (1.0 + n) * (1.0 + n);
+		if (anel.y > 0.0) {
+			vec2 f = e / vec2(anel.y + n, anel.y * si + n); vec2 g = e / vec2(anel.x - n, max(anel.x * si - n, 0.001));
+			dentro = dentro || (dot(f, f) < 1.0 && dot(g, g) > 1.0);
+		}
+		for (int i = 0; oco && !dentro && i < 9; i++) {   // destroços: procura um pedaço por perto
+			vec2 w = e + (i == 8 ? vec2(0.0) : vec2(cos(float(i) * 0.7854), sin(float(i) * 0.7854)) * n);
+			float z2 = 1.5376 - dot(w, w);
+			if (z2 > 0.0) dentro = ler(vec3(w, sqrt(z2)) / 1.24, lon_nuvem).b > 0.5 || ler(vec3(w, -sqrt(z2)) / 1.24, lon_nuvem).b > 0.5;
+		}
+		COLOR = vec4(ar.rgb, dentro ? COLOR.a : 0.0);
+	} else {
 	vec4 sai = vec4(0.0);
 
 	// halo de ar em volta, mais forte do lado do sol
 	float d = sqrt(r2);
 	if (d >= 1.0) {
 		float forca = (1.0 - (d - 1.0) / 0.20) * clamp(0.55 + dot(q / d, luz.xy) * 0.9, 0.0, 1.0);
-		if (forca > b * 0.95 + 0.05) sai = vec4(ar.rgb, 0.55);
+		if (forca > b * 0.95 + 0.05) sai = vec4(ar.rgb, 0.55 * ar.a);
 	}
 	// destroços soltos atrás da casca
 	if (oco && r2 < 1.5376) {
@@ -101,4 +116,5 @@ void fragment() {
 		}
 	}
 	COLOR = vec4(sai.rgb, sai.a * COLOR.a);
+	}
 }
