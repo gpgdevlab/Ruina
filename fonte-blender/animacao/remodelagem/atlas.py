@@ -1,0 +1,59 @@
+"""Junta os quadros renderizados nos atlas do jogo e pinta as roupas extras a partir dos mesmos dados brutos.
+Os ossos de cada quadro continuam os do jogo (são eles que acertam o golpe).
+uso: python atlas.py <id> <render> <pasta pixel do jogo> <saida> [sem=<render sem a arma>] [solto=<render>:<nome>:<ação>:<altura do centro em metros>]
+sem: folha com o MESMO encaixe da normal, só sem a arma. solto: objeto que voa sozinho, com a origem no próprio centro."""
+import sys, os, json, shutil, math, importlib
+import numpy as np
+from PIL import Image
+from concurrent.futures import ProcessPoolExecutor
+A = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(A, "..", "..", "pipeline"), os.path.join(A, "..", "..", "modelagem")]
+import pixelB_style as ST, pixelB_pack as PK
+cid, ren, jogo, sai = sys.argv[1:5]; OP = dict(a.split("=", 1) for a in sys.argv[5:]); PX = importlib.import_module("pxchar_" + cid); VIS = ("normal", *PX.VISUAIS); PXM, PITCH = 63, math.radians(6)
+def pinta(x):
+    raw, png, vis = x; cats = PX.visual(vis)
+    for c in cats: c["pal_a"] = np.array(c["pal"], np.float32); c["line_a"] = np.array(c["line"], np.float32); c["nb"] = len(c["pal"])
+    ST.save_png(png, ST.stylize(ST.load_raw(raw), {"id": cid, "cats": cats}))
+def empacota(r, q, nome, acoes, v):
+    t = f"{sai}/t/{nome}_{v}"; shutil.rmtree(t, ignore_errors=True); os.makedirs(t + "/meta"); os.symlink(os.path.abspath(f"{q}/{v}"), t + "/frames")
+    for a in acoes: shutil.copy(f"{r}/meta/{a}.json", t + "/meta/")
+    PK.pack(t, nome); return t, json.load(open(f"{t}/{nome}.json"))
+pasta = lambda v, *s: "/".join([sai, "pixel", *(["skins", v] if v != "normal" else []), *s])
+def guarda(t, nome, dst, js=None):
+    os.makedirs(dst, exist_ok=True); n = 0
+    while os.path.exists(f"{t}/{nome}_{n}.png"): shutil.copy(f"{t}/{nome}_{n}.png", dst); n += 1
+    if js: json.dump(js, open(f"{dst}/{nome}.json", "w"), separators=(",", ":"))
+    return n
+if __name__ == "__main__":
+    SOLTO = OP["solto"].split(":") if "solto" in OP else None; L = []
+    for r, q in [(ren, "q")] + ([(OP["sem"], "qs")] if "sem" in OP else []) + ([(SOLTO[0], "qm")] if SOLTO else []):
+        for v in VIS: os.makedirs(f"{sai}/{q}/{v}", exist_ok=True); L += [(f"{r}/raw/{f[:-4]}.npz", f"{sai}/{q}/{v}/{f[:-4]}.png", v) for f in sorted(os.listdir(r + "/raw"))]
+    with ProcessPoolExecutor(4) as ex: list(ex.map(pinta, L, chunksize=16))
+    for nome, js in [(cid, f"{jogo}/{cid}.json"), (cid + "_passinho", f"{jogo}/extra/{cid}_passinho.json")]:
+        if not os.path.exists(js): continue
+        old = json.load(open(js)); acoes = list(old["animacoes"]); ref = None
+        for v in VIS:
+            t, novo = empacota(ren, sai + "/q", nome, acoes, v); D = {}
+            for a in acoes:
+                o, n = old["animacoes"][a], novo["animacoes"][a]; assert len(o["quadros"]) == len(n["quadros"]), a
+                d = max(np.hypot(*(np.array(q["ossos"][b]) - p["ossos"][b])) for q, p in zip(o["quadros"], n["quadros"]) for b in q["ossos"] if b in p["ossos"]) * PXM; assert d < 1.2, (a, d)
+                D[a] = {**{k: x for k, x in o.items() if k != "quadros"}, "quadros": [{**n_, "ossos": o_["ossos"]} for o_, n_ in zip(o["quadros"], n["quadros"])]}
+            novo["animacoes"] = D; assert ref is None or ref == novo, "layout mudou entre roupas"; ref = novo
+            extra = nome != cid; n = guarda(t, nome, pasta(v, *(["extra"] if extra and v == "normal" else [])), novo if v == "normal" else None)
+            if "sem" in OP and not extra:      # a mesma folha sem a arma
+                P = {}; fora = 0
+                for a in acoes:
+                    for q, s in zip(novo["animacoes"][a]["quadros"], json.load(open(f"{OP['sem']}/meta/{a}.json"))["quadros"]):
+                        p = q["pagina"]; P.setdefault(p, Image.new("RGBA", Image.open(f"{t}/{nome}_{p}.png").size)); im = Image.open(f"{sai}/qs/{v}/{s['arquivo']}").convert("RGBA"); x, y, w, h = q["rect"]; c = Image.new("RGBA", (w, h))
+                        c.paste(im, (q["origem"][0] - int(s["origem"][0]), q["origem"][1] - int(s["origem"][1]))); fora += int((np.array(im)[..., 3] > 0).sum() - (np.array(c)[..., 3] > 0).sum()); P[p].paste(c, (x, y))
+                os.makedirs(pasta(v, "sem"), exist_ok=True)
+                for p, im in P.items(): im.save(pasta(v, "sem", f"{nome}_{p}.png"), optimize=True)
+                assert fora < 40, ("a folha sem a arma ficou cortada", fora)
+        print(nome, sum(len(a["quadros"]) for a in ref["animacoes"].values()), "quadros,", n, "página(s)")
+    if SOLTO:
+        r, nome, acao, alt = SOLTO; old = json.load(open(f"{jogo}/extra/{nome}.json")); ref = None
+        for v in VIS:
+            t, novo = empacota(r, sai + "/qm", nome, [acao], v); a = novo["animacoes"][acao]; a["loop"] = True; assert len(a["quadros"]) == len(old["animacoes"][acao]["quadros"])
+            for q in a["quadros"]: q["origem"] = [q["origem"][0], int(round(q["origem"][1] - float(alt) * math.cos(PITCH) * PXM))]; q["ossos"] = {}
+            assert ref is None or ref == novo; ref = novo; guarda(t, nome, pasta(v, "extra"), novo if v == "normal" else None)
+        print(nome, "OK")
+    print("ATLAS OK")

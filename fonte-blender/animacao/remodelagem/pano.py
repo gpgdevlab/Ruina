@@ -1,0 +1,209 @@
+"""Simula os panos registrados pelo base.py em todas as animações do jogo e grava o resultado em ossos (dá para abrir no Blender).
+Cada pano é um lençol de partículas (dinâmica por posições): cai, pega vento, não estica, resiste a dobrar e bate no corpo.
+Cabelo é a mesma conta com fios soltos: a raiz fica presa e uma mola leve devolve cada mecha ao penteado.
+uso: python pano.py <modelo.blend> <poses1.npz,...> <saida.blend ou ""> [ações] [pasta das simulações]
+Com a pasta dá para simular em vários processos (saída "") e juntar tudo num .blend no fim."""
+import bpy, sys, os, math, json
+import numpy as np
+from mathutils import Matrix
+from bpy_extras.anim_utils import action_ensure_channelbag_for_slot
+ent, pz, sai = sys.argv[1:4]; SO = set(sys.argv[4].split(",")) if len(sys.argv) > 4 and sys.argv[4] else None; PASTA = sys.argv[5] if len(sys.argv) > 5 else None
+bpy.ops.wm.open_mainfile(filepath=ent); arm = next(o for o in bpy.data.objects if o.type == "ARMATURE"); I = np.interp; POSE = {}
+for f in pz.split(","):
+    z = np.load(f); OSSOS = [str(b) for b in z["ossos"]]
+    for k in z.files:
+        if k.endswith("|L"): POSE[k[:-2]] = (z[k], z[k[:-1] + "T"])
+PANOS = json.loads(arm["panos"]); CFG = json.loads(arm.get("pano_cfg", "{}")); IX = {b: i for i, b in enumerate(OSSOS)}
+for p in PANOS: p["G"] = np.array(p["G"]).reshape(p["nl"], p["nc"], 3); p["W"] = np.array(p["W"]); p["prende"] = np.repeat(p["prende"], p["nc"])[:, None]; p["fio"] = p.get("tipo") == "fio"
+PROPS = {a.name: {k: (v.to_dict() if hasattr(v := a[k], "to_dict") else v) for k in a.keys()} for a in bpy.data.actions}
+for b in list(bpy.data.actions): bpy.data.actions.remove(b)
+bpy.context.view_layer.objects.active = arm; arm.hide_set(False); bpy.ops.object.mode_set(mode="EDIT"); EB = arm.data.edit_bones; NOVOS = []
+for p in PANOS:
+    for j in range(p["nl"]):
+        for i in range(p["nc"]):
+            b = EB.new("pano_%s_%d_%d" % (p["nome"], j, i)); b.head = p["G"][j, i]; b.tail = p["G"][j, i] + np.array([0, 0, -.03]); b.parent = EB[p["pai"]]; b.use_connect = False; NOVOS.append(b.name)
+bpy.ops.object.mode_set(mode="OBJECT")
+def normais(G, fecha):
+    X = np.concatenate([G[..., -1:, :], G, G[..., :1, :]], -2) if fecha else G; N = np.cross(np.gradient(X, axis=-2), np.gradient(X, axis=-3)); N = N[..., 1:-1, :] if fecha else N
+    return N / (np.linalg.norm(N, axis=-1, keepdims=True) + 1e-9)
+for p in PANOS:
+    if p["fio"]: continue
+    N = normais(p["G"], p["fecha"]); c = p["G"].mean((0, 1)) if p["fecha"] else np.array([0, -.02, 0]); p["sinal"] = np.sign((N * (p["G"] - c) * [1, 1, 0]).sum())
+# ---- cinemática no espaço do esqueleto
+BS = arm.data.bones; PAI = [IX[BS[b].parent.name] if b in BS and BS[b].parent else -1 for b in OSSOS]; VIVO = [i for i, b in enumerate(OSSOS) if b in BS]; R0 = {i: np.array(BS[OSSOS[i]].matrix_local) for i in VIVO}
+def fk(L, tr):
+    G = {}
+    for i in VIVO:
+        p = PAI[i]; m = (R0[i] if p < 0 else np.linalg.inv(R0[p]) @ R0[i]) @ L[i]
+        if OSSOS[i] == "pelvis": m = (G[p] if p >= 0 else np.eye(4)) @ m; m = m.copy(); m[:3, 3] += tr
+        elif p >= 0: m = G[p] @ m
+        G[i] = m
+    return G
+def rigido(A):
+    U, _, Vt = np.linalg.svd(A[:3, :3]); T = np.eye(4); T[:3, :3] = U @ Vt; T[:3, 3] = A[:3, 3]; return T
+mistura = lambda A, C, u: rigido(A * (1 - u) + C * u)
+R_ = CFG.get("raios", {}); r_ = lambda k, d: R_.get(k, d)      # raios do corpo vestido (medidos por fora da calça e da bota)
+CAPS = {"tronco": [("pelvis", "spine_01", *r_("quadril", (.165, .165))), ("spine_01", "spine_03", *r_("barriga", (.165, .170))), ("spine_03", "neck_01", *r_("peito", (.175, .120)))],
+        "pernas": [(a + l, b + l, *r_(a, d)) for l in "lr" for a, b, d in (("thigh_", "calf_", (.115, .095)), ("calf_", "foot_", (.095, .085)), ("foot_", "ball_", (.075, .060)))],
+        "bracos": [(a + l, b + l, *r_(a, d)) for l in "lr" for a, b, d in (("upperarm_", "lowerarm_", (.080, .070)), ("lowerarm_", "hand_", (.075, .070)))]}
+USO = sorted({b for v in CAPS.values() for a in v for b in a[:2]} | {b for p in PANOS for b in p["ossos"]} | {"pelvis"})
+def ligas(p):
+    G, nl, nc = p["G"], p["nl"], p["nc"]; L = []
+    for j in range(nl):
+        for i in range(nc):
+            for dj, di, k in ((0, 1, 1.), (1, 0, 1.), (1, 1, .45), (1, -1, .45), (0, 2, p["dobra"] * .4), (2, 0, p["dobra"] * 1.4)):
+                if p["fio"] and di: continue
+                a, b = j + dj, i + di
+                if p["fecha"]: b %= nc
+                if 0 <= a < nl and 0 <= b < nc and (a, b) != (j, i): L.append((j * nc + i, a * nc + b, np.linalg.norm(G[j, i] - G[a, b]), min(1, k)))
+    cores = []
+    for x in L:
+        for c in cores:
+            if x[0] not in c[0] and x[1] not in c[0]: c[0].update(x[:2]); c[1].append(x); break
+        else: cores.append(({x[0], x[1]}, [x]))
+    return [(np.array([y[0] for y in c]), np.array([y[1] for y in c]), np.array([y[2] for y in c]), np.array([y[3] for y in c])) for _, c in cores]
+for p in PANOS: L = ligas(p); p["fios"] = tuple(np.concatenate([x[i] for x in L]) for i in range(4)); p["fios"] = (p["fios"][0].astype(np.int64), p["fios"][1].astype(np.int64), p["fios"][2], p["fios"][3])
+def estica(y, w, A, B, C, K):
+    """puxa de volta cada fio que esticou, um depois do outro"""
+    for q in range(len(A)):
+        a, b = A[q], B[q]; W = w[a] + w[b]
+        if W == 0: continue
+        dx, dy, dz = y[b, 0] - y[a, 0], y[b, 1] - y[a, 1], y[b, 2] - y[a, 2]; l = math.sqrt(dx * dx + dy * dy + dz * dz)
+        if l < 1e-6: continue
+        c = (l - C[q]) / l / W * K[q]; u, v = c * w[a], c * w[b]
+        y[a, 0] += dx * u; y[a, 1] += dy * u; y[a, 2] += dz * u; y[b, 0] -= dx * v; y[b, 1] -= dy * v; y[b, 2] -= dz * v
+try:
+    from numba import njit; estica = njit(cache=False)(estica)      # sem o numba também roda, só que bem mais devagar
+except ImportError: print("sem numba: vai demorar")
+def vento(a, k, n):
+    """m/s; +y = para trás do lutador, z para cima. É o ar que ele corta: o jogo move o boneco e a animação fica parada"""
+    q = k / max(1, n - 1); v = np.array([0., .9, 0.]); f = lambda *y: I(q, np.linspace(0, 1, len(y)), y)
+    if a == "walk_fwd": v[1] = 1.9
+    elif a == "walk_back": v[1] = -.7
+    elif a == "dash_fwd": v[1] = 5.0
+    elif a == "dash_back": v[1] = -4.0
+    elif a == "jump": v[2] = f(-2.6, -1.6, 1.0, 2.7, 3.1)
+    elif a in ("jump_kick", "jump_punch"): v[1] = 1.2; v[2] = f(.6, 1.7, 2.7)
+    elif a in ("hit_high", "hit_low"): v[1] = f(-1.0, -3.4, -1.0, .4)
+    elif a == "knockdown": v[1] = f(-3.5, -3.5, -.6, 0); v[2] = I(q, [0, .25, .5, .6, 1], [-.5, 1.6, 2.6, 0, 0])
+    elif a in ("intro", "victory", "special"): v[1] = 1.9
+    if a in CFG.get("vento", {}): v = np.array([f(*c) if isinstance(c, list) else c for c in CFG["vento"][a]], float)
+    return v
+LACOS = ("idle", "walk_fwd", "walk_back", "crouch", "passinho"); SUB = 10; hom = lambda P: np.c_[P, np.ones(len(P))]
+def simula(nome, L, T):
+    n = len(L); GF = [fk(L[k], T[k]) for k in range(n)]; laco = nome in LACOS; E = [{b: rigido(g[IX[b]]) for b in USO} for g in GF]; IP = {b: np.linalg.inv(rigido(R0[IX[b]])) for b in USO}
+    dur = {"jab": .050, "crouch_punch": .050, "cross": .055, "kick_front": .055, "kick_round": .060, "dash_fwd": .055, "dash_back": .055}.get(nome, 1 / 15); dt = dur / SUB
+    def corpo(p, e): return sum(p["W"][:, i:i + 1] * (hom(p["G"].reshape(-1, 3)) @ (e[b] @ IP[b]).T)[:, :3] for i, b in enumerate(p["ossos"]))
+    EST = {}
+    def mecha(p, e, x, v, dq, ven, tt):
+        nl, nc = p["nl"], p["nc"]; alvo = corpo(p, e); seg = p["prende"]; fixo = seg[:, 0] >= .999; w = np.where(fixo, 0., 1.); desce = np.repeat(np.linspace(0, 1, nl), nc)[:, None]; i = np.tile(np.arange(nc), nl)
+        raj = np.stack([.25 * np.sin(tt * 6.1 + i * 1.7), .55 * np.sin(tt * 4.7 + i * .5) + .3 * np.sin(tt * 9.3 + i), .35 * np.sin(tt * 5.9 + i * .9)], 1); f = ((ven + raj) * p["vento"] - v) * 4.2 / p["peso"]; f[:, 2] -= 2.5
+        v = (v + f * dt) * .965; y = x + v * dt + dq * p["inercia"] * (1 - desce); y[fixo] = alvo[fixo]; y += (alvo - y) * seg
+        for _ in range(8): estica(y, w, *p["fios"])
+        if p["bola"]:
+            c = (e[p["pai"]] @ IP[p["pai"]] @ np.r_[p["bola"][0], 1])[:3]; d = y - c; l = np.linalg.norm(d, axis=1); m = (l < p["bola"][1]) & ~fixo; y[m] = c + d[m] / l[m][:, None] * p["bola"][1]
+        y[:, 2] = np.maximum(y[:, 2], .014); nv = (y - x) / dt; sp = np.linalg.norm(nv, axis=1, keepdims=True); return y, nv * np.minimum(1, 7. / np.maximum(sp, 1e-6))
+    def passo(e, ea, ven, tt):
+        dq = e["pelvis"][:3, 3] - ea["pelvis"][:3, 3]
+        for p in PANOS:
+            x, v = EST[p["nome"]]; nl, nc = p["nl"], p["nc"]
+            if p["fio"]: EST[p["nome"]] = mecha(p, e, x, v, dq, ven, tt); continue
+            q = x.reshape(nl, nc, 3); N = normais(q, p["fecha"]).reshape(-1, 3); alvo = corpo(p, e); NA = normais(alvo.reshape(nl, nc, 3), p["fecha"]).reshape(-1, 3) * p["sinal"]
+            cap = [(e[a][:3, 3], e[b][:3, 3], r0, r1) for g in p["bate"] for a, b, r0, r1 in CAPS[g]]; desce = np.repeat(np.linspace(0, 1, nl), nc)[:, None]
+            raj = np.array([0, .45 * math.sin(tt * 5.1) + .25 * math.sin(tt * 8.7 + 1), .15 * math.sin(tt * 6.3)]) + np.array([.30, .22, .15]) * np.sin(tt * 7.3 + np.arange(len(x)) * .61)[:, None]
+            rel = (ven + raj) * p["vento"] - v; pn = (rel * N).sum(1, keepdims=True); f = (N * pn * 4.6 + rel * .60) / p["peso"]; f[:, 2] -= 9.8
+            v = (v + f * dt) * .986; y = x + v * dt + dq * p["inercia"] * (1 - desce); seg = p["prende"]; fixo = seg[:, 0] >= .999; y[fixo] = alvo[fixo]; w = np.where(fixo, 0., 1.)
+            for it in range(14):
+                estica(y, w, *p["fios"])
+                if it % 2 or it == 13:
+                    alto = (desce[:, 0] < p["dentro"]) & ~fixo; d = ((y - alvo) * NA).sum(1); m = (d < -.010) & alto; y[m] -= NA[m] * (d[m] + .010)[:, None]
+                    for a, b, r0, r1 in cap:
+                        ax = b - a; u = np.clip((y - a) @ ax / (ax @ ax), 0, 1)[:, None]; c = a + ax * u; dd = y - c; di = np.linalg.norm(dd, axis=1, keepdims=True); r = r0 + (r1 - r0) * u + p["folga"]; m = (di < r)[:, 0] & ~fixo
+                        if m.any(): y[m] = c[m] + dd[m] / np.maximum(di[m], 1e-6) * r[m]
+                    y[:, 2] = np.maximum(y[:, 2], .014)
+            y += (alvo - y) * seg; nv = (y - x) / dt; sp = np.linalg.norm(nv, axis=1, keepdims=True); EST[p["nome"]] = (y, nv * np.minimum(1, 7. / np.maximum(sp, 1e-6)))
+    tt = 0.; e0 = E[0]; pe = {b: e0["pelvis"] @ IP["pelvis"] @ rigido(R0[IX[b]]) for b in USO}; ant = pe      # veste com o corpo em pé e só depois vai para a pose
+    for p in PANOS: x = corpo(p, pe); EST[p["nome"]] = (x, np.zeros_like(x))
+    for a in range(170):
+        e = {b: mistura(pe[b], E[0][b], min(1, max(0, (a - 15) / 90))) for b in USO}; passo(e, ant, vento(nome, 0, n) if laco or nome.startswith("jump") else np.array([0, .9, 0.]), tt); ant = e; tt += dt
+    R = []; foto = lambda: {k: v[0].copy() for k, v in EST.items()}
+    def volta(grava):
+        nonlocal tt
+        for k in range(n):
+            if k or laco:
+                A, C = E[(k - 1) % n], E[k]; ant = A
+                for s in range(1, SUB + 1): e = {b: mistura(A[b], C[b], s / SUB) for b in USO}; passo(e, ant, vento(nome, k, n), tt); ant = e; tt += dt
+            if grava: R.append(foto())
+    if laco:
+        for _ in range(1 if n > 30 else 2): volta(False)
+    volta(True)
+    if not laco and not nome.startswith("jump") and nome != "knockdown":      # chega ao fim já caindo no lugar: o próximo movimento começa dali
+        for _ in range(100): passo(E[-1], E[-1], np.array([0, .9, 0.]), tt); tt += dt
+        F_ = foto(); m = min(4, max(1, n // 2))
+        for k in range(n - m, n):
+            w = (k - (n - m) + 1) / m; w = w * w * (3 - 2 * w); dp = E[k]["pelvis"][:3, 3] - E[-1]["pelvis"][:3, 3]
+            for s in F_: R[k][s] = R[k][s] * (1 - w) + (F_[s] + dp) * w
+    if laco:      # emenda o fim no começo
+        A = [dict(r) for r in R]; R.clear(); volta(True); m = min(4, n // 2)
+        for k in range(m):
+            w = (k + 1) / (m + 1)
+            for s in A[k]: A[k][s] = R[k][s] * (1 - w) + A[k][s] * w
+        R = A
+    return R
+def quadro_local(P, fecha):
+    N = normais(P, fecha); T = np.gradient(P, axis=-3); T /= np.linalg.norm(T, axis=-1, keepdims=True) + 1e-9; Bn = np.cross(N, T); Bn /= np.linalg.norm(Bn, axis=-1, keepdims=True) + 1e-9; return np.stack([Bn, T, np.cross(T, Bn)], -1)
+def gira(a, b):
+    """menor rotação que leva a direção a na direção b"""
+    v = np.cross(a, b); c = float(a @ b); K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); return np.eye(3) + K + K @ K / max(1e-6, 1 + c)
+def quadro_fio(P, G, Rh):
+    T, T0 = np.gradient(P, axis=0), np.gradient(G, axis=0) @ Rh.T; T /= np.linalg.norm(T, axis=-1, keepdims=True) + 1e-9; T0 /= np.linalg.norm(T0, axis=-1, keepdims=True) + 1e-9
+    return np.array([[gira(T0[j, i], T[j, i]) @ Rh for i in range(P.shape[1])] for j in range(P.shape[0])])
+REST = {b: np.array(BS[b].matrix_local) for b in NOVOS}; arm.animation_data_create()
+def grava(nome, L, T, R):
+    GF = [fk(L[k], T[k]) for k in range(len(L))]; a = bpy.data.actions.new(nome); a.use_fake_user = True; sl = a.slots.new("OBJECT", "Armature"); cb = action_ensure_channelbag_for_slot(a, sl); n = len(L); fr = 1 + 2 * np.arange(n)
+    for k, v in PROPS.get(nome, {}).items(): a[k] = v
+    a["chao"] = "livre"; a["origem_zero"] = 1
+    if nome in LACOS: a["loop"] = True
+    def curva(b, canal, i, y):
+        f = cb.fcurves.new('pose.bones["%s"].%s' % (b, canal), index=i); f.keyframe_points.add(n); f.keyframe_points.foreach_set("co", np.stack([fr, y], 1).astype(np.float32).ravel()); f.keyframe_points.foreach_set("interpolation", np.ones(n, np.uint8)); f.update()
+    def matriz(b, X):
+        arm.pose.bones[b].rotation_mode = "QUATERNION"; q = [Matrix(m).to_quaternion() for m in X]
+        for k in range(1, n):
+            if q[k].dot(q[k - 1]) < 0: q[k].negate()
+        q = np.array([x[:] for x in q]); esc = np.linalg.norm(X[:, :3, :3], axis=1)
+        for i in range(4): curva(b, "rotation_quaternion", i, q[:, i])
+        if np.abs(X[:, :3, 3]).max() > 1e-6:
+            for i in range(3): curva(b, "location", i, X[:, i, 3])
+        if np.abs(esc - 1).max() > 1e-3:
+            for i in range(3): curva(b, "scale", i, esc[:, i])
+    for i in VIVO:
+        X = L[:, i].copy()
+        if OSSOS[i] == "pelvis":
+            r = R0[i][:3, :3]
+            for k in range(n):
+                gp = GF[k][PAI[i]][:3, :3] if PAI[i] >= 0 else np.eye(3); rp = np.linalg.inv(R0[PAI[i]][:3, :3]) if PAI[i] >= 0 else np.eye(3); X[k, :3, 3] += np.linalg.inv(gp @ rp @ r) @ T[k]
+        matriz(OSSOS[i], X)
+    for p in PANOS:
+        nl, nc = p["nl"], p["nc"]; P = np.array([r[p["nome"]] for r in R]).reshape(n, nl, nc, 3); g = np.array([x[IX[p["pai"]]] for x in GF]); rp = R0[IX[p["pai"]]]
+        if p["fio"]: Q = np.array([quadro_fio(x, p["G"], rigido(g[k])[:3, :3] @ rigido(rp)[:3, :3].T) for k, x in enumerate(P)]); Q0 = np.tile(np.eye(3), (nl, nc, 1, 1))
+        else: Q = np.array([quadro_local(x, p["fecha"]) for x in P]); Q0 = quadro_local(p["G"], p["fecha"])
+        for j in range(nl):
+            for i in range(nc):
+                b = "pano_%s_%d_%d" % (p["nome"], j, i); A = np.tile(np.eye(4), (n, 1, 1))
+                for k in range(n): A[k, :3, :3] = Q[k, j, i] @ Q0[j, i].T @ REST[b][:3, :3]
+                A[:, :3, 3] = P[:, j, i]; matriz(b, np.array([np.linalg.inv(g[k] @ np.linalg.inv(rp) @ REST[b]) @ A[k] for k in range(n)]))
+if "intro" in POSE:      # pose só do retrato: a da entrada com a cabeça reta (nome com "_": o render dos sprites pula)
+    L, T = POSE["intro"][0][:1].copy(), POSE["intro"][1][:1].copy(); g = fk(L[0], T[0]); hd, p = IX["head"], PAI[IX["head"]]; gi = lambda x, z: np.array(Matrix.Rotation(math.radians(z), 3, "Z") @ Matrix.Rotation(math.radians(x), 3, "X"))
+    L[0, hd, :3, :3] = np.linalg.inv(g[p][:3, :3] @ np.linalg.inv(R0[p][:3, :3]) @ R0[hd][:3, :3]) @ gi(-3, -8) @ R0[hd][:3, :3]; POSE["_retrato"] = (np.repeat(L, 2, 0), np.repeat(T, 2, 0))
+for nome, (L, T) in POSE.items():
+    if SO and nome not in SO: continue
+    arq = os.path.join(PASTA, nome + ".npz") if PASTA else None
+    if arq and os.path.exists(arq): z = np.load(arq); R = [{s: z[s][k] for s in z.files} for k in range(len(L))]
+    else:
+        R = simula(nome, L, T)
+        if arq: np.savez(arq, **{s: np.array([x[s] for x in R]) for s in R[0]})
+        est = max(np.linalg.norm(np.diff(np.array([r[p["nome"]] for r in R]).reshape(-1, p["nl"], p["nc"], 3), axis=1), axis=-1).max() / np.linalg.norm(np.diff(p["G"], axis=0), axis=-1).max() for p in PANOS); print("PANO %-12s %2d quadros, fio mais esticado %.0f%%" % (nome, len(L), 100 * est), flush=True)
+    if sai: grava(nome, L, T, R)
+if sai:
+    a = bpy.data.actions.get("idle") or bpy.data.actions[0]; arm.animation_data.action = a; arm.animation_data.action_slot = a.slots[0]; arm.location = (0, 0, 0); bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(sai), compress=True)
+print("TECIDO OK")
