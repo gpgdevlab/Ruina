@@ -872,7 +872,7 @@ ESC_L = 0.72; NQ = 12
 Q = [pantera_andando(k / NQ, ESC_L, piscar=(k == 7))[:, ::-1] for k in range(NQ)]
 hq = Q[0].shape[0]; wq = Q[0].shape[1]
 P.anim("pantera_longe", Q, 6, [(150, Y0 + int(lt[480]) - (hq - 2) + 1, 0)], 0.18, 0.4, -92)
-anda(P, -7.8 * ESC_L, -340 - wq, 300)
+anda(P, -7.8 * ESC_L, -528, 285)          # trajeto longo: pelo menos 15 s com o palco vazio entre duas passagens (gerar_fauna.trajeto)
 # touceiras na frente das patas dela
 lt2 = lt + 1.5
 fr = touceiras(W, H, lt2, 1841, 1.1, (1, 3.2), 0.5, CAPIM_L, False, 0.42)
@@ -900,7 +900,7 @@ LT_MEIO = lt.copy()
 Q = [pantera_andando(k / NQ, 1.0, piscar=(k == 3)) for k in range(NQ)]
 hq = Q[0].shape[0]; wq = Q[0].shape[1]
 P.anim("pantera", Q, 6, [(-120, Y0 + int(lt[250]) - (hq - 2) + 1, 0)], 0.3, 0.55, -89)
-anda(P, 7.8, -400, 360 + wq)
+anda(P, 7.8, -645, 314)
 lt2 = lt + 2.0
 fr = touceiras(W, H, lt2, 1941, 1.2, (1.5, 4.5), 0.55, CAPIM_L, True, 0.25, None, 0.12)
 fr[np.arange(H)[:, None] < (lt2[None, :] - 6)] = 0

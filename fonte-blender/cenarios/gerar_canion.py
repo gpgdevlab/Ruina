@@ -1000,7 +1000,7 @@ N_P = 24
 PQ = [pernalta(q, N_P) for q in range(N_P)]
 for qd in PQ: mistura(qd, (196, 140, 112), 0.42)
 VXP = 9.0 / ((2 / 3) * N_P / 8)                                                     # passo / tempo no chão = velocidade
-P.anim("pernalta", PQ, 8, [(-150, -97 - 35, 0, [VXP, -400, 400]), (90, -96 - 35, 9, [VXP, -400, 400])], 0.3, 0.85, -85)
+P.anim("pernalta", PQ, 8, [(-150, -97 - 35, 0, [VXP, -664, 314]), (90, -96 - 35, 9, [VXP, -664, 314])], 0.3, 0.85, -85)
 N_C = 16
 CQ = [carregador(q, N_C) for q in range(N_C)]
 for qd in CQ: mistura(qd, (196, 140, 112), 0.48)

@@ -331,7 +331,7 @@ for (nome, sd, dir_, vx, yy, z, f, n) in [("estilhinhos_a", 301, 1, 20.0, -196, 
             for (ox, oy, c_) in [(3, 0, c0), (2, 0, c0), (1, 0, c0), (0, 0, c1), (-1, 0, c1), (1, -1, c0), (0, -1, c1), (0, 1, c1), (-1, -2, c1), (-2, -2 + (q + i) // 2 % 2, c2), (-1, 2, c2), (-3, 0, c2), (-5, [0, 1, 0, -1][(q // 2 + i) % 4], c2)]:
                 im[b + oy, a + ox * dir_] = [*c_, 255]                            # ponta de flecha com nadadeiras e a cauda em pedacinhos soltos
         Q.append(im)
-    P.anim(nome, Q, 8, [(-40 if dir_ > 0 else 90, yy, 0)], f, 0.5, z, [vx, -450, 380])
+    P.anim(nome, Q, 8, [(-40 if dir_ > 0 else 90, yy, 0)], f, 0.5, z, [vx, -710, 290] if dir_ > 0 else [vx, -661, 319])      # pelo menos 15 s entre duas passagens (gerar_fauna.trajeto)
 
 # ================================================================ 4. ruínas dos dois lados: templo quebrado e torre caída
 o = Obra(820, 260, -410, -270, 401)
@@ -604,8 +604,8 @@ def mariposa(asa, corpo_, dir_):
         d, _l = segmento(xp, yp, (18, 9), (22, 6 + np.sin(fa)), 0.6, 0.5); pinta(im, d < 1, corpo_[3]); pinta(im, np.hypot(xp - 22.5, yp - 5.5 - np.sin(fa)) < 1.1, CRISTAL[3 + (q % 3 == 0)])
         Q.append(im if dir_ > 0 else im[:, ::-1].copy())
     return Q
-P.anim("mariposa_a", mariposa(LARANJA, ROXO, 1), 9, [(-200, -140, 0), (-232, -126, 2), (60, -148, 4)], 0.5, 1.0, -57, [15.0, -430, 420])
-P.anim("mariposa_b", mariposa(AMARELO, ROSA, -1), 10, [(200, -128, 0), (232, -138, 3)], 0.5, 1.0, -57, [-19.0, -430, 420])
+P.anim("mariposa_a", mariposa(LARANJA, ROXO, 1), 9, [(-200, -140, 0), (-232, -126, 2), (60, -148, 4)], 0.5, 1.0, -57, [15.0, -912, 362])
+P.anim("mariposa_b", mariposa(AMARELO, ROSA, -1), 10, [(200, -128, 0), (232, -138, 3)], 0.5, 1.0, -57, [-19.0, -714, 362])
 
 
 # ================================================================ 6. chão: mármore do terraço, areia e o anel de mosaico
