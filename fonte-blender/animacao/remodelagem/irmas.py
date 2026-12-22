@@ -8,6 +8,9 @@ class C:
     corpo = None; tr = None
 def corpo(cid, ent, escala_mao, fator={}):
     abre(ent, cid); tira(*[o.name for o in D if o.type == "MESH" and o.name not in ("Corpo", "botal", "botar")])
+    apoio(escala_mao, fator)
+def apoio(escala_mao, fator={}):
+    """prepara o corpo já limpo: proporção, busto liso, malhas para colar as peças e tamanho da mão"""
     if fator: afina("Corpo", fator)
     alisa("Corpo", lambda P: (P[:, 1] < -.095) & (P[:, 2] > 1.17) & (P[:, 2] < 1.335) & (np.abs(P[:, 0]) < .135), 40)      # busto liso por baixo da roupa
     C.corpo = bvh("Corpo"); C.tr = so_tronco("Corpo"); C.R = Rosto("Corpo", eixo_y=-.045, z_olho=1.5705, tapa=.009); D["Corpo"].data.polygons.foreach_set("use_smooth", [True] * len(D["Corpo"].data.polygons))

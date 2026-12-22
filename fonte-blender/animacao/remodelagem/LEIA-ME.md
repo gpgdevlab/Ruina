@@ -8,7 +8,8 @@ passa a sair da arma (osso `arma`), não mais da mão.
 | `base.py` | abre o modelo, cria peças, roupa justa, olhos colados no rosto, panos e cabelo com física |
 | `pano.py` | simula panos e mechas (dinâmica por posições) em todas as animações e grava em ossos |
 | `<id>.py` | o modelo novo de cada lutador |
-| `irmas.py` | o corpo que Nyra e Sael têm em comum |
+| `irmas.py` | o corpo que Nyra, Sael e Varko têm em comum |
+| `varko_poses.py` | poses da forma de lobo do Varko, com as ferramentas na palma da mão |
 | `maos.py` | confere se a mão está proporcional à cabeça e ao pulso |
 | `natural.py` | confere, em todos os quadros, pano que atravessa o corpo, volume que não existe, pano que sobe ou treme e olho saltado |
 | `thor_martelo.py` | Thor sem o martelo e o martelo girando sozinho |
@@ -24,12 +25,16 @@ passa a sair da arma (osso `arma`), não mais da mão.
 
 `modelos/<id>.blend` guarda o modelo do passo 2 (o do passo 3 passa de 30 MB e sai igual rodando de novo).
 
+## Varko (duas formas, uma folha)
+`varko.py` monta o humano e, com `lobo` no fim, o lobo. Cada forma tem seu passo 3 e 4 (o lobo usa as poses de `varko_poses.py` e só as
+ações `lobo_*`); os dois renders vão com `--id varko` para a mesma pasta e o `atlas.py` junta tudo em `varko.json`.
+
 ## Cabelo
 Cada mecha é um fio de partículas com a raiz presa no couro cabeludo. `prende` é a força que devolve cada ponto ao penteado:
-maior = cabelo duro, menor = solto. O crânio é uma esfera de colisão.
+maior = cabelo duro, menor = solto. O crânio é uma esfera de colisão. `ponta` pinta o fim da mecha de outra cor.
 
 ## Arma na mão
-- `pega()` fecha os dedos em volta do cabo em todos os quadros; `solta()` põe a arma num osso próprio, para ela não crescer junto com a mão.
+- `pega()` fecha os dedos em volta do cabo em todos os quadros (ou só nas ações de `so_em`); `solta()` põe a arma num osso próprio, para ela não crescer junto com a mão.
 - `osso_arma()` marca a parte que bate (cabeça do martelo, ponta do bastão, lâmina). O `atlas.py` grava esse osso no `.json`, e em
   `dados_<id>.gd` o golpe usa `"ossos": ["arma"]` (ou `"arma_l"`, mão esquerda). O alcance de verdade sai de `tools/medir_acerto.tscn`.
 - `torce()` gira o pulso sempre; `torce_em()` só numa animação, para a arma ir para a frente no golpe.

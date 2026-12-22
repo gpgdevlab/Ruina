@@ -44,7 +44,7 @@ def fk(L, tr):
 def rigido(A):
     U, _, Vt = np.linalg.svd(A[:3, :3]); T = np.eye(4); T[:3, :3] = U @ Vt; T[:3, 3] = A[:3, 3]; return T
 mistura = lambda A, C, u: rigido(A * (1 - u) + C * u)
-FIXO = {b: np.array(m) for b, m in CFG.get("fixos", {}).items()}      # dedos fechados na arma em todos os quadros
+FIXO = {b: np.array(m) for b, m in CFG.get("fixos", {}).items()}; FIXO_EM = CFG.get("fixos_em", {})      # dedos fechados na arma em todos os quadros, ou só em algumas ações
 TORCE = CFG.get("torce", {}); TORCE_EM = CFG.get("torce_em", {})
 ESC = CFG.get("escala", {})      # osso inteiro maior ou menor (mão, por exemplo): os filhos vão junto
 R_ = CFG.get("raios", {}); r_ = lambda k, d: R_.get(k, d)      # raios do corpo vestido (medidos por fora da calça e da bota)
@@ -191,7 +191,8 @@ def grava(nome, L, T, R):
         if nome in TORCE_EM.get(OSSOS[i], {}):
             ex, gr = TORCE_EM[OSSOS[i]][nome]
             for k, g_ in enumerate(I(np.linspace(0, 1, n), np.linspace(0, 1, len(gr)), gr)): X[k, :3, :3] = X[k, :3, :3] @ np.array(Matrix.Rotation(math.radians(g_), 3, ex))
-        if OSSOS[i] in FIXO: X[:, :3, :3] = FIXO[OSSOS[i]]
+        fx = np.array(FIXO_EM[nome][OSSOS[i]]) if OSSOS[i] in FIXO_EM.get(nome, {}) else FIXO.get(OSSOS[i])
+        if fx is not None: X[:, :3, :3] = fx
         if OSSOS[i] in ESC: X[:, :3, :3] *= ESC[OSSOS[i]]
         matriz(OSSOS[i], X)
     for b, (so, menos) in CFG.get("aparece", {}).items():      # arma que surge do nada: escala quase zero fora da hora dela

@@ -144,10 +144,10 @@ static func _matilha(l: Lutador, dt: float) -> int:
 			if float(ef["andou"]) >= mx - 0.5 or falta <= 0.5: _proximo(l, 0)
 		"golpes":
 			var i: int = ef["i"]; var g0: Dictionary = LOBO[i]
-			# chega para dentro no começo de cada golpe
+			# ajusta a distância no começo de cada golpe (negativo = recua para a ponta da arma pegar em cheio)
 			var passo_px := float(ef.get("passo_px", 0.0))
-			if passo_px > 0.0:
-				var d := minf(passo_px, 460.0 * dt); ef["passo_px"] = passo_px - d
+			if passo_px != 0.0:
+				var d := clampf(passo_px, -460.0 * dt, 460.0 * dt); ef["passo_px"] = passo_px - d
 				l.position.x += l.olhando * d; l._limitar()
 			var a0: float = g0["ativo"][0]; var a1: float = g0["ativo"][1]
 			if q >= a0 - 0.5 and not ef.get("zuniu", false):
@@ -192,7 +192,8 @@ static func _proximo(l: Lutador, i: int) -> void:
 	if LOBO[i]["anim"] != "": l.tocar(LOBO[i]["anim"], VEL_LOBO, true)
 	ef["passo_px"] = 0.0
 	if l.oponente:
-		ef["passo_px"] = clampf((l.oponente.position.x - l.position.x) * l.olhando - float(LOBO[i]["dist"]), 0.0, 40.0)
+		var recuo := -40.0 if i in [1, 2] else 0.0      # corrente e marreta são compridas: coladas, passariam por trás do adversário
+		ef["passo_px"] = clampf((l.oponente.position.x - l.position.x) * l.olhando - float(LOBO[i]["dist"]), recuo, 40.0)
 
 static func _volta(l: Lutador, extra: float) -> void:
 	l.ef["fase"] = "volta"; l.ef["extra"] = extra
