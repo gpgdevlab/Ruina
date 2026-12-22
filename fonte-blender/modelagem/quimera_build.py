@@ -49,8 +49,11 @@ class Eixo:
     def p(s, f, u, l=0.0): return s.o + s.f * f + s.u * u + s.s * l
 
 
+CHAO = False      # ligado nos pés: nada passa do chão, e a peça ganha sola reta
 def por(nome, osso, bm, m, chanfro=0.0):
     if chanfro: bmesh.ops.bevel(bm, geom=list(bm.edges), offset=chanfro, segments=1, affect="EDGES", clamp_overlap=True)
+    if CHAO:
+        for v in bm.verts: v.co.z = max(v.co.z, .004)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     me = bpy.data.meshes.new(nome); bm.to_mesh(me); bm.free(); me.materials.append(MAT[m])
     o = bpy.data.objects.new(nome, me); bpy.context.scene.collection.objects.link(o); o.parent = arm
@@ -222,25 +225,6 @@ def elemento(nome, osso, e, k, cor, luz, tipo):
         for u in (-.045, .045): caixa(nome + "dedo%d" % (u * 1000), osso, e, (.165 * k, u * k, 0), (.060 * k, .034 * k, .070 * k), "prata", .010 * k)
 
 
-def bota(nome, osso, bola_, e, k, cor, luz):
-    """pé dos elementos: bloco pesado, com uma linha de luz e a biqueira do mesmo material"""
-    q = lambda pts: [(a * k, b * k) for a, b in pts]
-    perfil(nome + "pe", osso, e, q([(-.150, -.088), (-.150, .010), (-.080, .075), (.050, .060), (.110, .0), (.110, -.088)]), .096 * k, cor, .016 * k)
-    perfil(nome + "luz", osso, e, q([(-.130, -.052), (-.130, -.026), (.100, -.026), (.100, -.052)]), .102 * k, luz, .003 * k)
-    perfil(nome + "bico", bola_, e, q([(.100, -.088), (.105, -.008), (.190, -.022), (.245, -.088)]), .098 * k, cor, .014 * k, 0, .78)
-
-
-def pata(nome, osso, bola_, e, k, cor, garra, ave=False):
-    """pé de bicho: peito do pé, três dedos e uma garra em cada"""
-    q = lambda pts: [(a * k, b * k) for a, b in pts]
-    perfil(nome + "pe", osso, e, q([(-.110, -.088), (-.125, -.020), (-.070, .070), (.040, .060), (.125, -.010), (.135, -.088)]), .078 * k, cor, .016 * k, 0, 1.12)
-    for i, l in enumerate((-.070, 0, .070)):
-        x = .02 if l == 0 else 0
-        perfil(nome + "dedo%d" % i, bola_, e, q([(.085, -.088), (.090, -.018), (.150 + x, .004), (.205 + x, -.030), (.215 + x, -.088)]), .032 * k, "ouro" if ave else cor, .010 * k, l * k)
-        perfil(nome + "garra%d" % i, bola_, e, q([(.190 + x, -.035), (.235 + x, -.030), (.285 + x, -.088), (.215 + x, -.078)]), .014 * k, garra, .003 * k, l * k, .4)
-    perfil(nome + "espora", osso, e, q([(-.105, -.030), (-.110, -.075), (-.190, -.088), (-.150, -.045)]), .016 * k, garra, .003 * k)
-
-
 # ================================================================ BRAÇOS
 ESCURAS = ("noite",)          # nas feras escuras o friso é claro, para a peça não sumir no contorno
 for s, l, (tipo, cor, olho) in [("r", -1, OPCOES[0]), ("l", 1, OPCOES[1])]:
@@ -261,15 +245,15 @@ for s, l, (tipo, cor, olho) in [("r", -1, OPCOES[0]), ("l", 1, OPCOES[1])]:
 for s, l, (tipo, cor, olho) in [("r", -1, OPCOES[2]), ("l", 1, OPCOES[3])]:
     tb, cb, fb = "thigh_" + s, "calf_" + s, "foot_" + s; q, j, t = H(tb), H(cb), H(fb)
     bola("quadril" + s, tb, q, .080, "aco"); tubo("femur" + s, tb, q, j, .070, .060, "prata"); bola("joelho" + s, cb, j, .070, "aco")
-    e = Eixo(q, j - q, V(0, -1, 0)); caixa("coxa" + s, tb, e, ((j - q).length * .50, .012, 0), (.150, .088, .090), cor, .024, (.84, .84))
-    caixa("coxa_fr" + s, tb, e, ((j - q).length * .74, .012, 0), (.016, .084, .086), "ouro", .006)
+    e = Eixo(q, j - q, V(0, -1, 0)); caixa("coxa" + s, tb, e, ((j - q).length * .50, .012, 0), (.140, .082, .086), cor, .022, (.86, .86))
     ec = Eixo(j, t - j, V(0, -1, 0)); L = (t - j).length
-    caixa("canela" + s, cb, ec, (L * .52, -.012, 0), (L * .42, .080, .080), cor, .020, (1.22, 1.20))
-    caixa("canela_fr" + s, cb, ec, (L * .93, -.006, 0), (.020, .100, .098), "ouro", .008)
-    (elemento if tipo in ELEMENTOS else fera)("fera_p" + s + "_", cb, Eixo(j + V(l * .015, -.075, -.045), V(l * .06, -1, .10)), .86, cor, olho, tipo)      # a cabeça olha para a frente, no joelho
-    pe = Eixo(V(t.x, t.y - .020, .092), V(l * .10, -1, 0))
-    if tipo in ELEMENTOS: bota("bota" + s, fb, "ball_" + s, pe, 1.08, cor, olho); continue
-    pata("pata" + s, fb, "ball_" + s, pe, 1.08, cor, "ouro" if cor in ESCURAS else ("aco" if tipo == "grifo" else "marfim"), tipo == "grifo")
+    caixa("canela" + s, cb, ec, (L * .56, -.004, 0), (L * .40, .078, .078), cor, .018, (1.30, 1.24))
+    perfil("joelheira" + s, cb, ec, [(-.075, .040), (-.045, .110), (.060, .122), (.120, .085), (.06, .055)], .056, "ouro" if cor in ESCURAS else "prata", .010)
+    caixa("canela_fr" + s, cb, ec, (L * .93, 0, 0), (.022, .106, .102), "ouro", .008); caixa("canela_luz" + s, cb, ec, (L * .55, .092, 0), (.062, .010, .018), olho, .004)
+    CHAO = True; pe = Eixo(V(t.x, t.y - .035, .102), V(l * .10, -1, 0))                 # o pé É a cabeça da fera
+    if tipo in ELEMENTOS: caixa("calcanhar" + s, fb, pe, (-.035, -.020, 0), (.110, .080, .084), cor, .020); elemento("fera_p" + s + "_", fb, Eixo(pe.p(.06, 0), pe.f), 1.10, cor, olho, tipo)
+    else: fera("fera_p" + s + "_", fb, pe, 1.12, cor, olho, tipo)
+    CHAO = False
 
 # ================================================================ ESPADA (na boca do chifrudo)
 hb = "hand_r"; e = Eixo(BOCA, FIO, FIO.cross(CHATO))
