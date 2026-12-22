@@ -61,6 +61,54 @@ for l_, c_ in CFG.get("palma", {}).items():
     for a_ in POSE:
         L_, u_ = vira_palma(*POSE[a_], l_, np.array(c_[0]), np.array(c_[1]), c_[2]); POSE[a_] = (L_, POSE[a_][1])
         if max(u_) > .01 and (not SO or a_ in SO): print("PALMA %s %-13s %d de %d quadros" % (l_, a_, sum(x > .5 for x in u_), len(u_)))
+def empunha(nome, L, T, c):
+    """arma de haste: ela fica parada onde sempre esteve (o golpe não muda) e a mão procura a melhor pegada em volta dela, quadro a quadro.
+    Em cada quadro testa giro em volta da haste, inclinação da mão e altura do cotovelo; ganha o punho mais reto, sem torcer o antebraço além do
+    que um braço torce e sem trocar de pegada de repente. Devolve as poses novas e a posição da arma em cada quadro"""
+    l, d, c0, pc, o, fr, pa = c["l"], *(np.array(c[x]) for x in ("d", "c", "pc", "o", "fr", "pa")); u_, a_, m_ = (IX[x + l] for x in ("upperarm_", "lowerarm_", "hand_")); s_ = 1. if l == "r" else -1.
+    L = L.copy(); n = len(L); g_ = pc - o; t0 = (pc - c0) @ d; un = lambda v: v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-9); H0 = np.linalg.inv(R0[m_]); TH, PH, PS = np.arange(-180, 180, 12.), np.array([-32., -16, 0, 16, 32]), np.arange(-70, 71, 20.)
+    E3 = [(a, b, e) for a in TH for b in PH for e in PS]; X = np.array(E3); GS = [fk(L[k], T[k]) for k in range(n)]; ARMA = [rigido(g[m_]) @ H0 for g in GS]
+    def braco(k, th, ph, ps):
+        """(ombro, cotovelo, punho, direção da haste, rotação nova da mão, falta de alcance)"""
+        g, A = GS[k], ARMA[k]; S, E, W = (g[i][:3, 3] for i in (u_, a_, m_)); l1, l2 = np.linalg.norm(E - S), np.linalg.norm(W - E); dw = un(A[:3, :3] @ d); Rm = rot(dw, math.radians(th)) @ A[:3, :3] @ rot(pa, math.radians(ph)); W2 = A[:3, :3] @ (c0 + d * t0) + A[:3, 3] - Rm @ g_
+        v = W2 - S; r = np.linalg.norm(v); falta = max(0., r - (l1 + l2) * .995); v = v / r; r = min(r, (l1 + l2) * .995); W2 = S + v * r; x = (l1 * l1 - l2 * l2 + r * r) / (2 * r); hh = math.sqrt(max(0., l1 * l1 - x * x)); q = E - S; q = q - v * (q @ v); q = un(q) if np.linalg.norm(q) > .01 else un(np.cross(v, [1., 0, 0]))
+        return S, S + v * x + rot(v, math.radians(ps)) @ q * hh, W2, dw, Rm, falta
+    def custo(k):
+        r = []
+        for th, ph, ps in E3:
+            S, E, W, dw, Rm, falta = braco(k, th, ph, ps); f, h_, p_ = un(W - E), Rm @ fr, Rm @ pa; u = un(E - S); b = math.degrees(math.acos(np.clip(f @ h_, -1, 1))); x = np.cross(u, f); dobra = np.linalg.norm(x); x = un(x) * s_; tau = math.degrees(math.atan2(p_ @ np.cross(x * s_, f), -(p_ @ x))); tau = (tau + 180) % 360 - 180
+            r.append((b / 32) ** 2 + max(0, b - 55) ** 2 / 120 + (max(0, abs(tau) - 70) / 22) ** 2 * min(1, dobra * 1.6) + (ph / 34) ** 2 + (ps / 52) ** 2 + (falta / .012) ** 2 + (np.linalg.norm(E - GS[k][a_][:3, 3]) / .22) ** 2 + max(0, .19 - abs(E[0] - GS[k][IX["spine_03"]][0, 3])) * 14)
+        return np.array(r)
+    dif = np.abs(X[:, None, 0] - X[None, :, 0]); dif = np.minimum(dif, 360 - dif); TR = (dif / 20) ** 2 + ((X[:, None, 1] - X[None, :, 1]) / 22) ** 2 + ((X[:, None, 2] - X[None, :, 2]) / 26) ** 2; Q = [custo(k) for k in range(n)]; B = getattr(empunha, "guarda", None)
+    if B is not None:      # começa e termina na pegada da guarda, quando a pose é a da guarda
+        for k in (0, n - 1):
+            if np.degrees(np.arccos(np.clip((np.trace(ARMA[k][:3, :3].T @ B[1]) - 1) / 2, -1, 1))) < 25: Q[k] = Q[k] + TR[B[0]] * 6
+    if nome in ("idle", "walk_fwd", "walk_back", "crouch"): z = int(np.argmin(sum(Q))); cam = [z] * n      # parado e andando: uma pegada só
+    else:
+        V_, P_ = Q[0], []
+        for k in range(1, n): Z = V_[:, None] + TR; P_.append(Z.argmin(0)); V_ = Z.min(0) + Q[k]
+        cam = [int(V_.argmin())]
+        for q in P_[::-1]: cam.append(int(q[cam[-1]]))
+        cam = cam[::-1]
+    if nome == "idle": empunha.guarda = (cam[0], ARMA[0][:3, :3])
+    Y = X[cam].copy(); Y[:, 0] = np.degrees(np.unwrap(np.radians(Y[:, 0])))
+    for _ in range(2): Y[1:-1] = .5 * Y[1:-1] + .25 * (Y[2:] + Y[:-2])
+    pior = 0
+    for k in range(n):
+        S, E, W, dw, Rm, falta = braco(k, *Y[k]); g = GS[k]; pior = max(pior, math.degrees(math.acos(np.clip(un(W - E) @ (Rm @ fr), -1, 1)))); liga = lambda a, b: np.linalg.inv(rigido(g[PAI[a]] if b is None else b) @ np.linalg.inv(R0[PAI[a]]) @ R0[a])
+        gu = rigido(g[u_]); gu[:3, :3] = gira(un(g[a_][:3, 3] - g[u_][:3, 3]), un(E - S)) @ gu[:3, :3]; ga = rigido(g[a_]); f0, f1 = un(g[m_][:3, 3] - g[a_][:3, 3]), un(W - E); ga[:3, :3] = gira(f0, f1) @ ga[:3, :3]; ga[:3, 3] = E
+        gm = np.eye(4); gm[:3, :3] = Rm @ R0[m_][:3, :3]; gm[:3, 3] = W; al = Rm @ R0[a_][:3, :3]; al = gira(un(Rm @ (R0[m_][:3, 3] - R0[a_][:3, 3])), f1) @ al; e0, e1 = ga[:3, 0] - f1 * (ga[:3, 0] @ f1), al[:, 0] - f1 * (al[:, 0] @ f1); tw = math.atan2(np.cross(e0, e1) @ f1, e0 @ e1); ga[:3, :3] = rot(f1, tw * .6) @ ga[:3, :3]
+        L[k, u_] = liga(u_, None) @ gu; L[k, a_] = liga(a_, gu) @ ga; L[k, m_] = liga(m_, ga) @ gm
+        for i in (u_, a_, m_): L[k, i, :3, 3] = 0
+    print("PEGADA %-13s giro %4.0f a %4.0f, punho dobra no máximo %.0f graus" % (nome, Y[:, 0].min(), Y[:, 0].max(), pior)); return L, ARMA
+def gira(a, b):
+    """menor rotação que leva a direção a na direção b"""
+    v = np.cross(a, b); c = float(a @ b); K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); return np.eye(3) + K + K @ K / max(1e-6, 1 + c)
+HASTE = {}
+if "empunha" in CFG:
+    for a_ in ["idle"] + [x for x in POSE if x != "idle"]:
+        if SO and a_ not in SO and a_ != "idle": continue
+        L_, HASTE[a_] = empunha(a_, *POSE[a_], CFG["empunha"]); POSE[a_] = (L_, POSE[a_][1])
 R_ = CFG.get("raios", {}); r_ = lambda k, d: R_.get(k, d)      # raios do corpo vestido (medidos por fora da calça e da bota)
 CAPS = {"tronco": [("pelvis", "spine_01", *r_("quadril", (.165, .165))), ("spine_01", "spine_03", *r_("barriga", (.165, .170))), ("spine_03", "neck_01", *r_("peito", (.175, .120)))],
         "pernas": [(a + l, b + l, *r_(a, d)) for l in "lr" for a, b, d in (("thigh_", "calf_", (.115, .095)), ("calf_", "foot_", (.095, .085)), ("foot_", "ball_", (.075, .060)))],
@@ -172,9 +220,6 @@ def simula(nome, L, T):
     return R
 def quadro_local(P, fecha):
     N = normais(P, fecha); T = np.gradient(P, axis=-3); T /= np.linalg.norm(T, axis=-1, keepdims=True) + 1e-9; Bn = np.cross(N, T); Bn /= np.linalg.norm(Bn, axis=-1, keepdims=True) + 1e-9; return np.stack([Bn, T, np.cross(T, Bn)], -1)
-def gira(a, b):
-    """menor rotação que leva a direção a na direção b"""
-    v = np.cross(a, b); c = float(a @ b); K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); return np.eye(3) + K + K @ K / max(1e-6, 1 + c)
 def quadro_fio(P, G, Rh):
     T, T0 = np.gradient(P, axis=0), np.gradient(G, axis=0) @ Rh.T; T /= np.linalg.norm(T, axis=-1, keepdims=True) + 1e-9; T0 /= np.linalg.norm(T0, axis=-1, keepdims=True) + 1e-9
     return np.array([[gira(T0[j, i], T[j, i]) @ Rh for i in range(P.shape[1])] for j in range(P.shape[0])])
@@ -212,6 +257,8 @@ def grava(nome, L, T, R):
         matriz(OSSOS[i], X)
     for b, (so, menos) in CFG.get("aparece", {}).items():      # arma que surge do nada: escala quase zero fora da hora dela
         v = np.array([(nome in so and so[nome][0] <= k <= so[nome][1]) if so is not None else not (nome in menos and menos[nome][0] <= k <= menos[nome][1]) for k in range(n)]); X = np.tile(np.eye(4), (n, 1, 1)); X[:, :3, :3] *= np.where(v, ESC.get(b, 1.), 1e-4)[:, None, None]; matriz(b, X)
+    if nome in HASTE:      # a haste não acompanha a mão: continua no lugar em que o golpe acerta
+        b = CFG["empunha"]["osso"]; m = IX["hand_" + CFG["empunha"]["l"]]; rb = np.array(BS[b].matrix_local); e = np.diag([ESC.get(OSSOS[m], 1.)] * 3 + [1.]); matriz(b, np.array([np.linalg.inv(GF[k][m] @ e @ np.linalg.inv(R0[m]) @ rb) @ HASTE[nome][k] @ rb for k in range(n)]))
     for p in PANOS:
         nl, nc = p["nl"], p["nc"]; P = np.array([r[p["nome"]] for r in R]).reshape(n, nl, nc, 3); g = np.array([x[IX[p["pai"]]] for x in GF]); rp = R0[IX[p["pai"]]]
         if p["fio"]: Q = np.array([quadro_fio(x, p["G"], rigido(g[k])[:3, :3] @ rigido(rp)[:3, :3].T) for k, x in enumerate(P)]); Q0 = np.tile(np.eye(3), (nl, nc, 1, 1))
@@ -224,6 +271,7 @@ def grava(nome, L, T, R):
 if "intro" in POSE:      # pose só do retrato: a da entrada com a cabeça reta (nome com "_": o render dos sprites pula)
     L, T = POSE["intro"][0][:1].copy(), POSE["intro"][1][:1].copy(); g = fk(L[0], T[0]); hd, p = IX["head"], PAI[IX["head"]]; gi = lambda x, z: np.array(Matrix.Rotation(math.radians(z), 3, "Z") @ Matrix.Rotation(math.radians(x), 3, "X"))
     L[0, hd, :3, :3] = np.linalg.inv(g[p][:3, :3] @ np.linalg.inv(R0[p][:3, :3]) @ R0[hd][:3, :3]) @ gi(-3, -8) @ R0[hd][:3, :3]; POSE["_retrato"] = (np.repeat(L, 2, 0), np.repeat(T, 2, 0))
+    if "intro" in HASTE: HASTE["_retrato"] = [HASTE["intro"][0]] * 2
 for nome, (L, T) in POSE.items():
     if SO and nome not in SO: continue
     arq = os.path.join(PASTA, nome + ".npz") if PASTA else None

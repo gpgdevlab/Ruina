@@ -199,6 +199,9 @@ def torce_em(osso, eixo, acao, graus):
 def vira_palma(l, antebraco=80):
     """mão aberta e erguida mostra a palma para o adversário (o pano.py acha os quadros). antebraco: graus da meia-volta que saem do antebraço"""
     fr, la, pa = eixos_mao(l); M.cfg.setdefault("palma", {})[l] = [fr.tolist(), pa.tolist(), antebraco]
+def empunha(l, osso, c, d, pc, fr, pa):
+    """arma de haste num osso próprio: ela não sai do lugar e o pano.py acha a pegada (mão por cima, punho reto). c, d: ponto e direção da haste; pc, fr, pa: o que pega() devolve"""
+    M.cfg["empunha"] = dict(l=l, osso=osso, c=list(map(float, c)), d=list(map(float, d)), pc=list(map(float, pc)), o=h("hand_" + l).tolist(), fr=fr.tolist(), pa=pa.tolist())
 def aparece(osso, so_em=None, menos=None):
     """arma que surge do nada: so_em / menos = {ação: [primeiro quadro, último quadro]}"""
     M.cfg.setdefault("aparece", {})[osso] = [so_em, menos]

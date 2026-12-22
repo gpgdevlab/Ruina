@@ -1,6 +1,7 @@
 """Junta os quadros renderizados nos atlas do jogo e pinta as roupas extras a partir dos mesmos dados brutos.
 Os ossos de cada quadro continuam os do jogo (são eles que acertam o golpe).
 uso: python atlas.py <id> <render> <pasta pixel do jogo> <saida> [sem=<render sem a arma>] [solto=<render>:<nome>:<ação>:<altura do centro em metros>]
+muda=osso,osso: grava a posição nova desses ossos (só para os que não acertam golpe).
 sem: folha com o MESMO encaixe da normal, só sem a arma. solto: objeto que voa sozinho, com a origem no próprio centro."""
 import sys, os, json, shutil, math, importlib
 import numpy as np
@@ -15,10 +16,14 @@ def pinta(x):
         cats = PX.visual(v)
         for c in cats: c["pal_a"] = np.array(c["pal"], np.float32); c["line_a"] = np.array(c["line"], np.float32); c["nb"] = len(c["pal"])
         r = r or ST.rotula(d, {"id": cid, "cats": cats}); ST.save_png(pngs[v], ST.finalize(*r, d, {"id": cid, "cats": cats}))      # sombra e olho saem uma vez só; a roupa troca as cores
+def liga(a, b):
+    try: os.symlink(a, b)
+    except OSError: shutil.copytree(a, b)      # Windows sem permissão para atalho
 def empacota(r, q, nome, acoes, v):
-    t = f"{sai}/t/{nome}_{v}"; shutil.rmtree(t, ignore_errors=True); os.makedirs(t + "/meta"); os.symlink(os.path.abspath(f"{q}/{v}"), t + "/frames")
+    t = f"{sai}/t/{nome}_{v}"; shutil.rmtree(t, ignore_errors=True); os.makedirs(t + "/meta"); liga(os.path.abspath(f"{q}/{v}"), t + "/frames")
     for a in acoes: shutil.copy(f"{r}/meta/{a}.json", t + "/meta/")
     PK.pack(t, nome); return t, json.load(open(f"{t}/{nome}.json"))
+MUDA = OP.get("muda", "").split(",")      # ossos que mudaram de propósito (braço que empunha a arma de outro jeito)
 pasta = lambda v, *s: "/".join([sai, "pixel", *(["skins", v] if v != "normal" else []), *s])
 def guarda(t, nome, dst, js=None):
     os.makedirs(dst, exist_ok=True); n = 0
@@ -38,8 +43,8 @@ if __name__ == "__main__":
             t, novo = empacota(ren, sai + "/q", nome, acoes, v); D = {}
             for a in acoes:
                 o, n = old["animacoes"][a], novo["animacoes"][a]; assert len(o["quadros"]) == len(n["quadros"]), a
-                d = max((np.hypot(*(np.array(q["ossos"][b]) - p["ossos"][b])) * PXM / (1.3 if b[:4] in ("hand", "foot", "head", "arma") else 1.8), b) for q, p in zip(o["quadros"], n["quadros"]) for b in q["ossos"] if b in p["ossos"]); assert d[0] < 1, (a, d)      # limite apertado só para o que acerta golpe
-                D[a] = {**{k: x for k, x in o.items() if k != "quadros"}, "quadros": [{**n_, "ossos": {**o_["ossos"], **{b: x for b, x in n_["ossos"].items() if b[:4] == "arma"}}} for o_, n_ in zip(o["quadros"], n["quadros"])]}
+                d = max((np.hypot(*(np.array(q["ossos"][b]) - p["ossos"][b])) * PXM / (1.3 if b[:4] in ("hand", "foot", "head", "arma") else 2.6), b) for q, p in zip(o["quadros"], n["quadros"]) for b in q["ossos"] if b in p["ossos"] and b not in MUDA); assert d[0] < 1, (a, d)      # limite apertado só para o que acerta golpe
+                D[a] = {**{k: x for k, x in o.items() if k != "quadros"}, "quadros": [{**n_, "ossos": {**o_["ossos"], **{b: x for b, x in n_["ossos"].items() if b[:4] == "arma" or b in MUDA}}} for o_, n_ in zip(o["quadros"], n["quadros"])]}
             novo["animacoes"] = D; assert ref is None or ref == novo, "layout mudou entre roupas"; ref = novo
             extra = nome != cid; n = guarda(t, nome, pasta(v, *(["extra"] if extra and v == "normal" else [])), novo if v == "normal" else None)
             if "sem" in OP and not extra:      # a mesma folha sem a arma

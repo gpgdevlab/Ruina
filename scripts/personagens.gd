@@ -281,7 +281,10 @@ const DADOS := {
 		"cor_escura": Color(0.3, 0.16, 0.07),
 		"tom_alt": Color(0.86, 0.96, 1.08),
 		"especiais": ESP_VESSRA,
-		"golpes": {},
+		"golpes": {       # a adaga é que corta: alcança mais que o punho, então volta um pouco mais devagar
+			"jab": {"ossos": ["arma"], "raio": 0.05, "dano": 42.0, "recup": 0.15}, "soco_baixo": {"ossos": ["arma"], "raio": 0.05, "dano": 38.0, "recup": 0.15},
+			"soco_ar": {"ossos": ["arma"], "raio": 0.05, "dano": 60.0},
+		},
 	},
 	"ISKRA": {
 		"nome": "ISKRA",
