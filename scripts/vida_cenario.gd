@@ -49,11 +49,15 @@ func preparar(cenario: Node2D, id: String, modo_: String, fundo: Color) -> void:
 	tom = fundo.darkened(0.72); tom.a = 1.0
 	_rnd.seed = hash(id + modo_)
 	z_index = -94 if modo == "longe" else -30
-	if modo == "longe" and AMB[palco].get("sem_bando", false): set_process(false)   # palco fechado: sem bandos no céu
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if modo == "perto":
 		for i in int(AMB[palco]["n"]):
 			_amb.append([_rnd.randf_range(0, 480), _rnd.randf_range(0, 270), _rnd.randf() * TAU, _rnd.randf_range(0.6, 1.4)])
+
+## palco fechado: sem bandos no céu. Tem que ser aqui e não no preparar(): ao entrar na árvore o Godot religa o
+## _process de todo nó que tem um, e o desligamento feito antes disso se perdia
+func _ready() -> void:
+	if modo == "longe" and AMB[palco].get("sem_bando", false): set_process(false)
 
 ## golpe forte: pedrinhas/poeira caem do alto da tela
 func agitar(forca: float) -> void:
