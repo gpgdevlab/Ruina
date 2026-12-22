@@ -1,4 +1,4 @@
-"""Rampas de pixel da QUIMERA (uma por fera, para as cinco partes se separarem de longe)."""
+"""Rampas de pixel do HEXAGOR (uma por fera, para as cinco partes se separarem de longe)."""
 import numpy as np
 def _r(h): return [tuple(int(x[i:i + 2], 16) for i in (0, 2, 4)) for x in h.split()]
 def _m(nome, h, ks=0.35):

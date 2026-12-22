@@ -205,6 +205,15 @@
    ],
    "provocacao": "Bate mais forte. Ainda nem trovejou.",
    "resposta_ao_rei": "Rei sem coroa? Pois eu tenho martelo."
+  },
+  "HEXAGOR": {
+   "motivo": "Quando os estilhaços choveram, seis feras-máquina de seis mundos se fecharam em volta do mesmo pedaço. Sozinha, cada uma guardava só a própria terra. Juntas viraram um gigante, que marcha até as ruínas para que nenhum mundo caia como a cidade caiu.",
+   "final": [
+    "HEXAGOR crava a espada ao lado do cristal e, pela primeira vez, ninguém manda as seis feras se separarem. Elas é que decidem: cada uma volta para casa levando um fio da luz.",
+    "Mas quando o céu racha em algum lugar, seis rugidos respondem de seis mundos diferentes. E a sombra de um gigante aparece no horizonte."
+   ],
+   "provocacao": "Você lutou contra um. Faltam cinco.",
+   "resposta_ao_rei": "Você quis ser um só com o cristal. Nós somos seis, e somos um."
   }
  },
  "rivalidades": [
@@ -369,6 +378,12 @@
    "b": "OGRUM",
    "fala_a": "Ferreiro! Dizem que você bate bem no metal. Vamos ver se apanha tão bem quanto bate.",
    "fala_b": "Seu martelo é bonito. O meu tem calo."
+  },
+  {
+   "a": "HEXAGOR",
+   "b": "ROMA",
+   "fala_a": "Uma legião inteira numa armadura só. Conhecemos a sensação.",
+   "fala_b": "A minha marcha em fila. A sua ainda morde."
   }
  ],
  "solennar": {

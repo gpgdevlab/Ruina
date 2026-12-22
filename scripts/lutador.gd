@@ -405,8 +405,21 @@ func _criar_aura() -> void:
 	f.nome = dados["aura"]; f.vida = 0.0; f.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_aura = f; add_child(f)
 
+## sons da entrada (dados "sons_entrada": {animação: [[quadro, som, volume], ...]}), tocados quando ela passa por cada quadro
+var _q_entrada := -1
+var _anim_entrada := ""
+func _sons_entrada() -> void:
+	var lista: Array = dados["sons_entrada"].get(boneco.nome, [])
+	var q := int(boneco.t * boneco.fps)
+	if boneco.nome != _anim_entrada or q < _q_entrada:   # começou agora (talvez do meio: o que ficou para trás não toca)
+		_anim_entrada = boneco.nome; _q_entrada = q
+	for s in lista:
+		if s[0] > _q_entrada and s[0] <= q: Som.tocar(s[1], s[2], 0.0)
+	_q_entrada = q
+
 func _process(_dt: float) -> void:
 	if _aura == null: return
+	if dados.has("sons_entrada"): _sons_entrada()
 	_aura.visible = boneco.visible
 	_aura.scale.x = olhando
 	_aura.position = (posicao_osso(dados.get("aura_osso", "head")) - position).round()
@@ -849,7 +862,10 @@ func _neutro(e: Dictionary, dt: float, voltando := false) -> void:
 		var acao := "walk_fwd" if frente else "walk_back"
 		tocar(acao, _vel_passo(acao, px_s))
 	else:
-		estado = "parado"; tocar("idle")
+		estado = "parado"
+		# "entrada" nos dados: deixa a "intro" tocar até o fim antes do round (sem isto a guarda entra por cima no 1º quadro)
+		if not controle and boneco.nome == "intro" and dados.get("entrada", false): return
+		tocar("idle")
 
 ## o oponente está golpeando por perto (ou um projétil dele vem aí): segurar "trás" já mostra a defesa
 func _ameacado() -> bool:

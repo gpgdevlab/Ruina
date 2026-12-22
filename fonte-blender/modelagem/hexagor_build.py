@@ -1,10 +1,10 @@
-"""QUIMERA: feras-máquina de mundos diferentes encaixadas em volta de um estilhaço.
+"""HEXAGOR: feras-máquina de mundos diferentes encaixadas em volta de um estilhaço.
 Tronco, cabeça e asas = grifo de Aureon (marfim e ouro). Os braços e as pernas mudam conforme a opção (OPCOES, abaixo);
 a pantera é a da Savana da Aurora Roxa, de Selvara. Quem está no braço direito segura a espada na boca.
 Usa o esqueleto e as ações de outro lutador de espada; cada peça é rígida e presa a UM osso, como num robô de verdade.
-uso: python quimera_build.py <modelos/vaelor.blend> <saida/quimera.blend> <opção>      (python com o bpy instalado)
+uso: python hexagor_build.py <modelos/vaelor.blend> <saida/hexagor.blend> <opção>      (python com o bpy instalado)
 opção = A, B, C ou nomes do CATALOGO: braço direito, braço esquerdo, perna direita, perna esquerda e, se quiser,
-o que vai nas costas (hoje só o caudalume): pantera,aurilo,abissal,brasenho,caudalume
+o que vai nas costas (hoje só o caudalume). O HEXAGOR do jogo é: pantera,aurilo,abissal,brasenho,caudalume
 """
 import bpy, bmesh, sys, math
 import numpy as np
@@ -32,10 +32,10 @@ PEGA = Vector(cab.mean(0)); u_, s_, vt = np.linalg.svd(p - p.mean(0)); FIO = Vec
 if FIO.dot(Vector(p.mean(0)) - PEGA) < 0: FIO = -FIO
 for o in [o for o in bpy.data.objects if o.type == "MESH"]: bpy.data.objects.remove(o, do_unlink=True)
 
-# ================================================================ materiais (a cor final vem das rampas de pxchar_quimera.py)
+# ================================================================ materiais (a cor final vem das rampas de pxchar_hexagor.py)
 MAT = {}
 def mat(nome, cor, luz=0.0):
-    m = bpy.data.materials.new("quimera_" + nome); m.use_nodes = True; b = m.node_tree.nodes["Principled BSDF"]
+    m = bpy.data.materials.new("hexagor_" + nome); m.use_nodes = True; b = m.node_tree.nodes["Principled BSDF"]
     b.inputs["Base Color"].default_value = (*cor, 1); b.inputs["Roughness"].default_value = 0.5
     if luz: b.inputs["Emission Color"].default_value = (*cor, 1); b.inputs["Emission Strength"].default_value = luz
     MAT[nome] = m
@@ -225,6 +225,7 @@ def fera(nome, osso, e, k, cor, olho, tipo):
         for i, (a, b, c) in enumerate(presas): tubo(nome + "presa%d%d" % (i, l), osso, e.p(a * k, -.004 * k, l * b * k), e.p((a + .010) * k, -c * k, l * b * k), .016 * k, .002, "marfim", 5)
 
 
+DOBRAS = {}          # mandíbulas que abrem: osso novo -> (pai, dobradiça, eixo da fera, peças)
 def elemento(nome, osso, e, k, cor, luz, tipo):
     """punho (ou joelho) feito de um elemento, sem rosto: a forma é que diz o que ele é"""
     q = lambda pts: [(a * k, b * k) for a, b in pts]; pt = lambda f, u, l=0.0: e.p(f * k, u * k, l * k)
@@ -267,10 +268,11 @@ def costas(tipo, cor, luz):
     for i, (l, sobe, comp) in enumerate([(-.075, .16, .80), (0, -.10, .95), (.075, -.40, .82)]):
         c = [(comp * u, sobe * u * u * .9 + math.sin(u * 5.2 + i * .5) * .060 * u) for u in np.linspace(0, 1, 11)]; g = lambda u: .030 * (1 - .45 * u); k = list(zip(np.linspace(0, 1, 11), c))
         perfil("cst_fita%d" % i, "spine_01", e, [(f, u + g(t)) for t, (f, u) in k] + [(f, u - g(t)) for t, (f, u) in k[::-1]], .010, cor, 0, l)
-        f, u = c[-1]; perfil("cst_ponta%d" % i, "spine_01", e, [(f - .05, u), (f + .02, u + .050), (f + .15, u + .010), (f + .02, u - .046)], .018, luz, .005, l)
+        f, u = c[-1]; perfil("cst_ponta%d" % i, "spine_01", e, [(f - .05, u), (f + .02, u + .050), (f + .15, u + .010), (f + .02, u - .046)], .018, luz, .005, l); FITAS.append((i, [e.p(a, b, l) for a, b in c], comp))
 
 
 # ================================================================ BRAÇOS
+FITAS = []          # (nº, pontos da linha do meio, peças) de cada fita das costas
 ESCURAS = ("noite",)          # nas feras escuras o friso é claro, para a peça não sumir no contorno
 for s, l, (tipo, cor, olho) in [("r", -1, OPCOES[0]), ("l", 1, OPCOES[1])]:
     ub, lb, hb = "upperarm_" + s, "lowerarm_" + s, "hand_" + s; o, c, m = H(ub), H(lb), H(hb)
@@ -285,6 +287,7 @@ for s, l, (tipo, cor, olho) in [("r", -1, OPCOES[0]), ("l", 1, OPCOES[1])]:
     fe = Eixo(m + e.f * .125, f)
     if s == "r": bola("munheca", hb, m + e.f * .02, .070, "aco"); fe = Eixo(m + e.f * .050 + FIO * .085, FIO * .85 + e.f * .15, V(0, 0, 1)); BOCA = fe.p(.09, -.026)
     (elemento if tipo in ELEMENTOS else fera)("fera_" + s + "_", hb, fe, 1.16 if s == "r" else 1.08, cor, olho, tipo)
+    if s == "l": DOBRAS["boca_l"] = (hb, fe.p(-.07, -.03), fe, "fera_l_")
 
 # ================================================================ PERNAS
 for s, l, (tipo, cor, olho) in [("r", -1, OPCOES[2]), ("l", 1, OPCOES[3])]:
@@ -297,18 +300,41 @@ for s, l, (tipo, cor, olho) in [("r", -1, OPCOES[2]), ("l", 1, OPCOES[3])]:
     caixa("canela_fr" + s, cb, ec, (L * .93, 0, 0), (.022, .106, .102), "ouro", .008); caixa("canela_luz" + s, cb, ec, (L * .55, .092, 0), (.062, .010, .018), olho, .004)
     CHAO = True; pe = Eixo(V(t.x, t.y - .035, .102), V(l * .10, -1, 0))                 # o pé É a cabeça da fera
     if tipo in ELEMENTOS: caixa("calcanhar" + s, fb, pe, (-.035, -.020, 0), (.110, .080, .084), cor, .020); elemento("fera_p" + s + "_", fb, Eixo(pe.p(.06, 0), pe.f), 1.10, cor, olho, tipo)
-    else: fera("fera_p" + s + "_", fb, pe, 1.12, cor, olho, tipo)
+    else: fera("fera_p" + s + "_", fb, pe, 1.12, cor, olho, tipo); DOBRAS["boca_p" + s] = (fb, pe.p(-.08, -.02), pe, "fera_p" + s + "_")
     CHAO = False
 
 if len(OPCOES) > 4: costas(*OPCOES[4])
 
 # ================================================================ ESPADA (na boca do chifrudo)
-hb = "hand_r"; e = Eixo(BOCA, FIO, FIO.cross(CHATO))
+hb = "hand_r"; e = ES = Eixo(BOCA, FIO, FIO.cross(CHATO))
 tubo("esp_cabo", hb, e.p(-.05, 0), e.p(.12, 0), .020, .020, "aco", 8)
 perfil("esp_guarda", hb, e, [(.09, -.075), (.135, -.082), (.160, 0), (.135, .082), (.09, .075)], .026, "ouro", .006)
 perfil("esp_nucleo", hb, e, [(.13, -.030), (.80, -.024), (.87, 0), (.80, .024), (.13, .030)], .013, "prata", .003)
 perfil("esp_fio", hb, e, [(.14, -.066), (.30, -.054), (.80, -.060), (.98, 0), (.80, .060), (.30, .054), (.14, .066)], .006, "energia", .002)
 caixa("esp_gema", hb, e, (.118, 0, 0), (.026, .026, .032), "cristal", .006)
+# ================================================================ ossos a mais: mandíbulas e fitas (a animação está em animacao/hexagor)
+bpy.context.view_layer.objects.active = arm; arm.select_set(True); bpy.ops.object.mode_set(mode="EDIT"); EB = arm.data.edit_bones; N_FITA = 4
+for n in ("thigh_l", "thigh_r", "upperarm_l", "upperarm_r"): EB[n].use_connect = False      # na entrada as peças chegam voando
+for n, (pai, o, e, _) in DOBRAS.items():
+    b = EB.new(n); b.head = o; b.tail = o + e.f * .12; b.align_roll(e.u); b.parent = EB[pai]
+b = EB.new("arma"); b.head = ES.p(.98, 0); b.tail = ES.p(1.06, 0); b.parent = EB["hand_r"]      # ponta da espada: o jogo usa para saber onde a lâmina passa
+for i, c, _ in FITAS:
+    ant = EB["spine_01"]
+    for j in range(N_FITA):
+        a, z = c[round(10 * j / N_FITA)], c[round(10 * (j + 1) / N_FITA)]; b = EB.new("fita%d_%d" % (i, j)); b.head = a; b.tail = z; b.align_roll(V(1, 0, 0).cross((z - a).normalized())); b.parent = ant; b.use_connect = False; ant = b
+bpy.ops.object.mode_set(mode="OBJECT")
+def prende(nome, pesos):
+    """troca o osso da peça; pesos(vértice) -> {osso: peso}"""
+    o = bpy.data.objects[nome]; o.vertex_groups.clear()
+    for v in o.data.vertices:
+        for k, w in pesos(v.co).items(): (o.vertex_groups.get(k) or o.vertex_groups.new(name=k)).add([v.index], w, "REPLACE")
+for n, (_, _, _, peca) in DOBRAS.items():
+    for o in [o.name for o in bpy.data.objects if o.name.startswith((peca + "queixo", peca + "papo"))]: prende(o, lambda co, n=n: {n: 1.0})
+for i, c, comp in FITAS:
+    y0 = c[0].y
+    def pesos(co, i=i, y0=y0, comp=comp):
+        x = min(max((co.y - y0) / comp * N_FITA - .5, 0), N_FITA - 1); j = min(int(x), N_FITA - 2); k = x - j; return {"fita%d_%d" % (i, j): 1 - k, "fita%d_%d" % (i, j + 1): k}
+    prende("cst_fita%d" % i, pesos); prende("cst_ponta%d" % i, lambda co, i=i: {"fita%d_%d" % (i, N_FITA - 1): 1.0})
 arm.scale = (1.06, 1.06, 1.06)      # um colosso: maior que os outros
-arm.name = "Quimera"
+arm.name = "Hexagor"
 bpy.ops.wm.save_as_mainfile(filepath=SAIDA, compress=True); print("OK", SAIDA, len([o for o in bpy.data.objects if o.type == "MESH"]), "pecas")

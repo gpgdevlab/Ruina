@@ -41,7 +41,7 @@ const DE := {
 	"OGRUM": "agarrada", "CRYSSE": "armas", "QUILLON": "karate", "THALLOW": "agarrada", "ODRANE": "agarrada",
 	"VESSRA": "karate", "ISKRA": "armas", "VAELOR": "armas", "KESSA": "boxe", "NYRA": "karate", "SAEL": "karate",
 	"CASSIO": "boxe", "THOR": "armas", "VARKO": "boxe", "TISNE": "capoeira", "ROMA": "boxe", "LIMIAR": "muay_thai",
-	"SOLENNAR": "muay_thai",
+	"HEXAGOR": "armas", "SOLENNAR": "muay_thai",
 }
 
 ## ajuste fino do equilíbrio (medido em torneio de todos contra todos com a CPU): [dano que causa, dano que recebe]
@@ -50,6 +50,7 @@ const AJUSTE := {
 	"CASSIO": [0.957, 1.045],
 	"CRYSSE": [0.815, 1.228],
 	"GRAEL": [1.029, 0.972],
+	"HEXAGOR": [0.910, 1.100],
 	"ISKRA": [1.065, 0.939],
 	"KESSA": [1.089, 0.919],
 	"LIMIAR": [1.030, 0.971],

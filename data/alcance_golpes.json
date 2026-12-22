@@ -228,5 +228,15 @@
 		"rasteira": 0.45,
 		"soco_ar": 0.442,
 		"chute_ar": 0.175
+	},
+	"HEXAGOR": {
+		"jab": 0.381,
+		"direto": 0.05,
+		"chute": 0.222,
+		"chute_alto": 0.27,
+		"soco_baixo": 0.397,
+		"rasteira": 0.19,
+		"soco_ar": 0.05,
+		"chute_ar": 0.27
 	}
 }

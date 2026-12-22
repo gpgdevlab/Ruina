@@ -4,7 +4,7 @@ Jogo de luta 2D em pixel art, feito com Godot 4.8 e Blender. Código e artes abe
 
 ![Tela de título](docs/titulo.png)
 
-- **22 lutadores** e um chefe final, cada um com dois golpes especiais próprios
+- **23 lutadores** e um chefe final, cada um com dois golpes especiais próprios
 - Golpes animados respeitando o corpo: joelhos, quadril, tronco e pés se movem juntos, e capas e casacos balançam
 - Parceiros que entram na luta, como o Ollo, o dragão-azul do detetive Cássio
 - **19 cenários** animados, escolhidos num mapa com 6 planetas

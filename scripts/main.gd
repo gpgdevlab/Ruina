@@ -235,11 +235,28 @@ func _comecar_round() -> void:
 		var roteiro_ch: GDScript = preload("res://scripts/chegada_salto.gd") if tipo_ch == "salto" else preload("res://scripts/chegada.gd")
 		var ch = roteiro_ch.new(); ch.name = "Chegada"
 		cenario.add_child(ch); ch.iniciar(self, cenario)
+		for l in ChegadaHexagor.quem(p1, p2): l.boneco.visible = false; l.sombra.visible = false   # ainda não chegou
 		return
+	if _transformar(): return
 	_mostrar("ROUND FINAL" if final else "ROUND %d" % round_atual)
+
+## abertura do lutador (hoje só o HEXAGOR se transforma): uma vez por partida, fora do soak e do treino
+const ChegadaHexagor := preload("res://scripts/chegada_hexagor.gd")
+var _transformou := false
+func _transformar() -> bool:
+	if round_atual != 1 or vitorias != [0, 0]: _transformou = false; return false
+	if _transformou or soak != 0 or Personagens.treino or _sem_chegada: return false
+	var quem := ChegadaHexagor.quem(p1, p2)
+	if quem.is_empty(): return false
+	_transformou = true
+	estado = "chegada"; _mostrar("")
+	var ch := ChegadaHexagor.new(); ch.name = "Transformacao"
+	add_child(ch); ch.iniciar(self, quem)
+	return true
 
 ## a abertura do palco terminou (ou foi pulada): começa o "ROUND 1" normal
 func fim_chegada() -> void:
+	if _transformar(): return
 	estado = "intro"; t_estado = 0.0
 	_atualizar_camera(0.0, true)
 	_mostrar("ROUND %d" % round_atual)
