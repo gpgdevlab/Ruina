@@ -297,12 +297,63 @@ def finalize(lab, Nf, Zf, raw, cfg):
     return rgba
 
 
-def stylize(raw, cfg):
+def olho_fixo(lab, cat, ss, cats):
+    """O olho tem uns 3 pixels: por votação ele muda de cara a cada quadro (ora só íris, ora só branco) e pisca.
+    Aqui ele vira um carimbo de desenho fixo, preso no centro do olho 3D: cílio em cima, íris de 1 x 2 e o branco do lado mais aberto.
+    Só para quem tem dict(nome="iris", fixo=True). Cabeça deitada ou olho tapado pelo cabelo: fica o que a votação deu."""
+    ix = {c["nome"]: i for i, c in enumerate(cats)}
+    if not ("iris" in ix and cats[ix["iris"]].get("fixo")): return lab
+    I_, O_, E_, S_, P_ = (ix.get(k, -9) for k in ("iris", "olho", "escuro", "sobrancelha", "pele")); lab = lab.copy(); h, w = lab.shape
+    face = [k for k in (I_, O_, E_, S_, P_, ix.get("sombra", -9)) if k >= 0]
+    ys, xs = np.nonzero((cat == I_) | (cat == O_))
+    if len(xs) < 10: return lab
+    cols = np.unique(xs); grupos = np.split(cols, np.nonzero(np.diff(cols) > 3)[0] + 1); feito = []
+    for g in grupos:
+        m = (xs >= g[0]) & (xs <= g[-1]); y, x = ys[m], xs[m]; ir = cat[y, x] == I_
+        if len(x) < 10 or ir.sum() < 4 or (x.max() - x.min()) / ss > 4.6: continue      # retrato grande: aí o olho tem pixel de sobra
+        yc, xi, yi = y.mean(), x[ir].mean(), y[ir].mean(); ey, ex = np.nonzero(cat[max(0, int(yc) - 12):int(yc) + 12, max(0, int(xi) - 14):int(xi) + 14] == E_)
+        if len(ey):      # cílio fora de cima do olho = cabeça tombada
+            uy, ux = yc - (ey.mean() + max(0, int(yc) - 12)), ex.mean() + max(0, int(xi) - 14) - x.mean()
+            if uy < .5 * np.hypot(uy, ux): continue
+        X = int((xi + .5) // ss); Y = int(round((.6 * yc + .4 * yi + .5) / ss)) - 1; esq, dir_ = (xi - x.min()) / ss, (x.max() - xi) / ss
+        L = [(X, Y, I_, 0), (X, Y + 1, I_, 1)]; b = []
+        if max(esq, dir_) > .55: b.append(-1 if esq >= dir_ else 1)
+        if min(esq, dir_) > 1.05: b.append(-b[0])
+        L += [(X + s, Y + k, O_, 0 if k == 0 else 2) for s in b for k in (0, 1)]; lado = [0] + b; L += [(X + s, Y - 1, E_, 0) for s in sorted(set(lado + ([-b[0]] if b else [])))]
+        feito.append((X, Y, L, b))
+    for X, Y, L, b in feito:      # limpa o que a votação deixou em volta e carimba
+        for yy in range(max(0, Y - 2), min(h, Y + 4)):
+            for xx in range(max(0, X - 4), min(w, X + 5)):
+                if lab[yy, xx] >= 0 and lab[yy, xx] // 16 in (I_, O_, E_) and not (len(feito) > 1 and any(abs(xx - q[0]) < abs(xx - X) for q in feito)):
+                    v = [lab[a, c] for a in range(max(0, yy - 1), min(h, yy + 3)) for c in range(max(0, xx - 2), min(w, xx + 3)) if lab[a, c] >= 0 and lab[a, c] // 16 == P_]
+                    if v: lab[yy, xx] = max(set(v), key=v.count)
+    for X, Y, L, b in feito:
+        for x, y, c, f in L:
+            if 0 <= y < h and 0 <= x < w and lab[y, x] >= 0 and lab[y, x] // 16 in face: lab[y, x] = c * 16 + f
+        sy, sx = np.nonzero(cat[max(0, (Y - 6) * ss):Y * ss, max(0, (X - 4) * ss):(X + 5) * ss] == S_)      # sobrancelha: um traço contínuo de 1 px
+        if len(sx) > 8:
+            sx = (sx + max(0, (X - 4) * ss)) // ss; sy = (sy + max(0, (Y - 6) * ss) + .5) / ss
+            for yy in range(max(0, Y - 6), Y + 1):
+                for xx in range(max(0, X - 4), min(w, X + 5)):
+                    if lab[yy, xx] >= 0 and lab[yy, xx] // 16 == S_:
+                        v = [lab[a, c] for a in range(max(0, yy - 2), min(h, yy + 3)) for c in range(max(0, xx - 2), min(w, xx + 3)) if lab[a, c] >= 0 and lab[a, c] // 16 == P_]
+                        if v: lab[yy, xx] = max(set(v), key=v.count)
+            for c in np.unique(sx):
+                q = sy[sx == c]; y = min(int(q.mean()), Y - 2)
+                if len(q) >= 3 and y >= 0 and lab[y, c] >= 0 and lab[y, c] // 16 in face: lab[y, c] = S_ * 16
+    return lab
+
+
+def rotula(raw, cfg):
+    """tudo o que não depende das cores da roupa: dá para pintar várias roupas com a mesma conta"""
     ss = int(raw["ss"])
     cat, band, N, Z, A, crev = shade_labels(raw, cfg)
     lab, Nf, Zf = vote(cat, band, N, Z, A, ss, cfg["cats"], crev)
-    lab = clean(lab, cfg["cats"])
-    return finalize(lab, Nf, Zf, raw, cfg)
+    return olho_fixo(clean(lab, cfg["cats"]), cat, ss, cfg["cats"]), Nf, Zf
+
+
+def stylize(raw, cfg):
+    return finalize(*rotula(raw, cfg), raw, cfg)
 
 
 def save_png(path, rgba):

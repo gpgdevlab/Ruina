@@ -13,7 +13,7 @@ static func iniciar(l: Lutador, vel: float) -> void:
 	if l.esp["tipo"] == "nyra_choque":
 		l.ef["fase"] = "carrega"
 		Especiais._anim(l, "special", vel)
-		Especiais._seguir(l, "nyra_carga", l, "hand_r", 0.24, {})
+		Especiais._seguir(l, "nyra_carga", l, "arma", 0.24, {})      # a carga junta na ponta do bastão
 		Som.tocar("golpe_fraco_magia", -12.0, 0.1)
 	else:
 		l.ef["fase"] = "salta"
@@ -44,14 +44,14 @@ static func _choque(l: Lutador, dt: float) -> int:
 			l.position.x += l.olhando * (70.0 if l.ef["fraco"] else 150.0) * dt
 			l._limitar()
 		if q >= 4.0 and q < 7.0 and Especiais._op_ok(l) and not l.ja_acertou:
-			var mao := l.posicao_osso("hand_r")
+			var ponta := l.posicao_osso("arma")      # o choque sai do bastão, não do punho
 			var op := l.oponente
 			var g := Especiais._g(l)
 			if op.estado == "preso": g.erase("prende")
 			elif l.ef["fraco"]: g["prende"] = float(l.esp["prende_fraco"])
-			l._acertar_com(g, [[mao, 11.0], [mao + Vector2(l.olhando * 13.0, -4.0), 12.0]])
+			l._acertar_com(g, [[l.posicao_osso("hand_r").lerp(ponta, 0.5), 10.0], [ponta, 11.0]])
 			if l.ja_acertou:
-				FxEsp.tocar(Especiais._pai(l), "nyra_estouro", mao + Vector2(l.olhando * 14.0, -4.0), l.olhando, 0.3, {})
+				FxEsp.tocar(Especiais._pai(l), "nyra_estouro", ponta, l.olhando, 0.3, {})
 				Som.tocar("golpe_forte_magia", -3.0, 0.05)
 				if g.has("prende"): FxEsp.seguir(Especiais._pai(l), "nyra_presa", op, "spine_03", float(g["prende"]) + 0.25, {"alvo": op})
 	return 1 if Especiais._anim_acabou(l) else 0

@@ -56,8 +56,8 @@ const HITSTOP := {"fraco": 0.1, "forte": 0.15, "especial": 0.2}
 # A área que acerta ("hitbox") é uma cápsula no membro inteiro: do cotovelo (ou joelho) até além da mão (ou do
 # pé). "alem" (m) = quanto o desenho do punho, da arma ou do pé passa do osso, medido nos sprites por
 # tools/alcance_px.py e guardado em data/alcance_golpes.json (lança da Crysse, cajado da Iskra...).
-const PAI_GOLPE := {"hand_l": "lowerarm_l", "hand_r": "lowerarm_r", "foot_l": "calf_l", "foot_r": "calf_r", "arma": "hand_r", "arma_b": "hand_r"}   # arma: ponta do cajado; arma_b: a outra ponta
-const RAIZ_GOLPE := {"hand_l": "upperarm_l", "hand_r": "upperarm_r", "foot_l": "thigh_l", "foot_r": "thigh_r", "arma": "upperarm_r", "arma_b": "upperarm_r"}
+const PAI_GOLPE := {"hand_l": "lowerarm_l", "hand_r": "lowerarm_r", "foot_l": "calf_l", "foot_r": "calf_r", "arma": "hand_r", "arma_b": "hand_r", "arma_l": "hand_l"}   # arma: cabeça do martelo, ponta do cajado...; arma_b: a outra ponta; arma_l: a arma da mão esquerda
+const RAIZ_GOLPE := {"hand_l": "upperarm_l", "hand_r": "upperarm_r", "foot_l": "thigh_l", "foot_r": "thigh_r", "arma": "upperarm_r", "arma_b": "upperarm_r", "arma_l": "upperarm_l"}
 const ALEM_PADRAO := {"hand": 0.09, "foot": 0.1}
 static var _alcances := {}
 # Partes do corpo que podem ser atingidas: osso -> raio (metros). A área de acerto ("hurtbox") é feita de cápsulas
@@ -1322,6 +1322,10 @@ func testar_golpe_em(op: Lutador, g: Dictionary) -> Dictionary:
 	if g.get("so_em_pe", false) and op.agachado: return {"folga": 9999.0, "ponto": op.global_position, "ponto_golpe": op.global_position}
 	var sg := _segmento_golpe(g)
 	var r: float = float(g["raio"]) * ppm
+	# golpe com arma: quem acerta é a ponta (cabeça do martelo, lâmina). O cabo só conta se o adversário estiver colado
+	if str(g["osso"]).begins_with("arma"):
+		var na_ponta := op.contato_seg((sg[0] as Vector2).lerp(sg[1], 0.6), sg[1], r)
+		if na_ponta["folga"] < 0.0: return na_ponta
 	var c := op.contato_seg(sg[0], sg[1], r)
 	if c["folga"] >= 0.0 and op.agachado and g.get("pega_agachado", false):
 		for k in [0.1, 0.2]:

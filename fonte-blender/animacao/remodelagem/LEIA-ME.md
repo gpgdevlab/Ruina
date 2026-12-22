@@ -1,13 +1,16 @@
 # Remodelagem dos lutadores
 
-Troca o desenho (malha, roupa, cabelo, olhos) sem mexer nos golpes: os ossos de cada quadro continuam os mesmos, então alcance,
-tempo e dano não mudam.
+Troca o desenho (malha, roupa, cabelo, olhos). As poses continuam as mesmas. A única mudança de jogo é quem luta com arma: o acerto
+passa a sair da arma (osso `arma`), não mais da mão.
 
 | Arquivo | O que faz |
 |---|---|
 | `base.py` | abre o modelo, cria peças, roupa justa, olhos colados no rosto, panos e cabelo com física |
 | `pano.py` | simula panos e mechas (dinâmica por posições) em todas as animações e grava em ossos |
 | `<id>.py` | o modelo novo de cada lutador |
+| `irmas.py` | o corpo que Nyra e Sael têm em comum |
+| `maos.py` | confere se a mão está proporcional à cabeça e ao pulso |
+| `natural.py` | confere, em todos os quadros, pano que atravessa o corpo, volume que não existe, pano que sobe ou treme e olho saltado |
 | `thor_martelo.py` | Thor sem o martelo e o martelo girando sozinho |
 | `atlas.py` | pinta as roupas, monta as folhas do jogo e confere que os ossos não saíram do lugar |
 | `retrato.py` | retratos de 24, 32, 64 e 96 |
@@ -24,3 +27,15 @@ tempo e dano não mudam.
 ## Cabelo
 Cada mecha é um fio de partículas com a raiz presa no couro cabeludo. `prende` é a força que devolve cada ponto ao penteado:
 maior = cabelo duro, menor = solto. O crânio é uma esfera de colisão.
+
+## Arma na mão
+- `pega()` fecha os dedos em volta do cabo em todos os quadros; `solta()` põe a arma num osso próprio, para ela não crescer junto com a mão.
+- `osso_arma()` marca a parte que bate (cabeça do martelo, ponta do bastão, lâmina). O `atlas.py` grava esse osso no `.json`, e em
+  `dados_<id>.gd` o golpe usa `"ossos": ["arma"]` (ou `"arma_l"`, mão esquerda). O alcance de verdade sai de `tools/medir_acerto.tscn`.
+- `torce()` gira o pulso sempre; `torce_em()` só numa animação, para a arma ir para a frente no golpe.
+- `aparece()` faz a arma existir só em alguns quadros. É assim que a pistola de Sael surge no especial e some no fim.
+
+## Olhos
+O olho tem uns 3 pixels no sprite. Decidido por votação, cada quadro saía de um jeito e o olho piscava. Com `fixo=True` na cor `iris`
+(em `pxchar_<id>.py`), o `pixelB_style.py` carimba sempre o mesmo desenho, preso no centro do olho 3D: cílio, íris de 1 x 2 e o branco.
+Cabeça tombada e olho tapado pelo cabelo ficam de fora.

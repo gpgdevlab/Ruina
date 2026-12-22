@@ -68,9 +68,19 @@ static func _atira(l: Lutador, extra: Dictionary) -> void:
 	Especiais._fx(l, "sael_boca", _boca(l), 0.17, {})
 	Som.tocar("golpe_fraco_cristal", -4.0, 0.08); Som.tocar("ar_fraco", -7.0, 0.05)
 
+## a pistola não fica no corpo: ela se forma do cristal na mão e se desfaz no fim. O clarão cobre o quadro em que ela troca de lugar com a faca
+static func _pistola(l: Lutador, q: float) -> void:
+	var fim := 7.4 if l.esp["tipo"] == "sael_tiro" else 13.4
+	var fase: int = l.ef.get("pistola", 0)
+	if (fase == 0 and q >= 0.6) or (fase == 1 and q >= fim):
+		l.ef["pistola"] = fase + 1
+		Especiais._seguir(l, "sael_forma", l, "hand_r", 0.2, {"abre": fase == 0})
+		Som.tocar("golpe_fraco_cristal", -12.0, 0.15)
+
 ## 1 = acabou
 static func passo(l: Lutador, dt: float) -> int:
 	var q := l.boneco.t * l.boneco.fps
+	_pistola(l, q)
 	var n: int = l.ef["n"]
 	if l.esp["tipo"] == "sael_tiro":
 		if n == 0 and q >= 3.1:
@@ -96,6 +106,13 @@ static func desenhar(ci: CanvasItem, nome: String, _t: float, p: Dictionary, k: 
 				FxEsp.lin(ci, Vector2.ZERO, v, CR[2], 3); FxEsp.lin(ci, Vector2.ZERO, v * 0.7, CR[4], 1)
 			FxEsp.r(ci, -3, -3, 6, 6, CR[4])
 			FxEsp.anel(ci, Vector2(4, 0), 3.0 + k * 5.0, 7.0 + k * 9.0, 14, CR[3], 0.0, 1)
+		"sael_forma":                      # a arma junta (ou solta) as lascas de cristal na mão
+			var u := 1.0 - k if p.get("abre", true) else k
+			for i in 10:
+				var a := TAU * (float(i) + FxEsp.h(i) * 0.7) / 10.0; var v3 := Vector2(8, -3) + Vector2(4.0 + u * (12.0 + FxEsp.h(i + 5) * 8.0), 0).rotated(a)
+				FxEsp.lin(ci, v3, v3 + Vector2(3.0 + u * 3.0, 0).rotated(a), CR[4 if u < 0.4 else 3], 1)
+			var c := 1.0 - absf(k - 0.35) / 0.65      # clarão no meio do efeito
+			if c > 0.0: FxEsp.lin(ci, Vector2(8.0 - 13.0 * c, -4), Vector2(8.0 + 15.0 * c, -4), CR[3], 5); FxEsp.lin(ci, Vector2(8.0 - 10.0 * c, -4), Vector2(8.0 + 12.0 * c, -4), CR[4], 3); FxEsp.lin(ci, Vector2(8, -4.0 - 9.0 * c), Vector2(8, -4.0 + 9.0 * c), CR[4], 1)
 		"sael_quebra":                     # o cristal se parte em lascas
 			var rr := float(p.get("r", 20.0))
 			for i in 9:

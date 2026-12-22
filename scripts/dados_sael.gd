@@ -17,10 +17,10 @@ const DADOS := {
 			"tipo": "sael_rajada", "slot": "rajada", "altura": "medio", "dano": 31.0, "vel": 380.0, "alcance": 200.0,
 			"atordoa": 0.34, "defesa": 0.24, "empurra": 45.0, "chip": 2.0, "hitstop": 0.05, "caixa": [-9, -8, 18, 24], "vel_anim": 1.2},
 	],
-	# estilo de tiro: de perto só abre espaço
+	# estilo de tiro: de perto só abre espaço. A pistola só aparece no especial; no direto quem acerta é a faca (osso "arma")
 	"golpes": {
 		"jab": {"vel": 1.333, "dano": 38.0, "empurra": 190.0, "recup": 0.13},
-		"direto": {"dano": 76.0, "empurra": 280.0, "recup": 0.23},
+		"direto": {"ossos": ["arma"], "raio": 0.05, "dano": 76.0, "empurra": 280.0, "recup": 0.23},
 		"chute": {"dano": 66.0, "empurra": 310.0, "recup": 0.17},
 		"chute_alto": {"dano": 96.0, "empurra": 270.0, "recup": 0.3},
 		"soco_baixo": {"dano": 34.0, "empurra": 170.0},

@@ -16,11 +16,11 @@ class _D:
 D = _D()
 class M:
     """estado do modelo aberto"""
-    id = ""; arm = None; panos = []
+    id = ""; arm = None; panos = []; cfg = {}
 def abre(blend, cid):
-    bpy.ops.wm.open_mainfile(filepath=blend); M.id = cid; M.arm = next(o for o in D if o.type == "ARMATURE"); M.panos = []; return M.arm
+    bpy.ops.wm.open_mainfile(filepath=blend); M.id = cid; M.arm = next(o for o in D if o.type == "ARMATURE"); M.panos = []; M.cfg = {}; return M.arm
 def salva(sai):
-    M.arm["panos"] = json.dumps(M.panos)
+    M.arm["panos"] = json.dumps(M.panos); M.arm["pano_cfg"] = json.dumps(M.cfg)
     for o in D:
         if o.type == "MESH" and o.parent == M.arm: o.hide_render = False
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(sai), compress=True); print("MODELO OK", sum(len(o.data.vertices) for o in D if o.type == "MESH"), "vértices")
@@ -82,10 +82,33 @@ def peca(nome, partes, mats, osso, liso=False):
         for b, x in w.items():
             if x > 1e-3: (o.vertex_groups.get(b) or o.vertex_groups.new(name=b)).add([i], float(x), "REPLACE")
     o.parent = M.arm; o.modifiers.new("Arm", "ARMATURE").object = M.arm; return o
-def casca(nome, de, cond, off, m, liso=True):
-    """roupa justa: copia as faces de uma malha escolhidas por cond(pontos, osso dono), afasta pela normal e herda os pesos"""
+def casca(nome, de, cond, off, m, liso=True, apara=0):
+    """roupa justa: copia as faces de uma malha escolhidas por cond(pontos, osso dono), afasta pela normal e herda os pesos.
+    apara: passadas que alisam o corte (sem isso a borda segue os triângulos e sai serrilhada) e jogam fora os retalhos soltos"""
     o = D[de]; nm, W = matriz_pesos(o); P = pts(o); N = np.array([v.normal for v in o.data.vertices]); c = cond(P, np.array(nm)[W.argmax(1)]); F = [tuple(f.vertices) for f in o.data.polygons]; F = [f for f in F if c[list(f)].all()]
+    if apara:
+        g = list(range(len(P)))
+        def raiz(i):
+            while g[i] != i: g[i] = g[g[i]]; i = g[i]
+            return i
+        for f in F:
+            for i in f[1:]: g[raiz(i)] = raiz(f[0])
+        q = {}
+        for f in F: q[raiz(f[0])] = q.get(raiz(f[0]), 0) + 1
+        F = [f for f in F if q[raiz(f[0])] > .12 * max(q.values())]
     us = sorted({i for f in F for i in f}); nv = {i: k for k, i in enumerate(us)}; n = len(us); ar = {(a, b) for f in F for a, b in zip(f, f[1:] + f[:1])}; bd = [(a, b) for a, b in ar if (b, a) not in ar]; bi = sorted({i for e in bd for i in e}); mb = {i: n + k for k, i in enumerate(bi)}
+    if apara:      # a borda vira uma linha macia; o miolo perto dela acompanha
+        P = P.copy(); viz = {i: [] for i in us}; bv = {i: [] for i in bi}; sup = BVHTree.FromPolygons([tuple(p) for p in P], [tuple(f.vertices) for f in o.data.polygons])
+        for a, b in bd: bv[a].append(b); bv[b].append(a)
+        for f in F:
+            for a, b in zip(f, f[1:] + f[:1]): viz[a].append(b); viz[b].append(a)
+        perto = set(bi)
+        for _ in range(3): perto |= {j for i in perto for j in viz[i]}
+        for _ in range(apara):
+            Q = P.copy()
+            for i in perto: q = bv.get(i) or viz[i]; Q[i] = P[i] * .4 + .6 * np.mean([P[j] for j in q], 0)
+            P = Q
+        for i in perto: q, m_, _, _ = sup.find_nearest(Vector(P[i])); P[i] = np.array(q); N[i] = un(np.array(m_))
     VV = np.vstack([P[us] + N[us] * (off(P[us])[:, None] if callable(off) else off), P[bi] - N[bi] * .002]); FF = [tuple(nv[i] for i in f) for f in F] + [(nv[b], nv[a], mb[a], mb[b]) for a, b in bd]; ow = us + bi
     q = peca(nome, (VV, FF), m, {}, liso)
     for j, b in enumerate(nm):
@@ -138,14 +161,70 @@ def torno(c, eixo, perfil, ns=16, ref=None, quinas=None):
     return np.array(P), [(j * ns + i, j * ns + (i + 1) % ns, (j + 1) * ns + (i + 1) % ns, (j + 1) * ns + i) for j in range(m - 1) for i in range(ns)] + [tuple(range(ns))[::-1], tuple((m - 1) * ns + i for i in range(ns))]
 def cubica(a, b, c, d, n=9): u = np.linspace(0, 1, n)[:, None]; return (1-u)**3 * a + 3*(1-u)**2*u * b + 3*(1-u)*u*u * c + u**3 * d
 def elipse(grau, z, rx, ry, cy=0., cx=0.): f = math.radians(grau); return V(cx + math.cos(f) * rx, cy + math.sin(f) * ry, z)
+# ------------------------------------------------------------------ mão
+def gira(a, b):
+    """menor rotação que leva a direção a na direção b"""
+    a, b = un(a), un(b); v = np.cross(a, b); K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); return np.eye(3) + K + K @ K / max(1e-6, 1 + a @ b)
+def eixos_mao(l, corpo="Corpo"):
+    """(frente dos dedos, lado do indicador, palma) da mão em repouso"""
+    a = h("hand_" + l); fr = un(t("middle_01_" + l) - a); la = h("index_01_" + l) - h("pinky_01_" + l); la = un(la - fr * (la @ fr)); pa = np.cross(la, fr) * (1 if l == "r" else -1)
+    dobra = (t("middle_03_" + l) - h("middle_01_" + l)); return fr, la, pa if abs(dobra @ pa) < 1e-4 or dobra @ pa > 0 else -pa
+def pega(l, escala=1., angulos=(35, 120, 185)):
+    """fecha a mão em volta de um cabo em TODOS os quadros: dedos por um lado, polegar pelo outro. Devolve (centro do cabo, direção do cabo do mindinho ao indicador, frente, palma)
+    já no tamanho final da mão. escala: aumento da mão (vai para o pano.py em cfg)"""
+    fr, la, pa = eixos_mao(l); r = lambda b: np.array(M.arm.data.bones[b].matrix_local)[:3, :3]; alvo = {}
+    for f in ("index", "middle", "ring", "pinky"):
+        for k, g_ in enumerate(angulos): f_ = math.radians(g_); alvo["%s_0%d_%s" % (f, k + 1, l)] = fr * math.cos(f_) + pa * math.sin(f_)
+    for k, d in enumerate((pa * .80 + la * .35 + fr * .45, pa * .45 + fr * .85 - la * .20, fr * .85 - pa * .35 - la * .45)): alvo["thumb_0%d_%s" % (k + 1, l)] = d
+    Q = {}
+    for b, d in alvo.items():
+        if b not in M.arm.data.bones: continue
+        Q[b] = gira(t(b) - h(b), d); p = M.arm.data.bones[b].parent.name; M.cfg.setdefault("fixos", {})[b] = np.round((Q.get(p, np.eye(3)) @ r(b)).T @ Q[b] @ r(b), 6).tolist()
+    M.cfg.setdefault("escala", {})["hand_" + l] = escala; b0 = h("middle_01_" + l) * .5 + h("ring_01_" + l) * .5; o = h("hand_" + l); k = np.linalg.norm(h("middle_01_" + l) - o) / .12; c = b0 + (pa * .030 - fr * .010) * k; return o + (c - o) * escala, la, fr, pa
+def tranca(p, r, voltas=7, lado=(1, 0, 0), ns=6, n=70):
+    """três mechas trançadas em volta de uma curva; r = raio ao longo dela"""
+    p = np.asarray(p, float); u = np.linspace(0, 1, n); Pc = np.stack([I(u, np.linspace(0, 1, len(p)), p[:, k]) for k in range(3)], 1); r = I(u, np.linspace(0, 1, len(r)), r); T = np.gradient(Pc, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True)
+    A = np.asarray(lado, float) - T * (T @ np.asarray(lado, float))[:, None]; A /= np.linalg.norm(A, axis=1, keepdims=True); B = np.cross(T, A); VV, FF, uu = [], [], []
+    for k in range(3):
+        f = u * voltas * 2 * math.pi + k * 2 * math.pi / 3; C = Pc + A * (r * .62 * np.sin(f))[:, None] + B * (r * .42 * np.sin(2 * f))[:, None]; P, F = tubo(C, r * .62, ns, .9); m = len(VV); VV += list(P); FF += [tuple(a + m for a in x) for x in F]; uu += list(np.repeat(u, ns))
+    return dict(p=p, V=np.array(VV), F=FF, u=uu)
+def torce(osso, eixo, grau, menos=()):
+    """gira um osso em volta da própria raiz em todos os quadros (o punho que aponta o bastão para a frente). menos: ações em que não gira"""
+    r = np.array(M.arm.data.bones[osso].matrix_local)[:3, :3]; e = un(eixo); f = math.radians(grau); K = np.array([[0, -e[2], e[1]], [e[2], 0, -e[0]], [-e[1], e[0], 0]]); Q = np.eye(3) + math.sin(f) * K + (1 - math.cos(f)) * K @ K
+    M.cfg.setdefault("torce", {})[osso] = [np.round(r.T @ Q @ r, 6).tolist(), list(menos)]
+def torce_em(osso, eixo, acao, graus):
+    """gira o osso só numa animação, com um ângulo por quadro (0 nas pontas, para não dar pulo): o pulso que joga a arma para a frente no golpe"""
+    r = np.array(M.arm.data.bones[osso].matrix_local)[:3, :3]; M.cfg.setdefault("torce_em", {}).setdefault(osso, {})[acao] = [np.round(r.T @ un(eixo), 6).tolist(), list(map(float, graus))]
+def aparece(osso, so_em=None, menos=None):
+    """arma que surge do nada: so_em / menos = {ação: [primeiro quadro, último quadro]}"""
+    M.cfg.setdefault("aparece", {})[osso] = [so_em, menos]
+def fora_de(G, c, e, *m):
+    """placa com o lado certo para fora (longe do ponto ou do eixo c)"""
+    G = np.asarray(G, float); N = np.cross(np.gradient(G, axis=1), np.gradient(G, axis=0)); return placa(G if (N * (G - np.asarray(c))).sum() > 0 else G[:, ::-1], e, *m)
+def membro(B, osso, s0, s1, g0, g1, e, nu=13, nv=4, frente=(0, -1, 0), perfil=None):
+    """grade colada num braço ou perna: s = fração do osso, g = graus em volta dele (0 = frente, positivo = lado de fora do corpo). Devolve (grade, eixo)"""
+    a, c = h(osso), t(osso); d = un(c - a); L = np.linalg.norm(c - a); f = un(np.asarray(frente, float) - d * (d @ np.asarray(frente, float))); l = np.cross(d, f); l = l * (1 if l[0] * a[0] > 0 else -1); G, C = [], []
+    for j, s in enumerate(np.linspace(s0, s1, nv)):
+        x = a + d * L * s; ln = []
+        for g_ in np.linspace(g0, g1, nu):
+            k = math.radians(g_); o = f * math.cos(k) + l * math.sin(k); q = B.ray_cast(Vector(x + o * .16), Vector(-o)); w = (np.array(q[0]) - x) @ o if q[0] else .05; ln.append(x + o * (min(w, .13) + e * (perfil[j] if perfil else 1)))
+        G.append(ln); C.append([x] * nu)
+    return np.array(G), np.array(C)
+def osso_arma(p, pai, nome="arma"):
+    """osso no lugar da arma que bate (cabeça do martelo, ponta do bastão, lâmina): sai no .json e é ele que acerta o golpe no jogo"""
+    bpy.context.view_layer.objects.active = M.arm; M.arm.hide_set(False); bpy.ops.object.mode_set(mode="EDIT"); EB = M.arm.data.edit_bones
+    b = EB.get(nome) or EB.new(nome); b.head = tuple(p); b.tail = tuple(V(*p) + V(0, 0, .03)); b.parent = EB[pai]; b.use_connect = False; bpy.ops.object.mode_set(mode="OBJECT")
+def solta(osso, l):
+    """arma num osso próprio, filho da mão aumentada: ela não cresce junto. Devolve quanto somar à malha para cair no lugar certo"""
+    e = M.cfg.get("escala", {}).get("hand_" + l, 1.); M.cfg.setdefault("escala", {})[osso] = 1 / e; return (h(osso) - h("hand_" + l)) * (1 - e)
 # ------------------------------------------------------------------ rosto
 class Rosto:
     """tudo é colado na pele por um raio que vem de fora para o eixo da cabeça: olho nunca mais vira bola para fora do rosto"""
-    def __init__(s, *malhas, eixo_y, z_olho, osso="head"): s.b = bvh(*malhas); s.y = eixo_y; s.z = z_olho; s.osso = osso
+    def __init__(s, *malhas, eixo_y, z_olho, osso="head", tapa=0.): s.b = bvh(*malhas); s.y = eixo_y; s.z = z_olho; s.osso = osso; s.tapa = tapa
     def cola(s, grau, z, e):
         """grau a partir do nariz (positivo = lado de longe da câmera)"""
-        f = math.radians(grau); c = V(0, s.y, z); d = V(math.sin(f), -math.cos(f), 0); q = s.b.ray_cast(Vector(c + d * .4), Vector(-d))
-        return np.array(q[0]) + un(np.array(q[1]) * .6 + d * .4) * e
+        f = math.radians(grau); d = V(math.sin(f), -math.cos(f), 0); q = [s.b.ray_cast(Vector(V(0, s.y, z + k) + d * .4), Vector(-d)) for k in ((0,) if not s.tapa else (-s.tapa, 0, s.tapa))]
+        r = max(np.array(x[0]) @ d for x in q if x[0]); p = V(0, s.y, z); return p + d * (r - p @ d) + un(np.array(q[len(q) // 2][1]) * .4 + d * .6) * e      # tapa: pula o buraco entre as pálpebras
     def remendo(s, nome, t0, t1, cima, baixo, e, m, n=9, k=4, lados=(1, -1)):
         for l in lados:
             G = np.array([[s.cola(l * (t0 + (t1 - t0) * u), s.z + baixo(u) + (cima(u) - baixo(u)) * v, e) for u in np.linspace(0, 1, n)] for v in np.linspace(1, 0, k)])
@@ -196,7 +275,11 @@ def fios(nome, mechas, m, osso="head", linhas=5, prende=(1, .10, .030, .016, .01
     """cabelo com física. mechas: lista de (pontos da curva, raios, lados do tubo, achatamento, eixo ou None).
     Cada mecha é um fio de partículas com a raiz presa; prende = força que devolve cada ponto ao penteado. bola_: (centro, raio) do crânio, para não entrar na cabeça"""
     G = np.zeros((linhas, len(mechas), 3)); VV, FF, dono, us = [], [], [], []
-    for i, (p, r, ns, ach, eixo) in enumerate(mechas):
+    for i, mc in enumerate(mechas):
+        if isinstance(mc, dict):      # mecha com malha própria (trança): p = curva guia, V, F e u (posição de cada vértice na curva)
+            p = np.asarray(mc["p"], float); G[:, i] = np.stack([I(np.linspace(0, 1, linhas), np.linspace(0, 1, len(p)), p[:, k]) for k in range(3)], 1); n = len(VV)
+            VV += [tuple(x) for x in mc["V"]]; FF += [tuple(a + n for a in f) for f in mc["F"]]; dono += [i] * len(mc["V"]); us += list(np.asarray(mc["u"]) * (linhas - 1)); continue
+        p, r, ns, ach, eixo = mc
         p = np.asarray(p, float); u = np.linspace(0, 1, len(p)); G[:, i] = np.stack([I(np.linspace(0, 1, linhas), u, p[:, k]) for k in range(3)], 1)
         P, F = tubo(p, r, ns, ach, eixo); n = len(VV); VV += [tuple(x) for x in P]; FF += [tuple(a + n for a in f) for f in F]; dono += [i] * len(P); us += list(np.repeat(u, ns) * (linhas - 1))
     M.panos.append(dict(nome=nome, tipo="fio", nl=linhas, nc=len(mechas), fecha=False, G=np.round(G, 5).ravel().tolist(), pai=osso, ossos=[osso], W=[[1.]] * (linhas * len(mechas)), prende=list(prende), folga=0., vento=vento, bate=[], bola=[list(map(float, bola_[0])), bola_[1]] if bola_ else None, peso=peso, dobra=.6, dentro=0., inercia=.35, malhas=[nome]))

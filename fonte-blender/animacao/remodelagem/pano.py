@@ -15,8 +15,10 @@ for f in pz.split(","):
         if k.endswith("|L"): POSE[k[:-2]] = (z[k], z[k[:-1] + "T"])
 PANOS = json.loads(arm["panos"]); CFG = json.loads(arm.get("pano_cfg", "{}")); IX = {b: i for i, b in enumerate(OSSOS)}
 for p in PANOS: p["G"] = np.array(p["G"]).reshape(p["nl"], p["nc"], 3); p["W"] = np.array(p["W"]); p["prende"] = np.repeat(p["prende"], p["nc"])[:, None]; p["fio"] = p.get("tipo") == "fio"
+SOMA = "soma" in sys.argv[6:]      # soma: o .blend já tem as animações prontas; só acrescenta os ossos dos panos novos
 PROPS = {a.name: {k: (v.to_dict() if hasattr(v := a[k], "to_dict") else v) for k in a.keys()} for a in bpy.data.actions}
-for b in list(bpy.data.actions): bpy.data.actions.remove(b)
+if not SOMA:
+    for b in list(bpy.data.actions): bpy.data.actions.remove(b)
 bpy.context.view_layer.objects.active = arm; arm.hide_set(False); bpy.ops.object.mode_set(mode="EDIT"); EB = arm.data.edit_bones; NOVOS = []
 for p in PANOS:
     for j in range(p["nl"]):
@@ -42,6 +44,9 @@ def fk(L, tr):
 def rigido(A):
     U, _, Vt = np.linalg.svd(A[:3, :3]); T = np.eye(4); T[:3, :3] = U @ Vt; T[:3, 3] = A[:3, 3]; return T
 mistura = lambda A, C, u: rigido(A * (1 - u) + C * u)
+FIXO = {b: np.array(m) for b, m in CFG.get("fixos", {}).items()}      # dedos fechados na arma em todos os quadros
+TORCE = CFG.get("torce", {}); TORCE_EM = CFG.get("torce_em", {})
+ESC = CFG.get("escala", {})      # osso inteiro maior ou menor (mão, por exemplo): os filhos vão junto
 R_ = CFG.get("raios", {}); r_ = lambda k, d: R_.get(k, d)      # raios do corpo vestido (medidos por fora da calça e da bota)
 CAPS = {"tronco": [("pelvis", "spine_01", *r_("quadril", (.165, .165))), ("spine_01", "spine_03", *r_("barriga", (.165, .170))), ("spine_03", "neck_01", *r_("peito", (.175, .120)))],
         "pernas": [(a + l, b + l, *r_(a, d)) for l in "lr" for a, b, d in (("thigh_", "calf_", (.115, .095)), ("calf_", "foot_", (.095, .085)), ("foot_", "ball_", (.075, .060)))],
@@ -160,7 +165,7 @@ def quadro_fio(P, G, Rh):
     return np.array([[gira(T0[j, i], T[j, i]) @ Rh for i in range(P.shape[1])] for j in range(P.shape[0])])
 REST = {b: np.array(BS[b].matrix_local) for b in NOVOS}; arm.animation_data_create()
 def grava(nome, L, T, R):
-    GF = [fk(L[k], T[k]) for k in range(len(L))]; a = bpy.data.actions.new(nome); a.use_fake_user = True; sl = a.slots.new("OBJECT", "Armature"); cb = action_ensure_channelbag_for_slot(a, sl); n = len(L); fr = 1 + 2 * np.arange(n)
+    GF = [fk(L[k], T[k]) for k in range(len(L))]; a = bpy.data.actions[nome] if SOMA else bpy.data.actions.new(nome); a.use_fake_user = True; sl = a.slots[0] if SOMA else a.slots.new("OBJECT", "Armature"); cb = action_ensure_channelbag_for_slot(a, sl); n = len(L); fr = 1 + 2 * np.arange(n)
     for k, v in PROPS.get(nome, {}).items(): a[k] = v
     a["chao"] = "livre"; a["origem_zero"] = 1
     if nome in LACOS: a["loop"] = True
@@ -176,13 +181,21 @@ def grava(nome, L, T, R):
             for i in range(3): curva(b, "location", i, X[:, i, 3])
         if np.abs(esc - 1).max() > 1e-3:
             for i in range(3): curva(b, "scale", i, esc[:, i])
-    for i in VIVO:
+    for i in [] if SOMA else VIVO:
         X = L[:, i].copy()
         if OSSOS[i] == "pelvis":
             r = R0[i][:3, :3]
             for k in range(n):
                 gp = GF[k][PAI[i]][:3, :3] if PAI[i] >= 0 else np.eye(3); rp = np.linalg.inv(R0[PAI[i]][:3, :3]) if PAI[i] >= 0 else np.eye(3); X[k, :3, 3] += np.linalg.inv(gp @ rp @ r) @ T[k]
+        if OSSOS[i] in TORCE and nome not in TORCE[OSSOS[i]][1]: X[:, :3, :3] = X[:, :3, :3] @ np.array(TORCE[OSSOS[i]][0])
+        if nome in TORCE_EM.get(OSSOS[i], {}):
+            ex, gr = TORCE_EM[OSSOS[i]][nome]
+            for k, g_ in enumerate(I(np.linspace(0, 1, n), np.linspace(0, 1, len(gr)), gr)): X[k, :3, :3] = X[k, :3, :3] @ np.array(Matrix.Rotation(math.radians(g_), 3, ex))
+        if OSSOS[i] in FIXO: X[:, :3, :3] = FIXO[OSSOS[i]]
+        if OSSOS[i] in ESC: X[:, :3, :3] *= ESC[OSSOS[i]]
         matriz(OSSOS[i], X)
+    for b, (so, menos) in CFG.get("aparece", {}).items():      # arma que surge do nada: escala quase zero fora da hora dela
+        v = np.array([(nome in so and so[nome][0] <= k <= so[nome][1]) if so is not None else not (nome in menos and menos[nome][0] <= k <= menos[nome][1]) for k in range(n)]); X = np.tile(np.eye(4), (n, 1, 1)); X[:, :3, :3] *= np.where(v, ESC.get(b, 1.), 1e-4)[:, None, None]; matriz(b, X)
     for p in PANOS:
         nl, nc = p["nl"], p["nc"]; P = np.array([r[p["nome"]] for r in R]).reshape(n, nl, nc, 3); g = np.array([x[IX[p["pai"]]] for x in GF]); rp = R0[IX[p["pai"]]]
         if p["fio"]: Q = np.array([quadro_fio(x, p["G"], rigido(g[k])[:3, :3] @ rigido(rp)[:3, :3].T) for k, x in enumerate(P)]); Q0 = np.tile(np.eye(3), (nl, nc, 1, 1))

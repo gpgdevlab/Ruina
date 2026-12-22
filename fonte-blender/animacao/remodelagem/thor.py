@@ -6,12 +6,12 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from base import *
 ent, sai = sys.argv[1:3]; abre(ent, "thor"); rg = np.random.default_rng(3)
 tira("cabelo_b", "mecha", "lado", "tranca", "bigode", "ponta", "argola", "fio", "olho", "iris", "cilio", "sobrancelha", "saia", "cinto", "no", "pendao", "bracel", "luva", "runa", "dorso", "bocal", "tira", "manto", "gola", "chifre", "broche", "cabo", "cabeca_m", "veios", "escamas", *["barba%d" % i for i in range(15)])
-MAG = {"upperarm": .88, "lowerarm": .86, "spine_03": .94, "spine_02": .90, "spine_01": .91, "pelvis": .92, "thigh": .92, "calf": .92, "clavicle": .96}
+MAG = {"upperarm": .88, "lowerarm": .70, "spine_03": .94, "spine_02": .90, "spine_01": .91, "pelvis": .92, "thigh": .92, "calf": .92, "clavicle": .96}
 for n in ("Corpo", "tunica_c", "botal", "botar"): afina(n, MAG)
 pele = mat("pele", (.80, .54, .42)); cab = mat("cabelo", (.70, .18, .05)); bar = mat("barba", (.55, .12, .04)); pelo = mat("pelo", (.24, .16, .09)); pele_ = mat("pelo_e", (.10, .06, .04)); ponta = mat("pelo_c", (.45, .32, .18)); capa = mat("capa", (.30, .20, .11)); forro = mat("forro", (.16, .10, .06))
 tun = mat("tunica", (.03, .03, .04)); ver = mat("barra", (.45, .05, .03)); cou = mat("couro", (.20, .11, .06)); cor = mat("correia", (.32, .18, .09)); our = mat("ouro", (.85, .60, .20)); bro = mat("bronze", (.42, .27, .11)); fer = mat("ferro", (.12, .13, .16))
 cal = mat("calca", (.58, .52, .42)); bot = mat("bota", (.16, .09, .06)); luz = mat("raio", (.35, .75, 1.), 3.); esc = mat("escuro", (.05, .02, .02)); bra = mat("olho", (.95, .95, .95)); iri = mat("iris", (.10, .40, .80)); sbr = mat("sobrancelha", (.45, .10, .03))
-mao = ("hand", "inde", "midd", "ring", "pink", "thum"); pinta("Corpo", [pele, cal, cou, tun], lambda c, d: 0 if d in ("head", "neck_01") or d[:8] in ("upperarm", "lowerarm") or d[-4:-2] in ("02", "03") else 2 if d[:4] in mao else 1 if d[:5] in ("thigh", "calf_", "foot_", "ball_") else 3)
+mao = ("hand", "inde", "midd", "ring", "pink", "thum"); pinta("Corpo", [pele, cal, cou, tun], lambda c, d: 0 if d in ("head", "neck_01") or d[:8] in ("upperarm", "lowerarm") or d[-4:-2] in ("01", "02", "03") and d[:4] in mao else 2 if d[:4] in mao else 1 if d[:5] in ("thigh", "calf_", "foot_", "ball_") else 3)
 for n in ("botal", "botar"): D[n].data.materials[0] = bot
 D["barba"].data.materials[0] = bar; D["tunica_c"].data.materials[0] = tun
 for n in ("botal", "botar"): alisa(n, lambda P: (P[:, 1] < -.095) & (P[:, 2] < .10), 60); alisa(n, lambda P: P[:, 2] < .40, 6)
@@ -70,15 +70,19 @@ peca("fivela", [bola(q_(0, -.004, .004), (.060, .016, .064), 12, 8), vol(1), vol
 Z0 = V(0, 0, 1)
 for s, l in ((1, "l"), (-1, "r")):
     a, c = h("lowerarm_" + l), t("lowerarm_" + l); L = c - a; n = np.linalg.norm(L); d = L / n; ref = np.cross(d, V(0, 0, 1))
-    pt = [(*torno(a, d, [(.038, .058), (.042, .080), (.110, .079), (.190, .067), (n * .985, .062), (n, .050)], 12, ref), 0)]
-    for z, r, w in ((.046, .086, .013), (.118, .083, .007), (n * .90, .070, .014)): pt.append((*torno(a, d, [(z - w, r - .012), (z - w * .7, r), (z + w * .7, r), (z + w, r - .012)], 12, ref), 1))
+    pt = [(*torno(a, d, [(.038, .054), (.042, .071), (.110, .070), (.190, .060), (n * .93, .055), (n * .945, .044)], 12, ref), 0)]
+    for z, r, w in ((.046, .077, .012), (.118, .074, .006), (n * .87, .062, .012)): pt.append((*torno(a, d, [(z - w, r - .012), (z - w * .7, r), (z + w * .7, r), (z + w, r - .012)], 12, ref), 1))
     e1 = un(ref); e2 = np.cross(d, e1)
-    for k in range(5): f = 2 * math.pi * k / 5; o = e1 * math.cos(f) + e2 * math.sin(f); pt += [(*bola(a + d * .083 + o * .077, (.017, .017, .010), 8, 6, (d, np.cross(o, d), o)), 1), (*tubo([a + d * x + o * r for x, r in ((.128, .079), (.160, .076), (n * .84, .070))], [.0050, .0075, .0050], 5), 1)]
+    for k in range(5): f = 2 * math.pi * k / 5; o = e1 * math.cos(f) + e2 * math.sin(f); pt += [(*bola(a + d * .083 + o * .068, (.017, .017, .010), 8, 6, (d, np.cross(o, d), o)), 1), (*tubo([a + d * x + o * r for x, r in ((.128, .070), (.160, .067), (n * .80, .061))], [.0050, .0075, .0050], 5), 1)]
     peca("bracadeira" + l, pt, [bro, our], "lowerarm_" + l)
     b0, b1 = h("ball_" + l), t("ball_" + l); f_ = un((b1 - h("foot_" + l)) * [1, 1, 0]); e_ = np.cross(Z0, f_); cp = b0 * [1, 1, 0] + f_ * .018 + V(0, 0, .040)
     peca("biqueira" + l, [(*bola(cp, (.053, .088, .043), 12, 8, (e_, f_, Z0)), 0), (*tubo([cp + f_ * x + V(0, 0, -.026) for x in (-.045, 0, .05, .088)], [.040, .048, .050, .030], 8, .34, e_), 1)], [bot, cou], "ball_" + l, True)
     a, c = h("calf_" + l), t("calf_" + l); L = c - a; n = np.linalg.norm(L); d = L / n; pe = V(0, .012, 0); Bt = bvh("bota" + l)
     peca("cano" + l, [(*torno(a + pe, d, [(.090, .066), (.094, .088), (.150, .086), (.160, .070)], 14), 0)] + [(*torno(a + pe * .6 + d * x, un(d + V(0, .12 * k, 0)), [(-.010, .060), (-.007, .074 - .008 * j), (.007, .074 - .008 * j), (.010, .060)], 14), 1) for j, (x, k) in enumerate(((.205, 1), (.262, -1), (.318, 1)))], [cor, cou], "calf_" + l)
+for l in "lr":      # mão de quem martela: nós marcados, dorso de couro com costura e punho da luva
+    a = h("hand_" + l); fr = un(t("middle_01_" + l) - a); la = un(h("index_01_" + l) - h("pinky_01_" + l)); la = un(la - fr * (la @ fr)); do = np.cross(fr, la); do = do * np.sign(((pts("Corpo")[[v.index for v in D["Corpo"].data.vertices if any(D["Corpo"].vertex_groups[g.group].name == "hand_" + l and g.weight > .8 for g in v.groups)]].mean(0) - h("middle_01_" + l)) @ do) or 1)
+    for f in ("index", "middle", "ring", "pinky"): b = h(f + "_01_" + l); peca("no_%s_%s" % (f, l), [bola(b + do * s, (.0125, .0115, .0125), 8, 6, (la, do, fr)) for s in (.007,)], pele, {"hand_" + l: .5, f + "_01_" + l: .5}, True)
+    peca("punho_" + l, torno(a, fr, [(-.030, .034), (-.026, .044), (.004, .043), (.008, .034)], 12, la), cor, "hand_" + l)
 # ---------------------------------------------------------------- manto de pele nos ombros, fechado por um broche do lado da câmera
 S_ = [0, .35, .7, 1.]; TB = {"x": [.100, .205, .325, .415], "yt": [.085, .125, .170, .200], "yf": [.095, .150, .222, .262], "zl": [1.640, 1.630, 1.560, 1.440], "zt": [1.655, 1.610, 1.510, 1.405], "zf": [1.590, 1.545, 1.470, 1.395]}
 def ombro(g_, s):
@@ -132,16 +136,20 @@ for i in range(n):
 G = [[tronco(-90 + g_ * (1 + .12 * q), 1.020, .040) * V(1, 1, 0) + V(0, -.030 * q, 1.020 - .530 * q) for g_ in np.linspace(-52, 14, 5)] for q in np.linspace(0, 1, 9)]
 pano("avental", G, "pelvis", coxas(1.03, .80, .85), [1, .22, .04, .01, 0, 0, 0, 0, 0], folga=.044, vento=.8, bate=("tronco", "pernas"), peso=1.6, dobra=.16, dentro=.45)
 us = np.linspace(0, 4, 19); fim = 1 - .10 * np.abs(us - 1.6) / 2.4 - .03 * np.abs(np.sin(us * 4.1)); veste("avental", "avental", np.tile(us, (24, 1)), np.linspace(0, 1, 24)[:, None] * fim * 8, .012, [cor, cou], 0, 1, 1, pinta_=lambda u, q: 1 if u < .30 or u > 3.70 else 0)
-M.arm["pano_cfg"] = json.dumps({"raios": {"quadril": (.175, .175), "barriga": (.165, .175), "peito": (.185, .130), "thigh_": (.158, .104), "calf_": (.098, .090), "foot_": (.078, .062), "upperarm_": (.088, .080), "lowerarm_": (.090, .078)},
+M.cfg.update({"raios": {"quadril": (.175, .175), "barriga": (.165, .175), "peito": (.185, .130), "thigh_": (.158, .104), "calf_": (.098, .090), "foot_": (.078, .062), "upperarm_": (.088, .080), "lowerarm_": (.090, .078)},
     "vento": {"crava": [0, 1.4, [-3, -2, 3, 2, 0]], "ergue": [0, 1.4, 1.2], "agarra": [0, [1, 3, 1.5], 0], "special": [0, [1, 2.6, 1.6], 0], "victory": [0, 2.3, .3], "intro": [0, 2.3, .3], "idle": [0, 1.35, .1]}})
 # ---------------------------------------------------------------- martelo: ferro escuro, tampas e volutas de ouro, cabo curto trançado
-h0 = h("hand_r"); hd = un(t("middle_01_r") - h0); up = un(V(0, 0, 1) - hd * hd[2]); la = np.cross(hd, up); c0 = h0 + hd * .080; Q = lambda x, y, z: c0 + hd * x + la * y + up * z; hz = .235; cc = Q(0, 0, hz)
+M.cfg.setdefault("escala", {})["hand_l"] = 1.26; pc, up, hd, _ = pega("r", 1.26); up0 = up; h0 = h("hand_r"); a0 = un(t("middle_01_r") - h0); velho = un(V(0, 0, 1) - a0 * a0[2])
+print("cabo girou %.0f graus em relação ao antigo" % math.degrees(math.acos(min(1, up @ velho)))); up = un(up * .8 + velho * .2); hd = un(hd - up * (hd @ up)); la = np.cross(hd, up); c0 = pc + solta("mart", "r"); Q = lambda x, y, z: c0 + hd * x + la * y + up * z; hz = .235; cc = Q(0, 0, hz)
 pt = [(*torno(cc, hd, [(-.104, .050), (-.100, .066), (-.050, .071), (0, .073), (.050, .071), (.100, .066), (.104, .050)], 8, up), 0)]
 for s in (1, -1): pt += [(*torno(cc, hd * s, [(.092, .060), (.096, .080), (.122, .083), (.128, .076), (.146, .070), (.152, .052)], 8, up), 1), (*torno(cc, hd * s, [(.150, .050), (.160, .038)], 8, up), 0)]
 for s in (1, -1):      # volutas dos dois lados
     for k in (1, -1): pt.append((*tubo([cc + la * s * .070 + hd * (k * (.050 + r * math.cos(a))) + up * (r * math.sin(a)) for a, r in zip(np.linspace(0, 8, 20), np.linspace(.034, .007, 20))], [.0075, .0075, .005], 5), 1))
     pt.append((*bola(cc + la * s * .070, (.016, .010, .022), 8, 6, (hd, la, up)), 2))
-pt += [(*torno(Q(0, 0, hz - .078), up, [(-.016, .020), (-.012, .031), (.008, .034), (.012, .022)], 10), 1), (*torno(Q(0, 0, hz + .068), up, [(0, .034), (.012, .030), (.022, .012)], 10), 1), (*tubo([Q(0, 0, -.090), Q(0, 0, hz - .07)], [.019], 8), 3)]
-pt += [(*torno(Q(0, 0, z), up, [(-.007, .015), (-.004, .0225), (.004, .0225), (.007, .015)], 8), 4) for z in np.arange(-.075, .150, .030)] + [(*bola(Q(0, 0, -.106), (.028, .028, .022), 10, 7), 1)]
+pt += [(*torno(Q(0, 0, hz - .078), up, [(-.016, .020), (-.012, .031), (.008, .034), (.012, .022)], 10), 1), (*torno(Q(0, 0, hz + .068), up, [(0, .034), (.012, .030), (.022, .012)], 10), 1), (*tubo([Q(0, 0, -.115), Q(0, 0, hz - .07)], [.0185], 8), 3)]
+pt += [(*torno(Q(0, 0, z), up, [(-.007, .015), (-.004, .0225), (.004, .0225), (.007, .015)], 8), 4) for z in np.arange(-.100, .150, .030)] + [(*bola(Q(0, 0, -.130), (.028, .028, .022), 10, 7), 1)]
 mt = peca("martelo", pt, [fer, our, luz, cou, cor], "mart"); mt["centro"], mt["eixo"], mt["cima"] = list(cc), list(hd), list(up)      # usados pelo thor_martelo.py
+fr_, la_, _ = eixos_mao("r"); ex_ = np.cross(la_, fr_)      # o pulso joga o martelo para a frente no golpe baixo e no aéreo (antes ele ficava escondido atrás da bota)
+torce_em("hand_r", ex_, "crouch_kick", [0, 0, 0, 0, 18, 40, 54, 58, 50, 30, 12, 0]); torce_em("hand_r", ex_, "jump_punch", [0, 0, 0, 0, 0, -8, -22, -34, -44, -38])
+osso_arma(cc + hd * .06, "mart")      # quem acerta é a cabeça do martelo
 salva(sai)

@@ -22,9 +22,10 @@ const DADOS := {
 			"tipo": "thor_queda", "altura": "agarrao", "dano": 170.0, "alcance": 70.0, "parado": 0.45},
 	],
 	"golpes": {
-		"direto": {"dano": 92.0, "prep_max": 16},
-		"chute_alto": {"dano": 122.0, "prep_max": 18, "ossos": ["hand_r", "hand_l"]},   # Badalo: martelo de baixo para cima
-		"rasteira": {"ossos": ["hand_r", "hand_l"], "dano": 95.0},
-		"soco_ar": {"ossos": ["hand_r", "hand_l"]},
+		# o martelo é que acerta (osso "arma" = cabeça do martelo, sai do modelo 3D junto com os sprites)
+		"direto": {"ossos": ["arma"], "raio": 0.11, "dano": 92.0, "prep_max": 16},
+		"chute_alto": {"dano": 122.0, "prep_max": 18, "ossos": ["arma"], "raio": 0.11},   # Badalo: martelo de baixo para cima
+		"rasteira": {"ossos": ["arma"], "raio": 0.11, "dano": 95.0},
+		"soco_ar": {"ossos": ["arma"], "raio": 0.11, "vel": 1.0},
 	},
 }

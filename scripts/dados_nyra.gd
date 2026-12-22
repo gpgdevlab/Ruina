@@ -20,12 +20,14 @@ const DADOS := {
 			"chip": 0.0, "hitstop": 0.05, "vel_anim": 1.15},
 	],
 	# estilo ágil: tudo sai e volta depressa, cada golpe tira pouco
+	# quem acerta é a ponta do bastão: "arma" = mão direita, "arma_l" = mão esquerda (ossos que saem do modelo 3D)
 	"golpes": {
-		"jab": {"vel": 2.0, "recup": 0.09, "dano": 40.0, "empurra": 110.0},
-		"direto": {"vel": 2.0, "recup": 0.17, "dano": 77.0, "empurra": 160.0},
+		"jab": {"ossos": ["arma_l"], "raio": 0.06, "vel": 2.0, "recup": 0.09, "dano": 40.0, "empurra": 110.0},
+		"direto": {"ossos": ["arma"], "raio": 0.06, "vel": 2.0, "recup": 0.17, "dano": 77.0, "empurra": 160.0},
 		"chute": {"vel": 2.0, "recup": 0.13, "dano": 66.0, "empurra": 150.0},
 		"chute_alto": {"vel": 1.333, "recup": 0.24, "dano": 97.0},
-		"soco_baixo": {"vel": 2.0, "recup": 0.1, "dano": 34.0},
+		"soco_baixo": {"ossos": ["arma"], "raio": 0.06, "vel": 2.0, "recup": 0.1, "dano": 34.0},
+		"soco_ar": {"ossos": ["arma_l", "arma"], "raio": 0.06},
 		"rasteira": {"vel": 1.333, "recup": 0.32, "dano": 74.0},
 	},
 }
