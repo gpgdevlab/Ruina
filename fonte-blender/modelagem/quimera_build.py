@@ -3,7 +3,8 @@ Tronco, cabeça e asas = grifo de Aureon (marfim e ouro). Os braços e as pernas
 a pantera é a da Savana da Aurora Roxa, de Selvara. Quem está no braço direito segura a espada na boca.
 Usa o esqueleto e as ações de outro lutador de espada; cada peça é rígida e presa a UM osso, como num robô de verdade.
 uso: python quimera_build.py <modelos/vaelor.blend> <saida/quimera.blend> <opção>      (python com o bpy instalado)
-opção = A, B, C ou quatro nomes do CATALOGO: braço direito, braço esquerdo, perna direita, perna esquerda (ex.: pantera,touro,magma,magma)
+opção = A, B, C ou nomes do CATALOGO: braço direito, braço esquerdo, perna direita, perna esquerda e, se quiser,
+o que vai nas costas (hoje só o caudalume): pantera,aurilo,abissal,brasenho,caudalume
 """
 import bpy, bmesh, sys, math
 import numpy as np
@@ -14,7 +15,8 @@ BASE, SAIDA, OPC = sys.argv[-3:]
 CATALOGO = {n: (n, c, o) for n, c, o in [
     ("grifo", "marfim", "cristal"), ("pantera", "noite", "magenta"), ("dragao", "vermelho", "ambar"), ("touro", "vermelho", "ambar"), ("lobo", "gelo", "jade"),
     ("naja", "ocre", "ciano"), ("leviata", "verde", "ambar"), ("escorpiao", "roxo", "jade"),                      # seres
-    ("nuvarraia", "mar", "ambar"),                          # a do Planalto (cenarios/gerar_fauna.py)
+    ("nuvarraia", "mar", "ambar"), ("brasenho", "basalto", "lava"), ("abissal", "abismo", "ciano"),            # a fauna dos palcos (cenarios/gerar_fauna.py)
+    ("aurilo", "ardosia", "faisca"), ("caudalume", "ameixa", "magenta"),
     ("magma", "basalto", "lava"), ("geada", "gelo", "neve"), ("raio", "prata", "faisca"), ("ruina", "aco", "cristal"), ("raiz", "madeira", "jade"), ("corda", "bronze", "rubi")]}      # elementos
 ELEMENTOS = ("magma", "geada", "raio", "ruina", "raiz", "corda")
 OPCOES = [CATALOGO[n] for n in {"A": "pantera,pantera,grifo,grifo", "B": "pantera,touro,lobo,naja", "C": "dragao,pantera,pantera,pantera"}.get(OPC, OPC).split(",")]
@@ -38,7 +40,7 @@ def mat(nome, cor, luz=0.0):
     if luz: b.inputs["Emission Color"].default_value = (*cor, 1); b.inputs["Emission Strength"].default_value = luz
     MAT[nome] = m
 for n, c in dict(marfim=(.85, .80, .70), ouro=(.85, .58, .16), aco=(.10, .11, .16), prata=(.55, .60, .70), vermelho=(.70, .12, .08),
-                 gelo=(.20, .45, .60), noite=(.10, .08, .20), roxo=(.45, .15, .55), basalto=(.14, .11, .12), madeira=(.35, .20, .10), bronze=(.60, .36, .14), mar=(.16, .42, .44), ocre=(.82, .52, .14), verde=(.12, .48, .26)).items(): mat(n, c)
+                 gelo=(.20, .45, .60), noite=(.10, .08, .20), roxo=(.45, .15, .55), basalto=(.14, .11, .12), madeira=(.35, .20, .10), bronze=(.60, .36, .14), mar=(.16, .42, .44), abismo=(.08, .20, .34), ardosia=(.36, .42, .58), ameixa=(.36, .16, .40), ocre=(.82, .52, .14), verde=(.12, .48, .26)).items(): mat(n, c)
 for n, c, l in [("cristal", (.70, .35, 1.0), 3.0), ("ambar", (1, .70, .15), 3.0), ("jade", (.3, 1, .6), 3.0), ("ciano", (.3, .95, 1), 3.0), ("energia", (.80, .55, 1), 3.0), ("magenta", (1, .25, .8), 3.0), ("lava", (1, .35, .05), 3.0), ("neve", (.8, .97, 1), 3.0), ("faisca", (1, .95, .3), 3.0), ("rubi", (1, .15, .25), 3.0)]: mat(n, c, l)
 
 
@@ -181,6 +183,29 @@ def fera(nome, osso, e, k, cor, olho, tipo):
         pf("garra_b", [(-.020, -.100), (.080, -.125), (.190, -.095), (.262, -.010), (.180, -.040), (.090, -.045), (.020, -.010)], .050, cor, .010, 0, .45)
         for i, a in enumerate((-.120, -.060, .0)): pf("placa%d" % i, [(a - .012, .070), (a - .020, .135), (a + .020, .140), (a + .022, .070)], .060, "aco", .005)
         olho_, presas = (-.020, .045, .096), []
+    elif tipo == "brasenho":     # cão de brasa: focinho fino, orelhas deitadas e a crina acesa
+        pf("cranio", [(-.140, -.055), (-.150, .060), (-.040, .104), (.050, .080), (.110, .046), (.235, .028), (.268, .002), (.250, -.018), (.03, -.012), (-.02, -.055)], .088, cor, .014, 0, .42)
+        pf("queixo", [(-.08, -.046), (.02, -.042), (.220, -.040), (.205, -.064), (.040, -.092), (-.05, -.096)], .064, cor, .009, 0, .45)
+        par("orelha", [(-.050, .080), (.020, .094), (-.120, .185), (-.300, .225), (-.170, .130)], .016, cor, .005, .060)
+        for i, (a, h, c) in enumerate([(.010, .090, .110), (-.055, .098, .135), (-.115, .080, .130), (-.140, .020, .115)]): pf("crina%d" % i, [(a + .030, h - .030), (a + .020, h + .016), (a - .040, h + c * .55), (a - c, h + c), (a - .062, h + .014), (a - .040, h - .040)], .030 - i * .003, olho, .004)
+        olho_, presas = (.060, .046, .070), [(.205, .046, .036), (.155, .052, .046), (.100, .040, .054)]
+    elif tipo == "abissal":      # gigante do fundo: cabeça redonda, papo pregueado, nadadeiras de véu e um fio de luzes
+        pf("cranio", [(-.155, -.075), (-.160, .080), (-.060, .130), (.090, .122), (.195, .074), (.240, .008), (.226, -.026), (.03, -.022), (-.02, -.075)], .112, cor, .030, 0, .74)
+        for i in range(3): pf("papo%d" % i, [(-.10, -.052 - i * .018), (.02, -.036 - i * .018), (.218 - i * .022, -.044 - i * .018), (.206 - i * .024, -.060 - i * .018), (-.09, -.070 - i * .018)], .096 - i * .008, "prata" if i % 2 == 0 else "gelo", .005, 0, .72)
+        par("veu", [(-.050, .010), (.020, .040), (-.060, .150), (-.200, .240), (-.330, .245), (-.250, .165), (-.320, .120), (-.200, .070), (-.160, -.010)], .010, "gelo", .003, .118)
+        for i in range(4): par("luz%d" % i, [(-.125 + i * .062, .062), (-.095 + i * .062, .062), (-.095 + i * .062, .082), (-.125 + i * .062, .082)], .006, olho, .002, .108 - i * .006)
+        olho_, presas = (.110, .022, .094), []
+    elif tipo == "aurilo":       # serpente do ar: coroa de chifres, bigodes de ouro e um par de asas em foice
+        pf("cranio", [(-.140, -.055), (-.145, .058), (-.040, .100), (.050, .080), (.105, .044), (.205, .046), (.242, .014), (.226, -.018), (.03, -.012), (-.02, -.055)], .086, cor, .014, 0, .52)
+        pf("queixo", [(-.08, -.046), (.02, -.042), (.200, -.042), (.188, -.066), (-.05, -.098)], .064, cor, .009, 0, .55); pf("testa", [(-.030, .092), (.040, .088), (.108, .052), (.100, .036), (.020, .066)], .040, "ouro", .005)
+        for i, (c, h) in enumerate([(.200, .150), (.230, .085), (.215, .020)]): par("chifre%d" % i, [(-.060 - i * .020, .092 - i * .036), (-.030 - i * .020, .100 - i * .036), (-.110 - i * .010, .100 + h * .30 - i * .030), (-.060 - c, .092 + h - i * .036), (-.120 - i * .010, .076 + h * .20 - i * .036)], .014, "ouro", .004, .058 + i * .014)
+        par("asa", [(-.060, -.010), (.0, .030), (-.050, .170), (-.150, .260), (-.320, .310), (-.210, .190), (-.260, .130), (-.170, .085), (-.150, .0)], .010, "marfim", .003, .108); par("asa_f", [(.0, .030), (-.050, .170), (-.150, .260), (-.320, .310), (-.150, .284), (-.030, .180), (.020, .040)], .014, "ouro", .003, .108)
+        par("bigode", [(.200, .012), (.214, .0), (.150, -.070), (.030, -.120), (.140, -.052)], .006, "ouro", .002, .052); olho_, presas = (.062, .050, .072), [(.190, .044, .044), (.140, .048, .034)]
+    elif tipo == "caudalume":    # ave: bico comprido, crista de penas e as fitas saindo da nuca
+        pf("cranio", [(-.13, -.050), (-.14, .060), (-.03, .104), (.060, .080), (.110, .030), (.03, -.012), (-.02, -.050)], .082, cor, .014, 0, .66); pf("bico", [(.060, .066), (.150, .046), (.290, -.004), (.300, -.022), (.060, -.018)], .044, "ouro", .007, 0, .25)
+        pf("queixo", [(-.07, -.040), (.030, -.036), (.220, -.036), (.120, -.062), (-.05, -.088)], .046, "ouro", .006, 0, .4)
+        for i, (c, h) in enumerate([(.150, .230), (.240, .170), (.290, .085)]): pf("crista%d" % i, [(-.020 - i * .040, .092 - i * .010), (.010 - i * .040, .100 - i * .010), (-.060 - c * .4, .090 + h * .75), (-.060 - c, .090 + h), (-.090 - c * .45, .080 + h * .5)], .012, cor if i != 1 else "magenta", .003)
+        olho_, presas = (.044, .046, .070), []
     elif tipo == "nuvarraia":    # arraia: cabeça chata, lobos ao lado da boca e as asas abertas para os lados
         pf("cranio", [(-.200, -.030), (-.150, .055), (-.020, .088), (.110, .066), (.200, .018), (.200, -.028), (-.02, -.050)], .100, cor, .014, 0, .74)
         pf("barriga", [(-.160, -.040), (.180, -.034), (.150, -.078), (-.120, -.086)], .088, "marfim", .008, 0, .7)
@@ -236,6 +261,15 @@ def elemento(nome, osso, e, k, cor, luz, tipo):
         for u in (-.045, .045): caixa(nome + "dedo%d" % (u * 1000), osso, e, (.165 * k, u * k, 0), (.060 * k, .034 * k, .070 * k), "prata", .010 * k)
 
 
+def costas(tipo, cor, luz):
+    """encaixe das costas: três fitas que saem da cintura para trás, com a ponta acesa (as caudas do caudalume)"""
+    e = Eixo(H("spine_01") + V(0, .10, .10), V(0, 1, 0)); caixa("cst_base", "spine_01", e, (.0, .0, 0), (.045, .050, .090), "ouro", .010); caixa("cst_luz", "spine_01", e, (.045, .0, 0), (.010, .026, .030), luz, .004)
+    for i, (l, sobe, comp) in enumerate([(-.075, .16, .80), (0, -.10, .95), (.075, -.40, .82)]):
+        c = [(comp * u, sobe * u * u * .9 + math.sin(u * 5.2 + i * .5) * .060 * u) for u in np.linspace(0, 1, 11)]; g = lambda u: .030 * (1 - .45 * u); k = list(zip(np.linspace(0, 1, 11), c))
+        perfil("cst_fita%d" % i, "spine_01", e, [(f, u + g(t)) for t, (f, u) in k] + [(f, u - g(t)) for t, (f, u) in k[::-1]], .010, cor, 0, l)
+        f, u = c[-1]; perfil("cst_ponta%d" % i, "spine_01", e, [(f - .05, u), (f + .02, u + .050), (f + .15, u + .010), (f + .02, u - .046)], .018, luz, .005, l)
+
+
 # ================================================================ BRAÇOS
 ESCURAS = ("noite",)          # nas feras escuras o friso é claro, para a peça não sumir no contorno
 for s, l, (tipo, cor, olho) in [("r", -1, OPCOES[0]), ("l", 1, OPCOES[1])]:
@@ -265,6 +299,8 @@ for s, l, (tipo, cor, olho) in [("r", -1, OPCOES[2]), ("l", 1, OPCOES[3])]:
     if tipo in ELEMENTOS: caixa("calcanhar" + s, fb, pe, (-.035, -.020, 0), (.110, .080, .084), cor, .020); elemento("fera_p" + s + "_", fb, Eixo(pe.p(.06, 0), pe.f), 1.10, cor, olho, tipo)
     else: fera("fera_p" + s + "_", fb, pe, 1.12, cor, olho, tipo)
     CHAO = False
+
+if len(OPCOES) > 4: costas(*OPCOES[4])
 
 # ================================================================ ESPADA (na boca do chifrudo)
 hb = "hand_r"; e = Eixo(BOCA, FIO, FIO.cross(CHATO))
