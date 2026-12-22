@@ -21,12 +21,14 @@ const DADOS := {
 			"chip": 12.0, "hitstop": 0.18, "derruba": true, "parado": 0.2},
 	],
 	# estilo agressivo: anda e bate depressa; o pulo é curto (pouca mobilidade no ar)
+	# a espada é que corta: alcança bem mais que o punho, por isso volta mais devagar (só o jab e o chute frontal são do corpo)
 	"golpes": {
 		"jab": {"vel": 2.0, "recup": 0.11, "dano": 42.0, "empurra": 130.0},
-		"direto": {"vel": 1.333, "recup": 0.2, "dano": 88.0, "empurra": 190.0},
+		"direto": {"ossos": ["arma"], "raio": 0.07, "vel": 1.333, "recup": 0.27, "dano": 88.0, "empurra": 190.0},
 		"chute": {"vel": 1.333, "recup": 0.15, "dano": 70.0, "empurra": 160.0},
-		"chute_alto": {"ossos": ["hand_r", "hand_l"], "vel": 1.333, "recup": 0.27, "dano": 106.0, "empurra": 200.0},
-		"soco_baixo": {"vel": 1.333, "recup": 0.12, "dano": 40.0},
-		"rasteira": {"ossos": ["hand_r", "hand_l"], "vel": 1.333, "recup": 0.36},
+		"chute_alto": {"ossos": ["arma"], "raio": 0.07, "vel": 1.333, "recup": 0.33, "dano": 106.0, "empurra": 200.0},
+		"soco_baixo": {"ossos": ["arma"], "raio": 0.07, "vel": 1.333, "recup": 0.2, "dano": 40.0},
+		"rasteira": {"ossos": ["arma"], "raio": 0.07, "vel": 1.333, "recup": 0.42},
+		"soco_ar": {"ossos": ["arma"], "raio": 0.07},
 	},
 }

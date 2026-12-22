@@ -259,7 +259,11 @@ const DADOS := {
 		"cor_escura": Color(0.1, 0.09, 0.2),  # negro-azulado
 		"tom_alt": Color(0.85, 0.95, 1.1),
 		"especiais": ESP_THALLOW,
-		"golpes": {"chute_alto": {"ossos": ["hand_r", "hand_l"]}},
+		"golpes": {       # são as duas adagas que cortam: alcançam mais que o punho, então voltam um pouco mais devagar
+			"jab": {"ossos": ["arma"], "raio": 0.05, "recup": 0.16}, "direto": {"ossos": ["arma_l"], "raio": 0.05, "recup": 0.29},
+			"chute_alto": {"ossos": ["arma_l"], "raio": 0.05, "recup": 0.33}, "soco_baixo": {"ossos": ["arma_l"], "raio": 0.05, "recup": 0.17},
+			"soco_ar": {"ossos": ["arma_l"], "raio": 0.05},
+		},
 	},
 	"ODRANE": {
 		"nome": "ODRANE",

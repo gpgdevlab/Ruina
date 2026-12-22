@@ -170,6 +170,9 @@ def simula(nome, L, T):
         for _ in range(8): estica(y, w, *p["fios"])
         if p["bola"]:
             c = (e[p["pai"]] @ IP[p["pai"]] @ np.r_[p["bola"][0], 1])[:3]; d = y - c; l = np.linalg.norm(d, axis=1); m = (l < p["bola"][1]) & ~fixo; y[m] = c + d[m] / l[m][:, None] * p["bola"][1]
+        for g in p["bate"]:      # corrente que encosta no corpo em vez de atravessar
+            for a_, b_, r0, r1 in CAPS[g]:
+                a, ax = e[a_][:3, 3], e[b_][:3, 3] - e[a_][:3, 3]; u = np.clip((y - a) @ ax / (ax @ ax), 0, 1)[:, None]; c = a + ax * u; dd = y - c; di = np.linalg.norm(dd, axis=1, keepdims=True); r = r0 + (r1 - r0) * u + p["folga"]; m = (di < r)[:, 0] & ~fixo; y[m] = c[m] + dd[m] / np.maximum(di[m], 1e-6) * r[m]
         y[:, 2] = np.maximum(y[:, 2], .014); nv = (y - x) / dt; sp = np.linalg.norm(nv, axis=1, keepdims=True); return y, nv * np.minimum(1, 7. / np.maximum(sp, 1e-6))
     def passo(e, ea, ven, tt):
         dq = e["pelvis"][:3, 3] - ea["pelvis"][:3, 3]

@@ -23,6 +23,7 @@ def empacota(r, q, nome, acoes, v):
     t = f"{sai}/t/{nome}_{v}"; shutil.rmtree(t, ignore_errors=True); os.makedirs(t + "/meta"); liga(os.path.abspath(f"{q}/{v}"), t + "/frames")
     for a in acoes: shutil.copy(f"{r}/meta/{a}.json", t + "/meta/")
     PK.pack(t, nome); return t, json.load(open(f"{t}/{nome}.json"))
+LIVRE = ("victory", "intro", "getup", "knockdown")      # poses que não acertam ninguém: a checagem de ossos é mais folgada
 MUDA = OP.get("muda", "").split(",")      # ossos que mudaram de propósito (braço que empunha a arma de outro jeito)
 pasta = lambda v, *s: "/".join([sai, "pixel", *(["skins", v] if v != "normal" else []), *s])
 def guarda(t, nome, dst, js=None):
@@ -43,7 +44,7 @@ if __name__ == "__main__":
             t, novo = empacota(ren, sai + "/q", nome, acoes, v); D = {}
             for a in acoes:
                 o, n = old["animacoes"][a], novo["animacoes"][a]; assert len(o["quadros"]) == len(n["quadros"]), a
-                d = max((np.hypot(*(np.array(q["ossos"][b]) - p["ossos"][b])) * PXM / (1.3 if b[:4] in ("hand", "foot", "head", "arma") else 2.6), b) for q, p in zip(o["quadros"], n["quadros"]) for b in q["ossos"] if b in p["ossos"] and b not in MUDA); assert d[0] < 1, (a, d)      # limite apertado só para o que acerta golpe
+                d = max((np.hypot(*(np.array(q["ossos"][b]) - p["ossos"][b])) * PXM / (1.3 if b[:4] in ("hand", "foot", "head", "arma") else 2.6) / (3 if a in LIVRE else 1), b) for q, p in zip(o["quadros"], n["quadros"]) for b in q["ossos"] if b in p["ossos"] and b not in MUDA); assert d[0] < 1, (a, d)      # limite apertado só para o que acerta golpe
                 D[a] = {**{k: x for k, x in o.items() if k != "quadros"}, "quadros": [{**n_, "ossos": {**o_["ossos"], **{b: x for b, x in n_["ossos"].items() if b[:4] == "arma" or b in MUDA}}} for o_, n_ in zip(o["quadros"], n["quadros"])]}
             novo["animacoes"] = D; assert ref is None or ref == novo, "layout mudou entre roupas"; ref = novo
             extra = nome != cid; n = guarda(t, nome, pasta(v, *(["extra"] if extra and v == "normal" else [])), novo if v == "normal" else None)

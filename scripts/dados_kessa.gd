@@ -21,9 +21,10 @@ const DADOS := {
 	# estilo de distância: chutes longos que empurram; de perto bate fraco
 	"golpes": {
 		"jab": {"dano": 40.0, "empurra": 230.0, "recup": 0.14},
-		"direto": {"dano": 78.0, "empurra": 330.0, "recup": 0.24},
-		"chute": {"ossos": ["hand_r", "hand_l"], "dano": 72.0, "empurra": 320.0, "recup": 0.19},
+		"direto": {"ossos": ["arma"], "raio": 0.06, "dano": 78.0, "empurra": 330.0, "recup": 0.27},      # é o gancho que acerta
+		"chute": {"ossos": ["arma", "hand_l"], "raio": 0.06, "dano": 72.0, "empurra": 320.0, "recup": 0.21},
 		"chute_alto": {"dano": 100.0, "empurra": 300.0, "recup": 0.32},
-		"soco_baixo": {"dano": 34.0, "empurra": 200.0},
+		"soco_baixo": {"ossos": ["arma"], "raio": 0.06, "dano": 34.0, "empurra": 200.0, "recup": 0.16},
+		"soco_ar": {"ossos": ["arma"], "raio": 0.06},
 	},
 }
