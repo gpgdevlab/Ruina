@@ -23,6 +23,11 @@ func _rodar() -> void:
 	change_scene_to_file("res://scenes/titulo.tscn"); await quadros(10)
 	ti = current_scene
 	var n: int = ti.ORDEM.size()
+	await tecla(KEY_D)
+	ok("D anda no menu do título", ti.opcao == 1)
+	await tecla(KEY_A); await tecla(KEY_A)
+	ok("A na primeira opção dá a volta até a última", ti.opcao == ti.MENU.size() - 1)
+	await tecla(KEY_D)
 	await tecla(KEY_ENTER)
 	ok("ENTER em VERSUS abre a escolha", ti.estado == "escolha")
 	ti.cursor[0] = 0; ti.cursor[1] = 5

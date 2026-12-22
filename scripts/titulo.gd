@@ -1,6 +1,6 @@
 extends Node2D
-## Tela de título, escolha de lutador, escolha de palco e tela VS (base 480x270, coordenadas inteiras), no estilo "cartaz de
-## luta": as peças do desenho (cores, faixas, letras, recorte de papel) vêm de scripts/cartaz.gd.
+## Tela de título, escolha de lutador, escolha de palco e tela VS (base 480x270, coordenadas inteiras), com o céu e as
+## ruínas do Santuário: as peças do desenho (cores, céus, faixas, letras) vêm de scripts/cartaz.gd.
 ## Grade de 12 colunas x 2 linhas; a última casa é "?" (sorteia na hora de confirmar). P1: A/D/W/S escolhem, Enter (ou J/Espaço) confirma.
 ## P2 entra apertando ←/→ (ou Num 1 / Num Enter), escolhe com as setas e confirma com Num Enter ou Num 1.
 ## Nome, título e especial vêm de Personagens; retrato e sprites têm substitutos se ainda não existirem. Se só o P1 escolher, ele também escolhe o adversário da CPU (modo 1 jogador × CPU).
@@ -25,7 +25,7 @@ const PES := 143                  # chão dos lutadores na escolha
 const MEIO_X := [138, 350]        # meio de cada lutador na escolha
 
 var estado := "titulo"      # titulo, escolha, saindo, palco (escolha do palco), vs (tela VS antes da luta)
-var opcao := 0              # menu do título: 0 = VERSUS, 1 = HISTÓRIA, 2 = OPÇÕES, 3 = SAIR (W/S ou setas)
+var opcao := 0              # menu do título: 0 = VERSUS, 1 = HISTÓRIA, 2 = OPÇÕES, 3 = SAIR (A/D ou setas)
 const MENU := ["VERSUS", "TREINO", "HISTÓRIA", "OPÇÕES", "SAIR"]
 const CZ := preload("res://scripts/cartaz.gd")
 const CTRL := preload("res://scripts/controles.gd")
@@ -35,7 +35,6 @@ var mod_palco: CanvasModulate
 var palco_fundo: Node2D
 var palco_id := ""
 var mapa: MapaPalcos           # escolha do palco: planetas e, dentro deles, os palcos
-var campeoes := ["YSOLDE", "MORROWEN"]   # bustos do título (sorteados a cada volta ao título)
 var historia := false       # escolha do modo história: só o 1P escolhe, a CPU é sorteada
 var cursor := [0, 1]
 var skin := [0, 0]           # roupa escolhida de cada lado (índice em Skins.opcoes)
@@ -152,7 +151,7 @@ func _aplicar_visual() -> void:
 	if mapa: mapa.visible = estado in ["palco", "vs"]
 	var escolha := estado in ["escolha", "saindo"]
 	fundo.visible = escolha or estado == "titulo"
-	for i in 2: suportes[i].visible = estado == "titulo" or escolha and not (historia and i == 1)
+	for i in 2: suportes[i].visible = escolha and not (historia and i == 1)
 
 ## id do lutador marcado no lado ("" = a casa "?")
 func _id(lado: int) -> String:
@@ -209,9 +208,7 @@ func _mudar_estado(e: String) -> void:
 	estado = e; t_estado = 0.0
 	_aplicar_visual()
 	if e == "titulo":
-		var pool: Array = ORDEM.duplicate(); pool.shuffle()
-		campeoes = [pool[0], pool[1]]
-		for i in 2: _por_boneco(i, campeoes[i], 0, [70, 410][i], 257)
+		_tirar_boneco(0); _tirar_boneco(1)
 	if e == "escolha":
 		confirmado = [false, false]; p2_entrou = false
 		for i in 2: skin[i] = Skins.de(i + 1, _id(i)) if _id(i) != "" else 0
@@ -262,8 +259,8 @@ func _process(dt: float) -> void:
 		if bo and is_instance_valid(bo) and bo.is_inside_tree(): bo.avancar(dt)
 	match estado:
 		"titulo":
-			if _apertou([KEY_W, KEY_UP, "j0_cima", "j1_cima", "p1_cima"]): opcao = posmod(opcao - 1, MENU.size()); Som.tocar("menu_mover", 0.0, 0.0)
-			if _apertou([KEY_S, KEY_DOWN, "j0_baixo", "j1_baixo", "p1_baixo"]): opcao = posmod(opcao + 1, MENU.size()); Som.tocar("menu_mover", 0.0, 0.0)
+			if _apertou([KEY_A, KEY_LEFT, KEY_W, KEY_UP, "j0_esq", "j1_esq", "p1_esq", "j0_cima", "j1_cima", "p1_cima"]): opcao = posmod(opcao - 1, MENU.size()); Som.tocar("menu_mover", 0.0, 0.0)
+			if _apertou([KEY_D, KEY_RIGHT, KEY_S, KEY_DOWN, "j0_dir", "j1_dir", "p1_dir", "j0_baixo", "j1_baixo", "p1_baixo"]): opcao = posmod(opcao + 1, MENU.size()); Som.tocar("menu_mover", 0.0, 0.0)
 			if _apertou([KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_J, "j0_ok", "j1_ok", "p1_jab"]):
 				var item: String = MENU[opcao]
 				Som.tocar("menu_ok" if item != "SAIR" else "menu_voltar", 0.0, 0.0)
@@ -474,37 +471,50 @@ func _desenhar_fundo() -> void:
 
 # ---- título
 const GOLPE := 0.30          # quando o golpe parte o logotipo
+# medidas do logotipo (ui_cartaz.py mostra quando gera): lugar na tela, altura do corte em x = 0, inclinação e até onde vai a luz
+const LOGO_POS := Vector2(0, 4)
+const LOGO_CORTE := 78.4
+const LOGO_INCL := 0.115
+const LOGO_X := [81, 400]
 
 func _fundo_titulo() -> void:
-	fundo.draw_rect(Rect2(0, 0, W, 180), CZ.VERM)
-	CZ.reticula(fundo, Rect2(0, 0, W, 180), CZ.VERM_ESC, 60.0)
-	# o logotipo cai inteiro, leva o golpe e a metade de baixo escorrega (o corte e a posição final já vêm na imagem)
+	CZ.ceu(fundo, PackedVector2Array([Vector2.ZERO, Vector2(W, 0), Vector2(W, H), Vector2(0, H)]), 0)
+	# as ruínas andam devagar atrás do nome
+	CZ.ruinas(fundo, -150 + int(roundf(sin(t * 0.12) * 24.0)), 214, Color8(29, 15, 51))
+	# o nome cai inteiro, leva o golpe e a metade de baixo escorrega (o corte e a posição final já vêm na imagem)
 	var cai := maxi(0, int((0.16 - t_estado) * 900.0))
 	var k := clampf((t_estado - GOLPE) / 0.10, 0.0, 1.0)
 	var tam := Vector2(tex_logo.get_size())
-	var ye := 97.0; var yd := 97.0 - tam.x * 0.115
+	var ye := LOGO_CORTE; var yd := LOGO_CORTE - tam.x * LOGO_INCL
 	for parte in [[Vector2(0, 0), Vector2(tam.x, 0), Vector2(tam.x, yd), Vector2(0, ye), Vector2(0, -cai)],
-			[Vector2(0, ye), Vector2(tam.x, yd), Vector2(tam.x, tam.y), Vector2(0, tam.y), Vector2(-7, -3) * (1.0 - k) - Vector2(0, cai)]]:
+			[Vector2(0, ye), Vector2(tam.x, yd), Vector2(tam.x, tam.y), Vector2(0, tam.y), Vector2(-5, -4) * (1.0 - k) - Vector2(0, cai)]]:
 		var pol := PackedVector2Array(); var uv := PackedVector2Array()
 		for i in 4: pol.append(parte[i] + (parte[4] as Vector2).round()); uv.append(parte[i] / tam)
+		pol = PackedVector2Array(Array(pol).map(func(v): return v + LOGO_POS))
 		fundo.draw_colored_polygon(pol, Color.WHITE, uv, tex_logo)
-	var g := (t_estado - GOLPE + 0.06) / 0.16
-	if g > 0.02 and g < 0.98:   # o risco do golpe
-		var x := g * W * 1.3; var m := 9.0 * (1.0 - g)
-		fundo.draw_colored_polygon(PackedVector2Array([Vector2(maxf(0, x - 420), ye - maxf(0, x - 420) * 0.115), Vector2(x, ye - x * 0.115 - m), Vector2(x + 30, ye - (x + 30) * 0.115), Vector2(x, ye - x * 0.115 + m)]), CZ.OSSO)
-	# chão de papel com a linha de tinta
-	fundo.draw_colored_polygon(PackedVector2Array([Vector2(0, 172), Vector2(W, 146), Vector2(W, H), Vector2(0, H)]), CZ.OSSO)
-	fundo.draw_colored_polygon(PackedVector2Array([Vector2(0, 176), Vector2(W, 150), Vector2(W, 153), Vector2(0, 181)]), CZ.TINTA)
+	# o risco de luz corre junto com o golpe e fica aceso na fresta
+	var g := clampf((t_estado - GOLPE + 0.05) / 0.12, 0.0, 1.0)
+	if g > 0.0:
+		var ultimo := int(lerpf(LOGO_X[0], LOGO_X[1], g))
+		for x in range(LOGO_X[0], ultimo):
+			fundo.draw_rect(Rect2(x, LOGO_POS.y + roundf(ye + 1.0 - x * LOGO_INCL), 1, 1 if g >= 1.0 else 2), CZ.LUZ)
+	# chão: a mesma tinta das ruínas, com um fio de luz no horizonte
+	for x in range(0, W, 30):
+		var y := 212 - x / 30
+		fundo.draw_rect(Rect2(x, y, 30, H - y), CZ.TINTA); fundo.draw_rect(Rect2(x, y, 30, 1), CZ.AMA)
 
+## menu deitado no chão: os espaços entre os itens são iguais
 func _desenhar_titulo() -> void:
+	var soma := 0
+	for m in MENU: soma += CZ.larg(CZ.M, m)
+	var vao := (W - 40 - soma) / MENU.size()
+	var x := 20 + vao / 2
 	for i in MENU.size():
-		var y := 167 + i * 18
-		if i == opcao:
-			var anda := 2 if fmod(t, 0.8) < 0.4 else 0
-			CZ.faixa(ui, 165 + 3, y + 2, 146, 18, CZ.TINTA, 7); CZ.faixa(ui, 163, y, 146, 18, CZ.VERM, 7)
-			CZ.seta(ui, 184 + anda, y + 9, -1, CZ.AMA); CZ.seta(ui, 296 - anda, y + 9, 1, CZ.AMA)
-		CZ.txt(ui, CZ.M, 240, y + 14, MENU[i], CZ.OSSO if i == opcao else CZ.TINTA, 0)
-	CZ.dica(ui, "2026  RUINA   ·   FEITO COM GODOT   ·   FONTES OFL")
+		var w := CZ.larg(CZ.M, MENU[i])
+		if i == opcao: CZ.faixa(ui, x - 15, 227, w + 23, 20, CZ.AMA, 7)
+		CZ.txt(ui, CZ.M, x, 242, MENU[i], CZ.TINTA if i == opcao else CZ.OSSO)
+		x += w + vao
+	CZ.dica(ui, "A D  ESCOLHER    ENTER  CONFIRMA", CZ.CINZA)
 
 # ---- mapa e VS
 ## por cima do mapa dos planetas: título, dificuldade, comandos e quem luta
@@ -588,27 +598,25 @@ func _ativo(lado: int) -> bool:
 func _corte_x(y: float) -> float:
 	return lerpf(CORTE[0], CORTE[1], y / BASE)
 
+## um céu só, partido ao meio pelo golpe: pôr do sol de um lado, noite do outro, com as mesmas ruínas atravessando
 func _fundo_escolha() -> void:
-	fundo.draw_rect(Rect2(0, BASE, W, H - BASE), CZ.OSSO)
 	for lado in 2:
 		var rei := historia and lado == 1
 		var pol := PackedVector2Array([Vector2(0, 0), Vector2(CORTE[0], 0), Vector2(CORTE[1], BASE), Vector2(0, BASE)] if lado == 0 \
 			else [Vector2(CORTE[0], 0), Vector2(W, 0), Vector2(W, BASE), Vector2(CORTE[1], BASE)])
-		var cor: Color = CZ.ROXO if rei else CZ.LADO[lado]; var esc: Color = CZ.ROXO_ESC if rei else CZ.LADO_ESC[lado]
-		if confirmado[lado] and t - t_conf[lado] < 0.09: cor = CZ.OSSO
-		fundo.draw_colored_polygon(pol, cor)
-		CZ.reticula_pol(fundo, pol, esc, 70.0)
-		var id := _id(lado) if not rei else ""
-		if id != "":   # nome gigante, tom sobre tom (nome comprido usa a letra menor)
-			var tipo := CZ.XX if CZ.larg(CZ.XX, id) < 236 else CZ.X
-			CZ.txt(fundo, tipo, 5 if lado == 0 else W - 5, 56 if tipo == CZ.XX else 34, id, cor.lerp(esc, 0.6), -1 if lado == 0 else 1)
-		elif not rei:
-			CZ.txt(fundo, CZ.XX, MEIO_X[lado], 116, "?", CZ.OSSO, 0, CZ.TINTA, 3)
-	# fita de tinta: chão dos lutadores e lugar do nome e dos golpes
-	var xf := _corte_x(FITA)
-	fundo.draw_colored_polygon(PackedVector2Array([Vector2(0, FITA), Vector2(xf, FITA), Vector2(CORTE[1], BASE), Vector2(0, BASE)]), CZ.TINTA)
-	fundo.draw_colored_polygon(PackedVector2Array([Vector2(xf, FITA), Vector2(W, FITA), Vector2(W, BASE), Vector2(CORTE[1], BASE)]), CZ.TINTA)
-	fundo.draw_colored_polygon(PackedVector2Array([Vector2(CORTE[0] - 3, 0), Vector2(CORTE[0] + 4, 0), Vector2(CORTE[1] + 4, BASE), Vector2(CORTE[1] - 3, BASE)]), CZ.OSSO)
+		CZ.ceu(fundo, pol, lado, Color(1.0, 0.72, 1.1) if rei else Color.WHITE)
+		if confirmado[lado] and t - t_conf[lado] < 0.09: fundo.draw_colored_polygon(pol, CZ.LUZ)
+	var xf := int(_corte_x(FITA)); var topo := float(FITA + 2 - CZ.RUINAS.get_height())
+	var a := Vector2(_corte_x(topo), topo); var b := Vector2(_corte_x(FITA), FITA)   # o corte também parte as ruínas
+	CZ.ruinas(fundo, -150, FITA + 2, Color8(122, 48, 88), PackedVector2Array([Vector2(0, topo), a, b, Vector2(0, FITA)]))
+	CZ.ruinas(fundo, -150, FITA + 2, Color8(30, 26, 72), PackedVector2Array([a, Vector2(W, topo), Vector2(W, FITA), b]))
+	for lado in 2:
+		if _id(lado) == "" and not (historia and lado == 1): CZ.txt(fundo, CZ.XX, MEIO_X[lado], 116, "?", CZ.OSSO, 0, CZ.TINTA, 2)
+	# chão: a tinta das silhuetas, onde ficam o nome, os golpes e a grade
+	fundo.draw_rect(Rect2(0, FITA, W, H - FITA), CZ.TINTA)
+	fundo.draw_rect(Rect2(0, FITA, xf, 1), CZ.AMA); fundo.draw_rect(Rect2(xf, FITA, W - xf, 1), CZ.AZUL)
+	# o corte: um risco de luz
+	for y in BASE: fundo.draw_rect(Rect2(int(_corte_x(y)), y, 1, 1), CZ.LUZ)
 
 func _desenhar_escolha() -> void:
 	# modo de jogo, no alto, em cima da diagonal
@@ -619,7 +627,7 @@ func _desenhar_escolha() -> void:
 	for lado in 2:
 		if not (historia and lado == 1): _painel(lado)
 	if historia: ModoHistoria.desenhar_escolha(ui, t)
-	else: CZ.letras(ui, 238 - CZ.larg_letras("VS") / 2, 84, "VS", CZ.TINTA, CZ.OSSO)
+	else: CZ.letras(ui, 243 - CZ.larg_letras("VS") / 2, 60, "VS", CZ.OSSO, CZ.TINTA)
 	_roster()
 	var dica := "A D W S  ESCOLHER    ENTER  CONFIRMA    ESC  VOLTA" + ("" if p2_entrou or Personagens.treino else "    SETAS  2P ENTRA")
 	if historia: dica = "A D W S  ESCOLHER    ENTER  COMEÇA A HISTÓRIA    ESC  VOLTA"
@@ -671,7 +679,6 @@ func _roster() -> void:
 			if cursor[lado] == k and (lado == 0 or not historia and (p2_entrou or confirmado[0])): lados.append(lado)
 		var mostra := lados.filter(func(l): return confirmado[l] or fmod(t + l * 0.2, 0.5) < 0.36)
 		if not mostra.is_empty():   # marcada: a casa cresce na cor do lado (as duas, se os dois estão nela)
-			_r(x - 3, y - 2, CEL.x + 6, CEL.y + 4, CZ.TINTA)
 			for i in mostra.size():
 				var w := (CEL.x + 4) / mostra.size()
 				_r(x - 2 + i * w, y - 1, w, CEL.y + 2, CZ.LADO[mostra[i]])

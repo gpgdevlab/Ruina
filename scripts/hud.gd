@@ -1,6 +1,6 @@
 extends Control
-## Placar da luta no estilo "cartaz" (tela base 480x270, coordenadas inteiras; peças em cartaz.gd): barras de vida
-## amarelas inclinadas numa moldura de papel, retrato na cor do lado (vermelho = 1, azul = 2), relógio numa placa de tinta
+## Placar da luta (tela base 480x270, coordenadas inteiras; peças em cartaz.gd): barras de vida
+## na cor do pôr do sol, com um fio de luz em volta, retrato na cor do lado (brasa = 1, noite = 2), relógio numa placa de tinta
 ## e avisos numa faixa que corta a tela, com as letras partidas pelo golpe.
 ##
 ## API usada pelo main.gd:
@@ -18,10 +18,11 @@ extends Control
 const CZ := preload("res://scripts/cartaz.gd")
 const W := 480
 const H := 270
-const VAZIO := Color8(74, 24, 24)      # barra gasta
+const VAZIO := Color8(58, 24, 58)      # barra gasta
 # posições (lado 1; o lado 2 é o espelho em x)
 const RET := Vector2i(3, 3)            # retrato 24x24 com borda de 2
 const BARRA := Rect2i(33, 6, 172, 11)  # vida; a ponta de dentro é inclinada
+const FIO := Color8(150, 118, 190)     # fio lilás das molduras
 const INC := 5                         # inclinação da ponta
 
 var nomes := ["", ""]
@@ -214,8 +215,8 @@ func _pedaco(x0: int, x1: int, y: int, h: int, c: Color) -> void:
 
 func _barra(lado: int) -> void:
 	var L := BARRA.size.x; var A := BARRA.size.y
-	# sombra impressa, papel e tinta
-	for m in [[4, CZ.TINTA, 1], [2, CZ.OSSO, 0], [1, CZ.TINTA, 0]]:
+	# tinta com um fio claro por dentro
+	for m in [[3, CZ.TINTA, 0], [2, FIO, 0], [1, CZ.TINTA, 0]]:
 		for k in range(-m[0] + m[2] * 2, A + m[0]):
 			var d := INC - int(round(float(INC) * clampi(k, 0, A) / A))
 			_r(BARRA.position.x - 6, BARRA.position.y + k, L + d + 6 + m[0], 1, m[1])
@@ -224,7 +225,7 @@ func _barra(lado: int) -> void:
 	# faixa de dano: papel (o golpe rasga o cartaz), que desce devagar
 	if wr > wv: _pedaco(wv, wr, 0, A, CZ.OSSO)
 	if wv > 0:
-		var c := CZ.AMA; var esc := Color8(232, 150, 24)
+		var c := CZ.AMA; var esc := Color8(232, 138, 112)
 		if vida[lado] < 0.25 and int(t * 6.0) % 2 == 0: c = Color8(255, 110, 70); esc = CZ.VERM   # vida crítica
 		_pedaco(0, wv, 0, A, c); _pedaco(0, wv, A - 3, 3, esc); _pedaco(0, wv, 0, 1, c.lightened(0.55))
 		if flash[lado] > 0.0: _pedaco(maxi(0, wv - 5), wv, 0, A, Color.WHITE)
@@ -232,7 +233,7 @@ func _barra(lado: int) -> void:
 
 func _retrato(lado: int) -> void:
 	var p := RET + Vector2i(2, 2)
-	_r(RET.x - 1, RET.y - 1, 30, 31, CZ.TINTA); _r(RET.x, RET.y, 28, 28, CZ.OSSO)
+	_r(RET.x - 1, RET.y - 1, 30, 31, CZ.TINTA); _r(RET.x, RET.y, 28, 28, FIO); _r(RET.x + 1, RET.y + 1, 26, 26, CZ.TINTA)
 	var perdeu: bool = vida[lado] <= 0.0 and alvo[lado] <= 0.0
 	_r(p.x, p.y, 24, 24, CZ.TINTA2 if perdeu else CZ.LADO[lado]); _r(p.x, p.y + 16, 24, 8, CZ.TINTA if perdeu else CZ.LADO_ESC[lado])
 	var tx: Texture2D = retratos[lado]
@@ -249,8 +250,8 @@ func _marcas_de_round(lado: int) -> void:
 		for k in 9:
 			var d := 3 - k / 3
 			_r(x + d - 1, 23 + k, 12, 1, CZ.TINTA)
-			if k > 0 and k < 8: _r(x + d, 23 + k, 10, 1, CZ.OSSO)
-			if k > 1 and k < 7: _r(x + d + 1, 23 + k, 8, 1, CZ.VERM if ganho else CZ.TINTA2)
+			if k > 0 and k < 8: _r(x + d, 23 + k, 10, 1, FIO)
+			if k > 1 and k < 7: _r(x + d + 1, 23 + k, 8, 1, CZ.AMA if ganho else CZ.TINTA2)
 
 func _nome(lado: int) -> void:
 	var nome: String = nomes[lado]
@@ -339,14 +340,14 @@ func _relogio() -> void:
 	var fim := tempo <= 10 and int(t * 4.0) % 2 == 0
 	CZ.faixa(self, 211, 0, 55, 37, CZ.TINTA, 0)
 	draw_colored_polygon(PackedVector2Array([Vector2(211, 37), Vector2(266, 37), Vector2(259, 42), Vector2(218, 42)]), CZ.TINTA)
-	draw_colored_polygon(PackedVector2Array([Vector2(213, 0), Vector2(264, 0), Vector2(264, 36), Vector2(258, 40), Vector2(219, 40), Vector2(213, 36)]), CZ.OSSO)
-	draw_colored_polygon(PackedVector2Array([Vector2(215, 0), Vector2(262, 0), Vector2(262, 35), Vector2(257, 38), Vector2(220, 38), Vector2(215, 35)]), CZ.VERM if fim else CZ.TINTA)
+	draw_colored_polygon(PackedVector2Array([Vector2(213, 0), Vector2(264, 0), Vector2(264, 36), Vector2(258, 40), Vector2(219, 40), Vector2(213, 36)]), FIO)
+	draw_colored_polygon(PackedVector2Array([Vector2(214, 0), Vector2(263, 0), Vector2(263, 35), Vector2(258, 39), Vector2(219, 39), Vector2(214, 35)]), CZ.VERM if fim else CZ.TINTA)
 	var s := "%02d" % clampi(tempo, 0, 99)
 	CZ.letras(self, 239 - CZ.larg_letras(s) / 2, 6, s, CZ.OSSO, Color(0, 0, 0, 0), 0.0)
 
 # ---------------------------------------------------------------- aviso central
 ## cores de cada tipo de aviso: [faixa, retícula, letra, sombra]
-const AVISOS := {"ouro": [CZ.AMA, Color8(236, 158, 26), CZ.TINTA, Color8(196, 116, 14)], "sangue": [CZ.VERM, CZ.VERM_ESC, CZ.OSSO, CZ.TINTA],
+const AVISOS := {"ouro": [CZ.AMA, Color8(240, 160, 110), CZ.TINTA, Color8(216, 122, 96)], "sangue": [CZ.VERM, CZ.VERM_ESC, CZ.OSSO, CZ.TINTA],
 	"runa": [CZ.AZUL, CZ.AZUL_ESC, CZ.OSSO, CZ.TINTA]}
 
 func _aviso() -> void:
@@ -357,7 +358,7 @@ func _aviso() -> void:
 	# a faixa rasga a tela da esquerda para a direita, subindo como o corte do logotipo
 	var x1 := minf(W, ta * 4200.0)
 	const Y0 := 104.0; const ALTO := 44.0; const SOBE := 0.03
-	for f in [[-5.0, ALTO + 10.0, CZ.TINTA], [-3.0, ALTO + 6.0, CZ.OSSO], [0.0, ALTO, cores_av[0]]]:
+	for f in [[-3.0, ALTO + 6.0, CZ.TINTA], [-1.0, ALTO + 2.0, CZ.LUZ], [0.0, ALTO, cores_av[0]]]:
 		var pol := PackedVector2Array([Vector2(0, Y0 + f[0]), Vector2(x1, Y0 + f[0] - x1 * SOBE), Vector2(x1, Y0 + f[0] + f[1] - x1 * SOBE), Vector2(0, Y0 + f[0] + f[1])])
 		draw_colored_polygon(pol, f[2])
 		if f[0] == 0.0: CZ.reticula_pol(self, pol, cores_av[1], 60.0)

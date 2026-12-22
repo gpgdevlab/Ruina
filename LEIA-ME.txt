@@ -3,7 +3,7 @@ Tem skins, modo história, palcos, teclas editáveis e controle de Xbox/PlayStat
 - Dê dois cliques em Ruina.exe. Não precisa instalar nada.
 - Se o Windows mostrar "O Windows protegeu o computador", clique em "Mais informações" e depois em "Executar assim mesmo"
   (o aviso aparece porque o .exe não tem assinatura digital).
-- No título: W/S escolhe VERSUS, TREINO, HISTÓRIA, OPÇÕES ou SAIR; Enter confirma.
+- No título: A/D escolhe VERSUS, TREINO, HISTÓRIA, OPÇÕES ou SAIR; Enter confirma.
 - OPÇÕES > CONTROLES: troque qualquer tecla do teclado e os botões de golpe do controle dos dois jogadores.
   Enter numa célula e aperte a nova tecla/botão (Esc cancela). Se a tecla já era usada, as duas trocam de lugar.
   "Restaurar o padrão" volta tudo ao original. Fica salvo sozinho.

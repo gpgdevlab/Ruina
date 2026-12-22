@@ -1,4 +1,5 @@
-"""Identidade "cartaz de luta" do RUINA: logotipo, ícone, letras dos avisos, retícula e fontes. Tudo desenhado em código.
+"""Identidade do RUINA: a força de um cartaz de luta (letra pesada, corte na diagonal, cor chapada) com o pôr do sol, a noite
+e as ruínas do Santuário. Gera logotipo, ícone, céus, ruínas em silhueta, letras dos avisos e fontes. Tudo desenhado em código.
 As telas usam essas peças por scripts/cartaz.gd.
 uso: python ui_cartaz.py <pasta do jogo> <pasta com russo-one.ttf, jersey-10.ttf, jersey-15.ttf, jersey-25.ttf e tiny5.ttf>
 (precisa de pillow, numpy, fonttools e brotli)"""
@@ -6,7 +7,11 @@ import sys, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from fontTools.ttLib import TTFont
-VERM, VESC, OSSO, TINTA = (232, 54, 43), (176, 31, 34), (246, 234, 210), (20, 16, 15)
+OSSO, TINTA, LUZ = (246, 234, 210), (21, 10, 36), (255, 243, 210)
+TARDE = ["592e73", "803c7e", "ba5a8b", "d8697e", "e88a70", "f2ab72", "ffd08a"]       # céu do pôr do sol, do alto ao horizonte
+NOITE = ["1c1230", "241a48", "2c2a66", "35418a", "4660a8", "6488c0"]                 # céu do outro lado, já de noite
+hexa = lambda c: tuple(int(c[i:i+2], 16) for i in (0, 2, 4))
+BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16
 CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?.,-:ÁÂÃÉÊÍÓÔÕÚÇ"      # a mesma ordem de scripts/hud.gd
 CEL, COLS, BASE, CAP = (44, 46), 16, 36, 26                              # célula das letras; BASE = linha de base; CAP = altura
 
@@ -48,24 +53,42 @@ def pinta(tam, camadas):
     return Image.fromarray(a)
 
 
-def logo(tam, x, y, h, w, s, g, corte, incl, desl, sombra, face, fundo):
-    P, B, _ = letras(x, y, h, w, s, g); m = corta(mascara(tam, P, B), corte, incl, *desl); som = np.zeros_like(m)
-    for k in range(1, sombra+1): som |= desloca(m, k, k)
-    return pinta(tam, [(som, fundo), (m, face)])
+def degraus(tam, ini, fim, n):
+    """0..n-1 em faixas onduladas que se misturam em pontilhado, como o céu do Santuário"""
+    yy, xx = np.mgrid[:tam[1], :tam[0]]; y = yy + 4*np.sin(xx/75.)
+    return np.clip(np.round((y-ini)/(fim-ini)*(n-1) + (BAYER[yy % 4, xx % 4]-.47)*.45), 0, n-1).astype(int)
+
+
+def ceu(tam, cores, ini, fim):
+    return Image.fromarray(np.array([hexa(c) for c in cores], np.uint8)[degraus(tam, ini, fim, len(cores))])
+
+
+def logo(tam, y, h, w, s, g, desl, face):
+    """RUINA centrado, partido pelo golpe; devolve a imagem e a linha do corte (altura em x = 0)"""
+    _, _, fim = letras(0, 0, h, w, s, g); x0 = (tam[0]-fim)/2 - desl[0]/2; P, B, _ = letras(x0, y, h, w, s, g)
+    y0 = y + h*.80 + x0*INCL
+    print("logo", tam, "corte em x=0:", round(y0, 1), "| palavra de", round(x0), "a", round(x0+fim+desl[0]))
+    return pinta(tam, [(corta(mascara(tam, P, B), y0, INCL, *desl), face)])
+
+
+INCL = .115     # quanto o corte sobe por pixel; scripts/titulo.gd usa a mesma conta
 
 
 def main(jogo, ttf):
     ui = os.path.join(jogo, "assets/ui"); fo = os.path.join(jogo, "assets/fontes")
-    # logotipo do título (tinta com sombra vermelha) e a versão pequena, osso, para fundo escuro
-    logo((480, 146), 10, 6, 124, 95, 35, 6, 96, .115, (7, 3), 4, TINTA, VESC).save(f"{ui}/logo.png")
-    logo((150, 42), 3, 2, 34, 28, 10, 3, 27, .115, (3, 1), 1, OSSO, TINTA).save(f"{ui}/logo_p.png")
-    # ícone: o R cortado
-    P, B, _ = letras(12, 9, 46, 38, 14, 0); m = corta(mascara((64, 64), P[:1], B), 45, .22, 4, 2); yy, xx = np.mgrid[:64, :64]
-    fundo = np.ones((64, 64), bool); som = desloca(m, 1, 1) | desloca(m, 2, 2); ret = (np.hypot(xx % 6-2.5, yy % 6-2.5) < (yy-24)/40*3.4)
-    pinta((64, 64), [(fundo, VERM), (ret, VESC), (som, VESC), (m, TINTA)]).resize((256, 256), 0).save(f"{ui}/icone.png")
-    # retícula de cartaz: pontos que crescem para baixo (branca: o jogo pinta com modulate)
-    yy, xx = np.mgrid[:270, :480]; v = np.clip((yy-60)/210., 0, 1); m = np.hypot(xx % 6-2.5, yy % 6-2.5) < v*4.0
-    pinta((480, 270), [(m, (255, 255, 255))]).save(f"{ui}/reticula.png")
+    # logotipo do título (escuro, para o céu claro) e a versão pequena, osso, para fundo escuro. O risco de luz é do código do jogo
+    logo((480, 100), 6, 78, 62, 22, 6, (5, 4), TINTA).save(f"{ui}/logo.png")
+    logo((150, 42), 3, 34, 28, 10, 3, (3, 2), OSSO).save(f"{ui}/logo_p.png")
+    # os dois céus (título e metades da escolha) e as ruínas do Santuário só em silhueta
+    ceu((480, 270), TARDE, -10, 190).save(f"{ui}/ceu_tarde.png"); ceu((480, 270), NOITE, 0, 170).save(f"{ui}/ceu_noite.png")
+    r = np.array(Image.open(os.path.join(jogo, "assets/cenario_pixel/ruinas.png")).convert("RGBA")); m = r[..., 3] > 127
+    pinta((r.shape[1], r.shape[0]), [(m, (255, 255, 255))]).save(f"{ui}/ruinas_silhueta.png")
+    # ícone: o R cortado contra o pôr do sol, com a luz na fresta
+    P, B, _ = letras(12, 9, 46, 38, 14, 0); m = corta(mascara((64, 64), P[:1], B), 45, .22, 4, 3); yy, xx = np.mgrid[:64, :64]
+    f = 45 - xx*.22; a = np.array(ceu((64, 64), TARDE, -4, 66)); a[m] = TINTA; a[(np.abs(yy-f-1.2) < .8) & ~m & (xx > 7) & (xx < 58)] = LUZ
+    Image.fromarray(a).resize((256, 256), 0).save(f"{ui}/icone.png")
+    # degraus de céu em branco transparente: escurecem uma cor chapada de cima para baixo (o jogo pinta com modulate)
+    d = degraus((480, 270), 40, 270, 5); a = np.full((270, 480, 4), 255, np.uint8); a[..., 3] = (d*255//4); Image.fromarray(a).save(f"{ui}/reticula.png")
     # letras dos avisos, brancas (a cor e o corte são feitos na hora por cartaz.gd)
     p = f"{ttf}/russo-one.ttf"; x = TTFont(p); t = round(CAP*x["head"].unitsPerEm/x["OS/2"].sCapHeight); f = ImageFont.truetype(p, t*8)
     at = Image.new("RGBA", (CEL[0]*COLS, CEL[1]*-(-len(CHARS)//COLS)))

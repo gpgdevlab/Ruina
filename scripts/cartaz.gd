@@ -1,19 +1,20 @@
 extends RefCounted
-## Identidade visual do RUINA: "cartaz de luta". Cores chapadas, faixas inclinadas, retícula de impressão, letras cortadas
-## por um golpe e lutadores com contorno de papel recortado. Toda tela desenha com estas peças (const CZ := preload(...)),
+## Identidade visual do RUINA: a força de um cartaz de luta (cor chapada, faixa inclinada, letra cortada por um golpe) com as
+## cores do Santuário: pôr do sol do lado 1, noite do lado 2, ruínas em silhueta e luz só no que importa. Toda tela desenha com estas peças (const CZ := preload(...)),
 ## então mudar uma cor ou fonte aqui muda o jogo inteiro. As imagens saem de fonte-blender/modelagem/ui_cartaz.py.
 
-const VERM := Color8(232, 54, 43)        # cor da marca e do lado 1
-const VERM_ESC := Color8(176, 31, 34)
-const AZUL := Color8(47, 107, 255)       # lado 2 (2P ou CPU)
-const AZUL_ESC := Color8(28, 70, 184)
+const VERM := Color8(214, 84, 82)        # brasa: cor do lado 1 e do perigo
+const VERM_ESC := Color8(146, 50, 78)
+const AZUL := Color8(78, 112, 196)       # noite: lado 2 (2P ou CPU)
+const AZUL_ESC := Color8(48, 66, 140)
 const ROXO := Color8(74, 42, 140)        # o Rei Sem Coroa
 const ROXO_ESC := Color8(46, 24, 96)
-const OSSO := Color8(246, 234, 210)      # papel
-const TINTA := Color8(20, 16, 15)
-const TINTA2 := Color8(48, 40, 36)       # tinta mais clara: divisórias e fundos sobre a TINTA
-const AMA := Color8(255, 197, 49)        # destaque
-const CINZA := Color8(156, 142, 124)     # texto apagado sobre a TINTA
+const OSSO := Color8(246, 234, 210)      # letra e fios claros
+const TINTA := Color8(21, 10, 36)        # a noite das silhuetas
+const TINTA2 := Color8(46, 29, 72)       # tinta mais clara: divisórias e fundos sobre a TINTA
+const AMA := Color8(255, 200, 115)       # luz do horizonte: destaque
+const LUZ := Color8(255, 243, 210)       # a luz que sai do corte
+const CINZA := Color8(158, 138, 192)     # texto apagado sobre a TINTA
 const LADO := [VERM, AZUL]
 const LADO_ESC := [VERM_ESC, AZUL_ESC]
 
@@ -24,6 +25,9 @@ const G := 2      # Jersey 15, 15 px: nomes
 const X := 3      # Jersey 25, 25 px
 const XX := 4     # Jersey 25 dobrada, 50 px: nome gigante de fundo, VS
 const FONTES := [["tiny5", 8, 5], ["jersey-10", 18, 10], ["jersey-15", 27, 15], ["jersey-25", 41, 25], ["jersey-25", 82, 50]]
+
+const CEUS := [preload("res://assets/ui/ceu_tarde.png"), preload("res://assets/ui/ceu_noite.png")]
+const RUINAS := preload("res://assets/ui/ruinas_silhueta.png")
 
 static var _fontes := {}
 static var _reticula: Texture2D
@@ -81,18 +85,33 @@ static func dica(ci: CanvasItem, s: String, cor := OSSO) -> void:
 	ci.draw_rect(Rect2(0, 260, 480, 10), TINTA)
 	txt(ci, P, 240, 267, s, cor, 0)
 
-## pontos de impressão que crescem para baixo, só dentro de r (r = pedaço da tela)
+## degraus de céu que escurecem para baixo, só dentro de r (r = pedaço da tela)
 static func reticula(ci: CanvasItem, r: Rect2, cor: Color, desce := 0.0) -> void:
 	if not _reticula: _reticula = load("res://assets/ui/reticula.png")
 	var o := Rect2(r.position + Vector2(0, desce), r.size)
 	ci.draw_texture_rect_region(_reticula, r, o, cor)
 
-## mesma retícula recortada num polígono
+## os mesmos degraus recortados num polígono
 static func reticula_pol(ci: CanvasItem, pol: PackedVector2Array, cor: Color, desce := 0.0) -> void:
 	if not _reticula: _reticula = load("res://assets/ui/reticula.png")
 	var uv := PackedVector2Array()
 	for v in pol: uv.append((v + Vector2(0, desce)) / Vector2(480, 270))
 	ci.draw_colored_polygon(pol, cor, uv, _reticula)
+
+## céu do lado (0 = pôr do sol, 1 = noite) recortado num polígono; tom escurece ou tinge
+static func ceu(ci: CanvasItem, pol: PackedVector2Array, lado: int, tom := Color.WHITE) -> void:
+	var uv := PackedVector2Array()
+	for v in pol: uv.append(v / Vector2(480, 270))
+	ci.draw_colored_polygon(pol, tom, uv, CEUS[lado])
+
+## as ruínas do Santuário em silhueta; x = esquerda da imagem, pe = altura do chão; pol = só dentro deste pedaço (vazio = inteiras)
+static func ruinas(ci: CanvasItem, x: int, pe: int, cor: Color, pol := PackedVector2Array()) -> void:
+	var tam := Vector2(RUINAS.get_size()); var o := Vector2(x, pe - tam.y)
+	if pol.is_empty():
+		ci.draw_texture(RUINAS, o, cor); return
+	var uv := PackedVector2Array()
+	for v in pol: uv.append((v - o) / tam)
+	ci.draw_colored_polygon(pol, cor, uv, RUINAS)
 
 static func seta(ci: CanvasItem, x: int, y: int, s: int, c: Color) -> void:
 	for i in 5: ci.draw_rect(Rect2(x + i * s, y - (4 - i), 1, (4 - i) * 2 + 1), c)
@@ -185,7 +204,7 @@ class Recorte extends Node2D:
 	var boneco: Node2D
 	var _tex: Texture2D
 	var _anel: PackedVector2Array
-	func _init(b: Node2D, n := 2, cor := OSSO) -> void:
+	func _init(b: Node2D, n := 1, cor := OSSO) -> void:
 		boneco = b; _anel = anel(n)
 		var m := ShaderMaterial.new(); m.shader = preload("res://shaders/recorte.gdshader")
 		m.set_shader_parameter("cor", cor); material = m
