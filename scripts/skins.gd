@@ -13,7 +13,7 @@ const LISTA := {
 	"CALYX": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["elixir_rubro", "ELIXIR RUBRO"]],
 	"GRAEL": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["trovao", "DOBRE DE TROVÃO"]],
 	"VESPERA": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["aurora", "ASAS DA AURORA"]],
-	"OGRUM": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["forja_apagada", "FORJA APAGADA"]],
+	"OGRUM": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["forja_apagada", "FORJA APAGADA"], ["marmore", "MÁRMORE E OURO"]],
 	"CRYSSE": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["degelo", "DEGELO"]],
 	"QUILLON": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["ebano", "ÉBANO E MADREPÉROLA"]],
 	"THALLOW": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["tesouro", "TESOURO ROUBADO"]],

@@ -14,16 +14,28 @@ const TEMPERA_T := 0.80                 # têmpera (o jato de vapor)
 const BIG_DX := 46.0                    # centro da bigorna, à frente do Ogrum (o oponente fica a 50)
 const BIG_ALT := 50.0                   # topo da bigorna: cintura de um lutador de ~110 px
 const COR_CALOR := Color(1.0, 0.56, 0.18)
+## roupas que trocam a pedra e a lava dos efeitos (as que não estão aqui usam as cores normais)
+const PAL_ROUPA := {
+	"marmore": {   # mármore de sombra anil emendado com ouro, como o Orbe Remendado
+		"basalto": [Color8(53, 61, 98), Color8(107, 115, 153), Color8(158, 164, 196), Color8(210, 212, 232), Color8(255, 255, 255)],
+		"magma": [Color8(65, 42, 9), Color8(137, 102, 32), Color8(216, 173, 69), Color8(247, 212, 94), Color8(255, 255, 177)]},
+	"forja_apagada": {   # brasa fria
+		"magma": [Color8(12, 26, 78), Color8(26, 56, 146), Color8(62, 112, 214), Color8(130, 180, 255), Color8(214, 234, 255)]},
+}
+static var _cores := {}   # cores da roupa do efeito que está sendo desenhado
 
 # ------------------------------------------------------------------ ajudantes
 static func _pai(l: Lutador) -> Node:
 	return l.camada_fx if l.camada_fx else l.get_parent()
 
+static func _roupa(l: Lutador) -> String:
+	return Skins.opcoes(l.personagem)[Skins.de(l.jogador, l.personagem)][0]
+
 static func tocar(l: Lutador, nome: String, pos: Vector2, vida: float, p: Dictionary = {}, olhando := 0) -> FxOgrum:
 	var pai := _pai(l)
 	if pai == null: return null
 	var e := FxOgrum.new()
-	e.nome = nome; e.vida = vida; e.p = p
+	e.nome = nome; e.vida = vida; e.p = p; p["roupa"] = _roupa(l)
 	e.position = pos.round(); e.z_index = 21
 	e.scale.x = 1.0 if (olhando if olhando != 0 else l.olhando) >= 0 else -1.0
 	e.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -146,6 +158,7 @@ static func armadura_iniciar(l: Lutador) -> void:
 	l.ef["fase"] = "janela"
 	var pele := PeleBasalto.new()
 	pele.lutador = l
+	pele.pintar(PAL_ROUPA.get(_roupa(l), {}))
 	l.boneco.pivo.add_child(pele)
 	(l.ef.get_or_add("fx", []) as Array).append(pele)
 	l.ef["pele"] = pele
@@ -217,6 +230,13 @@ class PeleBasalto extends Sprite2D:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		_mat = ShaderMaterial.new(); _mat.shader = SH
 		material = _mat
+	func pintar(cores: Dictionary) -> void:
+		var b: Array = cores.get("basalto", []); var m: Array = cores.get("magma", [])
+		if b:
+			_mat.set_shader_parameter("tinta", b[0].darkened(0.4))
+			for i in 4: _mat.set_shader_parameter("pedra%d" % i, b[i + 1])
+		if m:
+			for i in 4: _mat.set_shader_parameter("magma%d" % i, m[i + 1])
 	func quebrar() -> void:
 		_quebra = 0.0; _flash = 1.0
 	func apagar() -> void:
@@ -266,6 +286,7 @@ class FxOgrum extends Node2D:
 
 # ================================================================== desenho
 static func desenhar(ci: CanvasItem, nome: String, t: float, p: Dictionary, vida: float) -> void:
+	_cores = PAL_ROUPA.get(p.get("roupa", ""), {})
 	match nome:
 		"bigorna": _bigorna(ci, t, p, vida)
 		"faisca_bigorna": _faisca(ci, t, p)
@@ -276,7 +297,7 @@ static func desenhar(ci: CanvasItem, nome: String, t: float, p: Dictionary, vida
 		"cruz_forja": _cruz(ci, t)
 
 static func _pal(n: String) -> Array:
-	return FxEsp.PAL[n]
+	return _cores.get(n, FxEsp.PAL[n])
 
 ## polígono cortado no chão (y <= 0): a bigorna sobe e afunda "de dentro" do piso
 static func _pc(ci: CanvasItem, pts: PackedVector2Array, oy: float, cor: Color, cont := Color(0, 0, 0, 0)) -> void:
