@@ -32,6 +32,7 @@ Para gerar o executável de Windows, instale os modelos de exportação (**Edito
 | Andar, pular e agachar | `A` `D` `W` `S` | Setas |
 | Soco fraco e forte | `J` `K` | `Num 1` `Num 2` |
 | Chute fraco e forte | `U` `I` | `Num 4` `Num 5` |
+| Gancho (levanta o rival e tira do ar quem pula) | `S` + `K` | `Baixo` + `Num 2` |
 | Defender | Segurar para trás | Segurar para trás |
 | Agarrar (perto do rival) | Frente + `K` | Frente + `Num 2` |
 

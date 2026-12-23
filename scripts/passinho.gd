@@ -27,16 +27,16 @@ var t_danca := 0.0
 var _dur := 2.7
 var _teste := ""
 
-## junta a animação extra "passinho" na folha do lutador (chamado uma vez, logo depois de carregar a folha)
-static func anexar(folha: Dictionary, caminho: String) -> void:
-	if folha.get("anims", {}).has(ACAO): return
+## junta uma animação extra ("passinho", "gancho") na folha do lutador (chamado uma vez, logo depois de carregar a folha)
+static func anexar(folha: Dictionary, caminho: String, acao := ACAO) -> void:
+	if folha.get("anims", {}).has(acao): return
 	var cid := _id(caminho)
 	if cid == "": return
-	var p := "res://assets/%s/pixel/extra/%s_passinho.json" % [cid, cid]
+	var p := "res://assets/%s/pixel/extra/%s_%s.json" % [cid, cid, acao]
 	if not (ResourceLoader.exists(p) or FileAccess.file_exists(p)): return
 	var extra := Sprites.carregar(p)
-	if extra["anims"].has(ACAO):
-		folha["anims"][ACAO] = extra["anims"][ACAO]
+	if extra["anims"].has(acao):
+		folha["anims"][acao] = extra["anims"][acao]
 
 ## id do personagem pela pasta: res://assets/<id>/pixel/... (vale também para folhas em subpastas)
 static func _id(caminho: String) -> String:

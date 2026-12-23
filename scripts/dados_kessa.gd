@@ -12,7 +12,7 @@ const DADOS := {
 		# rápido, reto e seguro: pega em pé e agachado, pula-se por cima
 		{"nome": "Dardo Rúnico", "descricao": "TIRO RETO, RÁPIDO E SEGURO", "comando": "qcf", "botao": "P",
 			"tipo": "kessa_dardo", "slot": "projetil", "altura": "medio", "dano": 84.0, "vel_fraco": 300.0, "vel_forte": 420.0,
-			"atordoa": 0.36, "defesa": 0.22, "empurra": 150.0, "chip": 7.0, "hitstop": 0.08, "caixa": [-14, -6, 26, 22], "vel_anim": 1.3},
+			"atordoa": 0.36, "defesa": 0.14, "empurra": 150.0, "chip": 7.0, "hitstop": 0.08, "caixa": [-14, -6, 26, 22], "vel_anim": 1.3},
 		# a corrente dá pouco dano, mas traz o adversário para perto. No vento, ela demora a recolher
 		{"nome": "Corrente de Captura", "descricao": "PUXA O ADVERSÁRIO PARA PERTO", "comando": "qcf", "botao": "K",
 			"tipo": "kessa_corrente", "altura": "medio", "dano": 70.0, "alcance": 190.0, "alcance_fraco": 125.0, "vel": 430.0, "vel_volta": 520.0,

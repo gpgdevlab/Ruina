@@ -48,7 +48,7 @@ var _t_passo := 0.0
 const PASSOS := {   # duração de cada passo do roteiro (s)
 	"parado": 1.0, "andar": 1.0, "recuar": 0.8, "aproxima": 2.5, "pulo": 1.1, "pulo_parado": 1.0, "pulo_tras": 1.0,
 	"pulo_soco": 1.1, "agacha": 1.3, "defesa": 1.3, "defesa_baixa": 1.3, "soco": 0.6, "direto": 0.8, "chute": 0.9,
-	"chute_alto": 1.0, "soco_baixo": 0.7, "rasteira": 1.2, "especial": 1.6, "especial1": 1.6, "especial2": 1.6,
+	"chute_alto": 1.0, "soco_baixo": 0.7, "rasteira": 1.2, "gancho": 1.0, "especial": 1.6, "especial1": 1.6, "especial2": 1.6,
 }
 
 var _esp_k := 0             # (18/12) qual dos dois especiais o plano "especial" solta
@@ -96,13 +96,19 @@ func decidir(eu: Lutador) -> Dictionary:
 	if eu.estado == "golpe" and eu.contato_golpe != "":
 		if not _viu_contato:
 			_viu_contato = true
-			if rng.randf() < reacao * (0.75 if eu.contato_golpe == "acertou" else 0.45):
-				var ek := _escolher(eu, op, dist, "")
-				if eu.golpe.get("forca", "") == "fraco" and float(ek[0]) >= 0.35 and (eu.emendas().is_empty() or rng.randf() < 0.4):
-					e["especial" if ek[1] == 0 else "especial2"] = true; e["forca"] = _esp_forca
-				elif eu._levantou:   # o rival subiu: às vezes pula atrás e bate no ar
+			var pegou: bool = eu.contato_golpe == "acertou"
+			if eu._levantou:   # o rival subiu: pula atrás (o toque para cima fica guardado durante o congelamento)
+				if rng.randf() < 0.25 + reacao * 0.8:
 					e["y"] = -1.0; plano = "pulo_frente"; _apertou = true; tempo_plano = 0.9
-				else: _emenda(eu, e)
+					ultima = e
+					return e
+			elif rng.randf() < (0.3 + reacao * 0.8 if pegou else reacao * 0.55):   # acertou: quase sempre continua a sequência
+				var fecha := _fecha_com_especial(eu) if pegou and _pausa_esp <= 3.0 and rng.randf() < 0.6 else -1
+				var ek := [1.0, fecha] if fecha >= 0 else _escolher(eu, op, dist, "")
+				if fecha >= 0: _esp_pedido = fecha; _esp_forca = "forte"
+				if fecha >= 0 or eu.golpe.get("forca", "") == "fraco" and float(ek[0]) >= 0.35 and (eu.emendas().is_empty() or rng.randf() < 0.4):
+					e["especial" if ek[1] == 0 else "especial2"] = true; e["forca"] = _esp_forca
+				else: _emenda(eu, e, pegou)
 				if not stats.is_empty(): _contar(eu, e)
 				ultima = e
 				return e
@@ -131,7 +137,7 @@ func decidir(eu: Lutador) -> Dictionary:
 		if Lutador._dbg_esp: print("[cpu] ", eu.personagem, " ameaca=", ameaca, " resp=", resp, " estado=", eu.estado)
 		if rng.randf() < reacao * 1.3 and float(resp[0]) >= 0.5 and eu.estado in ["parado", "andando", "agachado"]:
 			plano = "especial"; _esp_k = resp[1]; tempo_plano = 0.3; _apertou = false
-		elif rng.randf() < reacao and plano not in ["pulo_frente"]:
+		elif rng.randf() < reacao * _jeito(eu, "defesa") and plano not in ["pulo_frente"]:
 			match ameaca:
 				"projetil_longe":
 					plano = "pulo_frente" if rng.randf() < 0.45 else "defender"
@@ -152,11 +158,13 @@ func decidir(eu: Lutador) -> Dictionary:
 	elif ameaca == "":
 		_ameaca_vista = ""
 	# o rival errou o golpe no vazio e ainda está recolhendo: castiga com um forte (ou chega arrancando)
-	var errou: bool = op.estado == "golpe" and op.contato_golpe == "" and not op.golpe.is_empty() and op.boneco.t > float(op.golpe["ativo"][1])
+	var errou: bool = op.estado == "golpe" and op.contato_golpe != "acertou" and not op.golpe.is_empty() and op.boneco.t > float(op.golpe["ativo"][1])
 	if errou and not _viu_erro and eu.estado in ["parado", "andando", "agachado"]:
 		_viu_erro = true
 		if rng.randf() < reacao:
-			if eu.golpe_alcanca("direto", FOLGA_CPU): e["direto"] = true; ultima = e; return e
+			var cg := _castigo(eu, op)
+			if cg != "":
+				e[BOTAO[cg][0]] = true; e["y"] = float(BOTAO[cg][1]); ultima = e; return e
 			if _algum_alcanca(eu): plano = "atacar"; espera = 0.0; _apertou = false; tempo_plano = 0.3
 			elif dist < 150.0: e["arranque"] = 1; plano = "atacar"; espera = 0.0; _apertou = false; tempo_plano = 0.4
 	elif not errou: _viu_erro = false
@@ -183,10 +191,13 @@ func decidir(eu: Lutador) -> Dictionary:
 			elif eu.estado == "pulo" and eu.golpe.is_empty() and plano != "pulo_tras":
 				# chuta/soca na descida quando está perto
 				var dx := absf(op.position.x - eu.position.x)
-				if eu.vel.y > -60.0 and dx < 78.0:
+				if (op.estado == "queda" and eu.tempo_estado > 0.2 and dx < 78.0) or (eu.vel.y > -60.0 and dx < 78.0):
 					e["chute" if rng.randf() < 0.65 else "jab"] = true
 		"antiaereo":
-			if not _apertou: e["chute_alto" if rng.randf() < 0.5 else "direto"] = true; _apertou = true
+			if not _apertou:
+				if eu.boneco.tem("gancho"):   # espera ele chegar na altura do gancho
+					if op.vel.y > -40.0 and absf(op.position.x - eu.position.x) < 62.0: e["direto"] = true; e["y"] = 1.0; _apertou = true
+				else: e["chute_alto" if rng.randf() < 0.5 else "direto"] = true; _apertou = true
 		"atacar":
 			if not _apertou and espera <= 0.0:
 				if _atacar(eu, op, e, frente):
@@ -211,9 +222,33 @@ func decidir(eu: Lutador) -> Dictionary:
 	ultima = e
 	return e
 
+## o golpe mais forte que alcança e sai antes de o rival terminar de recolher o dele ("" = nenhum)
+func _castigo(eu: Lutador, op: Lutador) -> String:
+	var resta: float = (float(op.golpe["fim"]) - op.boneco.t) / maxf(0.1, float(op.golpe["vel"]) * float(op.golpe["volta"]))
+	var melhor := ""; var dano := 0.0
+	for g in BOTAO:
+		var d: Dictionary = eu.golpes[g]
+		if g == "gancho" and not eu.boneco.tem("gancho"): continue
+		if float(d["ativo"][0]) / (float(d["vel"]) * float(d["acel"])) > resta or not eu.golpe_alcanca(g, FOLGA_CPU): continue
+		if op.agachado and d.get("so_em_pe", false): continue
+		if float(d["dano"]) > dano: dano = float(d["dano"]); melhor = g
+	return melhor
+
+## jeito de lutar do estilo (Estilos "cpu"): multiplicador de "agarra", "pulo", "recuo" ou "defesa"
+func _jeito(eu: Lutador, k: String) -> float:
+	return float(eu.estilo.get("cpu", {}).get(k, 1.0))
+
 ## continua a sequência do estilo: prefere o que levanta o rival quando já dá
-func _emenda(eu: Lutador, e: Dictionary) -> void:
+func _emenda(eu: Lutador, e: Dictionary, pegou := true) -> void:
 	var op := eu.emendas()
+	# passo do estilo: Kali gruda depois do golpe, Esgrima sai quando o rival defende
+	var ps := int(eu.estilo.get("passo", 0))
+	if (ps == 1 and rng.randf() < (0.3 if op.size() > 0 else 0.7)) or (ps == -1 and not pegou and rng.randf() < 0.75):
+		e["arranque"] = ps
+		if ps == 1: plano = "atacar"; espera = 0.0; _apertou = false; tempo_plano = 0.35
+		return
+	if eu.estilo.get("pula", false) and eu.golpe.get("forca", "") == "fraco" and rng.randf() < 0.35:
+		e["y"] = -1.0; plano = "pulo_frente"; _apertou = true; tempo_plano = 0.9; return
 	if op.is_empty(): return
 	var g: String = op[rng.randi() % op.size()]
 	for o in op:
@@ -252,22 +287,24 @@ func _novo_plano(eu: Lutador, op: Lutador, dist: float) -> void:
 	if rng.randf() < float(ch[0]) * 0.45:
 		plano = "especial"; _esp_k = ch[1]; return
 	# o oponente defendeu há pouco (ou está agachado esperando): às vezes vai colado para o agarrão
-	if dist < 140.0 and (_op_defendeu < 1.2 or op.estado == "agachado") and rng.randf() < 0.3 * agressividade / 0.55:
+	if dist < 140.0 and (_op_defendeu < 1.2 or op.estado == "agachado") and rng.randf() < 0.3 * agressividade / 0.55 * _jeito(eu, "agarra"):
 		plano = "agarrar"; tempo_plano = 0.9 / ritmo; return
 	var longe := _maior_alcance(eu, op)   # até onde o golpe mais comprido dele pega o corpo do oponente
+	# lutar recuando só serve para quem alcança de longe: a Iskra tem bastão curto e apanhava sem encostar em ninguém
+	var pj := _jeito(eu, "pulo"); var rc := lerpf(minf(1.0, _jeito(eu, "recuo")), _jeito(eu, "recuo"), clampf((longe - 85.0) / 50.0, 0.0, 1.0))
 	if dist > longe + 110.0:
-		if r < 0.55: plano = "aproximar"
+		if r < 0.75 - 0.2 * pj: plano = "aproximar"
 		elif r < 0.75: plano = "pulo_frente"
 		else: plano = "esperar"
 	elif dist > longe + 8.0:
-		if r < 0.42: plano = "aproximar"
+		if r < 0.62 - 0.2 * pj: plano = "aproximar"
 		elif r < 0.62: plano = "pulo_frente"
-		elif r < 0.74: plano = "agachar"
-		elif r < 0.88: plano = "recuar"
+		elif r < 0.62 + 0.14 * rc: plano = "recuar"
+		elif r < 0.76 + 0.14 * rc: plano = "agachar"
 		else: plano = "esperar"
 	else:
 		if r < agressividade: plano = "atacar"
-		elif r < agressividade + 0.12: plano = "recuar"
+		elif r < agressividade + 0.12 * rc: plano = "recuar"
 		elif r < agressividade + 0.22: plano = "agachar"
 		elif r < agressividade + 0.3: plano = "pulo_tras" if rng.randf() < 0.5 else "pulo_parado"
 		else: plano = "esperar"
@@ -298,6 +335,14 @@ func _escolher(eu: Lutador, op: Lutador, dist: float, reage: String) -> Array:
 			"selo": _esp_forca = "fraco" if rng.randf() < 0.4 else "forte"
 			"mola": _esp_forca = "fraco" if dist < 105.0 else "forte"
 			"duna": _esp_forca = "fraco" if dist < 125.0 else "forte"
+	return melhor
+
+## o especial de mais dano que ainda liga neste golpe (-1 = nenhum)
+func _fecha_com_especial(eu: Lutador) -> int:
+	var melhor := -1; var dano := 0.0
+	for k in eu.especiais.size():
+		if eu.especial_liga(k) and float(eu.especiais[k].get("dano", 60.0)) * (0.6 if k == _esp_usado else 1.0) > dano:
+			melhor = k; dano = float(eu.especiais[k].get("dano", 60.0)) * (0.6 if k == _esp_usado else 1.0)
 	return melhor
 
 func _k_tipo(eu: Lutador, tipo: String) -> int:
@@ -439,7 +484,7 @@ func _vale_especial(eu: Lutador, op: Lutador, dist: float) -> float:
 
 const FOLGA_CPU := 9.0   # px: a estimativa de alcance é um pouco otimista (perna é mais fina que o tronco)
 const BOTAO := {"jab": ["jab", 0.0], "direto": ["direto", 0.0], "chute": ["chute", 0.0], "chute_alto": ["chute_alto", 0.0],
-	"soco_baixo": ["jab", 1.0], "rasteira": ["chute", 1.0]}
+	"soco_baixo": ["jab", 1.0], "rasteira": ["chute", 1.0], "gancho": ["direto", 1.0]}
 
 func _maior_alcance(eu: Lutador, op: Lutador) -> float:
 	var mx := 0.0
@@ -463,17 +508,18 @@ func _atacar(eu: Lutador, op: Lutador, e: Dictionary, frente: float) -> bool:
 		if not op.agachado and eu.golpe_alcanca("rasteira", FOLGA_CPU):
 			e["chute"] = true; e["y"] = 1.0; return true
 	var opcoes := []
-	var pesos := {"jab": 1.2, "direto": 1.0, "chute": 1.0, "chute_alto": 0.6, "soco_baixo": 0.8, "rasteira": 0.9}
+	var pesos: Dictionary = eu.estilo.get("cpu", {}).get("pesos", {"jab": 1.2, "direto": 1.0, "chute": 1.0, "chute_alto": 0.6, "soco_baixo": 0.8, "rasteira": 0.9})
 	for g in BOTAO:
 		if g == "chute_alto" and op.agachado: continue   # passa por cima de quem está agachado
+		if g == "gancho" and not eu.boneco.tem("gancho"): continue
 		if eu.golpe_alcanca(g, FOLGA_CPU): opcoes.append(g)
 	if opcoes.is_empty(): return false
 	var total := 0.0
-	for g in opcoes: total += pesos[g]
+	for g in opcoes: total += float(pesos.get(g, 0.2))
 	var r := rng.randf() * total
 	var escolhido: String = opcoes[-1]
 	for g in opcoes:
-		r -= pesos[g]
+		r -= float(pesos.get(g, 0.2))
 		if r <= 0.0: escolhido = g; break
 	e[BOTAO[escolhido][0]] = true
 	if BOTAO[escolhido][1] > 0.0: e["y"] = 1.0
@@ -527,10 +573,10 @@ func _roteiro(eu: Lutador, op: Lutador, e: Dictionary, frente: float, dist: floa
 		"soco", "direto", "chute", "chute_alto":
 			if not _apertou and livre:
 				e[{"soco": "jab"}.get(p, p)] = true; _apertou = true
-		"soco_baixo", "rasteira":
+		"soco_baixo", "rasteira", "gancho":
 			e["y"] = 1.0
 			if not _apertou and livre and _t_passo > 0.1:
-				e["jab" if p == "soco_baixo" else "chute"] = true; _apertou = true
+				e[{"soco_baixo": "jab", "rasteira": "chute", "gancho": "direto"}[p]] = true; _apertou = true
 		"especial", "especial1":
 			if not _apertou and livre: e["especial"] = true; _apertou = true; e["forca"] = _forca_roteiro
 		"especial2":

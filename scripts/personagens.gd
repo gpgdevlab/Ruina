@@ -52,11 +52,11 @@ class_name Personagens
 const ESP_YSOLDE := [
 	{"nome": "Grade do Juramento", "descricao": "BARREIRA DE RUNAS", "comando": "qcb", "botao": "P",
 	 "tipo": "grade", "slot": "armadilha", "altura": "medio", "dano": 80.0, "derruba_no_ar": true,
-	 "dist_fraco": 70.0, "dist_forte": 118.0, "duracao": 1.2, "saida_s": 0.35, "anula": false},
+	 "dist_fraco": 70.0, "dist_forte": 118.0, "duracao": 1.2, "saida_s": 0.35, "anula": false, "defesa": 0.24},
 	{"nome": "Selo do Portão", "descricao": "PROJÉTIL DE RUNAS", "comando": "qcf", "botao": "P",
 	 "tipo": "selo", "slot": "projetil", "altura": "medio", "dano": 70.0, "vel_fraco": 150.0, "vel_forte": 255.0,
 	 # nasce à frente da mão da frente (hand_l no quadro "lancar") e desce até a altura do peito (y_voo)
-	 "caixa": [-15, -15, 30, 30], "osso_lancar": "hand_l", "saida": [22, 0], "y_voo": -76.0, "saida_s": 0.42},
+	 "caixa": [-15, -15, 30, 30], "osso_lancar": "hand_l", "saida": [22, 0], "y_voo": -76.0, "saida_s": 0.42, "recup_extra": 0.15, "defesa": 0.28},
 ]
 const ESP_MORROWEN := [
 	{"nome": "Semente de Costura", "descricao": "ARMADILHA NO CHÃO", "comando": "dd", "botao": "P",
@@ -70,7 +70,7 @@ const ESP_MORROWEN := [
 const ESP_CALYX := [
 	{"nome": "Amostra Viva", "descricao": "AGULHA QUE ENCHE FRASCOS", "comando": "qcf", "botao": "P",
 	 "tipo": "agulha", "slot": "projetil", "altura": "medio", "dano": 55.0, "vel": 520.0, "y": -76.0,
-	 "caixa": [-16, -4, 36, 8], "osso_lancar": "hand_r", "saida": [6, 0], "saida_s": 0.3, "anim": "jab",
+	 "caixa": [-16, -4, 36, 8], "osso_lancar": "hand_r", "saida": [6, 0], "saida_s": 0.3, "anim": "jab", "recup_extra": 0.2, "defesa": 0.26,
 	 "fx_lancar": "", "fx_lancar_em": "mao",
 	 # com 3 frascos cheios o mesmo comando solta o Catalisador
 	 "catalisador": {"nome": "Catalisador", "tipo": "catalisador", "slot": "projetil", "altura": "medio",
@@ -82,13 +82,13 @@ const ESP_CALYX := [
 const ESP_GRAEL := [
 	{"nome": "Badalada do Silêncio", "descricao": "CÚPULA QUE CALA", "comando": "dp", "botao": "P",
 	 "tipo": "cupula", "altura": "medio", "dano": 70.0, "raio": 76.0, "duracao": 0.5, "sem_especial": 0.8,
-	 "sem_especial_dono": 1.0, "empurra": 260.0, "saida_s": 0.1, "recup_extra": 0.3},
+	 "sem_especial_dono": 1.0, "empurra": 260.0, "atordoa": 0.82, "saida_s": 0.1, "recup_extra": 0.3},
 	{"nome": "Sino Emborcado", "descricao": "ONDA BAIXA EM VOLTA", "comando": "dd", "botao": "K",
 	 "tipo": "sino", "altura": "baixo", "dano": 80.0, "derruba": true, "raio": 86.0, "vulneravel": 0.5},
 ]
 const ESP_VESPERA := [
 	{"nome": "Voo para a Chama", "descricao": "MERGULHO (TAMBÉM NO AR)", "comando": "qcf", "botao": "K", "no_ar": true,
-	 "tipo": "voo", "altura": "alto", "dano": 90.0, "vel_mergulho": Vector2(250.0, 245.0)},
+	 "tipo": "voo", "altura": "alto", "dano": 90.0, "atordoa": 0.8, "vel_mergulho": Vector2(250.0, 245.0)},
 	{"nome": "Luz Falsa", "descricao": "LANTERNA DE MARIPOSAS", "comando": "qcb", "botao": "P",
 	 "tipo": "lanterna", "slot": "armadilha", "altura": "medio", "dano": 15.0, "acertos": 6, "duracao": 3.0,
 	 "y": -74.0, "raio": 40.0, "saida_s": 0.4, "osso_lancar": "auto", "anula": true},
@@ -117,7 +117,7 @@ const ESP_QUILLON := [
 ]
 const ESP_THALLOW := [
 	{"nome": "Passo do Ladrão", "descricao": "SURGE PELAS COSTAS", "comando": "qcf", "botao": "K",
-	 "tipo": "passo", "altura": "medio", "dano": 90.0, "atordoa": 0.5, "atras": 46.0, "vel_sombra": 300.0,
+	 "tipo": "passo", "altura": "medio", "dano": 90.0, "atordoa": 0.7, "atras": 46.0, "vel_sombra": 300.0,
 	 "bonus": 1.3, "fx_lancar": "penumbra_some", "fx_surge": "penumbra_surge"},
 	{"nome": "Bolso Sem Fundo", "descricao": "ROUBA E DEVOLVE PROJÉTEIS", "comando": "qcb", "botao": "P",
 	 "tipo": "bolso", "altura": "medio", "janela": 0.5, "parado": 0.4, "mult": 1.2, "saida_s": 0.12},
@@ -240,7 +240,7 @@ const DADOS := {
 		"especiais": ESP_CRYSSE,
 		"fx_vitoria": "geada_nevasca",
 		"golpes": {       # a lâmina da glaive é que corta: vai bem mais longe que a mão, então volta mais devagar. Na rasteira ela varre junto da mão
-			"direto": {"ossos": ["arma"], "raio": 0.05, "recup": 0.36}, "chute_alto": {"ossos": ["arma"], "raio": 0.05, "recup": 0.38},
+			"direto": {"ossos": ["arma"], "raio": 0.05, "recup": 0.36}, "chute_alto": {"ossos": ["arma"], "raio": 0.05, "recup": 0.38, "prep_min": 14},
 			"soco_baixo": {"ossos": ["arma"], "raio": 0.05, "recup": 0.23}, "soco_ar": {"ossos": ["arma"], "raio": 0.05, "dano": 58.0},
 			"rasteira": {"ossos": ["hand_r", "hand_l"]},
 		},

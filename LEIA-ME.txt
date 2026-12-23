@@ -14,6 +14,10 @@ Tem skins, modo história, palcos, teclas editáveis e controle de Xbox/PlayStat
   Pode desconectar e reconectar no meio da luta: o controle volta para o mesmo jogador.
   Os nomes e ícones dos botões aparecem certos para Xbox ou PlayStation.
 - Agarrão: colado no outro, frente + soco forte (P1: D + K). Quem é agarrado escapa apertando soco forte logo em seguida.
+- Gancho: baixo + soco forte (P1: S + K). Levanta o rival e tira do ar quem vem pulando. Se for defendido, você fica aberto.
+- Sequências: aperte o próximo golpe enquanto o anterior ainda está batendo. Fraco emenda em forte, forte pode levantar, e quem foi
+  levantado ainda leva mais um golpe (segure para cima para subir atrás). Cada golpe seguido tira menos vida que o anterior.
+- Golpe que acerta também emenda em especial. Alcance custa tempo: arma comprida bate de longe, mas demora mais para sair.
 - Golpe alto (pega quem defende agachado): frente + chute forte (P1: D + I). Rasteira e golpes agachados pegam quem defende em pé.
 - Guarda: a barra fina embaixo do nome gasta a cada golpe defendido e volta sozinha. Se zerar, a guarda quebra e você fica tonto.
 - ESCOLHA DO PALCO: A/D anda entre os planetas, Enter entra em um, A/D escolhe o palco e Enter começa a luta.
@@ -23,6 +27,18 @@ Tem skins, modo história, palcos, teclas editáveis e controle de Xbox/PlayStat
   F1 mostra as áreas de acerto, F4 volta às posições. O painel embaixo mostra preparação, ativo, recuperação e vantagem do golpe.
 - Skins: na tela de escolha, o botão de soco forte (K / Num 2 / Y / triângulo) troca a roupa. A última casa da grade, "?", sorteia um lutador.
 - Segredo: logo depois de vencer, faça trás, frente, trás, frente + chute (P1: A D A D + U ou I) em até 5 segundos.
+
+ESTILOS DE LUTA (aparecem na tela de escolha)
+- Boxe (Cássio, Varko, Roma, Kessa): jabs rápidos que emendam até na defesa do rival, e esquiva no arranque para trás.
+- Muay thai (Ysolde, Limiar, Solennar): chute gasta mais a guarda e, defendido, quase não perde a vez.
+- Karatê (Sael): acertar quem errou tira muito mais vida; tempo maior para a defesa perfeita.
+- Luta agarrada (Morrowen, Grael, Odrane): agarra de mais longe e com mais força.
+- Capoeira (Calyx, Tisne): chute atrás de chute, arranque veloz.
+- Bojutsu (Crysse, Iskra): a ponta da arma tira mais vida que o cabo.
+- Esgrima (Quillon, Vaelor): acertou, pode saltar para trás e sair do alcance do troco.
+- Peso-pesado (Thor, Ogrum, Hexagor): o golpe forte atravessa um golpe fraco do rival sem parar.
+- Kali (Thallow, Vessra, Nyra): acertou, pode avançar colado e continuar cortando.
+- Kung fu (Vespera): golpe fraco que acertou pode virar pulo.
 
 ESPECIAIS (cada lutador tem dois; os comandos valem olhando para a direita, do outro lado inverta)
 - Meia-lua p/ frente = baixo, baixo+frente, frente. Meia-lua p/ trás = baixo, baixo+trás, trás.

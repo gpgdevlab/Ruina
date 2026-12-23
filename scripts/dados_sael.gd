@@ -11,7 +11,7 @@ const DADOS := {
 	"especiais": [
 		{"nome": "Tiro de Cristal", "descricao": "UM TIRO RETO E VELOZ", "comando": "qcf", "botao": "P",
 			"tipo": "sael_tiro", "slot": "projetil", "altura": "medio", "dano": 70.0, "vel_fraco": 320.0, "vel_forte": 460.0,
-			"atordoa": 0.36, "defesa": 0.22, "empurra": 140.0, "chip": 6.0, "hitstop": 0.08, "caixa": [-12, -7, 24, 24], "vel_anim": 1.25},
+			"atordoa": 0.36, "defesa": 0.15, "empurra": 140.0, "chip": 6.0, "hitstop": 0.08, "caixa": [-12, -7, 24, 24], "vel_anim": 1.25},
 		# três tiros curtos em alturas diferentes; se errar, demora a se recompor
 		{"nome": "Rajada", "descricao": "TRÊS TIROS SEGUIDOS", "comando": "qcf", "botao": "K",
 			"tipo": "sael_rajada", "slot": "rajada", "altura": "medio", "dano": 31.0, "vel": 380.0, "alcance": 200.0,

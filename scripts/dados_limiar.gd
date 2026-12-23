@@ -13,7 +13,7 @@ const DADOS := {
 	"especiais": [
 		# fraco: a porta abre na frente do adversário (colado, abre em cima dele); forte: pelas costas; os dois socos: por cima
 		{"nome": "Golpe Distante", "descricao": "O PUNHO SAI POR OUTRA PORTA", "comando": "qcf", "botao": "P",
-		 "tipo": "limiar_distante", "altura": "medio", "dano": 100.0, "atordoa": 0.55, "empurra": 200.0, "chip": 12.0, "hitstop": 0.16,
+		 "tipo": "limiar_distante", "altura": "medio", "dano": 100.0, "atordoa": 0.55, "derruba": true, "empurra": 200.0, "chip": 12.0, "hitstop": 0.16,
 		 "alcance_fraco": 215.0, "alcance": 300.0, "aviso_fraco": 0.34, "aviso": 0.42},
 		# fraco: segue pouco e cai perto; forte: segue o adversário até longe. "trava" = s com a mira parada antes do raio
 		{"nome": "Queda do Salto", "descricao": "TELEPORTE: A LUZ CAI DO CÉU", "comando": "qcb", "botao": "K",

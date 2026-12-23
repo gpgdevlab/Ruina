@@ -33,6 +33,7 @@ const DADOS := {
 	# elenco, então errar custa caro e quem entra na guarda dele leva vantagem ("vel" menor = animação mais lenta)
 	"golpes": {
 		"jab": {"ossos": ["hand_l"], "dano": 42.0, "vel": 1.0, "prep_max": 9, "recup": 0.24},
+		"gancho": {"ossos": ["arma"], "raio": 0.12, "quadros": [1, 4], "prep_min": 8, "dano": 80.0},      # a ponta varre do chão até o céu
 		"direto": {"ossos": ["arma"], "dano": 78.0, "vel": 0.9, "prep_max": 24, "ativo_max": 4, "recup": 0.52,
 			"empurra": 140.0, "atordoa": 0.38},   # empurra pouco: quem defende fica perto e consegue revidar,
 		"chute": {"ossos": ["foot_r"], "dano": 66.0, "vel": 1.0, "prep_max": 14, "recup": 0.32},                      # mordida do Abissal
