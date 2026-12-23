@@ -11,7 +11,7 @@ D["Corpo"].data.polygons.foreach_set("use_smooth", [True] * len(D["Corpo"].data.
 C.corpo = bvh("Corpo"); C.R = R = Rosto("Corpo", eixo_y=-.045, z_olho=1.787, tapa=.010)
 for m in list(bpy.data.materials): m.name = m.name if m.name == "ogrum_pedra" else "antigo_" + m.name      # a rocha antiga fica; couro e ferro novos sem a textura velha
 for l in "lr": M.cfg.setdefault("escala", {})["hand_" + l] = 1.02
-bas = mat("basalto", (.060, .058, .085)); cin = mat("cinza", (.34, .32, .31)); mag = mat("magma", (1., .36, .05), 2.4); cou = mat("couro", (.30, .16, .075)); coe = mat("couro_e", (.13, .07, .04)); fer = mat("ferro", (.28, .30, .36)); lat = mat("latao", (.62, .40, .16)); esc = mat("escuro", (.02, .015, .02))
+bas = mat("basalto", (.060, .058, .085)); cin = mat("cinza", (.34, .32, .31)); mag = mat("magma", (1., .36, .05), 2.4); coe = mat("couro_e", (.13, .07, .04)); fer = mat("ferro", (.28, .30, .36)); lat = mat("latao", (.62, .40, .16)); olh = mat("olho", (1., .84, .42), 4.); col = mat("coluna", (.12, .115, .15)); esc = mat("escuro", (.02, .015, .02))
 for m in (fer, lat): b_ = next(x for x in m.node_tree.nodes if x.type == "BSDF_PRINCIPLED"); b_.inputs["Metallic"].default_value = .8; b_.inputs["Roughness"].default_value = .42
 PE, S1, S2, ES = "pelvis", "spine_01", "spine_02", "spine_03"; PT = pele_de("Corpo", mistura=({ES: 1.}, .35)); BA = pele_de("Corpo", mistura=({S1: .5, PE: .5}, .4)); CI = {PE: .70, S1: .30}
 def busto():
@@ -22,7 +22,7 @@ def tr(g_, z, e, cy=-.055):
     """ponto na superfície do tronco. -90 = frente, 90 = costas, 180 = lado da câmera"""
     f = math.radians(g_); d = V(math.cos(f), math.sin(f), 0); c = V(0, cy, z); q = BT.ray_cast(Vector(c + d * .42), Vector(-d)); p = np.array(q[0]) if q[0] else c + d * .18; return p + d * e
 # ---------------------------------------------------------------- rosto: é o do corpo antigo, com a boca acesa. O olho é uma fenda fina em brasa, que vira para o lado porque o jogo mostra ele quase de perfil
-fenda_olho((mag, esc), -.001, (6, 40), .0085, .006)
+fenda_olho((olh, esc), .000, (5, 46), .0115, .008)
 # ---------------------------------------------------------------- colunas de basalto: feixe de prismas de seis lados no ombro, cinza no topo e brasa nos quebrados
 def coluna(c, f, r, alto, tipo, ref):
     """prisma de seis lados: parede de basalto, tampa de cinza ou de brasa"""
@@ -31,10 +31,10 @@ for l, s, n_ in (("r", -1, 9), ("l", 1, 7)):
     u = "upperarm_" + l; o_ = h(u); f = un(V(s * .52, .16, .84)); a_ = un(np.cross(f, Y_)); b_ = np.cross(f, a_); P = []; c0 = o_ + f * .070 + V(s * .010, .012, 0)
     LUG = [(0, 0), (1, 0), (-1, 0), (.5, .87), (-.5, .87), (.5, -.87), (-.5, -.87), (1.5, .87), (-1.5, -.87)][:n_]; AL = [.092, .058, .070, .046, .104, .030, .066, .022, .040]
     for i, (x, y) in enumerate(LUG): r = .0385; P += coluna(c0 + (a_ * x + b_ * y) * r * 1.76 - f * .012 * (x * x + y * y), f, r * .97, AL[i] * (1. if l == "r" else .72), 2 if i in (3, 5) else 1, a_)
-    peca("colunas_" + l, P, [bas, cin, mag], {"clavicle_" + l: .45, u: .55})
+    peca("colunas_" + l, P, [col, cin, mag], {"clavicle_" + l: .45, u: .55})
 P = []
 for g_, z, k in ((62, 1.545, 1.), (90, 1.575, 1.25), (118, 1.545, 1.05), (76, 1.470, .8), (104, 1.470, .75)): p = tr(g_, z, -.030); f = un(V(math.cos(math.radians(g_)) * .55, .80, .62)); P += coluna(p, f, .036, .072 * k, 2 if k == .8 else 1, X_)
-peca("colunas_c", P, [bas, cin, mag], {ES: 1.})
+peca("colunas_c", P, [col, cin, mag], {ES: 1.})
 # ---------------------------------------------------------------- bigorna de verdade: base, cintura, face com borda quente, chifre e calcanhar. Presa no punho direito
 hd, la = h("hand_r"), h("lowerarm_r"); d = un(hd - la); up = un(Z_ - d * d[2]); w_ = np.cross(d, up); c0 = hd + d * .112; osso_arma(c0 + d * .100, "hand_r")
 def quadro(c, a, b):
@@ -65,14 +65,15 @@ for l, s in (("l", 1), ("r", -1)):
 # ---------------------------------------------------------------- quadril: colunas de basalto que nascem da pedra e descem abrindo, iguais às do ombro; sem cinto e sem pano
 coxas = lambda p: (lambda k, x: {PE: 1 - k, "thigh_l": k * x, "thigh_r": k * (1 - x)})(.62 * float(suave(1.10, .80, p[2])), float(suave(-.08, .08, p[0])))
 def pendente(c, f, r, alto, tipo, ref):
-    """coluna de ponta-cabeça: em cima some na pedra com a quebra à mostra, embaixo termina na tampa"""
-    return [(*torno(c, f, [(-.030, r * .80), (-.012, r), (alto - .006, r), (alto, r * .90)], 6, ref), 0), (*torno(c, f, [(-.036, r * .58), (-.029, r * .78)], 6, ref), 1), (*torno(c, f, [(alto - .004, r * .80), (alto + .004, r * .74)], 6, ref), tipo)]
-P, W_ = [], []; rq = np.random.default_rng(8)
-for fila, (z0, e, dg, a0, k_) in enumerate(((1.050, .004, 18, -180, 1.15), (1.105, .022, 20, -171, .92), (1.150, .020, 30, -166, .50))):
+    """coluna de ponta-cabeça: em cima some na pedra com a quebra à mostra, embaixo tem um anel claro e a tampa"""
+    return [(*torno(c, f, [(-.030, r * .80), (-.012, r), (alto - .030, r)], 6, ref), 0), (*torno(c, f, [(-.036, r * .58), (-.029, r * .78)], 6, ref), 1), (*torno(c, f, [(alto - .032, r * 1.04), (alto - .008, r * 1.04), (alto, r * .86)], 6, ref), tipo)]
+P, W_ = [], []; rq = np.random.default_rng(8); COMP = (1., .52, .82, .38, .94, .62, .72)      # comprimentos bem diferentes: iguais, viram uma saia plissada no sprite
+for fila, (z0, e, dg, a0, k_) in enumerate(((1.045, .006, 24, -180, 1.12), (1.105, .026, 24, -168, .74), (1.150, .018, 40, -160, .34))):
     for i, g_ in enumerate(np.arange(a0, a0 + 359, dg)):
-        gr = math.radians(g_); o = V(math.cos(gr), math.sin(gr), 0); la_ = abs(math.cos(gr)) ** 1.3; z = z0 + rq.uniform(-.018, .018) + .020 * la_; r = .0345 * rq.uniform(.86, 1.10); alto = (.080 + .125 * la_ + rq.uniform(-.022, .034)) * k_
-        Q = pendente(tr(g_, z, e), un(-Z_ + o * (.20 + .10 * fila)), r, alto, 2 if rq.random() < .22 else 1, o); P += Q; W_ += [coxas] * len(Q)
-peca("saiote", P, [bas, cin, mag], W_)
+        gr = math.radians(g_); o = V(math.cos(gr), math.sin(gr), 0); la_ = abs(math.cos(gr)) ** 1.3; z = z0 + rq.uniform(-.014, .014) + .020 * la_; r = .0440 * rq.uniform(.88, 1.10); alto = (.110 + .150 * la_) * COMP[(i * 3 + fila) % 7] * k_ + .035
+        Q = pendente(tr(g_, z, e), un(-Z_ + o * (.24 + .12 * fila)), r, alto, 2 if (i * 5 + fila * 2) % 6 == 0 else 1, o); P += Q; W_ += [coxas] * len(Q)
+peca("saiote", P, [col, cin, mag], W_)
+G = lisa([[tr(g_, z, .010 + .030 * q) for g_ in np.linspace(-180, 180, 45)] for q, z in zip(np.linspace(0, 1, 5), np.linspace(1.120, .960, 5))], 3, True); peca("vao", fora_de(G, V(0, -.055, 1.04), .006), mag, coxas, True)      # a lava que aparece nos vãos entre as colunas
 # ---------------------------------------------------------------- pernas: joelheira e canela de ferro, presas por tiras de couro
 for l in "lr":
     ca, th = "calf_" + l, "thigh_" + l; placa_membro("joelho" + l, ca, -.10, .11, -60, 60, .016, [fer, lat], esp=.014, perfil=[.6, 1.4, 2.0, 2.0, 1.3, .6], solto={ca: .55, th: .45}); placa_membro("canela" + l, ca, .24, .78, -50, 50, .016, [fer, lat], esp=.011, perfil=[1.2, 1., 1., 1., 1., 1.3])

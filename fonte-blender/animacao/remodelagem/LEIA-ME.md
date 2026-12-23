@@ -7,7 +7,8 @@ passa a sair da arma (osso `arma`), não mais da mão.
 |---|---|
 | `base.py` | abre o modelo, cria peças, roupa justa, olhos colados no rosto, panos e cabelo com física |
 | `pano.py` | simula panos e mechas (dinâmica por posições) em todas as animações e grava em ossos |
-| `<id>.py` | o modelo novo de cada lutador |
+| `corpo.py` | o corpo medido em cápsulas com a forma da malha: é nele que pano, arma e braço batem |
+| `<id>.py` | o modelo novo de cada lutador (todos, menos o Hexagor, que já nasceu neste padrão e não tem pano) |
 | `irmas.py` | o corpo que Nyra, Sael e Varko têm em comum |
 | `varko_poses.py` | poses da forma de lobo do Varko, com as ferramentas na palma da mão |
 | `maos.py` | confere se a mão está proporcional à cabeça e ao pulso |
@@ -39,6 +40,26 @@ ações `lobo_*`); os dois renders vão com `--id varko` para a mesma pasta e o 
 ## Cabelo
 Cada mecha é um fio de partículas com a raiz presa no couro cabeludo. `prende` é a força que devolve cada ponto ao penteado:
 maior = cabelo duro, menor = solto. O crânio é uma esfera de colisão. `ponta` pinta o fim da mecha de outra cor.
+
+## Pano que não atravessa
+O pano bate na forma do corpo, na arma e nos outros panos. Quando uma parte não combina com a regra geral, o fim do `<id>.py` ajusta em `M.cfg`:
+
+| Opção | Quando usar |
+|---|---|
+| `sobre_braco` | peça que veste o ombro e deve ficar por cima dele (peitilho do Thallow) |
+| `solta_do_braco` | saia ou avental: ignora o braço (Thor) |
+| `solta_da_mao` | manto longo: bate só no braço de cima, e a mão passa na frente (Thallow, Solennar) |
+| `mao_encosta_em` | exceção da linha de cima: ações em que a mão volta a bater, como agachado |
+
+Manto que cobre o braço passa por trás dele e sai pelas costas; antes subia no cotovelo. `natural.py` mostra o que sobrou, em cm² por quadro.
+Uns 70 cm² de pano encostado no ombro são normais e não aparecem no sprite.
+
+## Roupas extras
+`VISUAIS`, em `pxchar_<id>.py`, troca só as rampas de cor, sem renderizar de novo. O nome tem que entrar também em `scripts/skins.gd`.
+A roupa `marmore` do Ogrum usa as cores da esfera do palco O Orbe Remendado, e `esp_ogrum.gd` pinta o especial com elas.
+
+## Solennar (chefe)
+É 27% maior: o `prep()` da paleta aplica a escala no render. Para recuperar as poses, abra o modelo com a armadura já em 1,27.
 
 ## Arma na mão
 - `pega()` fecha os dedos em volta do cabo em todos os quadros (ou só nas ações de `so_em`); `solta()` põe a arma num osso próprio, para ela não crescer junto com a mão.
