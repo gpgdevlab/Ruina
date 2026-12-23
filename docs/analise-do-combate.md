@@ -20,7 +20,28 @@ O torneio usa a CPU dos dois lados. Ele mostra bem sequência, tempo de round e 
 gente jogando: ajuste fino de equilíbrio ainda precisa de partida de verdade.
 
 ## Antes e depois
-Medição final em andamento: a tabela entra aqui quando o torneio completo terminar.
+Mesmos 253 confrontos, 8 rounds cada, 2024 rounds em cada versão. O ajuste de força foi feito com outros torneios; este só mediu.
+
+| Medida | Antes | Depois |
+|---|---|---|
+| Diferença de vitórias entre lutadores (desvio) | 12,9 | **5,4** |
+| Quem mais vence / quem menos vence | Vaelor 87% / Odrane 30% | Sael 62% / Vaelor 38% |
+| Confrontos muito desiguais (acima de 75 a 25) | 21,7% | **14,6%** |
+| Viradas (vencer depois de ficar 20% de vida atrás) | 26,8% | **30,5%** |
+| Ataques de um golpe só | 82,9% | **72,5%** |
+| Sequências de 3 golpes ou mais | 3,8% | **9,1%** |
+| Sequências diferentes que apareceram | 328 | **884** |
+| Maior sequência (de 1000 de vida) | 471 | 410 |
+| Dano que vem de especial | 11,4% | 13,2% |
+| Diferença no jeito de lutar (0 a 100) | 24,7 | **32,8** |
+| Duração do round (mediana) | 39,8 s | 42,1 s |
+| Tempo apanhando ou defendendo | 43,8% | 48,3% |
+
+O que não melhorou: o tempo preso subiu, porque agora existem sequências. O laboratório não achou sequência infinita no canto:
+o máximo foram 3 golpes iguais seguidos.
+
+Ainda falta: Thallow, Roma, Ogrum e Solennar não têm especial que ligue depois de um golpe fraco. Vaelor e Roma (38%) são os
+próximos a olhar, de preferência depois de gente jogar com eles.
 
 ## O que estava fraco e o que mudou
 
