@@ -113,7 +113,7 @@ if "empunha" in CFG:
 CORPO = CO.mede(bpy, arm, ESC, IX, CFG.get("empunha", {}).get("osso")); FORCA = np.array([-1 if x["grupo"] == "arma" else 0 for x in CORPO["R"]], np.int64); FM = min([p["folga"] for p in PANOS if not p["fio"]] or [.012])
 for p in PANOS:
     X = p["G"].reshape(-1, 3); p["ID"], p["BE"] = CO.amostras(p["nl"], p["nc"], p["G"], p["fecha"], p["fio"]); f_ = min(.014, max(.004, p["folga"])) if p["fio"] else min(.034, .014 + (p["folga"] - FM))      # panos por cima dos outros guardam a distância entre as camadas
-    p["MG"], p["COBRE"] = CO.folgas(CORPO, p, X, p["ID"], p["BE"], f_, ("tronco", "pernas", "bracos", "arma") if not p["fio"] or p["bate"] else ("tronco", "bracos")); p["so_vestindo"] = np.array([c if x["osso"].startswith("upperarm") and not p["fio"] else 0 for x, c in zip(CORPO["R"], p["COBRE"])], np.int64); p["COBRE"] = p["COBRE"] if p["COBRE"].any() or p["fio"] else FORCA      # vestindo: a arma fica por fora da saia; o braço, por baixo da capa
+    p["MG"], p["COBRE"] = CO.folgas(CORPO, p, X, p["ID"], p["BE"], f_, ("tronco", "pernas", "bracos", "arma") if not p["fio"] or p["bate"] else ("tronco", "bracos")); om = [c if x["osso"].startswith("upperarm") and not p["fio"] else 0 for x, c in zip(CORPO["R"], p["COBRE"])]; p["so_vestindo"] = np.array(om if sum(om) > 1 else [0] * len(om), np.int64);      # manto que cobre os dois ombros não pode escorregar para trás deles p["COBRE"] = p["COBRE"] if p["COBRE"].any() or p["fio"] else FORCA      # vestindo: a arma fica por fora da saia; o braço, por baixo da capa
     if p["COBRE"].any(): print("COBRE", p["nome"], [x["osso"] for x, c in zip(CORPO["R"], p["COBRE"]) if c])
 PAR = CO.camadas(PANOS, normais); PN_ = {p["nome"]: p for p in PANOS}; NCAM = [0]
 def descola(Y, vezes=1, busca=True):
@@ -127,7 +127,7 @@ def descola(Y, vezes=1, busca=True):
         for c in PAR:
             if (c["NN"] < 0).all(): continue
             a, b = PN_[c["a"]], PN_[c["b"]]; N = normais(Y[c["b"]].reshape(b["nl"], b["nc"], 3), b["fecha"]).reshape(-1, 3) * b["sinal"]; CO.separa(Y[c["a"]], W_[c["a"]], a["ID"], a["BE"], Y[c["b"]], W_[c["b"]], b["ID"], b["BE"], N, c["NN"], c["lado"], .013, .022)
-def colide(p, y, w, F, N, cobre=True, cap=.02): return CO.bate(y, w, p["ID"], p["BE"], F, CORPO["T"], CORPO["NU"], CORPO["S"], p["MG"], N, p["COBRE"] if cobre else p["so_vestindo"], cap)
+def colide(p, y, w, F, N, cobre=True, cap=.02): return CO.bate(y, w, p["ID"], p["BE"], F, CORPO["T"], CORPO["NU"], CORPO["S"], p["MG"], N, p["COBRE"] if cobre else p["so_vestindo"], cap, 10 ** 6 if cobre else int(p["nl"] * .4) * p["nc"])
 USO = sorted({x["osso"] for x in CORPO["R"] if x["osso"] != "_haste"} | {b for p in PANOS for b in [*p["ossos"], p["pai"]]} | {"pelvis"})
 def ligas(p):
     G, nl, nc = p["G"], p["nl"], p["nc"]; L = []
@@ -137,22 +137,24 @@ def ligas(p):
                 if p["fio"] and di: continue
                 a, b = j + dj, i + di
                 if p["fecha"]: b %= nc
-                if 0 <= a < nl and 0 <= b < nc and (a, b) != (j, i): L.append((j * nc + i, a * nc + b, np.linalg.norm(G[j, i] - G[a, b]), min(1, k)))
+                if 0 <= a < nl and 0 <= b < nc and (a, b) != (j, i): L.append((j * nc + i, a * nc + b, np.linalg.norm(G[j, i] - G[a, b]), min(1, k), 1.30 if p["fecha"] and di else 1.))      # saia inteiriça: a barra abre até 30% quando a perna passa, como um evasê
     cores = []
     for x in L:
         for c in cores:
             if x[0] not in c[0] and x[1] not in c[0]: c[0].update(x[:2]); c[1].append(x); break
         else: cores.append(({x[0], x[1]}, [x]))
-    return [(np.array([y[0] for y in c]), np.array([y[1] for y in c]), np.array([y[2] for y in c]), np.array([y[3] for y in c])) for _, c in cores]
-for p in PANOS: L = ligas(p); p["fios"] = tuple(np.concatenate([x[i] for x in L]) for i in range(4)); p["fios"] = (p["fios"][0].astype(np.int64), p["fios"][1].astype(np.int64), p["fios"][2], p["fios"][3])
-def estica(y, w, A, B, C, K):
+    return [(np.array([y[0] for y in c]), np.array([y[1] for y in c]), np.array([y[2] for y in c]), np.array([y[3] for y in c]), np.array([y[4] for y in c])) for _, c in cores]
+for p in PANOS: L = ligas(p); p["fios"] = tuple(np.concatenate([x[i] for x in L]) for i in range(5)); p["fios"] = (p["fios"][0].astype(np.int64), p["fios"][1].astype(np.int64), *p["fios"][2:])
+def estica(y, w, A, B, C, K, S):
     """puxa de volta cada fio que esticou, um depois do outro"""
     for q in range(len(A)):
         a, b = A[q], B[q]; W = w[a] + w[b]
         if W == 0: continue
         dx, dy, dz = y[b, 0] - y[a, 0], y[b, 1] - y[a, 1], y[b, 2] - y[a, 2]; l = math.sqrt(dx * dx + dy * dy + dz * dz)
         if l < 1e-6: continue
-        c = (l - C[q]) / l / W * K[q]; u, v = c * w[a], c * w[b]
+        r = C[q]
+        if l > r: r = min(l, r * S[q])
+        c = (l - r) / l / W * K[q]; u, v = c * w[a], c * w[b]
         y[a, 0] += dx * u; y[a, 1] += dy * u; y[a, 2] += dz * u; y[b, 0] -= dx * v; y[b, 1] -= dy * v; y[b, 2] -= dz * v
 try:
     from numba import njit; estica = njit(cache=False)(estica)      # sem o numba também roda, só que bem mais devagar

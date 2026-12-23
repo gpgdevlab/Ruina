@@ -17,7 +17,7 @@ def mede(bpy, arm, escala, ossos=(), haste=None):
         """arma presa na mão: (osso que o jogo anima e carrega ela, quanto a malha foi deslocada por causa da mão maior)"""
         b = BS.get(n); c = []
         while b is not None and not b.name.startswith(("hand_", "lowerarm_")): c.append(b); b = b.parent
-        if b is None or not c or not any(x.name.startswith(("arma", "i_", "adaga")) for x in c): return None
+        if b is None or not c or any(x.name.startswith(("index", "middle", "ring", "pinky", "thumb", "pano_", "hand_")) for x in c): return None
         topo = c[-1]; e = escala.get(topo.name); d = (np.array(topo.head_local) - np.array(b.head_local)) * (1 - 1 / e) if e else np.zeros(3); vivo = next((x.name for x in c if x.name in ossos), b.name); return ("_haste" if haste in [x.name for x in c] else vivo), topo.name, tuple(d)
     def dono(n):
         b = BS.get(n)
@@ -104,9 +104,9 @@ def raio(T, NU, S, b, s, px, py):
     j = int(t) % nt; t -= int(t); j2 = (j + 1) % nt
     return k * ((1 - u) * ((1 - t) * T[b, i, j] + t * T[b, i, j2]) + u * ((1 - t) * T[b, i + 1, j] + t * T[b, i + 1, j2]))
 @njit(cache=False)
-def bate(y, w, ID, BE, F, T, NU, S, MG, NO, COBRE, cap):
+def bate(y, w, ID, BE, F, T, NU, S, MG, NO, COBRE, cap, alto):
     """empurra para fora do corpo cada ponto do pano que entrou, repartindo entre os nós. MG: folga de cada ponto para cada osso (< -1 = não bate).
-    NO: lado de fora do pano; COBRE[b] = 1: o pano tem que ficar por cima desse osso, então sai pelo lado certo mesmo que tenha cruzado"""
+    NO: lado de fora do pano; COBRE[b] = 1: o pano tem que ficar por cima desse osso, então sai pelo lado certo mesmo que tenha cruzado (só até o nó `alto`: a ponta solta pode virar do avesso)"""
     tocou = 0
     for q in range(len(ID)):
         i0, i1, i2, i3 = ID[q, 0], ID[q, 1], ID[q, 2], ID[q, 3]; b0, b1, b2, b3 = BE[q, 0], BE[q, 1], BE[q, 2], BE[q, 3]; den = b0 * b0 * w[i0] + b1 * b1 * w[i1] + b2 * b2 * w[i2] + b3 * b3 * w[i3]
@@ -124,7 +124,7 @@ def bate(y, w, ID, BE, F, T, NU, S, MG, NO, COBRE, cap):
             r += g; pen = r - ro
             if pen <= 0: continue
             ro = max(ro, 1e-5); nx = (px * F[b, 2, 0] + py * F[b, 3, 0]) / ro; ny = (px * F[b, 2, 1] + py * F[b, 3, 1]) / ro; nz = (px * F[b, 2, 2] + py * F[b, 3, 2]) / ro
-            if COBRE[b]:
+            if COBRE[b] and i0 < alto:
                 ox, oy, oz = NO[i0, 0] * COBRE[b], NO[i0, 1] * COBRE[b], NO[i0, 2] * COBRE[b]      # -1: a coisa fica por fora do pano (arma na frente da saia)
                 if nx * ox + ny * oy + nz * oz < .1:
                     a = ox * F[b, 2, 0] + oy * F[b, 2, 1] + oz * F[b, 2, 2]; c = ox * F[b, 3, 0] + oy * F[b, 3, 1] + oz * F[b, 3, 2]; h = a * a + c * c
