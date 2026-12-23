@@ -73,6 +73,17 @@ static func de(jogador: int, personagem: String) -> int:
 static func id_de(jogador: int, personagem: String) -> String:
 	return opcoes(personagem)[de(jogador, personagem)][0]
 
+## textos que mudam com a roupa: "skins" nos dados do personagem ({id da roupa: {"titulo", "especiais": {tipo: nome}}})
+static func _textos(personagem: String, sid: String) -> Dictionary:
+	return Personagens.dados(personagem).get("skins", {}).get(sid, {})
+
+static func titulo(personagem: String, sid: String) -> String:
+	return String(_textos(personagem, sid).get("titulo", Personagens.dados(personagem).get("titulo", "")))
+
+## nome do especial para mostrar na tela (a contagem de golpes continua pelo nome normal)
+static func nome_especial(personagem: String, sid: String, esp: Dictionary) -> String:
+	return String(_textos(personagem, sid).get("especiais", {}).get(esp.get("tipo", ""), esp.get("nome", "especial")))
+
 ## uma skin ao acaso (CPU/arcade): metade das vezes a normal
 static func sortear(personagem: String) -> int:
 	var n := quantas(personagem)

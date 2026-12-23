@@ -123,7 +123,23 @@
     "Nos lixões, as crianças agora dormem sem medo. Toda noite, uma alcateia de ferro-velho dá a volta no acampamento, e o maior dos lobos tem a ponta do pelo preta."
    ],
    "provocacao": "Coisa quebrada não me assusta. Eu conserto, ou então eu visto.",
-   "resposta_ao_rei": "O seu trono é sucata, Rei. E sucata é comigo."
+   "resposta_ao_rei": "O seu trono é sucata, Rei. E sucata é comigo.",
+   "skins": {
+    "futurista": {
+     "motivo": "Varko cresceu nos lixões sob a cidade caída, catando o que os deuses jogavam fora. Numa carcaça de máquina achou um estilhaço que bufava. Desde então a sucata obedece a ele, e de noite a manada pede que ele fareje o resto do cristal.",
+     "final": [
+      "Quando o Rei cai, sobra do trono um monte de cacos. Varko escolhe os melhores, sopra a poeira e encaixa um por um na máscara do rinoceronte.",
+      "Nos lixões, as crianças agora dormem sem medo. Toda noite, uma manada de ferro-velho dá a volta no acampamento, e o maior dos rinocerontes tem a ponta do chifre acesa."
+     ]
+    },
+    "propria": {
+     "motivo": "Varko cresceu nos lixões sob a cidade caída, catando o que os deuses jogavam fora. Numa carcaça de máquina achou um estilhaço que rosnava. Desde então a sucata obedece a ele, e de noite o bando pede que ele fareje o resto do cristal.",
+     "final": [
+      "Quando o Rei cai, sobra do trono um monte de cacos. Varko escolhe os melhores, sopra a poeira e encaixa um por um na máscara do crocodilo.",
+      "Nos lixões, as crianças agora dormem sem medo. Toda noite, um bando de ferro-velho dá a volta no acampamento, e o maior dos crocodilos tem escamas de pneu."
+     ]
+    }
+   }
   },
   "TISNE": {
    "motivo": "No dia em que o cristal rachou, o sol piscou. Na pedra queimada do pátio ficou a sombra de alguém que ninguém lembra, e a sombra se levantou. Tisne procura quem ele era antes de ser mancha.",

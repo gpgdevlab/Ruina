@@ -91,8 +91,10 @@ static func texto() -> Dictionary:
 		if _txt.is_empty(): push_error("ModoHistoria: não consegui ler " + ARQ_TEXTO)
 	return _txt
 
-static func dados_lutador(id: String) -> Dictionary:
-	return texto().get("lutadores", {}).get(id, {})
+## textos do lutador; "skins" troca só os que mudam com a roupa (o animal do VARKO)
+static func dados_lutador(id: String, roupa := "normal") -> Dictionary:
+	var d: Dictionary = texto().get("lutadores", {}).get(id, {})
+	return d.merged(d.get("skins", {}).get(roupa, {}), true)
 
 ## fala de rivalidade entre os dois (ordem [quem fala primeiro, fala, quem responde, fala]) ou []
 static func rivalidade(a: String, b: String) -> Array:

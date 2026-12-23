@@ -653,7 +653,7 @@ func _painel(lado: int) -> void:
 		var d := Personagens.dados(id)
 		var nome: String = d["nome"]
 		CZ.txt(ui, CZ.G, bx, 158, nome, CZ.OSSO, anc)
-		CZ.txt(ui, CZ.P, bx + (CZ.larg(CZ.G, nome) + 7) * -anc, 158, String(d["titulo"]).to_upper(), CZ.AMA, anc)
+		CZ.txt(ui, CZ.P, bx + (CZ.larg(CZ.G, nome) + 7) * -anc, 158, Skins.titulo(id, Skins.opcoes(id)[skin[lado]][0]).to_upper(), CZ.AMA, anc)
 		# estilo de luta e roupa, na beirada
 		CZ.etiqueta(ui, CZ.P, bx, 112, Estilos.de(id).get("nome", ""), CZ.TINTA, CZ.OSSO, anc, 4)
 		if Skins.quantas(id) > 1:
@@ -709,7 +709,7 @@ func _comandos() -> void:
 			var de: Dictionary = lista[k]
 			var setas := _setas_comando(String(de.get("comando", "qcf")), frente)
 			var bot := "+ CHUTE" if String(de.get("botao", "P")) == "K" else "+ SOCO"
-			var esp: String = String(de.get("nome", "especial")).to_upper()
+			var esp := Skins.nome_especial(_id(lado), Skins.opcoes(_id(lado))[skin[lado]][0], de).to_upper()
 			var y := 162 + k * 11
 			var x := 5 if lado == 0 else W - 5 - (setas.size() * 10 + 4 + CZ.larg(CZ.P, bot) + 6 + CZ.larg(CZ.P, esp))
 			for dv in setas:

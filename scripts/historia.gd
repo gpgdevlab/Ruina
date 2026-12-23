@@ -105,7 +105,7 @@ func _nome(id: String) -> String:
 
 func _titulo_de(id: String) -> String:
 	if id == MH.CHEFE: return String(MH.texto().get("solennar", {}).get("titulo", "O Rei Sem Coroa"))
-	return String(Personagens.dados(id).get("titulo", ""))
+	return Skins.titulo(id, _roupa(id))
 
 func _montar_prologo() -> void:
 	var tx := MH.texto()
@@ -114,7 +114,7 @@ func _montar_prologo() -> void:
 		paginas.append({"tipo": "narra", "titulo": "PRÓLOGO", "texto": pr[i], "sub": "%d DE %d" % [i + 1, pr.size()]})
 	var j := MH.jogador
 	paginas.append({"tipo": "narra", "titulo": _nome(j), "sub": _titulo_de(j).to_upper(),
-		"texto": MH.dados_lutador(j).get("motivo", ""), "retrato": j})
+		"texto": MH.dados_lutador(j, _roupa(j)).get("motivo", ""), "retrato": j})
 
 func _montar_pre_luta() -> void:
 	var j := MH.jogador
@@ -146,7 +146,7 @@ func _montar_final() -> void:
 	var tom := Color(0.4, 0.32, 0.5)
 	paginas.append({"tipo": "fala", "quem": MH.CHEFE, "texto": s.get("derrota", ""), "esq": j, "dir": MH.CHEFE,
 		"titulo": "VITÓRIA", "tom": Color(0.24, 0.18, 0.4)})
-	var fin: Array = MH.dados_lutador(j).get("final", [])
+	var fin: Array = MH.dados_lutador(j, _roupa(j)).get("final", [])
 	for i in fin.size():
 		paginas.append({"tipo": "narra", "titulo": "FINAL DE " + _nome(j), "texto": fin[i], "retrato": j, "tom": tom,
 			"sub": _titulo_de(j).to_upper()})
