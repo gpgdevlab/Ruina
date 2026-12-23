@@ -7,15 +7,19 @@ Jogo de luta 2D em pixel art, feito com Godot 4.8 e Blender. Código e artes abe
 ## Baixar e jogar
 Para Windows 64 bits, sem instalar nada:
 
-1. Baixe o **Ruina-windows.zip** na página de **[Releases](https://github.com/gpgdevlab/Ruina/releases)** e extraia a pasta.
+1. Baixe o **[Ruina-windows.zip](https://github.com/gpgdevlab/Ruina/releases/latest/download/Ruina-windows.zip)** e extraia a pasta. O link
+   entrega sempre a versão mais nova; o que mudou em cada uma está em [Releases](https://github.com/gpgdevlab/Ruina/releases).
 2. Abra o **Ruina.exe**. Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações** e em
    **Executar assim mesmo**: o aviso aparece porque o arquivo não tem assinatura digital.
 
 ## O que tem no jogo
-- **23 lutadores** e um chefe final, cada um com dois golpes especiais próprios
+- **23 lutadores**, cada um com dois golpes especiais próprios, e um chefe final
 - **10 estilos de luta**, do boxe à capoeira e à esgrima, cada um com as suas sequências e a sua vantagem
 - **Pelo menos três roupas por lutador.** No Varko e no Hexagor, algumas trocam até o bicho ou o robô inteiro, e a luta continua igual
 - **19 cenários** animados, escolhidos num mapa com 6 planetas
+- **Luz própria:** olhos, runas, lava e armas brilham em cenário escuro, e os especiais iluminam o chão e quem está perto
+- **Sons próprios:** golpes e especiais diferentes para cada lutador, voz gravada por pessoas em 15 deles, um ambiente para cada
+  cenário e uma música para cada planeta, menos Ossara, onde só se ouve o deserto
 - Modos **versus** (contra a CPU, com três dificuldades, ou outra pessoa no mesmo computador), **treino** e **história**
 - **Treino com números:** preparação, tempo ativo, recuperação e vantagem de cada golpe, com as áreas de acerto na tela
 - Teclado e controles de Xbox e PlayStation, com botões configuráveis
@@ -24,9 +28,9 @@ Para Windows 64 bits, sem instalar nada:
 |---|---|
 | ![Escolha de lutador](docs/escolha.png) | ![Tela de VS: Cássio contra o Hexagor Hidra](docs/vs.png) |
 | ![Mapa dos mundos](docs/mundos.png) | ![Escolha do palco dentro do planeta](docs/planeta.png) |
-| ![Cássio atira em Thallow no Bosque de Ouro e Prata, com o Ollo ao lado](docs/bosque.png) | ![Vaelor e Kessa na Cidadela da Chama Verde](docs/cidadela.png) |
+| ![A arma de raio do Cássio acerta Thallow no Bosque de Ouro e Prata, com o Ollo ao lado](docs/bosque.png) | ![Vaelor ergue a espada de fogo contra a defesa da Kessa na Cidadela da Chama Verde](docs/cidadela.png) |
 | ![Thor levanta Roma com o gancho no Monte Olimpo](docs/olimpo.png) | ![Nyra dá uma descarga em Sael no Hangar da Nave-Fortaleza](docs/hangar.png) |
-| ![Tisne acerta Limiar no Feixe Caído](docs/feixe.png) | ![O rinoceronte de sucata do Varko morde o Hexagor Hidra em Valmaris, a cidade afogada](docs/valmaris.png) |
+| ![O Eclipse do Tisne explode em cima do Limiar no Feixe Caído](docs/feixe.png) | ![O rinoceronte de sucata do Varko morde o Hexagor Hidra em Valmaris, a cidade afogada](docs/valmaris.png) |
 
 As seis versões do Hexagor: normal, furtivo, Fóssil, Enxame, Maré e Hidra.
 
@@ -79,6 +83,7 @@ ponha uma linha em `data/planetas.json` (sem isso, ele aparece em A Ruína).
 ## Licença
 - **Código:** [GPL-3.0 ou posterior](LICENSE)
 - **Artes, sons, história e modelos:** [CC BY-SA 4.0](LICENSE-ASSETS)
+- **Gravações de vozes e efeitos:** a licença de cada autor, listada em [AUTORES.md](tools/sons/gravacoes/AUTORES.md)
 - **Fontes das letras:** SIL Open Font License, dos autores originais
 
 Créditos e detalhes em [CREDITOS.md](CREDITOS.md).
