@@ -10,9 +10,15 @@ NT = 24; PASSO = .028
 ELOS = [("pelvis", "spine_01"), ("spine_01", "spine_02"), ("spine_02", "spine_03"), ("spine_03", "neck_01"), ("neck_01", "head"), ("head", None)] + [(a + l, (b + l) if b else None) for l in "lr" for a, b in (("clavicle_", "upperarm_"), ("upperarm_", "lowerarm_"), ("lowerarm_", "hand_"), ("hand_", "middle_01_"), ("thigh_", "calf_"), ("calf_", "foot_"), ("foot_", "ball_"))]
 GRUPO = lambda b: "bracos" if b.startswith(("upperarm", "lowerarm", "hand")) else "pernas" if b.startswith(("thigh", "calf", "foot")) else "cabeca" if b in ("head", "neck_01") else "tronco"
 FORA = ("wing", "arma", "i_", "coroa", "antena", "asa", "cauda"); ROSTO = ("olho", "iris", "cilio", "sobrancelha", "boca", "palpebra", "sombra", "pupila")
-def mede(bpy, arm, escala):
+def mede(bpy, arm, escala, ossos=(), haste=None):
     """devolve [{osso, o, d, e1, e2 (em repouso), s0, s1, tab, cap, rmax, grupo}] a partir das malhas duras do modelo"""
-    BS = arm.data.bones; nomes = [a for a, _ in ELOS if a in BS]; PT = {b: [] for b in nomes}; MAO = {"hand_l": [], "hand_r": []}
+    BS = arm.data.bones; nomes = [a for a, _ in ELOS if a in BS]; PT = {b: [] for b in nomes}; MAO = {"hand_l": [], "hand_r": []}; AR = {}
+    def arma(n):
+        """arma presa na mão: (osso que o jogo anima e carrega ela, quanto a malha foi deslocada por causa da mão maior)"""
+        b = BS.get(n); c = []
+        while b is not None and not b.name.startswith(("hand_", "lowerarm_")): c.append(b); b = b.parent
+        if b is None or not c or not any(x.name.startswith(("arma", "i_", "adaga")) for x in c): return None
+        topo = c[-1]; e = escala.get(topo.name); d = (np.array(topo.head_local) - np.array(b.head_local)) * (1 - 1 / e) if e else np.zeros(3); vivo = next((x.name for x in c if x.name in ossos), b.name); return ("_haste" if haste in [x.name for x in c] else vivo), topo.name, tuple(d)
     def dono(n):
         b = BS.get(n)
         while b is not None and b.name not in PT:
@@ -25,6 +31,10 @@ def mede(bpy, arm, escala):
         for v in me.vertices:
             g = max(v.groups, key=lambda g: g.weight, default=None); D.append(alvo.get(g.group) if g else None)
         D = np.array([x or "" for x in D]); C = np.zeros(len(me.polygons) * 3); me.polygons.foreach_get("center", C); ini = np.zeros(len(me.polygons), int); me.polygons.foreach_get("loop_start", ini); vi = np.zeros(len(me.loops), int); me.loops.foreach_get("vertex_index", vi); DC = D[vi[ini]] if len(ini) else D[:0]
+        av = {g.index: arma(g.name) for g in o.vertex_groups}
+        for v in me.vertices if any(av.values()) else ():
+            g = max(v.groups, key=lambda g: g.weight, default=None); a = av.get(g.group) if g else None
+            if a: AR.setdefault(a[:2], []).append(P[v.index] - a[2])
         for l in "lr":
             G = {g.index for g in o.vertex_groups if g.name == "hand_" + l}; m = [v.index for v in me.vertices if any(g.group in G and g.weight > .5 for g in v.groups)]
             if m: MAO["hand_" + l].append(P[m])
@@ -50,6 +60,12 @@ def mede(bpy, arm, escala):
             if not n.any(): break
             z = np.stack([np.roll(tab, 1, 1), np.roll(tab, -1, 1), np.vstack([tab[1:], tab[-1:]]), np.vstack([tab[:1], tab[:-1]])]); ok = ~np.isnan(z); q_ = np.where(ok, z, 0).sum(0) / np.maximum(1, ok.sum(0)); tab = np.where(n & ok.any(0), q_, tab)
         z = np.pad(tab, ((1, 1), (0, 0)), mode="edge"); z = .5 * z[1:-1] + .25 * (z[2:] + z[:-2]); z = .5 * z + .25 * (np.roll(z, 1, 1) + np.roll(z, -1, 1)); tab = np.maximum(tab, z); alto = min(.09, .8 * tab[0].mean()) if b.startswith(("thigh", "upperarm")) else 0.; R.append(dict(osso=b, o=o, d=d, e1=e1, e2=e2, s0=s0, s1=s1, tab=tab, cap=min(.05, .5 * tab[[0, -1]].mean()), alto=alto, grupo=GRUPO(b)))      # alto: na virilha e no ombro a malha se comprime ao dobrar, então o começo do osso é arredondado para dentro
+    for (b, topo), v in AR.items():      # arma: o eixo é o lado mais comprido dela
+        v = np.array(v)
+        if len(v) < 8: continue
+        o = v.mean(0); d = np.linalg.svd(v - o, full_matrices=False)[2][0]; e1 = np.cross(d, [0, 1., 0] if abs(d[1]) < .8 else [1., 0, 0]); e1 /= np.linalg.norm(e1); e2 = np.cross(d, e1); s = (v - o) @ d; r = np.hypot((v - o) @ e1, (v - o) @ e2); s0, s1 = s.min(), s.max()
+        if s1 - s0 < .12: continue
+        nu = max(3, int(math.ceil((s1 - s0) / .035))); iu = np.clip(((s - s0) / (s1 - s0) * nu).astype(int), 0, nu - 1); z = np.array([np.percentile(r[iu == i], 90) if (iu == i).any() else np.nan for i in range(nu)]); k = np.arange(nu); z = np.interp(k, k[~np.isnan(z)], z[~np.isnan(z)]); R.append(dict(osso=b, o=o, d=d, e1=e1, e2=e2, s0=s0, s1=s1, tab=np.repeat(np.clip(z, .008, .09)[:, None], NT, 1), cap=.02, alto=0., grupo="arma"))
     n = max(len(x["tab"]) for x in R); T = np.zeros((len(R), n, NT))
     for i, x in enumerate(R): T[i, :len(x["tab"])] = x["tab"]; x["rmax"] = x["tab"].max()
     C = dict(R=R, T=T, NU=np.array([len(x["tab"]) for x in R]), S=np.array([[x["s0"], x["s1"], x["cap"], x["rmax"], x["alto"]] for x in R]), F=np.array([[x["o"], x["d"], x["e1"], x["e2"]] for x in R])); return C
@@ -109,7 +125,7 @@ def bate(y, w, ID, BE, F, T, NU, S, MG, NO, COBRE, cap):
             if pen <= 0: continue
             ro = max(ro, 1e-5); nx = (px * F[b, 2, 0] + py * F[b, 3, 0]) / ro; ny = (px * F[b, 2, 1] + py * F[b, 3, 1]) / ro; nz = (px * F[b, 2, 2] + py * F[b, 3, 2]) / ro
             if COBRE[b]:
-                ox, oy, oz = NO[i0, 0], NO[i0, 1], NO[i0, 2]
+                ox, oy, oz = NO[i0, 0] * COBRE[b], NO[i0, 1] * COBRE[b], NO[i0, 2] * COBRE[b]      # -1: a coisa fica por fora do pano (arma na frente da saia)
                 if nx * ox + ny * oy + nz * oz < .1:
                     a = ox * F[b, 2, 0] + oy * F[b, 2, 1] + oz * F[b, 2, 2]; c = ox * F[b, 3, 0] + oy * F[b, 3, 1] + oz * F[b, 3, 2]; h = a * a + c * c
                     if h > .15: pq = px * a + py * c; pen = (-pq + math.sqrt(max(0., pq * pq + h * (r * r - ro * ro)))) / h; nx, ny, nz = ox, oy, oz
@@ -123,7 +139,7 @@ def folgas(C, p, X, ID, BE, folga, ligados):
     n, nb = len(ID), len(C["R"]); MG = np.full((n, nb), -9.); P = np.einsum("qk,qkc->qc", BE, X[ID]); nl, nc = p["nl"], p["nc"]; de = (BE * (ID // nc)).sum(1) / max(1, nl - 1); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(X.reshape(nl, nc, 3), axis=0), axis=-1).mean(1))]); perto = np.interp(de, np.linspace(0, 1, nl), L); COBRE = np.zeros(nb, np.int64); F = C["F"]
     for b, x in enumerate(C["R"]):
         if x["grupo"] not in ligados: continue
-        v = P - F[b, 0]; s, px, py = v @ F[b, 1], v @ F[b, 2], v @ F[b, 3]; r = np.array([raio(C["T"], C["NU"], C["S"], b, a, c, d) for a, c, d in zip(s, px, py)]); sob = np.where(r > 0, np.hypot(px, py) - r, 1.); braco = x["grupo"] != "tronco"; m = np.full(n, folga); y = sob < folga
+        v = P - F[b, 0]; s, px, py = v @ F[b, 1], v @ F[b, 2], v @ F[b, 3]; r = np.array([raio(C["T"], C["NU"], C["S"], b, a, c, d) for a, c, d in zip(s, px, py)]); sob = np.where(r > 0, np.hypot(px, py) - r, 1.); braco = x["grupo"] != "tronco"; y = None; m = np.full(n, folga); y = sob < folga
         if braco: COBRE[b] = int(x["grupo"] == "bracos" and (y & (de > .12)).sum() > 3); y = y & (de < .25)
         m[y] = np.maximum(sob[y], -.06); MG[:, b] = m - (np.maximum(0, .08 - perto) * .6 if braco else np.maximum(0, .04 - perto) * .5)      # junto da costura quem manda é a costura
     return MG, COBRE
