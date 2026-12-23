@@ -35,6 +35,8 @@ Medição final em andamento: a tabela entra aqui quando o torneio completo term
 | "ARMAS" juntava martelo, bastão, espada e gente sem arma | Cinco estilos no lugar de um | `estilos.gd` |
 | A CPU não emendava, não punia erro e quase não seguia quem levantava | Continua a sequência, pune com o golpe mais forte que alcança, segue no ar e usa o jeito do estilo | `cpu.gd` |
 | A CPU só via um golpe como ameaça a menos de 125 px, então ninguém defendia arma comprida | Agora ela olha o alcance do golpe que está vindo | `_ameaca` |
+| Defender um golpe longo jogava o defensor mais 40 px para trás: a Crysse recuperava a distância ideal de graça | A ponta da arma empurra menos, e quem defende de longe ganha chão. Só isto derrubou as vitórias dela de 72% para 47%, sem mexer no dano | `_empurra` |
+| A CPU reagia com a mesma chance a um soco de 5 quadros e a um golpe de 22 que vem de longe | Golpe lento e longo é mais fácil de ver e defender; e ela corre para punir até 200 px | `_da_para_ver` |
 | ↓+soco e depois ↓+soco forte saía como "↓↓", que é especial de alguns | Um ↓ que já serviu para um golpe não conta de novo no comando | `_comando` |
 | O cajado da Iskra era desenhado em um lugar e acertava em outro | Pose refeita a partir da ponta que o jogo usa | `haste_na_tela.py` |
 

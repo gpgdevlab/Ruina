@@ -1512,6 +1512,12 @@ func _receber_corpo(atacante: Lutador, g: Dictionary, ponto: Vector2, de_x: floa
 		if _dbg_esp: print("[especial] %s acertou (%s)" % [atacante.personagem, estado])
 		if estado != "defendendo" and fx != "": atacante._fx(fx, ponto, 22)
 
+## a ponta da arma comprida empurra menos: quem defende de longe ganha chão, em vez de voltar para onde a arma quer
+func _empurra(atacante: Lutador, g: Dictionary) -> float:
+	var longe := absf(position.x - atacante.position.x) - ALCANCE_LIVRE - 15.0
+	if longe <= 0.0 or g.get("nome", "") != atacante.golpe.get("nome", "-") or atacante.estado != "golpe": return g["empurra"]
+	return g["empurra"] * clampf(1.0 - longe / 50.0, 0.25, 1.0)
+
 ## recebe um golpe (de um lutador ou de um projétil). Devolve false se não pegou (invencível).
 func receber(atacante: Lutador, g: Dictionary, ponto: Vector2, de_x: float) -> bool:
 	if invencivel or estado == "nocaute": return false
@@ -1579,7 +1585,7 @@ func receber(atacante: Lutador, g: Dictionary, ponto: Vector2, de_x: float) -> b
 		vida -= maxf(dano, 0.0)
 		estado = "defendendo"; duracao_estado = _tempo_preso(atacante, g, true)
 		agachado = agach
-		empurrao = lado * g["empurra"] * 1.15
+		empurrao = lado * _empurra(atacante, g) * 1.15
 		tocar("crouch_block" if agachado else "block", 1.0, true)
 		if perfeita:   # sem dano, sem gastar guarda, e quem bateu fica preso no golpe mais um instante
 			vida += maxf(dano, 0.0); dano = 0.0
@@ -1634,7 +1640,7 @@ func receber(atacante: Lutador, g: Dictionary, ponto: Vector2, de_x: float) -> b
 			bateu_parede = do_golpe and g.get("forca", "") == "forte" and absf(position.x) >= limite_x - 6.0 and signf(position.x) == lado
 			if bateu_parede and _golpes_levados <= 2: duracao_estado += 0.1   # bate as costas na parede: fica aberto um pouco mais
 			agachado = agach
-			empurrao = lado * g["empurra"]
+			empurrao = lado * _empurra(atacante, g)
 			if agachado:
 				tocar("crouch", 1.0, true)
 			else:

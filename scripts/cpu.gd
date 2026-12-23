@@ -137,7 +137,7 @@ func decidir(eu: Lutador) -> Dictionary:
 		if Lutador._dbg_esp: print("[cpu] ", eu.personagem, " ameaca=", ameaca, " resp=", resp, " estado=", eu.estado)
 		if rng.randf() < reacao * 1.3 and float(resp[0]) >= 0.5 and eu.estado in ["parado", "andando", "agachado"]:
 			plano = "especial"; _esp_k = resp[1]; tempo_plano = 0.3; _apertou = false
-		elif rng.randf() < reacao * _jeito(eu, "defesa") and plano not in ["pulo_frente"]:
+		elif rng.randf() < minf(0.9, reacao * (1.0 + _da_para_ver(op))) * _jeito(eu, "defesa") and plano not in ["pulo_frente"]:
 			match ameaca:
 				"projetil_longe":
 					plano = "pulo_frente" if rng.randf() < 0.45 else "defender"
@@ -166,7 +166,7 @@ func decidir(eu: Lutador) -> Dictionary:
 			if cg != "":
 				e[BOTAO[cg][0]] = true; e["y"] = float(BOTAO[cg][1]); ultima = e; return e
 			if _algum_alcanca(eu): plano = "atacar"; espera = 0.0; _apertou = false; tempo_plano = 0.3
-			elif dist < 150.0: e["arranque"] = 1; plano = "atacar"; espera = 0.0; _apertou = false; tempo_plano = 0.4
+			elif dist < 200.0: e["arranque"] = 1; plano = "atacar"; espera = 0.0; _apertou = false; tempo_plano = 0.45
 	elif not errou: _viu_erro = false
 	# ----- planos -----
 	if tempo_plano <= 0.0 and eu.estado in ["parado", "andando", "agachado"]:
@@ -524,6 +524,12 @@ func _atacar(eu: Lutador, op: Lutador, e: Dictionary, frente: float) -> bool:
 	e[BOTAO[escolhido][0]] = true
 	if BOTAO[escolhido][1] > 0.0: e["y"] = 1.0
 	return true
+
+## golpe lento que vem de longe dá tempo de ver e defender, como para uma pessoa (0 = não dá, 1 = dá de sobra)
+func _da_para_ver(op: Lutador) -> float:
+	if op.estado != "golpe" or op.golpe.is_empty(): return 0.0
+	var sai := float(op.golpe["ativo"][0]) / maxf(0.1, float(op.golpe["vel"]) * float(op.golpe.get("acel", 1.0))) * 60.0
+	return clampf((sai - 12.0) / 10.0, 0.0, 1.0) * clampf((float(op.golpe.get("alcance", 0.0)) - 110.0) / 40.0, 0.0, 1.0)
 
 ## que perigo está vindo: "" (nenhum), "golpe", "ar", "projetil" (perto), "projetil_longe"
 func _ameaca(eu: Lutador, op: Lutador, dist: float) -> String:
