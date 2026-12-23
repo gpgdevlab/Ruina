@@ -152,4 +152,4 @@ mt = peca("martelo", pt, [fer, our, luz, cou, cor], "mart"); mt["centro"], mt["e
 fr_, la_, _ = eixos_mao("r"); ex_ = np.cross(la_, fr_)      # o pulso joga o martelo para a frente no golpe baixo e no aéreo (antes ele ficava escondido atrás da bota)
 torce_em("hand_r", ex_, "crouch_kick", [0, 0, 0, 0, 18, 40, 54, 58, 50, 30, 12, 0]); torce_em("hand_r", ex_, "jump_punch", [0, 0, 0, 0, 0, -8, -22, -34, -44, -38])
 osso_arma(cc + hd * .06, "mart")      # quem acerta é a cabeça do martelo
-salva(sai)
+perfil(.012); salva(sai)

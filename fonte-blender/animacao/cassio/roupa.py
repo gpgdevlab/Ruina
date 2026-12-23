@@ -126,4 +126,4 @@ def cola(g, z, e):      # se o raio passa por baixo do queixo, sobe até achar p
         try: return R0.cola(g, z, e)
         except ValueError: z += .0015
 G = np.array([[cola(g, cima(g) + (baixo(g) - cima(g)) * v, .0020) for g in np.linspace(-108, 108, 73)] for v in np.linspace(0, 1, 14)]); peca("barba", placa(G, .003)[:1], m_("barba"), "head", True)      # só a face de fora: a borda com espessura virava um risco escuro na bochecha
-salva(sai)
+perfil(.008); salva(sai)

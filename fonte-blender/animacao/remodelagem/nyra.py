@@ -77,4 +77,4 @@ for nome, s_ in (("aba_r", -1), ("aba_l", 1)):
         G.append(ln)
     pano(nome, G, "pelvis", COX, [1, .60, .12, .02, 0, 0, 0, 0, 0, 0, 0], folga=.006, vento=.45, bate=("tronco", "pernas"), peso=2.4, dobra=.05, dentro=.30)
     us = np.linspace(0, NC - 1, 41); veste(nome, nome, np.tile(us, (30, 1)), np.tile(np.linspace(0, NL - 1, 30)[:, None], (1, 41)), .006, [col, cob, pre], 0, 2, 1, pinta_=lambda u, q: 1 if q > NL - 1.55 or u < .22 else 0)
-M.cfg.update({"raios": {"quadril": (.126, .124), "barriga": (.112, .118), "peito": (.120, .095), "thigh_": (.102, .078), "calf_": (.078, .066), "foot_": (.060, .050), "upperarm_": (.060, .055), "lowerarm_": (.062, .055)}, "vento": {"intro": [0, 1.6, .3], "victory": [0, 1.6, .3], "idle": [0, 1.2, .1]}}); salva(sai)
+M.cfg.update({"raios": {"quadril": (.126, .124), "barriga": (.112, .118), "peito": (.120, .095), "thigh_": (.102, .078), "calf_": (.078, .066), "foot_": (.060, .050), "upperarm_": (.060, .055), "lowerarm_": (.062, .055)}, "vento": {"intro": [0, 1.6, .3], "victory": [0, 1.6, .3], "idle": [0, 1.2, .1]}}); perfil(.014); salva(sai)

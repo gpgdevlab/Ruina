@@ -62,6 +62,21 @@ for l_, c_ in CFG.get("palma", {}).items():
     for a_ in POSE:
         L_, u_ = vira_palma(*POSE[a_], l_, np.array(c_[0]), np.array(c_[1]), c_[2]); POSE[a_] = (L_, POSE[a_][1])
         if max(u_) > .01 and (not SO or a_ in SO): print("PALMA %s %-13s %d de %d quadros" % (l_, a_, sum(x > .5 for x in u_), len(u_)))
+def de_perfil(L, T, alvo, limite):
+    """vira a cabeça em volta da vertical até faltarem `alvo` graus para o perfil visto pela câmera do jogo (yaw -70). A raiz do osso não sai do lugar, então
+    o golpe e as caixas de acerto não mudam. Não mexe em quem já passou do perfil (giro) nem em cabeça deitada"""
+    m = IX["head"]; L = L.copy(); gira = []
+    for k in range(len(L)):
+        G = fk(L[k], T[k]); f = rigido(G[m])[:3, :3] @ R0[m][:3, :3].T @ np.array([0., -1., 0.]); az = math.degrees(math.atan2(f[1], f[0])); inc = abs(math.degrees(math.asin(max(-1., min(1., f[2])))))
+        d = -70 - alvo - az; d = d + 360 if d < -180 else d; u = min(1., max(0., (62 - inc) / 27)); d = limite * math.tanh(max(0., d) / limite) * u * u * (3 - 2 * u) if d < 100 else 0.; gira.append(d)
+        if d < .1: continue
+        H = np.eye(4); H[:3, :3] = rot(np.array([0., 0., 1.]), math.radians(d)); H = H @ G[m]; H[:3, 3] = G[m][:3, 3]; L[k, m] = np.linalg.inv(G[PAI[m]] @ np.linalg.inv(R0[PAI[m]]) @ R0[m]) @ H
+    return L, gira
+if "perfil" in CFG:
+    for a_ in POSE:
+        if a_ == "passinho": continue      # a dança é para quem está assistindo
+        L_, u_ = de_perfil(*POSE[a_], *CFG["perfil"]); POSE[a_] = (L_, POSE[a_][1])
+        if not SO or a_ in SO: print("PERFIL %-13s gira de %d a %d graus" % (a_, min(u_), max(u_)))
 def empunha(nome, L, T, c):
     """arma de haste: ela fica parada onde sempre esteve (o golpe não muda) e a mão procura a melhor pegada em volta dela, quadro a quadro.
     Em cada quadro testa giro em volta da haste, inclinação da mão e altura do cotovelo; ganha o punho mais reto, sem torcer o antebraço além do
@@ -279,7 +294,9 @@ def grava(nome, L, T, R):
             for i in range(3): curva(b, "location", i, X[:, i, 3])
         if np.abs(esc - 1).max() > 1e-3:
             for i in range(3): curva(b, "scale", i, esc[:, i])
-    for i in [] if SOMA else VIVO:
+    if SOMA and "perfil" in CFG and nome != "passinho":      # só a cabeça é regravada
+        for f in [f for f in cb.fcurves if f.data_path == 'pose.bones["head"].rotation_quaternion']: cb.fcurves.remove(f)
+    for i in ([IX["head"]] if "perfil" in CFG and nome != "passinho" else []) if SOMA else VIVO:
         X = L[:, i].copy()
         if OSSOS[i] == "pelvis":
             r = R0[i][:3, :3]

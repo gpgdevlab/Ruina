@@ -101,4 +101,4 @@ for n_ in FR:      # o frasco que surge na mÃ£o no especial continua o mesmo, sÃ
     o = D[n_]; ms = [cou, eli] if n_ == "frasco_mao" else [eli]; k = max(1, len(o.data.materials)); ix_ = [min(f.material_index, len(ms) - 1) for f in o.data.polygons]; o.data.materials.clear()
     for m in ms: o.data.materials.append(m)
     o.data.polygons.foreach_set("material_index", ix_ if k > 1 else [len(ms) - 1] * len(ix_)); o.data.update()
-salva(sai)
+perfil(); salva(sai)

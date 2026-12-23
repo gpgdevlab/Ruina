@@ -202,6 +202,18 @@ def vira_palma(l, antebraco=80):
 def empunha(l, osso, c, d, pc, fr, pa):
     """arma de haste num osso próprio: ela não sai do lugar e o pano.py acha a pegada (mão por cima, punho reto). c, d: ponto e direção da haste; pc, fr, pa: o que pega() devolve"""
     M.cfg["empunha"] = dict(l=l, osso=osso, c=list(map(float, c)), d=list(map(float, d)), pc=list(map(float, pc)), o=h("hand_" + l).tolist(), fr=fr.tolist(), pa=pa.tolist())
+def perfil(nariz=0., alvo=10, limite=38):
+    """rosto de lado no jogo: puxa o nariz para fora (a 63 px por metro um nariz real some) e pede ao pano.py para virar a cabeça até faltarem `alvo` graus
+    para o perfil. limite: o máximo que o pescoço gira além da pose. O retrato não muda: ele usa uma pose só dele"""
+    M.cfg["perfil"] = [alvo, limite]
+    if not nariz: return
+    pts_ = lambda o: np.array([v.co[:] for v in o.data.vertices]); ze = np.concatenate([pts_(o) for o in D if o.type == "MESH" and o.name.startswith("iris_")])[:, 2].mean(); melhor = None
+    for o in D:
+        if o.type != "MESH" or not any(m and "pele" in m.name.lower() for m in o.data.materials): continue
+        v = pts_(o); k = np.nonzero((abs(v[:, 0]) < .012) & (v[:, 2] < ze - .012) & (v[:, 2] > ze - .055))[0]
+        if len(k) and (melhor is None or v[k, 1].min() < melhor[2][1]): melhor = (o, v, v[k[v[k, 1].argmin()]].copy())
+    o, v, p = melhor; w = np.exp(-(v[:, 0] / .0115) ** 2 - ((v[:, 2] - p[2]) / np.where(v[:, 2] > p[2], .030, .013)) ** 2) * (v[:, 1] < p[1] + .045)
+    v[:, 1] -= nariz * w; v[:, 2] -= nariz * .18 * w; o.data.vertices.foreach_set("co", v.ravel()); o.data.update(); print("NARIZ", o.name, np.round(p, 3))
 def aparece(osso, so_em=None, menos=None):
     """arma que surge do nada: so_em / menos = {ação: [primeiro quadro, último quadro]}"""
     M.cfg.setdefault("aparece", {})[osso] = [so_em, menos]

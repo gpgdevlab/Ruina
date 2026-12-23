@@ -244,6 +244,9 @@ def clean(lab, cats):
     return lab
 
 
+ROSTO = ("pele", "boca", "olho", "iris", "escuro", "sobrancelha", "sombra")
+
+
 def finalize(lab, Nf, Zf, raw, cfg):
     cats = cfg["cats"]
     luz = json.loads(str(raw["luz"]))
@@ -282,8 +285,8 @@ def finalize(lab, Nf, Zf, raw, cfg):
         k = kind[m]
         cc[k == 1] = np.array(c["dentro"], F32) if "dentro" in c else c["line_a"] * 0.6 + c["pal_a"][0] * 0.4      # dentro: linha interna de outra cor (contorno aceso por fora, escuro por dentro)
         if (k == 3).any():
-            top = c["pal_a"][max(0, c["nb"] - 2)]
-            cc[k == 3] = top * 0.35 + RIM_COL * 0.65
+            if c["nome"] in ROSTO: cc[k == 3] = c["pal_a"][max(0, c["nb"] - 3)] * 0.92 + RIM_COL * 0.08      # na pele o violeta comia a testa e o nariz
+            else: cc[k == 3] = c["pal_a"][max(0, c["nb"] - 2)] * 0.35 + RIM_COL * 0.65
         col[m] = cc
     # contorno externo 1 px (vizinhança 4), cor da categoria vizinha
     alpha = op.copy()
@@ -305,7 +308,7 @@ def finalize(lab, Nf, Zf, raw, cfg):
 
 def olho_fixo(lab, cat, ss, cats):
     """O olho tem uns 3 pixels: por votação ele muda de cara a cada quadro (ora só íris, ora só branco) e pisca.
-    Aqui ele vira um carimbo de desenho fixo, preso no centro do olho 3D: cílio em cima, íris de 1 x 2 e o branco do lado mais aberto.
+    Aqui ele vira um carimbo de desenho fixo, preso no centro do olho 3D: cílio em cima, íris de 1 x 2 e o branco atrás dela.
     Só para quem tem dict(nome="iris", fixo=True). Cabeça deitada ou olho tapado pelo cabelo: fica o que a votação deu."""
     ix = {c["nome"]: i for i, c in enumerate(cats)}
     if not ("iris" in ix and cats[ix["iris"]].get("fixo")): return lab
@@ -323,9 +326,9 @@ def olho_fixo(lab, cat, ss, cats):
             if uy < .5 * np.hypot(uy, ux): continue
         X = int((xi + .5) // ss); Y = int(round((.6 * yc + .4 * yi + .5) / ss)) - 1; esq, dir_ = (xi - x.min()) / ss, (x.max() - xi) / ss
         L = [(X, Y, I_, 0), (X, Y + 1, I_, 1)]; b = []
-        if max(esq, dir_) > .55: b.append(-1 if esq >= dir_ else 1)
-        if min(esq, dir_) > 1.05: b.append(-b[0])
-        L += [(X + s, Y + k, O_, 0 if k == 0 else 2) for s in b for k in (0, 1)]; lado = [0] + b; L += [(X + s, Y - 1, E_, 0) for s in sorted(set(lado + ([-b[0]] if b else [])))]
+        if len(grupos) > 1 and min(esq, dir_) > 1.05: b = [-1, 1]      # rosto de frente
+        elif esq > .30 or dir_ > .55: b = [1 if dir_ > 2 * esq + .8 else -1]      # de lado ele olha para o adversário: íris na frente, branco só atrás
+        L += [(X + s, Y + k, O_, 0 if k == 0 else 2) for s in b for k in (0, 1)]; lado = [0] + b; L += [(X + s, Y - 1, E_, 0) for s in sorted(set(lado))]
         feito.append((X, Y, L, b))
     for X, Y, L, b in feito:      # limpa o que a votação deixou em volta e carimba
         for yy in range(max(0, Y - 2), min(h, Y + 4)):
@@ -350,12 +353,25 @@ def olho_fixo(lab, cat, ss, cats):
     return lab
 
 
+def boca_fixa(lab, cat, ss, cats):
+    """a boca do sprite é um traço de 1 ou 2 px na posição da boca 3D. Por votação ela sumia de perfil e virava um borrão vermelho de frente"""
+    ix = {c["nome"]: i for i, c in enumerate(cats)}; B, P = ix.get("boca", -9), ix.get("pele", -9); ys, xs = np.nonzero(cat == B); h, w = lab.shape
+    if len(xs) < 4 or P < 0 or (xs.max() - xs.min()) / ss > 5: return lab      # tapada, ou retrato grande: aí tem pixel de sobra
+    lab = lab.copy(); Y, X = int((ys.mean() + .5) // ss), int(xs.max() // ss); n = 2 if (xs.max() - xs.min()) / ss > 1. else 1
+    for y, x in zip(*np.nonzero(lab // 16 == B)):
+        v = [lab[a, c] for a in range(max(0, y - 2), min(h, y + 3)) for c in range(max(0, x - 2), min(w, x + 3)) if lab[a, c] >= 0 and lab[a, c] // 16 == P]
+        if v: lab[y, x] = max(set(v), key=v.count)
+    for x in range(X - n + 1, X + 1):
+        if 0 <= Y < h and 0 <= x < w and lab[Y, x] >= 0 and lab[Y, x] // 16 in (P, B): lab[Y, x] = B * 16 + (min(int(cats[B]["nb"]) - 1, 1) if x == X and n > 1 else 0)
+    return lab
+
+
 def rotula(raw, cfg):
     """tudo o que não depende das cores da roupa: dá para pintar várias roupas com a mesma conta"""
     ss = int(raw["ss"])
     cat, band, N, Z, A, crev = shade_labels(raw, cfg)
     lab, Nf, Zf = vote(cat, band, N, Z, A, ss, cfg["cats"], crev)
-    return olho_fixo(clean(lab, cfg["cats"]), cat, ss, cfg["cats"]), Nf, Zf
+    return boca_fixa(olho_fixo(clean(lab, cfg["cats"]), cat, ss, cfg["cats"]), cat, ss, cfg["cats"]), Nf, Zf
 
 
 def stylize(raw, cfg):
