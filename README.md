@@ -60,7 +60,8 @@ No treino, `TAB` muda o que o boneco faz, `F1` mostra ou esconde as áreas de ac
 3. Importe o arquivo `project.godot` e aperte **F5**. Na primeira vez, o Godot leva alguns instantes importando as imagens.
 
 Para gerar o executável de Windows, instale os modelos de exportação (**Editor > Gerenciar modelos de exportação**) e use
-**Projeto > Exportar > Windows Desktop**.
+**Projeto > Exportar > Windows Desktop**. Depois rode `python3 tools/conserta_icone.py Ruina.exe`: o Godot 4.8 grava o
+nome do ícone errado e isso corrige. Se o Explorer continuar mostrando o ícone antigo, é o cache do Windows: mude o arquivo de pasta.
 
 ## O que tem em cada pasta
 | Pasta | Conteúdo |
