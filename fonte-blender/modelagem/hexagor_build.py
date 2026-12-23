@@ -5,10 +5,13 @@ Usa o esqueleto e as ações de outro lutador de espada; cada peça é rígida e
 uso: python hexagor_build.py <modelos/vaelor.blend> <saida/hexagor.blend> <opção>      (python com o bpy instalado)
 opção = A, B, C ou nomes do CATALOGO: braço direito, braço esquerdo, perna direita, perna esquerda e, se quiser,
 o que vai nas costas (hoje só o caudalume). O HEXAGOR do jogo é: pantera,aurilo,abissal,brasenho,caudalume
+ou o nome de uma skin de hexagor_formas.py (outras seis feras no mesmo esqueleto)
 """
-import bpy, bmesh, sys, math
+import bpy, bmesh, sys, math, os
 import numpy as np
 from mathutils import Vector, Matrix
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hexagor_formas
 
 BASE, SAIDA, OPC = sys.argv[-3:]
 # (fera, cor, luz dos olhos) de: braço direito (o da espada), braço esquerdo, perna direita, perna esquerda
@@ -19,7 +22,8 @@ CATALOGO = {n: (n, c, o) for n, c, o in [
     ("aurilo", "ardosia", "faisca"), ("caudalume", "ameixa", "magenta"),
     ("magma", "basalto", "lava"), ("geada", "gelo", "neve"), ("raio", "prata", "faisca"), ("ruina", "aco", "cristal"), ("raiz", "madeira", "jade"), ("corda", "bronze", "rubi")]}      # elementos
 ELEMENTOS = ("magma", "geada", "raio", "ruina", "raiz", "corda")
-OPCOES = [CATALOGO[n] for n in {"A": "pantera,pantera,grifo,grifo", "B": "pantera,touro,lobo,naja", "C": "dragao,pantera,pantera,pantera"}.get(OPC, OPC).split(",")]
+FORMA = hexagor_formas.FORMAS.get(OPC)          # None = as peças deste arquivo
+OPCOES = FORMA.FERAS if FORMA else [CATALOGO[n] for n in {"A": "pantera,pantera,grifo,grifo", "B": "pantera,touro,lobo,naja", "C": "dragao,pantera,pantera,pantera"}.get(OPC, OPC).split(",")]
 bpy.ops.wm.open_mainfile(filepath=BASE)
 arm = [o for o in bpy.data.objects if o.type == "ARMATURE"][0]
 V = lambda *a: Vector(a)
@@ -98,43 +102,45 @@ def bola(nome, osso, c, r, m):
 
 
 # ================================================================ TRONCO: o grifo de Aureon
-tr = Eixo(H("spine_03") + V(0, 0, .06), V(0, -1, 0)); b3 = "spine_03"
-caixa("peito", b3, tr, (.0, .075, 0), (.165, .135, .215), "marfim", .035, (.86, .80))
-caixa("costas", b3, tr, (-.175, .09, 0), (.06, .12, .15), "aco", .02)
-caixa("gola", b3, tr, (-.02, .222, 0), (.11, .030, .13), "aco", .012, (1, .7))
-# a cara do grifo no peito: testa, bico e olhos; o estilhaço brilha na testa
-perfil("grifo_testa", b3, tr, [(.12, .215), (.235, .195), (.300, .110), (.265, .055), (.12, .04)], .135, "marfim", .014, 0, .55)
-perfil("grifo_bico", b3, tr, [(.13, .070), (.290, .078), (.395, .010), (.400, -.090), (.335, -.045), (.13, -.080)], .100, "ouro", .010, 0, .36)
-perfil("grifo_boca", b3, tr, [(.13, -.070), (.300, -.055), (.300, -.105), (.13, -.130)], .080, "aco", .008, 0, .5)
-for l in (-1, 1):
-    caixa("grifo_olho%d" % l, b3, tr, (.225, .105, l * .100), (.040, .018, .020), "cristal", .004)
-bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1, matrix=Matrix.Translation(tr.p(.225, .205)) @ Matrix.Diagonal((.056, .056, .072, 1))); por("estilhaco", b3, bm, "cristal")
-# asas: três lâminas de cada lado, para cima e para trás
-for l in (-1, 1):
-    for i, (c, a) in enumerate([(.66, 34), (.58, 8), (.44, -20)]):
-        d = V(l * .26, math.cos(math.radians(a)), math.sin(math.radians(a))); e = Eixo(tr.p(-.20, .15 - i * .05, l * .10), d, V(0, -.6, 1))
-        perfil("asa%d_%d" % (l, i), b3, e, [(-.04, -.045), (.02, .062), (c * .66, .066), (c, -.014), (c * .55, -.060)], .014, "marfim", .004)
-        perfil("asab%d_%d" % (l, i), b3, e, [(-.02, -.066), (.02, -.026), (c * .60, -.030), (c * .93, -.028), (c * .52, -.084)], .016, "ouro", .003)
-# cintura: anéis de aço, depois a bacia
-for i, (b, z, r) in enumerate([("spine_02", .055, .120), ("spine_02", .0, .108), ("spine_01", .035, .112)]):
-    c = H(b) + V(0, -.012, z); tubo("cint%d" % i, b, c - V(0, 0, .026), c + V(0, 0, .026), r, r * 1.04, "prata" if i == 1 else "aco", 12)
-pv = Eixo(H("pelvis") + V(0, -.012, .0), V(0, -1, 0))
-caixa("bacia", "pelvis", pv, (0, .015, 0), (.115, .068, .155), "marfim", .022)
-perfil("fivela", "pelvis", pv, [(.09, .085), (.150, .070), (.158, -.03), (.115, -.125), (.09, -.06)], .062, "ouro", .010)
-caixa("fivela_luz", "pelvis", pv, (.156, .025, 0), (.010, .022, .026), "cristal", .004)
-for l in (-1, 1): perfil("saia%d" % l, "thigh_" + ("l" if l > 0 else "r"), pv, [(-.10, .055), (.10, .055), (.115, -.055), (.02, -.150), (-.10, -.080)], .018, "marfim", .008, -l * .178)
+tr = Eixo(H("spine_03") + V(0, 0, .06), V(0, -1, 0)); b3 = "spine_03"; pv = Eixo(H("pelvis") + V(0, -.012, .0), V(0, -1, 0)); hd = Eixo(H("head") + V(0, -.015, .035), V(0, -1, 0))
+hexagor_formas.liga(globals())      # as skins usam estas mesmas ferramentas
+def tronco():
+    caixa("peito", b3, tr, (.0, .075, 0), (.165, .135, .215), "marfim", .035, (.86, .80))
+    caixa("costas", b3, tr, (-.175, .09, 0), (.06, .12, .15), "aco", .02)
+    caixa("gola", b3, tr, (-.02, .222, 0), (.11, .030, .13), "aco", .012, (1, .7))
+    # a cara do grifo no peito: testa, bico e olhos; o estilhaço brilha na testa
+    perfil("grifo_testa", b3, tr, [(.12, .215), (.235, .195), (.300, .110), (.265, .055), (.12, .04)], .135, "marfim", .014, 0, .55)
+    perfil("grifo_bico", b3, tr, [(.13, .070), (.290, .078), (.395, .010), (.400, -.090), (.335, -.045), (.13, -.080)], .100, "ouro", .010, 0, .36)
+    perfil("grifo_boca", b3, tr, [(.13, -.070), (.300, -.055), (.300, -.105), (.13, -.130)], .080, "aco", .008, 0, .5)
+    for l in (-1, 1):
+        caixa("grifo_olho%d" % l, b3, tr, (.225, .105, l * .100), (.040, .018, .020), "cristal", .004)
+    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1, matrix=Matrix.Translation(tr.p(.225, .205)) @ Matrix.Diagonal((.056, .056, .072, 1))); por("estilhaco", b3, bm, "cristal")
+    # asas: três lâminas de cada lado, para cima e para trás
+    for l in (-1, 1):
+        for i, (c, a) in enumerate([(.66, 34), (.58, 8), (.44, -20)]):
+            d = V(l * .26, math.cos(math.radians(a)), math.sin(math.radians(a))); e = Eixo(tr.p(-.20, .15 - i * .05, l * .10), d, V(0, -.6, 1))
+            perfil("asa%d_%d" % (l, i), b3, e, [(-.04, -.045), (.02, .062), (c * .66, .066), (c, -.014), (c * .55, -.060)], .014, "marfim", .004)
+            perfil("asab%d_%d" % (l, i), b3, e, [(-.02, -.066), (.02, -.026), (c * .60, -.030), (c * .93, -.028), (c * .52, -.084)], .016, "ouro", .003)
+    # cintura: anéis de aço, depois a bacia
+    for i, (b, z, r) in enumerate([("spine_02", .055, .120), ("spine_02", .0, .108), ("spine_01", .035, .112)]):
+        c = H(b) + V(0, -.012, z); tubo("cint%d" % i, b, c - V(0, 0, .026), c + V(0, 0, .026), r, r * 1.04, "prata" if i == 1 else "aco", 12)
+    caixa("bacia", "pelvis", pv, (0, .015, 0), (.115, .068, .155), "marfim", .022)
+    perfil("fivela", "pelvis", pv, [(.09, .085), (.150, .070), (.158, -.03), (.115, -.125), (.09, -.06)], .062, "ouro", .010)
+    caixa("fivela_luz", "pelvis", pv, (.156, .025, 0), (.010, .022, .026), "cristal", .004)
+    for l in (-1, 1): perfil("saia%d" % l, "thigh_" + ("l" if l > 0 else "r"), pv, [(-.10, .055), (.10, .055), (.115, -.055), (.02, -.150), (-.10, -.080)], .018, "marfim", .008, -l * .178)
 
 # ================================================================ CABEÇA
-hd = Eixo(H("head") + V(0, -.015, .035), V(0, -1, 0)); tubo("pescoco", "neck_01", H("neck_01") - V(0, 0, .05), T("neck_01"), .058, .052, "aco")
-perfil("elmo", "head", hd, [(-.120, -.060), (-.130, .070), (-.075, .140), (.050, .145), (.120, .095), (.125, .045), (.03, .020), (.02, -.075), (-.06, -.095)], .104, "marfim", .022, 0, .84)
-perfil("rosto", "head", hd, [(.0, .030), (.110, .030), (.122, -.045), (.095, -.110), (.0, -.095)], .078, "aco", .012, 0, .72)
-perfil("queixo", "head", hd, [(.045, -.055), (.128, -.050), (.136, -.078), (.098, -.125), (.03, -.112)], .056, "prata", .008, 0, .7)
-caixa("visor", "head", hd, (.066, .010, 0), (.064, .024, .098), "cristal", .005, (1, .76))
-perfil("testeira", "head", hd, [(.02, .062), (.02, .112), (.110, .118), (.190, .062), (.120, .046)], .070, "ouro", .008, 0, .25)
-perfil("crista", "head", hd, [(.125, .085), (.120, .150), (.02, .185), (-.18, .215), (-.10, .150), (.0, .135)], .013, "ouro", .004)
-for l in (-1, 1):
-    a = hd.p(-.030, .012, l * .095); tubo("disco%d" % l, "head", a, a + hd.s * l * .032, .052, .046, "prata", 10); tubo("disco_c%d" % l, "head", a, a + hd.s * l * .042, .026, .022, "cristal", 8)
-    perfil("antena%d" % l, "head", hd, [(-.045, .040), (-.010, .045), (-.090, .190), (-.150, .235)], .010, "ouro", .003, l * .120)
+def cabeca():
+    tubo("pescoco", "neck_01", H("neck_01") - V(0, 0, .05), T("neck_01"), .058, .052, "aco")
+    perfil("elmo", "head", hd, [(-.120, -.060), (-.130, .070), (-.075, .140), (.050, .145), (.120, .095), (.125, .045), (.03, .020), (.02, -.075), (-.06, -.095)], .104, "marfim", .022, 0, .84)
+    perfil("rosto", "head", hd, [(.0, .030), (.110, .030), (.122, -.045), (.095, -.110), (.0, -.095)], .078, "aco", .012, 0, .72)
+    perfil("queixo", "head", hd, [(.045, -.055), (.128, -.050), (.136, -.078), (.098, -.125), (.03, -.112)], .056, "prata", .008, 0, .7)
+    caixa("visor", "head", hd, (.066, .010, 0), (.064, .024, .098), "cristal", .005, (1, .76))
+    perfil("testeira", "head", hd, [(.02, .062), (.02, .112), (.110, .118), (.190, .062), (.120, .046)], .070, "ouro", .008, 0, .25)
+    perfil("crista", "head", hd, [(.125, .085), (.120, .150), (.02, .185), (-.18, .215), (-.10, .150), (.0, .135)], .013, "ouro", .004)
+    for l in (-1, 1):
+        a = hd.p(-.030, .012, l * .095); tubo("disco%d" % l, "head", a, a + hd.s * l * .032, .052, .046, "prata", 10); tubo("disco_c%d" % l, "head", a, a + hd.s * l * .042, .026, .022, "cristal", 8)
+        perfil("antena%d" % l, "head", hd, [(-.045, .040), (-.010, .045), (-.090, .190), (-.150, .235)], .010, "ouro", .003, l * .120)
 
 
 # ================================================================ cabeças de fera, desenhadas de perfil (punhos e canelas)
@@ -276,42 +282,50 @@ FITAS = []          # (nº, pontos da linha do meio, peças) de cada fita das co
 ESCURAS = ("noite",)          # nas feras escuras o friso é claro, para a peça não sumir no contorno
 for s, l, (tipo, cor, olho) in [("r", -1, OPCOES[0]), ("l", 1, OPCOES[1])]:
     ub, lb, hb = "upperarm_" + s, "lowerarm_" + s, "hand_" + s; o, c, m = H(ub), H(lb), H(hb)
+    eo = Eixo(o + V(l * .035, 0, .035), V(0, -1, 0)); f = m - c; e = Eixo(c, f); fe = Eixo(m + e.f * .125, f)
+    if s == "r": fe = Eixo(m + e.f * .050 + FIO * .085, FIO * .85 + e.f * .15, V(0, 0, 1)); BOCA = fe.p(.09, -.026)
+    if s == "l": DOBRAS["boca_l"] = (hb, fe.p(-.07, -.03), fe, "fera_l_")
+    if FORMA: FORMA.braco(s, -l, o, c, m, eo, e, f.length, fe); continue
     bola("junta_o" + s, ub, o, .072, "aco"); tubo("braco" + s, ub, o.lerp(c, .12), c, .058, .052, "prata"); bola("cotovelo" + s, lb, c, .064, "aco")
-    eo = Eixo(o + V(l * .035, 0, .035), V(0, -1, 0))                               # ombreira: concha com friso de ouro e ponta
     perfil("ombreira" + s, ub, eo, [(-.135, -.075), (-.145, .045), (-.06, .115), (.06, .115), (.145, .045), (.135, -.075), (.05, -.110), (-.05, -.110)], .076, cor, .026)
     perfil("ombro_fr" + s, ub, eo, [(-.150, -.090), (-.155, -.050), (.155, -.050), (.150, -.090), (.05, -.128), (-.05, -.128)], .082, "ouro", .008)
     caixa("ombro_luz" + s, ub, eo, (0, .030, l * .078), (.045, .018, .008), olho, .004)
-    f = m - c; e = Eixo(c, f)                                                      # antebraço que engrossa até o punho
+    # antebraço que engrossa até o punho
     caixa("ante" + s, lb, e, (f.length * .56, 0, 0), (f.length * .46, .068, .068), cor, .016, (1.36, 1.30))
     caixa("ante_fr" + s, lb, e, (f.length * .98, 0, 0), (.022, .100, .096), "ouro", .008); caixa("ante_ca" + s, lb, e, (f.length * .5, .074, 0), (.080, .016, .034), "ouro" if cor in ESCURAS else "prata", .006)
-    fe = Eixo(m + e.f * .125, f)
-    if s == "r": bola("munheca", hb, m + e.f * .02, .070, "aco"); fe = Eixo(m + e.f * .050 + FIO * .085, FIO * .85 + e.f * .15, V(0, 0, 1)); BOCA = fe.p(.09, -.026)
+    if s == "r": bola("munheca", hb, m + e.f * .02, .070, "aco")
     (elemento if tipo in ELEMENTOS else fera)("fera_" + s + "_", hb, fe, 1.16 if s == "r" else 1.08, cor, olho, tipo)
-    if s == "l": DOBRAS["boca_l"] = (hb, fe.p(-.07, -.03), fe, "fera_l_")
 
 # ================================================================ PERNAS
 for s, l, (tipo, cor, olho) in [("r", -1, OPCOES[2]), ("l", 1, OPCOES[3])]:
     tb, cb, fb = "thigh_" + s, "calf_" + s, "foot_" + s; q, j, t = H(tb), H(cb), H(fb)
+    e = Eixo(q, j - q, V(0, -1, 0)); ec = Eixo(j, t - j, V(0, -1, 0)); L = (t - j).length; pe = Eixo(V(t.x, t.y - .035, .102), V(l * .10, -1, 0))
+    if FORMA: DOBRAS["boca_p" + s] = (fb, pe.p(-.08, -.02), pe, "fera_p" + s + "_"); FORMA.perna(s, l, q, j, t, e, ec, L, pe); continue
     bola("quadril" + s, tb, q, .080, "aco"); tubo("femur" + s, tb, q, j, .070, .060, "prata"); bola("joelho" + s, cb, j, .070, "aco")
-    e = Eixo(q, j - q, V(0, -1, 0)); caixa("coxa" + s, tb, e, ((j - q).length * .50, .012, 0), (.140, .082, .086), cor, .022, (.86, .86))
-    ec = Eixo(j, t - j, V(0, -1, 0)); L = (t - j).length
+    caixa("coxa" + s, tb, e, ((j - q).length * .50, .012, 0), (.140, .082, .086), cor, .022, (.86, .86))
     caixa("canela" + s, cb, ec, (L * .56, -.004, 0), (L * .40, .078, .078), cor, .018, (1.30, 1.24))
     perfil("joelheira" + s, cb, ec, [(-.075, .040), (-.045, .110), (.060, .122), (.120, .085), (.06, .055)], .056, "ouro" if cor in ESCURAS else "prata", .010)
     caixa("canela_fr" + s, cb, ec, (L * .93, 0, 0), (.022, .106, .102), "ouro", .008); caixa("canela_luz" + s, cb, ec, (L * .55, .092, 0), (.062, .010, .018), olho, .004)
-    CHAO = True; pe = Eixo(V(t.x, t.y - .035, .102), V(l * .10, -1, 0))                 # o pé É a cabeça da fera
+    CHAO = True                 # o pé É a cabeça da fera
     if tipo in ELEMENTOS: caixa("calcanhar" + s, fb, pe, (-.035, -.020, 0), (.110, .080, .084), cor, .020); elemento("fera_p" + s + "_", fb, Eixo(pe.p(.06, 0), pe.f), 1.10, cor, olho, tipo)
     else: fera("fera_p" + s + "_", fb, pe, 1.12, cor, olho, tipo); DOBRAS["boca_p" + s] = (fb, pe.p(-.08, -.02), pe, "fera_p" + s + "_")
     CHAO = False
 
-if len(OPCOES) > 4: costas(*OPCOES[4])
+if FORMA: FORMA.tronco(); FORMA.cabeca(); FORMA.costas()
+else:
+    tronco(); cabeca()
+    if len(OPCOES) > 4: costas(*OPCOES[4])
 
 # ================================================================ ESPADA (na boca do chifrudo)
-hb = "hand_r"; e = ES = Eixo(BOCA, FIO, FIO.cross(CHATO))
-tubo("esp_cabo", hb, e.p(-.05, 0), e.p(.12, 0), .020, .020, "aco", 8)
-perfil("esp_guarda", hb, e, [(.09, -.075), (.135, -.082), (.160, 0), (.135, .082), (.09, .075)], .026, "ouro", .006)
-perfil("esp_nucleo", hb, e, [(.13, -.030), (.80, -.024), (.87, 0), (.80, .024), (.13, .030)], .013, "prata", .003)
-perfil("esp_fio", hb, e, [(.14, -.066), (.30, -.054), (.80, -.060), (.98, 0), (.80, .060), (.30, .054), (.14, .066)], .006, "energia", .002)
-caixa("esp_gema", hb, e, (.118, 0, 0), (.026, .026, .032), "cristal", .006)
+ES = Eixo(BOCA, FIO, FIO.cross(CHATO))
+def espada():
+    hb, e = "hand_r", ES
+    tubo("esp_cabo", hb, e.p(-.05, 0), e.p(.12, 0), .020, .020, "aco", 8)
+    perfil("esp_guarda", hb, e, [(.09, -.075), (.135, -.082), (.160, 0), (.135, .082), (.09, .075)], .026, "ouro", .006)
+    perfil("esp_nucleo", hb, e, [(.13, -.030), (.80, -.024), (.87, 0), (.80, .024), (.13, .030)], .013, "prata", .003)
+    perfil("esp_fio", hb, e, [(.14, -.066), (.30, -.054), (.80, -.060), (.98, 0), (.80, .060), (.30, .054), (.14, .066)], .006, "energia", .002)
+    caixa("esp_gema", hb, e, (.118, 0, 0), (.026, .026, .032), "cristal", .006)
+FORMA.espada() if FORMA else espada()
 # ================================================================ ossos a mais: mandíbulas e fitas (a animação está em animacao/hexagor)
 bpy.context.view_layer.objects.active = arm; arm.select_set(True); bpy.ops.object.mode_set(mode="EDIT"); EB = arm.data.edit_bones; N_FITA = 4
 for n in ("thigh_l", "thigh_r", "upperarm_l", "upperarm_r"): EB[n].use_connect = False      # na entrada as peças chegam voando
@@ -334,7 +348,8 @@ for i, c, comp in FITAS:
     y0 = c[0].y
     def pesos(co, i=i, y0=y0, comp=comp):
         x = min(max((co.y - y0) / comp * N_FITA - .5, 0), N_FITA - 1); j = min(int(x), N_FITA - 2); k = x - j; return {"fita%d_%d" % (i, j): 1 - k, "fita%d_%d" % (i, j + 1): k}
-    prende("cst_fita%d" % i, pesos); prende("cst_ponta%d" % i, lambda co, i=i: {"fita%d_%d" % (i, N_FITA - 1): 1.0})
+    for o in [o.name for o in bpy.data.objects if o.name.startswith("cst_fita%d" % i)]: prende(o, pesos)
+    for o in [o.name for o in bpy.data.objects if o.name.startswith("cst_ponta%d" % i)]: prende(o, lambda co, i=i: {"fita%d_%d" % (i, N_FITA - 1): 1.0})
 arm.scale = (1.06, 1.06, 1.06)      # um colosso: maior que os outros
 arm.name = "Hexagor"
 bpy.ops.wm.save_as_mainfile(filepath=SAIDA, compress=True); print("OK", SAIDA, len([o for o in bpy.data.objects if o.type == "MESH"]), "pecas")

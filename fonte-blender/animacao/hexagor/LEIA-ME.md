@@ -20,3 +20,8 @@ A transformação é renderizada com `--largo 12x5.2`, porque as feras vêm de f
 
 A lâmina é comprida: golpe com ela esticada para a frente alcança quase o dobro do resto do elenco. Mudou a pose? Meça com
 `tools/medir_acerto.tscn` antes de aceitar.
+
+## Skins que mudam o robô
+`../../modelagem/hexagor_formas.py` tem outras seis feras para o mesmo esqueleto: `fossil`, `enxame`, `mare` e `hidra`. Os ossos, as poses e o comprimento
+da espada são os de sempre, então o golpe não muda. Monta com `hexagor_build.py <vaelor.blend> <saida.blend> fossil` e segue a mesma ordem.
+O `vaelor.blend` tem de ser o de antes da remodelagem dele (no histórico do git), porque a espada foi medida por aquele.
