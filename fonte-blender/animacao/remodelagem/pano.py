@@ -114,7 +114,7 @@ CORPO = CO.mede(bpy, arm, ESC, IX, CFG.get("empunha", {}).get("osso")); FORCA = 
 for p in PANOS:
     X = p["G"].reshape(-1, 3); p["ID"], p["BE"] = CO.amostras(p["nl"], p["nc"], p["G"], p["fecha"], p["fio"]); f_ = min(.014, max(.004, p["folga"])) if p["fio"] else min(.034, .014 + (p["folga"] - FM))      # panos por cima dos outros guardam a distância entre as camadas
     p["MG"], p["COBRE"] = CO.folgas(CORPO, p, X, p["ID"], p["BE"], f_, ("tronco", "pernas", "arma") if p["nome"] in CFG.get("solta_do_braco", []) else ("tronco", "pernas", "bracos", "arma") if not p["fio"] or p["bate"] else ("tronco", "bracos"))
-    if p["nome"] in CFG.get("solta_da_mao", []): p["MG"][:, [k for k, x in enumerate(CORPO["R"]) if x["grupo"] == "arma" or x["osso"].startswith(("lowerarm", "hand"))]] = -9.      # manto que some atrás da mão: bate só no braço de cima
+    if p["nome"] in CFG.get("solta_da_mao", []): p["MGS"] = (p["MG"].copy(), p["MG"]); p["MG"][:, [k for k, x in enumerate(CORPO["R"]) if x["grupo"] == "arma" or x["osso"].startswith(("lowerarm", "hand"))]] = -9.      # manto que some atrás da mão: bate só no braço de cima
     cob = {x["osso"][-1]: c for x, c in zip(CORPO["R"], p["COBRE"]) if x["osso"].startswith("upperarm")}; capa = not p["fio"] and not p["fecha"] and p["pai"].startswith("spine_03"); p["sobre"] = p["nome"] in CFG.get("sobre_braco", []); p["so_vestindo"] = np.array([(0 if p["sobre"] and not x["osso"].startswith("upperarm") else 1) * cob.get(x["osso"][-1], 0) if x["grupo"] == "bracos" and capa else int(capa and not p["sobre"] and x["grupo"] == "tronco" and not x["osso"].startswith("clavicle")) for x in CORPO["R"]], np.int64)      # capa que cobre o ombro escorrega para trás do braço: não fica pendurada em cima do cotovelo erguido
     if p["COBRE"].any(): print("COBRE", p["nome"], [x["osso"] for x, c in zip(CORPO["R"], p["COBRE"]) if c])
 PAR = CO.camadas(PANOS, normais); PN_ = {p["nome"]: p for p in PANOS}; NCAM = [0]
@@ -178,6 +178,8 @@ def vento(a, k, n):
     return v
 LACOS = ("idle", "walk_fwd", "walk_back", "crouch", "passinho"); SUB = 16; KS = 10 / SUB; hom = lambda P: np.c_[P, np.ones(len(P))]
 def simula(nome, L, T):
+    for p in PANOS:      # "solta_da_mao" vale fora destas ações: agachado, o antebraço fica de frente para o manto e o pano tem que encostar nele
+        if "MGS" in p: p["MG"] = p["MGS"][not nome.startswith(tuple(CFG.get("mao_encosta_em", ["\0"])))]
     n = len(L); GF = [fk(L[k], T[k]) for k in range(n)]; laco = nome in LACOS; E = [{b: rigido(g[IX[b]]) for b in USO} for g in GF]; IP = {b: np.linalg.inv(rigido(R0[IX[b]])) for b in USO}; IP["_haste"] = np.eye(4)
     for k in range(n): E[k]["_haste"] = rigido(HASTE[nome][k]) if nome in HASTE else np.eye(4)
     dur = {"jab": .050, "crouch_punch": .050, "cross": .055, "kick_front": .055, "kick_round": .060, "dash_fwd": .055, "dash_back": .055}.get(nome, 1 / 15); dt = dur / SUB
