@@ -225,7 +225,9 @@ const DADOS := {
 		"cor_escura": Color(0.24, 0.07, 0.04),
 		"tom_alt": Color(0.8, 0.9, 1.1),
 		"especiais": ESP_OGRUM,
-		"golpes": {"direto": {"prep_max": 16}, "chute_alto": {"ossos": ["hand_r", "hand_l"], "prep_max": 18}},   # mais pesado: sai mais devagar
+		"golpes": {   # mais pesado: sai mais devagar. Quem acerta é a face da bigorna do punho direito
+			"direto": {"ossos": ["arma"], "raio": 0.08, "prep_max": 16}, "chute_alto": {"ossos": ["arma", "hand_l"], "raio": 0.08, "prep_max": 18},
+			"soco_baixo": {"ossos": ["arma"], "raio": 0.08}, "soco_ar": {"ossos": ["arma"], "raio": 0.08}},
 	},
 	"CRYSSE": {
 		"nome": "CRYSSE",
