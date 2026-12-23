@@ -1,5 +1,6 @@
 """A voz de cada lutador que é gente. Nada aqui é sintetizado: são gravações livres de pessoas (pasta gravacoes, autores em
-AUTORES.md), uma pessoa diferente por lutador. A receita só corta, afina um pouco (como fita) e põe numa sala pequena.
+AUTORES.md). Cada lutador tem as suas; só Cassio e Thallow dividem gravações na fala, e alguns gemidos de dor se repetem com outro tom.
+A receita só corta, afina um pouco (como fita) e põe numa sala pequena.
   voz_N   grito curto dos golpes          dor_N   levou golpe
   grito_N grito dos especiais             ko      nocaute
 Quantos N quiser: o jogo sorteia e não repete o último."""

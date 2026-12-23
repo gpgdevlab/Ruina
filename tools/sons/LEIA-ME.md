@@ -11,7 +11,8 @@ def _(r): return [(raspa(r, .38, 700, 1500, 1), .6),       # (som, volume, quand
 ## A regra
 - **Som que se reconhece, não som real.** Uma espada faz "shing", um sino dobra, um lobo uiva. O material de verdade quase nunca soa assim.
 - **Tem que caber no mundo.** A interface é pedra e cristal, a frota de Karvan é metal e motor, Selvara é madeira e folha.
-- **Voz de gente é gente de verdade.** São gravações livres, uma pessoa diferente por lutador. Voz sintetizada não convence ninguém.
+- **Voz de gente é gente de verdade.** São gravações livres em 15 lutadores, cada um com as suas (só Cassio e Thallow dividem
+  algumas na fala). Voz sintetizada não convence ninguém.
 - **Quem não é gente não fala.** O Grael é sino, o Quillon é relógio, o Hexagor é um robô de seis feras. O Limiar é mudo.
 - **Uma música só.** O tema de 8 compassos, em ré menor, volta em todas as faixas: cada mundo canta do jeito dele e o chefe canta torto.
   Ossara é a exceção: lá se luta sem música, só com o deserto.
