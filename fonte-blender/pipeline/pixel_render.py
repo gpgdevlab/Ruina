@@ -255,8 +255,9 @@ def main():
     bpy.ops.wm.open_mainfile(filepath=bp)
     print("BLEND", bp)
     arm = [o for o in bpy.data.objects if o.type == "ARMATURE"][0]
-    if cid == "ysolde": prep_ysolde(arm)
-    elif cid == "morrowen": prep_morrowen(arm)
+    novo = os.path.exists(os.path.join(MODELAGEM, "pxchar_%s.py" % cid))      # remodelado: as poses já vêm prontas do pano.py
+    if cid == "ysolde" and not novo: prep_ysolde(arm)
+    elif cid == "morrowen" and not novo: prep_morrowen(arm)
     else:   # personagens novos: pxchar_<id>.prep(arm, S) opcional
         import importlib
         mod = importlib.import_module("pxchar_" + cid)

@@ -75,6 +75,7 @@ def classify(cid, matname, alb, emi, cats):
     cat = np.full((h, w), -1, np.int16)
     R, G, B = alb[..., 0], alb[..., 1], alb[..., 2]
     L = lum(alb); E = lum(emi)
+    if _remodelado(cid): return _plugin(cid).classify(matname, alb, emi, cats, idx)
     if cid == "ysolde":
         aco = matname == "armadura_aco"; ouro = np.isin(matname, ["armadura_ouro", "armadura_ouro_escarpe"])
         gib = matname == "gibao"
@@ -105,8 +106,13 @@ def _plugin(cid):
     return importlib.import_module("pxchar_" + cid)
 
 
+def _remodelado(cid):
+    """existe pxchar_<id>.py? então a paleta vem dele, mesmo para quem tinha a paleta fixa neste arquivo (Ysolde e Morrowen)"""
+    return os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "modelagem", "pxchar_%s.py" % cid))
+
+
 def config(cid):
-    if cid not in CATS: CATS[cid] = _plugin(cid).CATS
+    if cid not in CATS or _remodelado(cid): CATS[cid] = _plugin(cid).CATS
     cats = CATS[cid]
     for c in cats:
         c["pal_a"] = np.array(c["pal"], F32); c["line_a"] = np.array(c["line"], F32)
