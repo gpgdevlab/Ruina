@@ -172,9 +172,12 @@ def olhos(out,g,m):
                 out[max(y0,cy-1),max(x0,cx-1)][:3]=(255,255,255)
     return out
 FIM=False; RET={}; QUEM=''
-def retoca(out,m,g):
+def retoca(out,m,g,poente=False):
     """acabamento à mão: [(cor, [(x,y) da linha])], em pixels do desenho; quebra = passa por pontos"""
     for cor,pts in RET.get(QUEM,[]):
+        if poente:
+            if sum(cor)>250: continue      # remendo de pele: lá a cor é outra
+            cor=TINTA
         for (x0,y0),(x1,y1) in zip(pts,pts[1:] or pts):
             n=max(abs(x1-x0),abs(y1-y0),1)
             for k in range(n+1): x,y=round(x0+(x1-x0)*k/n),round(y0+(y1-y0)*k/n); out[y,x,:3]=cor; out[y,x,3]=255
@@ -223,4 +226,4 @@ def poente(g,corte=None,ac=(),noite=False):
         if n=='brilho': out[r,:3]=g.cor[k] if min(g.cor[k])<235 else LUZ; continue
         if n in ac and r.any(): c=g.cor[k]; Q=np.array([mistura(c,TINTA,.6),mistura(c,TINTA,.25),c,mistura(c,LUZ,.35),mistura(c,LUZ,.8)]); j=np.clip(dither(np.where(sol>.22,3.+(sol>.62),np.clip(fr*2.6,0,2))),1 if n not in PEQ else 2,4); out[r,:3]=Q[j][r]
     esc=out[...,:3].astype(int).sum(2)<150; d=al&(ln>.40); out[d&~esc,:3]=TINTA; out[d&esc,:3]=(66,38,110); d=al&(tro>.5)&~d&~esc; out[d,:3]=(out[d,:3]*.5+np.array(TINTA)*.5).astype(np.uint8)
-    olhos(out,g,m); return fecha(out,corte)
+    olhos(out,g,m); retoca(out,m,g,True); return fecha(out,corte)
