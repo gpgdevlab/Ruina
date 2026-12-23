@@ -54,7 +54,7 @@ No treino, `TAB` muda o que o boneco faz, `F1` mostra ou esconde as áreas de ac
 ## Abrir o projeto no Godot
 1. Baixe o [Godot 4.8](https://godotengine.org/download) (versão padrão).
 2. Baixe o projeto, de um destes jeitos:
-   - **ZIP:** botão **Code > Download ZIP** (mais de 300 MB, já com imagens e sons).
+   - **ZIP:** botão **Code > Download ZIP** (mais de 400 MB, já com imagens e sons).
    - **Git:** instale antes o [Git LFS](https://git-lfs.com) e rode `git lfs install`. Sem ele, o clone vem com arquivos de texto
      no lugar das imagens e dos sons, e o jogo não abre direito.
 3. Importe o arquivo `project.godot` e aperte **F5**. Na primeira vez, o Godot leva alguns instantes importando as imagens.

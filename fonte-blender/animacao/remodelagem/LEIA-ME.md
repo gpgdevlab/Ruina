@@ -24,6 +24,8 @@ passa a sair da arma (osso `arma`), não mais da mão.
 3. `pano.py modelo.blend poses.npz pronto.blend`. Com uma pasta no fim dá para simular em vários processos. O `numba` deixa bem mais rápido.
 4. `../../pipeline/pixel_render.py -- --id <id> --blend pronto.blend --out render --nopack 1`
 5. `atlas.py <id> render <pasta pixel do jogo> saida` e `retrato.py <id> pronto.blend tmp saida`
+   (THOR leva também `sem=<render sem o martelo>`: a folha dele de mãos vazias tem que ser montada junto, senão ele aparece picotado no arremesso)
+   Depois rode `../../pipeline/confere_folhas.py <id>`, que acusa folha desatualizada.
 
 `modelos/<id>.blend` guarda o modelo do passo 2 (o do passo 3 passa de 30 MB e sai igual rodando de novo).
 
