@@ -1,6 +1,7 @@
 """Junta os quadros renderizados nos atlas do jogo e pinta as roupas extras a partir dos mesmos dados brutos.
 Os ossos de cada quadro continuam os do jogo (são eles que acertam o golpe).
 uso: python atlas.py <id> <render> <pasta pixel do jogo> <saida> [sem=<render sem a arma>] [solto=<render>:<nome>:<ação>:<altura do centro em metros>]
+novo=ação: só uma animação que o jogo ainda não tem (gancho); vira uma folha extra <id>_<ação>, sem comparar com nada.
 muda=osso,osso: grava a posição nova desses ossos (só para os que não acertam golpe).
 sem: folha com o MESMO encaixe da normal, só sem a arma. solto: objeto que voa sozinho, com a origem no próprio centro."""
 import sys, os, json, shutil, math, importlib
@@ -37,6 +38,12 @@ if __name__ == "__main__":
         for v in VIS: os.makedirs(f"{sai}/{q}/{v}", exist_ok=True)
         L += [(f"{r}/raw/{f[:-4]}.npz", {v: f"{sai}/{q}/{v}/{f[:-4]}.png" for v in VIS}) for f in sorted(os.listdir(r + "/raw"))]
     with ProcessPoolExecutor(4) as ex: list(ex.map(pinta, L, chunksize=16))
+    if "novo" in OP:
+        nome, ref = cid + "_" + OP["novo"], None
+        for v in VIS:
+            t, js_ = empacota(ren, sai + "/q", nome, [OP["novo"]], v); assert ref is None or ref == js_, "layout mudou entre roupas"; ref = js_
+            guarda(t, nome, pasta(v, *(["extra"] if v == "normal" else [])), js_ if v == "normal" else None)
+        print(nome, len(ref["animacoes"][OP["novo"]]["quadros"]), "quadros\nATLAS OK"); sys.exit()
     for nome, js in [(cid, f"{jogo}/{cid}.json"), (cid + "_passinho", f"{jogo}/extra/{cid}_passinho.json")]:
         if not os.path.exists(js): continue
         old = json.load(open(js)); acoes = list(old["animacoes"]); ref = None
