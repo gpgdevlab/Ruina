@@ -15,7 +15,6 @@ signal lancou(quem: Lutador, tipo: String, pos: Vector2)
 signal arrancou(quem: Lutador, dir: int)
 signal aviso_luta(quem: Lutador, texto: String)   # "GUARDA QUEBRADA", "AGARRÃO", "ESCAPOU" (a HUD mostra pequeno)
 
-const FLASH := preload("res://shaders/lutador.gdshader")
 const CONTROLES := preload("res://scripts/controles.gd")
 
 # Golpes. dano em pontos de vida (1000), atordoa/defesa em segundos, empurra em px/s, vel = velocidade da
@@ -290,10 +289,7 @@ func _ready() -> void:
 	if tom_alt: tom *= dados.get("tom_alt", Color(0.85, 0.85, 0.85))
 	boneco.sprite.modulate = tom
 	Skins.vestir(boneco, personagem, jogador, fo)   # roupa escolhida na seleção (skins.gd)
-	mat_flash = ShaderMaterial.new(); mat_flash.shader = FLASH
-	if dados.has("contorno") and Skins.de(jogador, personagem) == 0:   # (20/12) Tisne: contorno dourado aceso (só na roupa normal)
-		mat_flash.set_shader_parameter("tinta", dados["contorno"]); mat_flash.set_shader_parameter("forca_contorno", float(dados.get("contorno_forca", 0.78)))
-	boneco.sprite.material = mat_flash; boneco.usa_regiao = true; boneco._quadro = -1
+	mat_flash = LuzPropria.vestir(boneco, dados, Skins.de(jogador, personagem))   # contorno, recorte, clarão de acerto e luz própria (scripts/luz_propria.gd)
 	set_process(dados.has("aura"))
 	if dados.has("aura"): _criar_aura()
 	if dados.has("gancho_ar"): _gancho_ar = load(dados["gancho_ar"])
@@ -1900,8 +1896,8 @@ func ligar_reflexo(forca: float, tom: Color) -> void:
 	_espelho = Node2D.new(); _espelho.scale = Vector2(1, -1); _espelho.z_index = -2
 	add_child(_espelho); move_child(_espelho, 0)
 	_reflexo = Sprite2D.new(); _reflexo.centered = false; _reflexo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var m := ShaderMaterial.new(); m.shader = REFLEXO
-	m.set_shader_parameter("forca", forca); m.set_shader_parameter("tom", tom)
+	var m := LuzPropria.copia(boneco, REFLEXO)
+	m.set_shader_parameter("reflexo_forca", forca); m.set_shader_parameter("reflexo_tom", tom)
 	_reflexo.material = m
 	_espelho.add_child(_reflexo)
 

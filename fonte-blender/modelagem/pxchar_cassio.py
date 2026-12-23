@@ -3,7 +3,7 @@ import os
 import numpy as np
 def c(nome, pal, thr=(.18, .48, .80), line=None, **k):
     d = dict(nome=nome, pal=[tuple(p) for p in pal], thr=list(thr), kd=.78, ka=.22, ks=0., sp=1, crev=0., line=line or tuple(int(v * .38) for v in pal[0])); d.update(k); return d
-METAL = dict(kd=.75, ka=.25, ks=.5, sp=24, voto=1.4); LUZ = dict(glow=True, voto=6.)
+METAL = dict(kd=.75, ka=.25, ks=.5, sp=24, voto=1.4); LUZ = dict(glow=True, voto=6., luz="fixa")
 CATS = [
     c("pele", [(128, 72, 60), (190, 122, 94), (232, 170, 132), (250, 208, 172)], (.08, .26, .62)),
     c("barba", [(120, 68, 57), (178, 112, 87), (217, 155, 120), (236, 188, 152)], (.08, .26, .66)),

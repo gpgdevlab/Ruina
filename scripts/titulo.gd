@@ -182,8 +182,7 @@ func _por_boneco(lado: int, id: String, roupa: int, x: int, y: int) -> void:
 	var m := Sprites.Boneco.new(fo["caminho"] if fo["substituto"] else Skins.caminho(fo["caminho"], id, roupa))
 	m.sprite.modulate = fo["tom"]
 	m.sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var mat := ShaderMaterial.new(); mat.shader = preload("res://shaders/lutador.gdshader")   # mesmo acabamento da luta
-	m.sprite.material = mat; m.usa_regiao = true
+	LuzPropria.vestir(m, Personagens.dados(id), roupa)   # mesmo acabamento e mesma luz da luta
 	var esc := 63.0 / m.ppm
 	m.scale = Vector2(esc, esc)
 	m.olhando = 1 if lado == 0 else -1   # um de frente para o outro

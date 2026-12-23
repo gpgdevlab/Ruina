@@ -242,13 +242,13 @@ class AuraRoubo extends Node2D:
 		# pulsa entre ouro e ouro claro: o contorno lê como brilho guardado, não como clarão de acerto
 		var pul := 0.5 + 0.5 * sin(t * 7.0)
 		m.set_shader_parameter("tinta", Color8(232, 176, 60).lerp(Color8(255, 226, 140), pul))
-		m.set_shader_parameter("forca_contorno", 0.92)
+		m.set_shader_parameter("forca_contorno", 0.92); m.set_shader_parameter("contorno_luz", 0.5 + 0.5 * pul)
 		queue_redraw()
 
 	func _desligar() -> void:
 		if not _ligado or l == null or not is_instance_valid(l) or l.mat_flash == null: return
 		l.mat_flash.set_shader_parameter("tinta", _tinta_orig if _tinta_orig != null else Color(0.07, 0.03, 0.11, 1.0))
-		l.mat_flash.set_shader_parameter("forca_contorno", _forca_orig if _forca_orig != null else 0.78)
+		l.mat_flash.set_shader_parameter("forca_contorno", _forca_orig if _forca_orig != null else 0.78); l.mat_flash.set_shader_parameter("contorno_luz", 0.0)
 		_ligado = false
 
 	func _exit_tree() -> void:

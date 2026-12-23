@@ -1,0 +1,26 @@
+{
+ "tipo": "chama",
+ "cores": {
+  "normal": [
+   "960a1a",
+   "e22224",
+   "ff8028",
+   "ffce60",
+   "fffad6"
+  ],
+  "futurista": [
+   "1878dc",
+   "50beff",
+   "3ebcff",
+   "96e6ff",
+   "f0fcff"
+  ],
+  "propria": [
+   "369616",
+   "78d62c",
+   "96e232",
+   "cefc6e",
+   "f4ffce"
+  ]
+ }
+}
