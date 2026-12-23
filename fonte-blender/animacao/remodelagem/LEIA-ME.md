@@ -68,7 +68,15 @@ A roupa `marmore` do Ogrum usa as cores da esfera do palco O Orbe Remendado, e `
 - `torce()` gira o pulso sempre; `torce_em()` só numa animação, para a arma ir para a frente no golpe.
 - `aparece()` faz a arma existir só em alguns quadros. É assim que a pistola de Sael surge no especial e some no fim.
 
+## Rosto de perfil
+Quem mostra o rosto chama `perfil(nariz)` no fim do `<id>.py`:
+- **Ângulo:** o `pano.py` vira a cabeça, quadro a quadro, até faltarem 10 graus para o perfil. Antes faltavam uns 32: não era perfil nem 3/4, e o
+  rosto ficava sem forma. Giro, cabeça deitada e passinho ficam de fora. Só o osso da cabeça gira, em volta da própria raiz, então o acerto não muda.
+- **Nariz:** sai 8 a 14 mm a mais. No tamanho real ele tem 1 pixel e some.
+- **Pintura (`pixelB_style.py`):** a contraluz violeta não entra na pele, a boca é um traço de 1 ou 2 px preso na boca 3D, e o olho mira o adversário.
+- O retrato tem pose própria e continua em 3/4.
+
 ## Olhos
 O olho tem uns 3 pixels no sprite. Decidido por votação, cada quadro saía de um jeito e o olho piscava. Com `fixo=True` na cor `iris`
-(em `pxchar_<id>.py`), o `pixelB_style.py` carimba sempre o mesmo desenho, preso no centro do olho 3D: cílio, íris de 1 x 2 e o branco.
+(em `pxchar_<id>.py`), o `pixelB_style.py` carimba sempre o mesmo desenho, preso no centro do olho 3D: cílio, íris de 1 x 2 e o branco atrás dela (dos dois lados só no rosto de frente).
 Cabeça tombada e olho tapado pelo cabelo ficam de fora.
