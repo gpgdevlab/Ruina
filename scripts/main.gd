@@ -85,7 +85,7 @@ func _ready() -> void:
 		if a.begins_with("--roteiro2="): roteiro2 = Array(a.split("=")[1].split(","))
 	Lutador.debug_caixas = "--caixas" in args
 	_pausa_teste = "--pausa-teste" in args
-	if capturas != "": RenderingServer.render_loop_enabled = false   # só desenha os quadros que vai salvar: bem mais rápido sem placa de vídeo
+	if capturas != "" and not OS.has_feature("movie"): RenderingServer.render_loop_enabled = false   # só desenha os quadros que vai salvar: bem mais rápido sem placa de vídeo (gravando vídeo, desenha todos)
 	_soak_ler_args(args)
 	var demo := "--demo" in args or capturas != "" or soak > 0
 	if demo:  # sem tela de título: CPU x CPU
