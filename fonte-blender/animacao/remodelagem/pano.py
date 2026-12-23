@@ -7,6 +7,7 @@ import bpy, sys, os, math, json
 import numpy as np
 from mathutils import Matrix
 from bpy_extras.anim_utils import action_ensure_channelbag_for_slot
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import corpo as CO
 ent, pz, sai = sys.argv[1:4]; SO = set(sys.argv[4].split(",")) if len(sys.argv) > 4 and sys.argv[4] else None; PASTA = sys.argv[5] if len(sys.argv) > 5 else None
 bpy.ops.wm.open_mainfile(filepath=ent); arm = next(o for o in bpy.data.objects if o.type == "ARMATURE"); I = np.interp; POSE = {}
 for f in pz.split(","):
@@ -109,11 +110,25 @@ if "empunha" in CFG:
     for a_ in ["idle"] + [x for x in POSE if x != "idle"]:
         if SO and a_ not in SO and a_ != "idle": continue
         L_, HASTE[a_] = empunha(a_, *POSE[a_], CFG["empunha"]); POSE[a_] = (L_, POSE[a_][1])
-R_ = CFG.get("raios", {}); r_ = lambda k, d: R_.get(k, d)      # raios do corpo vestido (medidos por fora da calça e da bota)
-CAPS = {"tronco": [("pelvis", "spine_01", *r_("quadril", (.165, .165))), ("spine_01", "spine_03", *r_("barriga", (.165, .170))), ("spine_03", "neck_01", *r_("peito", (.175, .120)))],
-        "pernas": [(a + l, b + l, *r_(a, d)) for l in "lr" for a, b, d in (("thigh_", "calf_", (.115, .095)), ("calf_", "foot_", (.095, .085)), ("foot_", "ball_", (.075, .060)))],
-        "bracos": [(a + l, b + l, *r_(a, d)) for l in "lr" for a, b, d in (("upperarm_", "lowerarm_", (.080, .070)), ("lowerarm_", "hand_", (.075, .070)))]}
-USO = sorted({b for v in CAPS.values() for a in v for b in a[:2]} | {b for p in PANOS for b in p["ossos"]} | {"pelvis"})
+CORPO = CO.mede(bpy, arm, ESC); FM = min([p["folga"] for p in PANOS if not p["fio"]] or [.012])
+for p in PANOS:
+    X = p["G"].reshape(-1, 3); p["ID"], p["BE"] = CO.amostras(p["nl"], p["nc"], p["G"], p["fecha"], p["fio"]); f_ = min(.014, max(.004, p["folga"])) if p["fio"] else min(.034, .014 + (p["folga"] - FM))      # panos por cima dos outros guardam a distância entre as camadas
+    p["MG"], p["COBRE"] = CO.folgas(CORPO, p, X, p["ID"], p["BE"], f_, ("tronco", "pernas", "bracos") if not p["fio"] or p["bate"] else ("tronco", "bracos")); p["so_vestindo"] = np.zeros(len(CORPO["R"]), np.int64)
+    if p["COBRE"].any(): print("COBRE", p["nome"], [x["osso"] for x, c in zip(CORPO["R"], p["COBRE"]) if c])
+PAR = CO.camadas(PANOS, normais); PN_ = {p["nome"]: p for p in PANOS}; NCAM = [0]
+def descola(Y, vezes=1, busca=True):
+    """camadas vizinhas não se atravessam. Y: nome -> posições (muda no lugar)"""
+    if not PAR: return
+    W_ = {n: np.where(PN_[n]["prende"][:, 0] >= .999, 0., 1.) for n in Y}; am = lambda n: np.einsum("qk,qkc->qc", PN_[n]["BE"], Y[n][PN_[n]["ID"]])
+    if busca:
+        X_ = {n: am(n) for n in {x[k] for x in PAR for k in "ab"}}
+        for c in PAR: CO.perto(X_[c["a"]], X_[c["b"]], c["NN"], .06)
+    for _ in range(vezes):
+        for c in PAR:
+            if (c["NN"] < 0).all(): continue
+            a, b = PN_[c["a"]], PN_[c["b"]]; N = normais(Y[c["b"]].reshape(b["nl"], b["nc"], 3), b["fecha"]).reshape(-1, 3) * b["sinal"]; CO.separa(Y[c["a"]], W_[c["a"]], a["ID"], a["BE"], Y[c["b"]], W_[c["b"]], b["ID"], b["BE"], N, c["NN"], c["lado"], .013, .022)
+def colide(p, y, w, F, N, cobre=True, cap=.02): return CO.bate(y, w, p["ID"], p["BE"], F, CORPO["T"], CORPO["NU"], CORPO["S"], p["MG"], N, p["COBRE"] if cobre else p["so_vestindo"], cap)
+USO = sorted({x["osso"] for x in CORPO["R"]} | {b for p in PANOS for b in [*p["ossos"], p["pai"]]} | {"pelvis"})
 def ligas(p):
     G, nl, nc = p["G"], p["nl"], p["nc"]; L = []
     for j in range(nl):
@@ -156,47 +171,48 @@ def vento(a, k, n):
     elif a in ("intro", "victory", "special"): v[1] = 1.9
     if a in CFG.get("vento", {}): v = np.array([f(*c) if isinstance(c, list) else c for c in CFG["vento"][a]], float)
     return v
-LACOS = ("idle", "walk_fwd", "walk_back", "crouch", "passinho"); SUB = 10; hom = lambda P: np.c_[P, np.ones(len(P))]
+LACOS = ("idle", "walk_fwd", "walk_back", "crouch", "passinho"); SUB = 16; KS = 10 / SUB; hom = lambda P: np.c_[P, np.ones(len(P))]
 def simula(nome, L, T):
     n = len(L); GF = [fk(L[k], T[k]) for k in range(n)]; laco = nome in LACOS; E = [{b: rigido(g[IX[b]]) for b in USO} for g in GF]; IP = {b: np.linalg.inv(rigido(R0[IX[b]])) for b in USO}
     dur = {"jab": .050, "crouch_punch": .050, "cross": .055, "kick_front": .055, "kick_round": .060, "dash_fwd": .055, "dash_back": .055}.get(nome, 1 / 15); dt = dur / SUB
     def corpo(p, e): return sum(p["W"][:, i:i + 1] * (hom(p["G"].reshape(-1, 3)) @ (e[b] @ IP[b]).T)[:, :3] for i, b in enumerate(p["ossos"]))
     EST = {}
-    def mecha(p, e, x, v, dq, ven, tt):
-        nl, nc = p["nl"], p["nc"]; alvo = corpo(p, e); seg = p["prende"]; fixo = seg[:, 0] >= .999; w = np.where(fixo, 0., 1.); desce = np.repeat(np.linspace(0, 1, nl), nc)[:, None]; i = np.tile(np.arange(nc), nl)
+    def mecha(p, e, x, v, dq, ven, tt, F):
+        nl, nc = p["nl"], p["nc"]; alvo = corpo(p, e); seg = 1 - (1 - p["prende"]) ** KS; fixo = seg[:, 0] >= .999; w = np.where(fixo, 0., 1.); desce = np.repeat(np.linspace(0, 1, nl), nc)[:, None]; i = np.tile(np.arange(nc), nl)
         if p.get("onda"): g = 2 * math.pi * tt / (n * dur) * max(1, round(n * dur * .8)) - desce[:, 0] * 3.2 + i * 1.9; alvo = alvo + p["onda"] * desce * np.stack([.5 * np.cos(g), .5 * np.sin(g + 1), np.sin(g)], 1)      # volta ao começo junto com o laço da animação
         raj = np.stack([.25 * np.sin(tt * 6.1 + i * 1.7), .55 * np.sin(tt * 4.7 + i * .5) + .3 * np.sin(tt * 9.3 + i), .35 * np.sin(tt * 5.9 + i * .9)], 1); f = ((ven + raj) * p["vento"] - v) * 4.2 / p["peso"]; f[:, 2] -= p.get("cai", 2.5)
-        v = (v + f * dt) * .965; y = x + v * dt + dq * p["inercia"] * (1 - desce); y[fixo] = alvo[fixo]; y += (alvo - y) * seg
+        v = (v + f * dt) * .965 ** KS; y = x + v * dt + dq * p["inercia"] * (1 - desce); y[fixo] = alvo[fixo]; y += (alvo - y) * seg
         for _ in range(8): estica(y, w, *p["fios"])
         if p["bola"]:
             c = (e[p["pai"]] @ IP[p["pai"]] @ np.r_[p["bola"][0], 1])[:3]; d = y - c; l = np.linalg.norm(d, axis=1); m = (l < p["bola"][1]) & ~fixo; y[m] = c + d[m] / l[m][:, None] * p["bola"][1]
-        for g in p["bate"]:      # corrente que encosta no corpo em vez de atravessar
-            for a_, b_, r0, r1 in CAPS[g]:
-                a, ax = e[a_][:3, 3], e[b_][:3, 3] - e[a_][:3, 3]; u = np.clip((y - a) @ ax / (ax @ ax), 0, 1)[:, None]; c = a + ax * u; dd = y - c; di = np.linalg.norm(dd, axis=1, keepdims=True); r = r0 + (r1 - r0) * u + p["folga"]; m = (di < r)[:, 0] & ~fixo; y[m] = c[m] + dd[m] / np.maximum(di[m], 1e-6) * r[m]
+        for _ in range(2): colide(p, y, w, F, y, False); estica(y, w, *p["fios"])
         y[:, 2] = np.maximum(y[:, 2], .014); nv = (y - x) / dt; sp = np.linalg.norm(nv, axis=1, keepdims=True); return y, nv * np.minimum(1, 7. / np.maximum(sp, 1e-6))
-    def passo(e, ea, ven, tt):
-        dq = e["pelvis"][:3, 3] - ea["pelvis"][:3, 3]
+    def passo(e, ea, ven, tt, veste=False):
+        dq = e["pelvis"][:3, 3] - ea["pelvis"][:3, 3]; F = CO.posa(CORPO, e, IP)
         for p in PANOS:
             x, v = EST[p["nome"]]; nl, nc = p["nl"], p["nc"]
-            if p["fio"]: EST[p["nome"]] = mecha(p, e, x, v, dq, ven, tt); continue
+            if p["fio"]: EST[p["nome"]] = mecha(p, e, x, v, dq, ven, tt, F); continue
             q = x.reshape(nl, nc, 3); N = normais(q, p["fecha"]).reshape(-1, 3); alvo = corpo(p, e); NA = normais(alvo.reshape(nl, nc, 3), p["fecha"]).reshape(-1, 3) * p["sinal"]
-            cap = [(e[a][:3, 3], e[b][:3, 3], r0, r1) for g in p["bate"] for a, b, r0, r1 in CAPS[g]]; desce = np.repeat(np.linspace(0, 1, nl), nc)[:, None]
+            desce = np.repeat(np.linspace(0, 1, nl), nc)[:, None]
             raj = np.array([0, .45 * math.sin(tt * 5.1) + .25 * math.sin(tt * 8.7 + 1), .15 * math.sin(tt * 6.3)]) + np.array([.30, .22, .15]) * np.sin(tt * 7.3 + np.arange(len(x)) * .61)[:, None]
             rel = (ven + raj) * p["vento"] - v; pn = (rel * N).sum(1, keepdims=True); f = (N * pn * 4.6 + rel * .60) / p["peso"]; f[:, 2] -= 9.8
-            v = (v + f * dt) * .986; y = x + v * dt + dq * p["inercia"] * (1 - desce); seg = p["prende"]; fixo = seg[:, 0] >= .999; y[fixo] = alvo[fixo]; w = np.where(fixo, 0., 1.)
+            v = (v + f * dt) * .986 ** KS; y = x + v * dt + dq * p["inercia"] * (1 - desce); seg = 1 - (1 - p["prende"]) ** KS; fixo = seg[:, 0] >= .999; y[fixo] = alvo[fixo]; w = np.where(fixo, 0., 1.); NO = N * p["sinal"]
             for it in range(14):
                 estica(y, w, *p["fios"])
                 if it % 2 or it == 13:
                     alto = (desce[:, 0] < p["dentro"]) & ~fixo; d = ((y - alvo) * NA).sum(1); m = (d < -.010) & alto; y[m] -= NA[m] * (d[m] + .010)[:, None]
-                    for a, b, r0, r1 in cap:
-                        ax = b - a; u = np.clip((y - a) @ ax / (ax @ ax), 0, 1)[:, None]; c = a + ax * u; dd = y - c; di = np.linalg.norm(dd, axis=1, keepdims=True); r = r0 + (r1 - r0) * u + p["folga"]; m = (di < r)[:, 0] & ~fixo
-                        if m.any(): y[m] = c[m] + dd[m] / np.maximum(di[m], 1e-6) * r[m]
+                    colide(p, y, w, F, NO, veste)
                     y[:, 2] = np.maximum(y[:, 2], .014)
-            y += (alvo - y) * seg; nv = (y - x) / dt; sp = np.linalg.norm(nv, axis=1, keepdims=True); EST[p["nome"]] = (y, nv * np.minimum(1, 7. / np.maximum(sp, 1e-6)))
+            y += (alvo - y) * seg
+            for _ in range(3): colide(p, y, w, F, NO, veste); estica(y, w, *p["fios"])
+            nv = (y - x) / dt; sp = np.linalg.norm(nv, axis=1, keepdims=True); EST[p["nome"]] = (y, nv * np.minimum(1, 7. / np.maximum(sp, 1e-6)))
+    passo_ = passo
+    def passo(e, ea, ven, tt, veste=False):
+        passo_(e, ea, ven, tt, veste); NCAM[0] += 1; descola({n: v[0] for n, v in EST.items()}, 1, NCAM[0] % 4 == 0)
     tt = 0.; e0 = E[0]; pe = {b: e0["pelvis"] @ IP["pelvis"] @ rigido(R0[IX[b]]) for b in USO}; ant = pe      # veste com o corpo em pé e só depois vai para a pose
     for p in PANOS: x = corpo(p, pe); EST[p["nome"]] = (x, np.zeros_like(x))
-    for a in range(170):
-        e = {b: mistura(pe[b], E[0][b], min(1, max(0, (a - 15) / 90))) for b in USO}; passo(e, ant, vento(nome, 0, n) if laco or nome.startswith("jump") else np.array([0, .9, 0.]), tt); ant = e; tt += dt
+    for a in range(int(170 / KS)):
+        e = {b: mistura(pe[b], E[0][b], min(1, max(0, (a * KS - 15) / 90))) for b in USO}; passo(e, ant, vento(nome, 0, n) if laco or nome.startswith("jump") else np.array([0, .9, 0.]), tt, a * KS < 60); ant = e; tt += dt
     R = []; foto = lambda: {k: v[0].copy() for k, v in EST.items()}
     def volta(grava):
         nonlocal tt
@@ -209,7 +225,7 @@ def simula(nome, L, T):
         for _ in range(1 if n > 30 else 2): volta(False)
     volta(True)
     if not laco and not nome.startswith("jump") and nome != "knockdown":      # chega ao fim já caindo no lugar: o próximo movimento começa dali
-        for _ in range(100): passo(E[-1], E[-1], np.array([0, .9, 0.]), tt); tt += dt
+        for _ in range(int(100 / KS)): passo(E[-1], E[-1], np.array([0, .9, 0.]), tt); tt += dt
         F_ = foto(); m = min(4, max(1, n // 2))
         for k in range(n - m, n):
             w = (k - (n - m) + 1) / m; w = w * w * (3 - 2 * w); dp = E[k]["pelvis"][:3, 3] - E[-1]["pelvis"][:3, 3]
@@ -220,6 +236,13 @@ def simula(nome, L, T):
             w = (k + 1) / (m + 1)
             for s in A[k]: A[k][s] = R[k][s] * (1 - w) + A[k][s] * w
         R = A
+    for k in range(n): F = CO.posa(CORPO, E[k], IP); descola(R[k], 6)
+    for k in range(n):      # emenda mistura duas poses do pano: passa a limpo contra o corpo daquele quadro
+        F = CO.posa(CORPO, E[k], IP)
+        for p in PANOS:
+            y = R[k][p["nome"]]; w = np.where(p["prende"][:, 0] >= .999, 0., 1.); NO = y if p["fio"] else normais(y.reshape(p["nl"], p["nc"], 3), p["fecha"]).reshape(-1, 3) * p["sinal"]
+            for _ in range(8): colide(p, y, w, F, NO, False, .015); estica(y, w, *p["fios"])
+            y[:, 2] = np.maximum(y[:, 2], .014)
     return R
 def quadro_local(P, fecha):
     N = normais(P, fecha); T = np.gradient(P, axis=-3); T /= np.linalg.norm(T, axis=-1, keepdims=True) + 1e-9; Bn = np.cross(N, T); Bn /= np.linalg.norm(Bn, axis=-1, keepdims=True) + 1e-9; return np.stack([Bn, T, np.cross(T, Bn)], -1)

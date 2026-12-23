@@ -26,16 +26,22 @@ def quadro(k): sc.frame_set(k); return bpy.context.evaluated_depsgraph_get()
 def usa(a): ac = bpy.data.actions[a]; arm.animation_data.action = ac; arm.animation_data.action_slot = ac.slots[0]; return int(ac.frame_range[1] + 1) // 2
 RUIM = 0
 for a in sorted(x.name for x in bpy.data.actions if not x.name.startswith("_") and (so is None or x.name in so)):
-    pior = {}
+    pior = {}; cruz = {}
     for k in range(usa(a)):
-        ev = quadro(1 + 2 * k); P, FF = [], []; n = 0
-        for o in DURO: q = pts(o, ev); P.append(q); FF += [tuple(i + n for i in f) for f in F[o.name]]; n += len(q)
-        T = BVHTree.FromPolygons(np.vstack(P).tolist(), FF)
+        ev = quadro(1 + 2 * k); P, FF, DO = [], [], []; n = 0
+        if abs(arm.pose.bones["spine_01"].matrix.to_scale().length / 1.7320508 - 1) > .08: continue      # corpo achatado de propósito (virando sombra): não há o que medir
+        for o in DURO: q = pts(o, ev); P.append(q); FF += [tuple(i + n for i in f) for f in F[o.name]]; DO += [o.name] * len(F[o.name]); n += len(q)
+        T = BVHTree.FromPolygons(np.vstack(P).tolist(), FF); AR = {}
         for o in MACIO:
             if not SOLTA[o.name]: continue
-            q = pts(o, ev); L = SOLTA[o.name]; ar = sum(np.linalg.norm(np.cross(q[L[i][1]] - q[L[i][0]], q[L[i][2]] - q[L[i][0]])) for i in {x for x, _ in BVHTree.FromPolygons(q.tolist(), L).overlap(T)}) * 1e4 / 2      # as duas faces da folha contam: metade
-            if ar > pior.get(o.name, (0,))[0]: pior[o.name] = (ar, k)
-    r = ["%s %.0f cm² no quadro %d" % (n, *v) for n, v in pior.items() if v[0] > 12]; RUIM += len(r); print("FURA %-12s %s" % (a, "; ".join(r) or "ok"), flush=True)
+            q = pts(o, ev); L = SOLTA[o.name]; a_ = lambda i: np.linalg.norm(np.cross(q[L[i][1]] - q[L[i][0]], q[L[i][2]] - q[L[i][0]])); B = BVHTree.FromPolygons(q.tolist(), L); ov = B.overlap(T); ar = sum(a_(i) for i in {x for x, _ in ov}) * 1e4 / 2      # as duas faces da folha contam: metade
+            if ar > pior.get(o.name, (0,))[0]: c = {}; [c.__setitem__(DO[z], c.get(DO[z], 0) + 1) for _, z in ov]; pior[o.name] = (ar, k, max(c, key=c.get))
+            for n2, B2 in AR.items():      # pano atravessando pano
+                x = sum(a_(i) for i in {x for x, _ in B.overlap(B2)}) * 1e4 / 2; c = tuple(sorted((o.name, n2)))
+                if x > cruz.get(c, (0,))[0]: cruz[c] = (x, k)
+            AR[o.name] = B
+    r = ["%s %.0f cm² no quadro %d (%s)" % (n, *v) for n, v in pior.items() if v[0] > 12]; RUIM += len(r); print("FURA %-12s %s" % (a, "; ".join(r) or "ok"), flush=True); c = ["%s x %s %.0f cm² no quadro %d" % (*x, *v) for x, v in sorted(cruz.items(), key=lambda z: -z[1][0]) if v[0] > 30]
+    if c: print("CRUZA %-11s %s" % (a, "; ".join(c[:5])), flush=True)
 if (so is None or "idle" in so) and "idle" in bpy.data.actions:
     n = usa("idle"); ant = {}; vao, sobe, treme = {}, {}, {}
     for k in range(n):
