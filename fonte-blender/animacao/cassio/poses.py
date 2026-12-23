@@ -61,7 +61,7 @@ def ajusta(L0, tr0, alvo, w_ref=1.0, it=14):
         if g < 1e-9: break
     return L[0], x[-3:], float(np.sqrt((((T[0] - alvo)) ** 2).sum(-1)).max()), c
 OUT = {}; pior = {}
-AN = [("", json.load(open(ja))["animacoes"]), ("", json.load(open(jp))["animacoes"])]
+AN = [("", json.load(open(ja))["animacoes"]), ("", json.load(open(jp))["animacoes"] if os.path.exists(jp) else {})]      # o chefe não tem passinho
 FILTRO = set(sys.argv[5].split(",")) if len(sys.argv) > 5 and sys.argv[5] else None
 for _, D in AN:
     for a, v in D.items():
