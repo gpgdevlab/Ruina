@@ -206,9 +206,12 @@ static func silhueta(tex: Texture2D) -> Texture2D:
 	return _silhuetas[tex]
 
 static var _desenhos := {}
-## desenho do lutador (assets/desenhos/<id>_<qual>.png, já com contorno); null = não tem.
+## desenho do lutador (assets/desenhos/<id>_<qual>.png; com skin, <id>_<skin>_<qual>.png; já com contorno); null = não tem. Skin sem desenho mostra o da roupa normal.
 ## sol e noite: tela VS, com a luz do lado em que ele luta (virado para a direita); fim: tela final, feito das cores do céu e já na posição
-static func desenho(id: String, qual: String) -> Texture2D:
+static func desenho(id: String, qual: String, skin := "normal") -> Texture2D:
+	if skin != "normal":
+		var com_skin := desenho(id, skin + "_" + qual)
+		if com_skin != null: return com_skin
 	var p := "res://assets/desenhos/%s_%s.png" % [id.to_lower(), qual]
 	if not _desenhos.has(p): _desenhos[p] = load(p) if ResourceLoader.exists(p) else null   # guardada: textura solta seria liberada antes de o quadro ser desenhado
 	return _desenhos[p]

@@ -53,6 +53,14 @@ class Guia:
                 u = nomes.get(n); m = u[min(len(u) - 1, c * len(u) // len(q))] if u else n
                 if m not in P: continue
                 r = P[m]; meio = min(2, len(r) - 1) if len(r) > 3 else len(r) // 2; s.cor[j] = tuple(map(float, r[meio if u or len(q) == 1 else max(0, min(len(r) - 1, meio + c - 1 + (len(q) == 2) * (c == 0) * 0))]))
+    def roupa(s, V, base, nomes, luzes):
+        """veste a skin: rampas novas nas peças e, no que acende sozinho, a cor da luz de mesmo tom da roupa normal. V, base = {material: rampa}"""
+        s.paleta(V, {**{n: (n[:-2],) for n in s.pnomes if n not in V and n[:-2] in V}, **nomes})
+        for j, n in enumerate(s.nomes):
+            p = s.pnomes[s.pai[j + 1] - 1]
+            if n != "brilho" or not luzes: continue
+            tom = lambda q: np.array(mistura(q[len(q) // 2], q[-1], .3)); c = np.array(s.cor[j]); k = p if p in luzes else p[:-2] if p[:-2] in luzes else min(luzes, key=lambda l: ((tom(base[l]) - c) ** 2).sum())
+            if V[k] != base[k]: s.cor[j] = tuple(tom(V[k]))
     def m(s, *ns): return np.isin(s.mat, [i + 1 for i, n in enumerate(s.pnomes) if n in ns])
 LISO = ("crista", "sangue", "veludo", "lenco", "folha_c")      # alma que é pano ou pena: guarda a cor, mas mantém a sombra
 CLAREIA = {"crysse": .22}      # máscara com relevo demais: sobe a luz do rosto
@@ -171,7 +179,7 @@ def olhos(out,g,m):
                     if a[p]: out[p][:3]=TINTA
                 out[max(y0,cy-1),max(x0,cx-1)][:3]=(255,255,255)
     return out
-FIM=False; RET={}; QUEM=''
+FIM=False; RET={}; QUEM=''; BANHO=()
 def retoca(out,m,g,poente=False):
     """acabamento à mão: [(cor, [(x,y) da linha])], em pixels do desenho; quebra = passa por pontos"""
     for cor,pts in RET.get(QUEM,[]):
@@ -224,6 +232,6 @@ def poente(g,corte=None,ac=(),noite=False):
         r=(m==k+1)&al
         if n=='olho': out[r,:3]=LUZ; continue
         if n=='brilho': out[r,:3]=g.cor[k] if min(g.cor[k])<235 else LUZ; continue
-        if n in ac and r.any(): c=g.cor[k]; Q=np.array([mistura(c,TINTA,.6),mistura(c,TINTA,.25),c,mistura(c,LUZ,.35),mistura(c,LUZ,.8)]); j=np.clip(dither(np.where(sol>.22,3.+(sol>.62),np.clip(fr*2.6,0,2))),1 if n not in PEQ else 2,4); out[r,:3]=Q[j][r]
+        if n in (*ac,*BANHO) and r.any(): c=g.cor[k]; Q=np.array([mistura(c,TINTA,.6),mistura(c,TINTA,.25),c,mistura(c,LUZ,.35),mistura(c,LUZ,.8)]); j=np.clip(dither(np.where(sol>.22,3.+(sol>.62),np.clip(fr*2.6,0,2))),1 if n not in PEQ else 2,4); v=np.array((.25,.45,.8,.85,.8,.45,.15,0))[i][r][:,None]; out[r,:3]=Q[j][r] if n in ac else Q[j][r]*v+out[r,:3]*(1-v)      # banho: a cor da skin manda no meio-tom, luz e sombra são do céu
     esc=out[...,:3].astype(int).sum(2)<150; d=al&(ln>.40); out[d&~esc,:3]=TINTA; out[d&esc,:3]=(66,38,110); d=al&(tro>.5)&~d&~esc; out[d,:3]=(out[d,:3]*.5+np.array(TINTA)*.5).astype(np.uint8)
     olhos(out,g,m); retoca(out,m,g,True); return fecha(out,corte)

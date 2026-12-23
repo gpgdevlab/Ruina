@@ -37,6 +37,21 @@ ALMA = {
 COR = {      # as cores saem da paleta do sprite (modelagem/pxchar_*.py); aqui só o que é textura: um nome da paleta para cada tom, do escuro ao claro
     "grael": {"bronze": ("patina", "bronze")}, "ogrum": {"pedra": ("basalto",)}, "vespera": {"asa": ("asa_indigo", "asa_rosa", "asa_creme")},
 }
+# peças do modelo antigo, que a skin precisa saber qual rampa usa (o sprite resolve isso em classify)
+COR_ANTIGA = {"ysolde": {"gibao": ("tecido",)}, "morrowen": {"adereco": ("casca", "folha_c")}, "grael": {"latao": ("bronze",)}, "odrane": {"vigia": ("vidro",)}}
+# na tela de fim a skin também guarda a cor destas peças, senão ficaria igual à roupa normal
+ALMA_SKIN = {
+    ("ysolde", "futurista"): ("penacho", "ouro", "ouro_n"), ("ysolde", "vitral"): ("penacho", "aco_c"), ("morrowen", "futurista"): ("adereco", "cogumelo"), ("morrowen", "lua_fria"): ("adereco", "cogumelo"),
+    ("calyx", "futurista"): ("cabelo",), ("ogrum", "futurista"): ("ferro", "coluna"), ("ogrum", "marmore"): ("ferro",), ("crysse", "futurista"): ("mascara_n",), ("crysse", "degelo"): ("tecido",),
+    ("quillon", "futurista"): ("engrenagem", "engrenagem_n"), ("thallow", "futurista"): ("porcelana",), ("thallow", "tesouro"): ("porcelana",), ("odrane", "futurista"): ("coral", "alga"), ("odrane", "fossa"): ("coral", "alga"),
+    ("vessra", "futurista"): ("lenco",), ("vessra", "noite_dunas"): ("lenco",), ("varko", "futurista"): ("pano", "forro"), ("varko", "propria"): ("pano", "forro"), ("sael", "futurista"): ("la",), ("sael", "propria"): ("agua",),
+    ("cassio", "futurista"): ("gravata", "forro"), ("cassio", "propria"): ("gravata", "forro"), ("thor", "futurista"): ("barra",), ("thor", "propria"): ("cabelo", "barba", "sobrancelha"),
+}
+# quem é feito de um material só não tem detalhe para guardar: a cor da skin entra misturada com a do céu
+BANHO = {
+    ("tisne", "futurista"): ("mancha", "bruma"), ("tisne", "propria"): ("mancha", "bruma"), ("limiar", "futurista"): ("ouro", "velho"), ("limiar", "propria"): ("ouro", "velho"),
+    ("grael", "futurista"): ("bronze",), ("grael", "trovao"): ("bronze",), ("ogrum", "marmore"): ("pedra",), ("ogrum", "futurista"): ("pedra",), ("vespera", "aurora"): ("asa",), ("vespera", "futurista"): ("asa",),
+}
 def P3(*p): return [(x - 3, y - 3) for x, y in p]
 BARBA_RALA = {"cassio": P3((116, 82), (120, 82), (122, 89), (126, 95), (133, 99), (139, 98), (146, 95), (153, 93), (163, 92), (164, 120), (118, 120), (117, 100))}      # barba por fazer é sombra na pele: costeleta, mandíbula, queixo e bigode
 BOCA = (70, 22, 46); PELE = (140, 74, 98); COVA = (112, 52, 80)

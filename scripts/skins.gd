@@ -66,6 +66,10 @@ static func de(jogador: int, personagem: String) -> int:
 			return 0
 	return clampi(p1 if jogador == 1 else p2, 0, quantas(personagem) - 1)
 
+## id da roupa do jogador ("normal", "futurista"...)
+static func id_de(jogador: int, personagem: String) -> String:
+	return opcoes(personagem)[de(jogador, personagem)][0]
+
 ## uma skin ao acaso (CPU/arcade): metade das vezes a normal
 static func sortear(personagem: String) -> int:
 	var n := quantas(personagem)

@@ -74,7 +74,7 @@ func _ready() -> void:
 		if a.begins_with("--capturas=") or a == "--demo":
 			get_tree().change_scene_to_file.call_deferred("res://scenes/main.tscn"); return
 		if a.begins_with("--titulo-captura="): captura = a.split("=")[1]
-		if a.begins_with("--titulo-vs="): vs_captura = a.split("=")[1].split(",")   # teste: fotografa a tela VS de cada par (A,B,C,D: A x B e C x D)
+		if a.begins_with("--titulo-vs="): vs_captura = a.split("=")[1].split(",")   # teste: fotografa a tela VS de cada par (A,B,C,D: A x B e C x D; A:1 = com a roupa 1)
 		if a.begins_with("--titulo-mundo="): mundo_captura = int(a.split("=")[1])
 		if a == "--titulo-opcoes": opcao = MENU.find("OPÇÕES")
 		if a.begins_with("--escolha="):   # teste: cursores iniciais, ex.: --escolha=CALYX,ODRANE
@@ -566,7 +566,7 @@ func _desenhar_vs() -> void:
 			CZ.ceu(ui, pol, lado)
 			var topo := float(Y1 - CZ.RUINAS.get_height()); var xt := lerpf(pol[1].x if lado == 0 else pol[0].x, pol[2].x if lado == 0 else pol[3].x, (topo - Y0) / (Y1 - Y0))
 			CZ.ruinas(ui, -150 + dx, Y1, [Color8(122, 48, 88), Color8(42, 22, 80)][lado], PackedVector2Array([Vector2(pol[0].x if lado == 0 else xt, topo), Vector2(xt if lado == 0 else pol[1].x, topo), pol[2], pol[3]]))
-			var des := CZ.desenho(id, ["sol", "noite"][lado])
+			var des := CZ.desenho(id, ["sol", "noite"][lado], Skins.opcoes(id)[skin[lado]][0])
 			if des == null: CZ.retrato(ui, _ret(id, 96), (6 if lado == 0 else W - 198) + dx, Y0 + 6, Rect2(0, 2, 96, 77), 2, lado == 1, Color.WHITE, 2)
 			else:   # a cabeça passa da moldura; o da direita é espelhado para encarar o outro
 				ui.draw_set_transform(Vector2((-14 if lado == 0 else W + 14) + dx, Y1 - des.get_height()), 0.0, Vector2(-sinal, 1))
@@ -747,10 +747,11 @@ func _capturar() -> void:
 	if captura == "": return
 	if not vs_captura.is_empty():
 		if estado == "vs" and t_estado > 1.0:
-			_salvar("%s_%s_%s.png" % [captura.get_basename(), vs_captura[0], vs_captura[1]]); vs_captura = vs_captura.slice(2); estado = "titulo"
+			_salvar("%s_%s_%s.png" % [captura.get_basename(), vs_captura[0].replace(":", ""), vs_captura[1].replace(":", "")]); vs_captura = vs_captura.slice(2); estado = "titulo"
 			if vs_captura.is_empty(): get_tree().quit()
 		elif estado == "titulo" and t > 0.5:
-			historia = false; Personagens.treino = false; cursor = [ORDEM.find(vs_captura[0]), ORDEM.find(vs_captura[1])]; confirmado = [true, true]; estado = "vs"; t_estado = 0.0; _aplicar_visual()
+			for i in 2: var p := vs_captura[i].split(":"); cursor[i] = ORDEM.find(p[0]); skin[i] = int(p[1]) if p.size() > 1 else 0
+			historia = false; Personagens.treino = false; confirmado = [true, true]; estado = "vs"; t_estado = 0.0; _aplicar_visual()
 		return
 	if estado == "titulo" and t > 1.6:
 		_salvar(captura)
