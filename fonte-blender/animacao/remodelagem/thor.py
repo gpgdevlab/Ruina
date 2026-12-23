@@ -116,7 +116,7 @@ peca("broche", [(*torno(pb, nb, [(-.030, .040), (.004, .045), (.010, .040), (.01
 # ---------------------------------------------------------------- panos: capa de couro cru, saiote de tiras e avental comprido
 OMB = lambda p: {"spine_03": .72, "clavicle_l": .28 * float(suave(-.12, .12, p[0])), "clavicle_r": .28 * float(1 - suave(-.12, .12, p[0]))}
 NL, NC = 13, 15; G = [[elipse(g_, 1.475 - 1.035 * q, I(q, [0, .25, 1], [.268, .345, .45]) * (1 + .05 * q * math.sin(math.radians(g_) * 9)), I(q, [0, .25, 1], [.165, .215, .36]) * (1 + .09 * q * math.sin(math.radians(g_) * 9)), -.010) for g_ in np.linspace(18, 162, NC)] for q in np.linspace(0, 1, NL)]
-pano("capa", G, "spine_03", OMB, [1, 1, .10, .015] + [0] * 9, folga=.030, vento=1.25, bate=("tronco", "pernas", "bracos"), peso=1.15, dobra=.10, dentro=.30)
+pano("capa", G, "spine_03", OMB, [1, 1, .10, .015] + [0] * 9, folga=.030, vento=1.0, bate=("tronco", "pernas", "bracos"), peso=2.0, dobra=.10, dentro=.30, inercia=.16)
 us = np.linspace(0, NC - 1, 71); fim = 1 - .035 * np.abs(np.sin(us * 1.9)) - .02 * np.abs(np.sin(us * 5.3 + 1))
 for c, w, f in zip(np.linspace(.5, 13.6, 10) + rg.uniform(-.4, .4, 10), rg.uniform(.35, .75, 10), rg.uniform(.05, .20, 10)): fim -= f * np.clip(1 - np.abs(us - c) / w, 0, 1)
 v = np.linspace(0, 1, 46)[:, None]; risco = lambda u, q: 1 if math.sin(u * 5.1 + 1.3 * math.sin(q * .9)) > .80 and math.sin(q * 1.7 + u * 2.3) > -.35 else 0

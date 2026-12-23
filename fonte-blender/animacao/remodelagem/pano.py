@@ -113,7 +113,7 @@ if "empunha" in CFG:
 CORPO = CO.mede(bpy, arm, ESC, IX, CFG.get("empunha", {}).get("osso")); FORCA = np.array([-1 if x["grupo"] == "arma" else 0 for x in CORPO["R"]], np.int64); FM = min([p["folga"] for p in PANOS if not p["fio"]] or [.012])
 for p in PANOS:
     X = p["G"].reshape(-1, 3); p["ID"], p["BE"] = CO.amostras(p["nl"], p["nc"], p["G"], p["fecha"], p["fio"]); f_ = min(.014, max(.004, p["folga"])) if p["fio"] else min(.034, .014 + (p["folga"] - FM))      # panos por cima dos outros guardam a distância entre as camadas
-    p["MG"], p["COBRE"] = CO.folgas(CORPO, p, X, p["ID"], p["BE"], f_, ("tronco", "pernas", "bracos", "arma") if not p["fio"] or p["bate"] else ("tronco", "bracos")); om = [c if x["osso"].startswith("upperarm") and not p["fio"] else 0 for x, c in zip(CORPO["R"], p["COBRE"])]; p["so_vestindo"] = np.array(om if sum(om) > 1 else [0] * len(om), np.int64);      # manto que cobre os dois ombros não pode escorregar para trás deles p["COBRE"] = p["COBRE"] if p["COBRE"].any() or p["fio"] else FORCA      # vestindo: a arma fica por fora da saia; o braço, por baixo da capa
+    p["MG"], p["COBRE"] = CO.folgas(CORPO, p, X, p["ID"], p["BE"], f_, ("tronco", "pernas", "bracos", "arma") if not p["fio"] or p["bate"] else ("tronco", "bracos")); cob = {x["osso"][-1]: c for x, c in zip(CORPO["R"], p["COBRE"]) if x["osso"].startswith("upperarm")}; p["sobre"] = p["nome"] in CFG.get("sobre_braco", []); p["so_vestindo"] = np.array([(0 if p["sobre"] and not x["osso"].startswith("upperarm") else 1) * cob.get(x["osso"][-1], 0) if x["grupo"] == "bracos" and not p["fio"] and not p["fecha"] and p["pai"].startswith("spine_03") else 0 for x in CORPO["R"]], np.int64)      # capa que cobre o ombro escorrega para trás do braço: não fica pendurada em cima do cotovelo erguido
     if p["COBRE"].any(): print("COBRE", p["nome"], [x["osso"] for x, c in zip(CORPO["R"], p["COBRE"]) if c])
 PAR = CO.camadas(PANOS, normais); PN_ = {p["nome"]: p for p in PANOS}; NCAM = [0]
 def descola(Y, vezes=1, busca=True):
@@ -127,7 +127,7 @@ def descola(Y, vezes=1, busca=True):
         for c in PAR:
             if (c["NN"] < 0).all(): continue
             a, b = PN_[c["a"]], PN_[c["b"]]; N = normais(Y[c["b"]].reshape(b["nl"], b["nc"], 3), b["fecha"]).reshape(-1, 3) * b["sinal"]; CO.separa(Y[c["a"]], W_[c["a"]], a["ID"], a["BE"], Y[c["b"]], W_[c["b"]], b["ID"], b["BE"], N, c["NN"], c["lado"], .013, .022)
-def colide(p, y, w, F, N, cobre=True, cap=.02): return CO.bate(y, w, p["ID"], p["BE"], F, CORPO["T"], CORPO["NU"], CORPO["S"], p["MG"], N, p["COBRE"] if cobre else p["so_vestindo"], cap, 10 ** 6 if cobre else int(p["nl"] * .4) * p["nc"])
+def colide(p, y, w, F, N, cobre=True, cap=.02): return CO.bate(y, w, p["ID"], p["BE"], F, CORPO["T"], CORPO["NU"], CORPO["S"], p["MG"], N, p["COBRE"] if cobre else p["so_vestindo"], cap, 10 ** 6 if cobre or not p["sobre"] else int(p["nl"] * .4) * p["nc"])      # "sobre_braco": manto que veste os ombros (Thallow) segue o próprio lado e só no alto
 USO = sorted({x["osso"] for x in CORPO["R"] if x["osso"] != "_haste"} | {b for p in PANOS for b in [*p["ossos"], p["pai"]]} | {"pelvis"})
 def ligas(p):
     G, nl, nc = p["G"], p["nl"], p["nc"]; L = []
@@ -144,6 +144,7 @@ def ligas(p):
             if x[0] not in c[0] and x[1] not in c[0]: c[0].update(x[:2]); c[1].append(x); break
         else: cores.append(({x[0], x[1]}, [x]))
     return [(np.array([y[0] for y in c]), np.array([y[1] for y in c]), np.array([y[2] for y in c]), np.array([y[3] for y in c]), np.array([y[4] for y in c])) for _, c in cores]
+for p in PANOS: p["comp"] = np.concatenate([np.zeros((1, p["nc"])), np.linalg.norm(np.diff(p["G"], axis=0), axis=2).cumsum(0)]).reshape(-1)      # distância de cada nó até a costura
 for p in PANOS: L = ligas(p); p["fios"] = tuple(np.concatenate([x[i] for x in L]) for i in range(5)); p["fios"] = (p["fios"][0].astype(np.int64), p["fios"][1].astype(np.int64), *p["fios"][2:])
 def estica(y, w, A, B, C, K, S):
     """puxa de volta cada fio que esticou, um depois do outro"""
@@ -200,14 +201,17 @@ def simula(nome, L, T):
             raj = np.array([0, .45 * math.sin(tt * 5.1) + .25 * math.sin(tt * 8.7 + 1), .15 * math.sin(tt * 6.3)]) + np.array([.30, .22, .15]) * np.sin(tt * 7.3 + np.arange(len(x)) * .61)[:, None]
             rel = (ven + raj) * p["vento"] - v; pn = (rel * N).sum(1, keepdims=True); f = (N * pn * 4.6 + rel * .60) / p["peso"]; f[:, 2] -= 9.8
             v = (v + f * dt) * .986 ** KS; y = x + v * dt + dq * p["inercia"] * (1 - desce); seg = 1 - (1 - p["prende"]) ** KS; fixo = seg[:, 0] >= .999; y[fixo] = alvo[fixo]; w = np.where(fixo, 0., 1.); NO = N * p["sinal"]
+            if p["pai"].startswith(("spine_03", "clavicle")) and not p["fecha"] and fixo.any():      # capa não vira por cima da cabeça nem fica deitada no ar sem vento que a segure
+                h = y[fixo, 2].max() + .03; so = y[:, 2] - h; y[:, 2] -= np.maximum(so, 0) * .5
+                m = p["comp"] * .45 * (1 - min(1, float(np.linalg.norm(ven)) * p["vento"] / 4.5)); so = y[:, 2] - np.maximum(h - m, alvo[:, 2] + .06); y[:, 2] -= np.maximum(so, 0) * .22
             for it in range(14):
                 estica(y, w, *p["fios"])
                 if it % 2 or it == 13:
                     alto = (desce[:, 0] < p["dentro"]) & ~fixo; d = ((y - alvo) * NA).sum(1); m = (d < -.010) & alto; y[m] -= NA[m] * (d[m] + .010)[:, None]
-                    colide(p, y, w, F, NO, veste)
+                    colide(p, y, w, F, NO if veste or p["sobre"] else NA, veste)      # depois de vestida, "para fora" é as costas de quem usa, não o lado do pano (que dobra)
                     y[:, 2] = np.maximum(y[:, 2], .014)
             y += (alvo - y) * seg
-            for _ in range(3): colide(p, y, w, F, NO, veste); estica(y, w, *p["fios"])
+            for _ in range(3): colide(p, y, w, F, NO if veste or p["sobre"] else NA, veste); estica(y, w, *p["fios"])
             nv = (y - x) / dt; sp = np.linalg.norm(nv, axis=1, keepdims=True); EST[p["nome"]] = (y, nv * np.minimum(1, 7. / np.maximum(sp, 1e-6)))
     passo_ = passo
     def passo(e, ea, ven, tt, veste=False):
@@ -244,7 +248,8 @@ def simula(nome, L, T):
         F = CO.posa(CORPO, E[k], IP)
         for p in PANOS:
             y = R[k][p["nome"]]; w = np.where(p["prende"][:, 0] >= .999, 0., 1.); NO = y if p["fio"] else normais(y.reshape(p["nl"], p["nc"], 3), p["fecha"]).reshape(-1, 3) * p["sinal"]
-            for _ in range(8): colide(p, y, w, F, NO, False, .015); estica(y, w, *p["fios"])
+            NA = NO if p["fio"] or p["sobre"] else normais(corpo(p, E[k]).reshape(p["nl"], p["nc"], 3), p["fecha"]).reshape(-1, 3) * p["sinal"]
+            for _ in range(8): colide(p, y, w, F, NA, False, .015); estica(y, w, *p["fios"])
             y[:, 2] = np.maximum(y[:, 2], .014)
     return R
 def quadro_local(P, fecha):

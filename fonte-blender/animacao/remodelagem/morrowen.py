@@ -44,7 +44,7 @@ def folhas(pano_, NL, NC, faixas, pontas, comp, sem):
         def cor(u, q, q0=q0, w=w, seca=seca, k=k): t_ = (q / (NL - 1) - q0) / comp / max(.2, float(I(u, us, w))); m = int(u / (NC - 1) * pontas + .5 * (k % 2)); return (3 if seca[m] else 2) if t_ > .70 else 0
         veste(pano_, "%s_%d" % (pano_, k), np.tile(us, (13, 1)), np.minimum((q0 + v[:, None] * comp * w) * (NL - 1), (NL - 1) * 1.02), .009, [fol, fob, fo2, fo3], 0, 1, 0, desloca=.004 + .011 * (faixas - 1 - k), pinta_=cor)
 NL, NC = 12, 11; G = [[elipse(g_, 1.500 - .80 * q, I(q, [0, .16, 1], [.200, .285, .330]), I(q, [0, .16, 1], [.130, .180, .285]), -.015) for g_ in np.linspace(4, 176, NC)] for q in np.linspace(0, 1, NL)]
-pano("manto", G, ES, OMB, [1, .9, .10, .012] + [0] * (NL - 4), folga=.032, vento=.85, bate=("tronco", "pernas"), peso=1.6, dobra=.08, dentro=.30, inercia=.24); folhas("manto", NL, NC, 6, 9, .30, 3)
+pano("manto", G, ES, OMB, [1, .9, .10, .012] + [0] * (NL - 4), folga=.032, vento=.60, bate=("tronco", "pernas"), peso=2.4, dobra=.08, dentro=.30, inercia=.16); folhas("manto", NL, NC, 6, 9, .30, 3)
 MU = []
 for g_, L in ((-172, .26), (-160, .34), (-148, .22), (-136, .30), (-124, .20), (-58, .20), (-46, .28), (-34, .22), (-22, .32), (-8, .26)): a = elipse(g_, 1.452 + .02 * math.sin(g_), .262, .170, -.02); o = un(a * [1, 1, 0]); MU.append((cubica(a, a + o * .030 - Z_ * L * .3, a + o * .034 - Z_ * L * .7, a + o * .020 - Z_ * L, 9), [.017, .022, .018, .011, .002], 6, .5, np.cross(Z_, o)))
 fios("musgo_f", MU, mus, osso=ES, linhas=5, prende=(1, .16, .040, .016, .010), vento=.8, peso=1., ponta=(mup, .55), bate=("tronco",), folga=.010)
