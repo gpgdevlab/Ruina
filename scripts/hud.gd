@@ -327,16 +327,14 @@ func _frasco(x: int, y: int, cheio: bool, c: Color) -> void:
 		_r(x + 1, y + 4, 5, 4, c); _r(x + 1, y + 4, 2, 1, c.lightened(0.6))
 	_r(x + 4, y + 3, 1, 2, Color(1, 1, 1, 0.5))
 
-## modo treino: painel com os números do último golpe (preparação, ativo, recuperação, vantagem)
+## modo treino: faixa rente à borda de baixo, para não cobrir os pés. 1ª linha: teclas; 2ª: números do último golpe
 func _painel_treino() -> void:
 	var linhas := treino.split("\n")
-	var alto := linhas.size() * 9 + 6
-	var y := H - 5 - alto
-	var w := 0
-	for l in linhas: w = maxi(w, CZ.larg(CZ.P, l))
-	_r(5, y, w + 14, alto, CZ.TINTA); _r(5, y, 3, alto, CZ.VERM)
+	var alto := linhas.size() * 9
+	var y := H - alto
+	_r(0, y, W, alto, CZ.TINTA); _r(0, y, 3, alto, CZ.VERM)
 	for i in linhas.size():
-		CZ.txt(self, CZ.P, 13, y + 10 + i * 9, linhas[i], CZ.OSSO if i > 0 else CZ.AMA)
+		CZ.txt(self, CZ.P, 10, y + 7 + i * 9, linhas[i], CZ.OSSO if i > 0 else CZ.AMA)
 
 func _relogio() -> void:
 	var fim := tempo <= 10 and int(t * 4.0) % 2 == 0

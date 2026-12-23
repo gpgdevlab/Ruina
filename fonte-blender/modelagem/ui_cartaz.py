@@ -3,7 +3,7 @@ e as ruínas do Santuário. Gera logotipo, ícone, céus, ruínas em silhueta, l
 As telas usam essas peças por scripts/cartaz.gd.
 uso: python ui_cartaz.py <pasta do jogo> <pasta com russo-one.ttf, jersey-10.ttf, jersey-15.ttf, jersey-25.ttf e tiny5.ttf>
 (precisa de pillow, numpy, fonttools e brotli)"""
-import sys, os
+import sys, os, io, struct
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from fontTools.ttLib import TTFont
@@ -71,6 +71,19 @@ def logo(tam, y, h, w, s, g, desl, face):
     return pinta(tam, [(corta(mascara(tam, P, B), y0, INCL, *desl), face)])
 
 
+def icone_exe(arte, destino):
+    """icone.ico do Ruina.exe a partir da arte de 64x64. Um desenho por tamanho: os grandes repetem o pixel, os pequenos tiram a média
+    (deixar o Windows encolher o de 256 borra). O de 256 vai em PNG e o resto em BMP, que qualquer Windows lê"""
+    ent, dados = b"", b""; tams = (16, 24, 32, 48, 64, 128, 256)
+    for n in tams:
+        im = arte.convert("RGBA").resize((n, n), Image.BOX if n < 64 else Image.NEAREST)
+        if n == 256: b = io.BytesIO(); im.save(b, "PNG", optimize=True); d = b.getvalue()
+        else:      # cabeçalho (altura em dobro: imagem + máscara), pixels BGRA de baixo para cima e a máscara, zerada porque o ícone é todo opaco
+            d = struct.pack("<3I2H6I", 40, n, n*2, 1, 32, 0, 0, 0, 0, 0, 0) + np.array(im)[::-1, :, [2, 1, 0, 3]].tobytes() + bytes(-(-n//32)*4*n)
+        ent += struct.pack("<4B2H2I", n % 256, n % 256, 0, 0, 1, 32, len(d), 6 + 16*len(tams) + len(dados)); dados += d
+    with open(destino, "wb") as f: f.write(struct.pack("<3H", 0, 1, len(tams)) + ent + dados)
+
+
 INCL = .115     # quanto o corte sobe por pixel; scripts/titulo.gd usa a mesma conta
 
 
@@ -85,7 +98,7 @@ def main(jogo, ttf):
     # ícone: o R cortado contra o pôr do sol, com a luz na fresta
     P, B, _ = letras(12, 9, 46, 38, 14, 0); m = corta(mascara((64, 64), P[:1], B), 45, .22, 4, 3); yy, xx = np.mgrid[:64, :64]
     f = 45 - xx*.22; a = np.array(ceu((64, 64), TARDE, -4, 66)); a[m] = TINTA; a[(np.abs(yy-f-1.2) < .8) & ~m & (xx > 7) & (xx < 58)] = LUZ
-    Image.fromarray(a).resize((256, 256), 0).save(f"{ui}/icone.png")
+    Image.fromarray(a).resize((256, 256), 0).save(f"{ui}/icone.png"); icone_exe(Image.fromarray(a), f"{ui}/icone.ico")
     # degraus de céu em branco transparente: escurecem uma cor chapada de cima para baixo (o jogo pinta com modulate)
     d = degraus((480, 270), 30, 205, 6); a = np.full((270, 480, 4), 255, np.uint8); a[..., 3] = (d*255//5); Image.fromarray(a).save(f"{ui}/reticula.png")
     # letras dos avisos, brancas (a cor e o corte são feitos na hora por cartaz.gd)
