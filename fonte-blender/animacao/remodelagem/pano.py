@@ -113,7 +113,7 @@ if "empunha" in CFG:
 CORPO = CO.mede(bpy, arm, ESC, IX, CFG.get("empunha", {}).get("osso")); FORCA = np.array([-1 if x["grupo"] == "arma" else 0 for x in CORPO["R"]], np.int64); FM = min([p["folga"] for p in PANOS if not p["fio"]] or [.012])
 for p in PANOS:
     X = p["G"].reshape(-1, 3); p["ID"], p["BE"] = CO.amostras(p["nl"], p["nc"], p["G"], p["fecha"], p["fio"]); f_ = min(.014, max(.004, p["folga"])) if p["fio"] else min(.034, .014 + (p["folga"] - FM))      # panos por cima dos outros guardam a distância entre as camadas
-    p["MG"], p["COBRE"] = CO.folgas(CORPO, p, X, p["ID"], p["BE"], f_, ("tronco", "pernas", "bracos", "arma") if not p["fio"] or p["bate"] else ("tronco", "bracos")); cob = {x["osso"][-1]: c for x, c in zip(CORPO["R"], p["COBRE"]) if x["osso"].startswith("upperarm")}; p["sobre"] = p["nome"] in CFG.get("sobre_braco", []); p["so_vestindo"] = np.array([(0 if p["sobre"] and not x["osso"].startswith("upperarm") else 1) * cob.get(x["osso"][-1], 0) if x["grupo"] == "bracos" and not p["fio"] and not p["fecha"] and p["pai"].startswith("spine_03") else 0 for x in CORPO["R"]], np.int64)      # capa que cobre o ombro escorrega para trás do braço: não fica pendurada em cima do cotovelo erguido
+    p["MG"], p["COBRE"] = CO.folgas(CORPO, p, X, p["ID"], p["BE"], f_, ("tronco", "pernas", "bracos", "arma") if not p["fio"] or p["bate"] else ("tronco", "bracos")); cob = {x["osso"][-1]: c for x, c in zip(CORPO["R"], p["COBRE"]) if x["osso"].startswith("upperarm")}; capa = not p["fio"] and not p["fecha"] and p["pai"].startswith("spine_03"); p["sobre"] = p["nome"] in CFG.get("sobre_braco", []); p["so_vestindo"] = np.array([(0 if p["sobre"] and not x["osso"].startswith("upperarm") else 1) * cob.get(x["osso"][-1], 0) if x["grupo"] == "bracos" and capa else int(capa and not p["sobre"] and x["grupo"] == "tronco" and not x["osso"].startswith("clavicle")) for x in CORPO["R"]], np.int64)      # capa que cobre o ombro escorrega para trás do braço: não fica pendurada em cima do cotovelo erguido
     if p["COBRE"].any(): print("COBRE", p["nome"], [x["osso"] for x, c in zip(CORPO["R"], p["COBRE"]) if c])
 PAR = CO.camadas(PANOS, normais); PN_ = {p["nome"]: p for p in PANOS}; NCAM = [0]
 def descola(Y, vezes=1, busca=True):
@@ -137,7 +137,7 @@ def ligas(p):
                 if p["fio"] and di: continue
                 a, b = j + dj, i + di
                 if p["fecha"]: b %= nc
-                if 0 <= a < nl and 0 <= b < nc and (a, b) != (j, i): L.append((j * nc + i, a * nc + b, np.linalg.norm(G[j, i] - G[a, b]), min(1, k), 1.30 if p["fecha"] and di else 1.))      # saia inteiriça: a barra abre até 30% quando a perna passa, como um evasê
+                if 0 <= a < nl and 0 <= b < nc and (a, b) != (j, i): L.append((j * nc + i, a * nc + b, np.linalg.norm(G[j, i] - G[a, b]), min(1, k), 1.30 if (p["fecha"] or p["nc"] > 20) and di else 1.))      # saia inteiriça: a barra abre até 30% quando a perna passa, como um evasê
     cores = []
     for x in L:
         for c in cores:

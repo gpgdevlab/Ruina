@@ -123,11 +123,11 @@ v = np.linspace(0, 1, 46)[:, None]; risco = lambda u, q: 1 if math.sin(u * 5.1 +
 veste("capa", "capa", np.tile(us, (46, 1)), v * fim * (NL - 1), .012, [capa, pele_, forro], 0, 2, 0, pinta_=risco)
 H = []
 CX = lambda q: I(q, [0, 1], [.232, .315]); CYr = lambda q: I(q, [0, 1], [.185, .275]); NC2, NL2 = 24, 6
-G = [[elipse(-90 + 360 * i / NC2, 1.030 - .340 * q, CX(q) * (1 + .05 * q * math.sin(i * math.pi / 2)), CYr(q) * (1 + .05 * q * math.sin(i * math.pi / 2)), -.030) for i in range(NC2)] for q in np.linspace(0, 1, NL2)]
+G = [[elipse(-90 + 360 * i / NC2, 1.030 - .340 * q, CX(q) * (1 + .05 * q * math.sin(i * math.pi / 2)), CYr(q) * (1 + .05 * q * math.sin(i * math.pi / 2)), -.030) for i in range(NC2 + 1)] for q in np.linspace(0, 1, NL2)]      # aberta na frente (o avental cobre): tubo fechado o joelho alto furava
 def coxas(topo, base_, forca):
     def f(p): k = float(1 - suave(base_, topo, p[2])) * forca; s = float(suave(-.09, .09, p[0])); return {"pelvis": 1 - k, "thigh_l": k * s, "thigh_r": k * (1 - s)}
     return f
-pano("saia", G, "pelvis", coxas(1.03, .84, .92), [1, .30, .06, .03, .02, .02], fecha=True, folga=.030, vento=.55, bate=("tronco", "pernas"), peso=1.8, dobra=.30, dentro=2.)
+pano("saia", G, "pelvis", coxas(1.03, .84, .92), [1, .30, .06, .03, .02, .02], folga=.030, vento=.55, bate=("tronco", "pernas"), peso=1.8, dobra=.30, dentro=2.)
 veste("saia", "saia", np.tile(np.linspace(0, NC2, 65), (15, 1)), np.tile(np.linspace(0, NL2 - 1, 15)[:, None], (1, 65)), .009, [tun, ver], 0, 0, 1, desloca=-.010, pinta_=lambda u, q: 1 if q > 4.35 else 0)
 n = 13
 for i in range(n):
