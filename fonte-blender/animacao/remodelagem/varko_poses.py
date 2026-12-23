@@ -4,7 +4,7 @@ uso: python varko_poses.py <varko_lobo.blend antigo> <modelo novo do lobo.blend>
 import bpy, sys, json, math
 import numpy as np
 ant, novo, pz, sai = sys.argv[1:5]
-bpy.ops.wm.open_mainfile(filepath=novo); arm = next(o for o in bpy.data.objects if o.type == "ARMATURE"); PALMA = {l: [np.array(x) for x in v] for l, v in json.loads(arm["pano_cfg"])["palma"].items()}; Rm = {l: np.array(arm.data.bones["hand_" + l].matrix_local)[:3, :3] for l in "lr"}
+bpy.ops.wm.open_mainfile(filepath=novo); arm = next(o for o in bpy.data.objects if o.type == "ARMATURE"); PALMA = {l: [np.array(x) for x in v] for l, v in json.loads(arm["pano_cfg"])["cabo_na_palma"].items()}; Rm = {l: np.array(arm.data.bones["hand_" + l].matrix_local)[:3, :3] for l in "lr"}
 z = np.load(pz); OJ = [str(b) for b in z["ossos"]]; bpy.ops.wm.open_mainfile(filepath=ant); arm = next(o for o in bpy.data.objects if o.type == "ARMATURE"); arm.animation_data_create(); BS = arm.data.bones
 OSSOS = OJ + [b.name for b in BS if b.name not in OJ and b.name != "manto"]; IX = {b: i for i, b in enumerate(OSSOS)}; R0 = [np.array(BS[b].matrix_local) for b in OSSOS]; PAI = [IX[BS[b].parent.name] if BS[b].parent else -1 for b in OSSOS]
 def fk(L, tr):

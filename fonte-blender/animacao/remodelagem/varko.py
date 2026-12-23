@@ -59,7 +59,7 @@ for x in (.66, .76): pt.append((*caixa(tb(x, -.55, .060), (un(np.cross(d, la_ * 
 peca("braco_s", pt, [aco, fer, bor, brasa], a_)
 PUNHO = (66, 158, 222); GARRA = (28, 62, 92); CABO = (45, 125, 190); FECHA, ABRE = (["lobo_serra", "lobo_corrente", "lobo_marreta"], ["lobo_entra", "lobo_sai", "lobo_garra"]) if LOBO else (None, None)
 for l, e in (("r", ER), ("l", EL)):
-    if LOBO: pega(l, e, GARRA, ABRE); pc, la, fr, pa = pega(l, e, CABO, FECHA); M.cfg.setdefault("palma", {})[l] = [((pc - h("hand_" + l))).tolist(), la.tolist()]
+    if LOBO: pega(l, e, GARRA, ABRE); pc, la, fr, pa = pega(l, e, CABO, FECHA); M.cfg.setdefault("cabo_na_palma", {})[l] = [((pc - h("hand_" + l))).tolist(), la.tolist()]
     else: pc, la, fr, pa = pega(l, e, PUNHO)
     do = -pa; hb = "hand_" + l; H0 = h(hb); km = np.linalg.norm(h("middle_01_" + l) - H0)
     if l == "r":
