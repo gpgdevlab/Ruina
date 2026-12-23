@@ -532,7 +532,8 @@ func _ameaca(eu: Lutador, op: Lutador, dist: float) -> String:
 		var dxp: float = (eu.position.x - pr.position.x) * pr.dir
 		if dxp > 0.0 and dxp < 170.0:
 			return "projetil" if dxp < 80.0 else "projetil_longe"
-	if op.atacando() and dist < 125.0:
+	# arma comprida ameaça de mais longe: sem isto ninguém defendia um golpe que chega a 160 px
+	if op.atacando() and dist < maxf(125.0, float(op.golpe.get("alcance", 0.0)) + eu.frente_corpo() + 6.0):
 		return "ar" if op.no_ar() else "golpe"
 	if op.estado == "pulo" and dist < 140.0 and op.vel.y > -100.0: return "ar"
 	return ""
