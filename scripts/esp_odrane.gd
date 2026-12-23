@@ -29,7 +29,6 @@ static func iniciar(l: Lutador) -> void:
 	ef["x0"] = l.position.x
 	ef["lado"] = float(Especiais._lado_op(l))
 	ef["poca"] = Especiais._seguir(l, "od_poca", l, "", 3.0, {"k": 0.0})
-	Som.tocar("queda", -9.0, 0.06)
 
 static func passo(l: Lutador, dt: float) -> int:
 	var ef := l.ef
@@ -66,7 +65,6 @@ static func passo(l: Lutador, dt: float) -> int:
 				l.ja_acertou = false
 				ef["maos"] = Especiais._seguir(l, "od_maos", l, "", 0.85, {}, Vector2(hx - l.position.x, 0.0))
 				if ef["maos"]: ef["maos"].seguir = null; ef["maos"].position = Vector2(hx, 0.0).round()
-				Som.tocar("queda", -5.0, 0.05)
 			else:
 				l.position.x += signf(alvo - l.position.x) * passo_x
 		"maos":

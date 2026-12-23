@@ -128,7 +128,6 @@ static func _dardo(l: Lutador) -> int:
 		e["vel"] = float(e["vel_fraco" if l.ef["fraco"] else "vel_forte"])
 		l.main_ref.criar_objeto(l, e, _boca(l, 10.0))
 		Especiais._fx(l, "kessa_disparo", _boca(l), 0.2, {})
-		Som.tocar("golpe_fraco_magia", -3.0, 0.06); Som.tocar("ar_fraco", -6.0, 0.05)
 	return 1 if Especiais._anim_acabou(l) else 0
 
 static func _corrente(l: Lutador) -> int:
@@ -142,7 +141,6 @@ static func _corrente(l: Lutador) -> int:
 				if ef["fraco"]: e["alcance"] = e["alcance_fraco"]
 				ef["gancho"] = l.main_ref.criar_objeto(l, e, _boca(l, 12.0))
 				Especiais._fx(l, "kessa_disparo", _boca(l), 0.2, {})
-				Som.tocar("golpe_fraco_metal", -6.0, 0.05); Som.tocar("ar_forte", -8.0, 0.05)
 		"voa":
 			l.boneco.t_max = 6.9 / 15.0         # braço esticado enquanto a corrente corre
 			var o = ef.get("gancho")
@@ -150,7 +148,6 @@ static func _corrente(l: Lutador) -> int:
 			if vivo and o.pegou == 1:
 				ef["fase"] = "puxa"
 				Especiais._solta(l); Especiais._anim(l, "corrente_puxa", 1.25)
-				Som.tocar("golpe_forte_metal", -8.0, 0.05)
 			elif not vivo or (o.fase == "volta" and absf(o.position.x - l.position.x) < 70.0):
 				ef["fase"] = "volta"
 				Especiais._solta(l); Especiais._anim(l, "corrente_volta", 0.8)

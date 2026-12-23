@@ -30,7 +30,7 @@ class Tiro extends Projetil:
 			op = l; etapa = "some"; te = 0.0; z_index = 9
 			op.invencivel = true
 			position = Vector2(op.position.x, op.position.y - 46.0).round()
-			Som.tocar("golpe_forte_magia", -3.0, 0.05)
+			Som.esp(dono, "cassio_tiro_some", 0.0, 0.0, position.x)
 		else: explodir()
 	func explodir(com_fx := true) -> void:
 		if etapa != "": return
@@ -69,7 +69,7 @@ class Tiro extends Projetil:
 			"vazio":
 				if te >= T_VAZIO:
 					op.position.y = ALTO; position.y = ALTO - 46.0; op.boneco.visible = true; _afina(1.0)
-					etapa = "volta"; te = 0.0; Som.tocar("golpe_forte_magia", -5.0, 0.12)
+					etapa = "volta"; te = 0.0; Som.esp(dono, "cassio_tiro_volta", 0.0, 0.0, position.x)
 			"volta":
 				_afina(1.0 - clampf(te / 0.09, 0.0, 1.0))
 				if te >= T_VOLTA: _despeja()
@@ -85,7 +85,7 @@ class Tiro extends Projetil:
 		var d := float(esp.get("dano_queda", 74.0)); var p := Vector2(op.position.x, -8.0)
 		op.vida = maxf(0.0, op.vida - d); op.flash = 1.0
 		FxEsp.tocar(get_parent(), "cassio_queda", Vector2(op.position.x, 0.0), dir, 0.45, {})
-		Som.tocar("queda", 0.0, 0.0)
+		op.som_golpe = "cassio_tiro_queda"
 		op.acertou.emit(dono, op, d, p, false)
 		if op.soak: print("[soak] f=%d queda %s(%s) dano=%.0f" % [Engine.get_physics_frames(), op.personagem, op.name, d])
 		if op.vida <= 0.0: op.nocauteado.emit(op)
@@ -126,7 +126,6 @@ class Tiro extends Projetil:
 static func iniciar(l: Lutador, vel: float) -> void:
 	l.ef["fraco"] = l.forca_esp == "fraco"; l.ef["n"] = 0
 	Especiais._anim(l, "special" if l.esp["tipo"] == "cassio_tiro" else "inter", vel)
-	if l.esp["tipo"] == "cassio_inter": Som.tocar("ar_fraco", -4.0, 0.05)
 
 static func interceptar(_l: Lutador, _at: Lutador, _g: Dictionary, _ponto: Vector2, _de_x: float) -> int:
 	return 0
@@ -147,7 +146,6 @@ static func _tiro(l: Lutador) -> int:
 			e["classe"] = Tiro; e["vel"] = float(l.esp["vel_fraco" if l.ef["fraco"] else "vel_forte"])
 			l.main_ref.criar_objeto(l, e, boca)
 		Especiais._fx(l, "cassio_boca", boca + Vector2(l.olhando * 5.0, 1.0), 0.16, {})      # clarão na ponta do cano; o tiro nasce em "boca"
-		Som.tocar("golpe_fraco_magia", -3.0, 0.05); Som.tocar("ar_forte", -8.0, 0.05)
 	return 1 if Especiais._anim_acabou(l) else 0
 
 static func _inter(l: Lutador, dt: float) -> int:
@@ -159,7 +157,7 @@ static func _inter(l: Lutador, dt: float) -> int:
 		if op != null and absf(op.position.x - l.position.x) > 47.0 and q > 0.8:
 			l.position.x += l.olhando * (210.0 if n == 0 else 150.0) * dt; l._limitar()
 		if q >= ini and not ef.has("sai%d" % n):
-			ef["sai%d" % n] = true; l.ja_acertou = false; Som.tocar("ar_fraco" if n < 4 else "ar_forte", -8.0, 0.08)
+			ef["sai%d" % n] = true; l.ja_acertou = false; Som.esp(l, "cassio_inter_soco" if n < 4 else "cassio_inter_gancho", 0.0, 0.05)
 		if q >= ini and q < ini + 1.5:
 			if not l.ja_acertou and Especiais._op_ok(l):
 				var mao := l.posicao_osso("hand_l" if n in [0, 2] else "hand_r"); var fim := n == 4

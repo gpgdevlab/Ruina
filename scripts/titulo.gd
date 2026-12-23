@@ -64,7 +64,7 @@ func _ret(id: String, n: int, roupa := 0) -> Texture2D:
 
 func _ready() -> void:
 	_ajustar_janela()
-	Som.musica("mus_menu"); Som.parar_ambiente()
+	Som.parar_ambiente()
 	var args := OS.get_cmdline_user_args()
 	ModoHistoria.ativo = false
 	Personagens.treino = false
@@ -182,8 +182,7 @@ func _por_boneco(lado: int, id: String, roupa: int, x: int, y: int) -> void:
 	var m := Sprites.Boneco.new(fo["caminho"] if fo["substituto"] else Skins.caminho(fo["caminho"], id, roupa))
 	m.sprite.modulate = fo["tom"]
 	m.sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var mat := ShaderMaterial.new(); mat.shader = preload("res://shaders/lutador.gdshader")   # mesmo acabamento da luta
-	m.sprite.material = mat; m.usa_regiao = true
+	LuzPropria.vestir(m, Personagens.dados(id), roupa)   # mesmo acabamento e mesma luz da luta
 	var esc := 63.0 / m.ppm
 	m.scale = Vector2(esc, esc)
 	m.olhando = 1 if lado == 0 else -1   # um de frente para o outro
@@ -202,14 +201,16 @@ func _meio(m: Node2D, esc: float) -> int:
 	return int((frente - costas) / 2.0)
 
 func _golpe_de_confirmacao(lado: int) -> void:
-	Som.tocar("menu_ok", 0.0, 0.0)
+	Som.tela("ok"); Som.apresenta(_id(lado), Skins.id_de(lado + 1, _id(lado)), lado)
 	t_conf[lado] = t
 	if bonecos[lado]: bonecos[lado].tocar("cross", 1.0, true, "idle")
 
 func _mudar_estado(e: String) -> void:
 	estado = e; t_estado = 0.0
+	Som.musica("titulo" if e == "titulo" else "selecao")
 	_aplicar_visual()
 	if e == "titulo":
+		Som.tela("logo")
 		_tirar_boneco(0); _tirar_boneco(1)
 	if e == "escolha":
 		confirmado = [false, false]; p2_entrou = false
@@ -261,11 +262,11 @@ func _process(dt: float) -> void:
 		if bo and is_instance_valid(bo) and bo.is_inside_tree(): bo.avancar(dt)
 	match estado:
 		"titulo":
-			if _apertou([KEY_A, KEY_LEFT, KEY_W, KEY_UP, "j0_esq", "j1_esq", "p1_esq", "j0_cima", "j1_cima", "p1_cima"]): opcao = posmod(opcao - 1, MENU.size()); Som.tocar("menu_mover", 0.0, 0.0)
-			if _apertou([KEY_D, KEY_RIGHT, KEY_S, KEY_DOWN, "j0_dir", "j1_dir", "p1_dir", "j0_baixo", "j1_baixo", "p1_baixo"]): opcao = posmod(opcao + 1, MENU.size()); Som.tocar("menu_mover", 0.0, 0.0)
+			if _apertou([KEY_A, KEY_LEFT, KEY_W, KEY_UP, "j0_esq", "j1_esq", "p1_esq", "j0_cima", "j1_cima", "p1_cima"]): opcao = posmod(opcao - 1, MENU.size()); Som.tela("mover")
+			if _apertou([KEY_D, KEY_RIGHT, KEY_S, KEY_DOWN, "j0_dir", "j1_dir", "p1_dir", "j0_baixo", "j1_baixo", "p1_baixo"]): opcao = posmod(opcao + 1, MENU.size()); Som.tela("mover")
 			if _apertou([KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_J, "j0_ok", "j1_ok", "p1_jab"]):
 				var item: String = MENU[opcao]
-				Som.tocar("menu_ok" if item != "SAIR" else "menu_voltar", 0.0, 0.0)
+				Som.tela("ok" if item != "SAIR" else "voltar")
 				if item == "SAIR":
 					get_tree().quit(); return
 				if item == "OPÇÕES":
@@ -325,7 +326,7 @@ func _mover_linha(lado: int, d: int) -> void:
 	_trocou(lado, igual_antes)
 
 func _trocou(lado: int, igual_antes: bool) -> void:
-	Som.tocar("menu_mover", -2.0, 0.0)
+	Som.tela("mover", -2.0)
 	skin[lado] = 0; Skins.p1 = skin[0]; Skins.p2 = skin[1]
 	_trocar_modelo(lado)
 	# o P2 ganha outro tom quando os dois escolhem o mesmo: refaz o boneco dele se isso mudou
@@ -342,7 +343,7 @@ func _confirmar_lado(lado: int) -> void:
 ## modo história: só o 1P escolhe (A D W S, setas ou controle) e confirma; o modo sorteia os rivais
 func _escolha_historia() -> void:
 	if _apertou([KEY_ESCAPE, "j0_volta"]):
-		Som.tocar("menu_voltar", 0.0, 0.0)
+		Som.tela("voltar")
 		_mudar_estado("titulo"); return
 	if confirmado[0]: return
 	if _apertou([KEY_A, KEY_LEFT, "j0_esq", "p1_esq"]): _mover(0, -1)
@@ -360,14 +361,14 @@ func _escolha() -> void:
 	if historia:
 		_escolha_historia(); return
 	if _apertou([KEY_ESCAPE, "j0_volta", "j1_volta"]):
-		Som.tocar("menu_voltar", 0.0, 0.0)
+		Som.tela("voltar")
 		if confirmado[1]: confirmado[1] = false
 		elif confirmado[0]: confirmado[0] = false
 		else: _mudar_estado("titulo")
 		return
 	# P2 entra na luta ao mexer nas setas ou apertar Num 1 / Num Enter
 	if not p2_entrou and not confirmado[1] and not Personagens.treino and _apertou([KEY_LEFT, KEY_RIGHT, KEY_KP_1, KEY_KP_ENTER, "j1_esq", "j1_dir", "j1_ok", "p2_esq", "p2_dir", "p2_jab"]):
-		p2_entrou = true
+		p2_entrou = true; Som.tela("entra")
 		return
 	# lado que o P1 controla: o dele, ou o da CPU depois de confirmar (se o P2 não entrou)
 	var lado_p1 := 0 if not confirmado[0] else (1 if not p2_entrou and not confirmado[1] else -1)
@@ -395,6 +396,7 @@ func _escolha() -> void:
 		await get_tree().create_timer(0.7).timeout
 		if estado != "saindo": return
 		estado = "palco"; t_estado = 0.0
+		Som.tela("mapa_sai")
 		mapa.reiniciar()
 		_aplicar_visual()
 
@@ -408,13 +410,14 @@ func _tem_dificuldade() -> bool:
 func _escolha_palco() -> void:
 	var lado := int(_apertou([KEY_D, KEY_RIGHT, "j0_dir", "j1_dir"])) - int(_apertou([KEY_A, KEY_LEFT, "j0_esq", "j1_esq"]))
 	if lado != 0:
-		mapa.andar(lado); _ver_palco(); Som.tocar("menu_mover", 0.0, 0.0)
+		mapa.andar(lado); _ver_palco(); Som.tela("mover")
+		if mapa.nivel == "sistema": Som.tela("mundo_" + mapa.mundo_marcado())
 	if _tem_dificuldade():
 		var d := int(_apertou([KEY_W, KEY_UP, "j0_cima"])) - int(_apertou([KEY_S, KEY_DOWN, "j0_baixo"]))
-		if d != 0 and Dificuldade.mudar(d): Som.tocar("menu_mover", 0.0, 0.0)
+		if d != 0 and Dificuldade.mudar(d): Som.tela("mover")
 	if _apertou([KEY_ESCAPE, "j0_volta", "j1_volta"]):
-		Som.tocar("menu_voltar", 0.0, 0.0)
-		if mapa.voltar(): return
+		if mapa.voltar(): Som.tela("mapa_sai"); Som.parar_ambiente(); return
+		Som.tela("voltar")
 		confirmado[1] = false
 		estado = "escolha"; t_estado = 0.0
 		_aplicar_visual(); return
@@ -423,16 +426,17 @@ func _escolha_palco() -> void:
 func _confirmar_palco() -> void:
 	var id: String = mapa.confirmar()
 	if id == "":   # entrou no planeta
-		Som.tocar("menu_ok", 0.0, 0.0); _ver_palco(); return
+		Som.tela("ok"); Som.tela("mapa_entra"); _ver_palco(); return
 	Cenarios.escolhido = id
-	Som.tocar("round", -4.0, 0.0); Som.parar_musica(1.6)
+	Som.tela("comeca"); Som.parar_musica(1.6); Som.ambiente(id)
+	for i in 2: Som.apresenta(_id(i), Skins.id_de(i + 1, _id(i)), i, -2.0, 0.62 + 0.5 * i)
 	_trocar_palco(id)
 	estado = "vs"; t_estado = 0.0
 	_aplicar_visual()
 
 ## o palco marcado no planeta é o que fica vivo atrás da janela do mapa
 func _ver_palco() -> void:
-	if mapa.nivel == "planeta": _trocar_palco(mapa.palco_marcado())
+	if mapa.nivel == "planeta": _trocar_palco(mapa.palco_marcado()); Som.ambiente(mapa.palco_marcado(), 5.0)
 
 ## Roupa (skins.gd), na escolha e antes de confirmar: P1 troca com K (o lado que ele controla, inclusive o da CPU),
 ## P2 com Num 2. Fica num _input próprio para não mexer no laço de teclas de _escolha().
@@ -451,7 +455,7 @@ func _trocar_skin(lado: int) -> void:
 	if n <= 1: return
 	var igual_antes: bool = cursor[0] == cursor[1] and skin[0] == skin[1]
 	skin[lado] = (skin[lado] + 1) % n
-	Som.tocar("menu_mover", -2.0, 0.0)
+	Som.tela("roupa")
 	Skins.p1 = skin[0]; Skins.p2 = skin[1]
 	_trocar_modelo(lado)
 	if lado == 0 and igual_antes != (cursor[0] == cursor[1] and skin[0] == skin[1]): _trocar_modelo(1)

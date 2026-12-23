@@ -16,11 +16,11 @@ const ACO := [Color8(22, 24, 32), Color8(66, 74, 90), Color8(130, 142, 158), Col
 ## golpes do lobo: anim, quadros ativos, distância ideal (px entre os nós), quadro em que emenda o próximo,
 ## px que o corpo andou no desenho até a emenda, efeito
 const LOBO := [
-	{"anim": "lobo_serra", "ativo": [2.0, 4.6], "dist": 94.0, "emenda": 5.0, "anda": 8.0, "fx": "varko_faisca", "empurra": 40.0, "som": "golpe_forte_metal"},
-	{"anim": "lobo_corrente", "ativo": [3.0, 4.9], "dist": 100.0, "emenda": 6.0, "anda": 0.0, "fx": "varko_faisca", "empurra": -200.0, "som": "golpe_fraco_metal"},
-	{"anim": "lobo_marreta", "ativo": [4.0, 5.8], "dist": 92.0, "emenda": 6.6, "anda": 8.0, "fx": "varko_pancada", "empurra": 50.0, "som": "golpe_forte_pedra"},
-	{"anim": "lobo_garra", "ativo": [2.0, 2.9], "dist": 74.0, "emenda": -1.0, "anda": 0.0, "fx": "varko_rasgo", "empurra": 20.0, "som": "golpe_fraco_carne"},
-	{"anim": "", "ativo": [5.0, 6.8], "dist": 50.0, "emenda": 8.5, "anda": 21.0, "fx": "varko_rasgo", "empurra": 220.0, "som": "golpe_forte_carne"},
+	{"anim": "lobo_serra", "ativo": [2.0, 4.6], "dist": 94.0, "emenda": 5.0, "anda": 8.0, "fx": "varko_faisca", "empurra": 40.0, "som": "serra"},
+	{"anim": "lobo_corrente", "ativo": [3.0, 4.9], "dist": 100.0, "emenda": 6.0, "anda": 0.0, "fx": "varko_faisca", "empurra": -200.0, "som": "corrente"},
+	{"anim": "lobo_marreta", "ativo": [4.0, 5.8], "dist": 92.0, "emenda": 6.6, "anda": 8.0, "fx": "varko_pancada", "empurra": 50.0, "som": "marreta"},
+	{"anim": "lobo_garra", "ativo": [2.0, 2.9], "dist": 74.0, "emenda": -1.0, "anda": 0.0, "fx": "varko_rasgo", "empurra": 20.0, "som": "garras"},
+	{"anim": "", "ativo": [5.0, 6.8], "dist": 50.0, "emenda": 8.5, "anda": 21.0, "fx": "varko_rasgo", "empurra": 220.0, "som": "bote"},
 ]
 const VEL_LOBO := 1.45
 
@@ -82,7 +82,7 @@ static func _bocarra(l: Lutador, dt: float) -> int:
 				Especiais._pai(l).add_child(c)
 				ef["cab"] = c; ef["lado"] = l.olhando
 				Especiais._fx(l, "varko_poeira", Vector2(l.posicao_osso("hand_r").x, 0.0), 0.4, {})
-				Som.tocar("golpe_forte_pedra", -4.0, 0.05); Som.tocar("queda", -8.0, 0.1)
+				Som.esp(l, "varko_bocarra_planta")
 		"junta", "morde":
 			if not viva:
 				Especiais._fim(l, 0.2); return 0
@@ -92,7 +92,7 @@ static func _bocarra(l: Lutador, dt: float) -> int:
 				# segura o braço erguido até a boca chegar no ponto de fechar
 				l.boneco.t_max = 9.5 / Q
 				if qc >= 5.0 and not ef.get("rosnou", false):
-					ef["rosnou"] = true; Som.tocar("explosao", -12.0, 0.15)
+					ef["rosnou"] = true; Som.esp(l, "varko_bocarra_rosna")
 				if qc >= CAB_MORDE - 0.6:
 					ef["fase"] = "morde"; l.boneco.t_max = -1.0; l.boneco.t = maxf(l.boneco.t, 9.6 / Q)
 			else:
@@ -100,7 +100,7 @@ static func _bocarra(l: Lutador, dt: float) -> int:
 					ef["fechou"] = true
 					var lado: int = ef["lado"]
 					Especiais._fx(l, "varko_mordida", cab.position + Vector2(lado * 84.0, -52.0), 0.26, {}, lado)
-					Som.tocar("golpe_forte_metal", -2.0, 0.05); Som.tocar("queda", -6.0, 0.0)
+					Som.esp(l, "varko_bocarra_fecha")
 				if qc >= CAB_MORDE and qc < CAB_MORDE + 1.8 and Especiais._op_ok(l) and not l.ja_acertou:
 					var x: float = cab.position.x; var s: float = ef["lado"]
 					var circ := []
@@ -128,12 +128,10 @@ static func _matilha(l: Lutador, dt: float) -> int:
 				ef["fase"] = "uiva"; ef["lobo"] = true
 				l.tocar("lobo_entra", 1.5, true)
 				Especiais._seguir(l, "varko_brasa", l, "spine_01", 0.3, {})
-				Som.tocar("explosao", -6.0, 0.05)
 		"uiva":
 			if q >= 4.0:
 				ef["fase"] = "corre"; ef["andou"] = 0.0
 				Especiais._fx(l, "varko_poeira", Vector2(l.position.x, 0.0), 0.35, {}, -l.olhando)
-				Som.tocar("ar_forte", -5.0, 0.1)
 		"corre":
 			var mx := float(Especiais._forca(l, l.esp.get("dist_fraco", 60.0), l.esp.get("dist_forte", 115.0)))
 			var dx := minf(430.0 * dt, mx - float(ef["andou"]))
@@ -152,7 +150,7 @@ static func _matilha(l: Lutador, dt: float) -> int:
 				l.position.x += l.olhando * d; l._limitar()
 			var a0: float = g0["ativo"][0]; var a1: float = g0["ativo"][1]
 			if q >= a0 - 0.5 and not ef.get("zuniu", false):
-				ef["zuniu"] = true; Som.tocar("ar_forte", -7.0, 0.12)
+				ef["zuniu"] = true; Som.esp(l, "varko_matilha_zune", 0.0, 0.08)
 			if q >= a0 and q < a1 and not l.ja_acertou and Especiais._op_ok(l):
 				var ult := i == LOBO.size() - 1
 				var g := Especiais._g(l, {"dano": float((l.esp["danos"] as Array)[i]), "atordoa": 0.55, "defesa": 0.3, "empurra": g0["empurra"],
@@ -162,7 +160,7 @@ static func _matilha(l: Lutador, dt: float) -> int:
 				if l.ja_acertou:
 					var onde: Vector2 = circ[0][0].lerp(op.posicao_osso("spine_03"), 0.5)
 					Especiais._fx(l, g0["fx"], onde, 0.28, {"sobe": ult})
-					Som.tocar(g0["som"], -4.0, 0.08)
+					Som.esp(l, "varko_matilha_" + g0["som"], 0.0, 0.05)
 			var pegou: bool = l.ja_acertou and not ef.get("defendeu", false)
 			if l.ja_acertou and op and op.estado == "defendendo": ef["defendeu"] = true; pegou = false
 			# a primeira garra emenda na segunda dentro da mesma ação
@@ -181,7 +179,7 @@ static func _matilha(l: Lutador, dt: float) -> int:
 				ef["humano"] = true; ef["lobo"] = false
 				Especiais._seguir(l, "varko_solta", l, "spine_01", 0.4, {})
 				Especiais._seguir(l, "varko_brasa", l, "spine_01", 0.2, {})
-				Som.tocar("golpe_fraco_metal", -10.0, 0.1)
+				Som.esp(l, "varko_matilha_humano")
 				l.tocar("idle", 1.0, true)
 				Especiais._fim(l, float(ef.get("extra", 0.1)))
 	return 0

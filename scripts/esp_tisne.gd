@@ -25,7 +25,7 @@ static func no_ar(l: Lutador, e: Dictionary, dt: float) -> void:
 		l.set_meta("ti_usou", usou + dt)
 		if not planava:
 			l.set_meta("ti_plana", true)
-			Som.tocar("ar_fraco", -10.0, 0.05)
+			Som.esp(l, "plana")
 			FxEsp.seguir(l.camada_fx if l.camada_fx else l.get_parent(), "tisne_bruma", l, "", 1.2, {}, Vector2.ZERO, 9)
 		# com um golpe no ar ele ainda plana, só que desce mais depressa
 		var alvo := PLANA_VEL if l.golpe.is_empty() else PLANA_VEL * 2.2
@@ -92,7 +92,7 @@ static func _soltar(l: Lutador, n: int) -> void:
 		j = FxEsp.tocar(Especiais._pai(l), "tisne_jorro", Vector2.ZERO, 1, 4.0, {"objs": [], "resp": [], "dono": l})
 		l.ef["jorro"] = j
 	if j: (j.p["objs"] as Array).append({"o": pr, "pos": pr.position, "dir": pr.dir, "r": pr.get_meta("r"), "vivo": true, "t": j.t})
-	Som.tocar("golpe_fraco_magia", -5.0 if not ultima else -2.0, 0.08)
+	Som.esp(l, "tisne_rajada_jato" if not ultima else "tisne_rajada_fim", 0.0, 0.07)
 
 # ================================================================ ECLIPSE
 static func _eclipse(l: Lutador) -> int:
@@ -106,7 +106,7 @@ static func _eclipse(l: Lutador) -> int:
 				l.boneco.t_max = -1.0
 				var o := Especiais._fx(l, "tisne_onda", Vector2(l.position.x, 0.0), 0.5, {"raio": ef["raio"]})
 				if o: o.z_index = 22
-				Som.tocar("explosao", 0.0, 0.03); Som.tocar("golpe_forte_magia", -4.0, 0.03)
+				Som.esp(l, "tisne_eclipse_onda")
 				if l.main_ref: l.main_ref.tremor = 0.22; l.main_ref.tremor_forca = 2
 		"explode":
 			var tx := l.tempo_estado - float(ef["t_x"])

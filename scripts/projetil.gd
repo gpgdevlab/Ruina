@@ -45,7 +45,7 @@ static func golpe_de(e: Dictionary, de_projetil: bool) -> Dictionary:
 	var g := {"nome": "especial", "dano": float(e.get("dano", 100.0)), "atordoa": float(e.get("atordoa", 0.55)),
 		"defesa": float(e.get("defesa", 0.36)), "empurra": float(e.get("empurra", 40.0 if t == "fisga" else 120.0)),
 		"altura": e.get("altura", "medio"), "hitstop": float(e.get("hitstop", 0.11)), "forca": "especial",
-		"chip": float(e.get("chip", 14.0)), "projetil": de_projetil, "derruba": bool(e.get("derruba", false))}
+		"chip": float(e.get("chip", 14.0)), "som": t, "projetil": de_projetil, "derruba": bool(e.get("derruba", false))}
 	for k in EXTRAS:
 		if e.has(k): g[k] = e[k]
 	return g
@@ -308,7 +308,7 @@ func _fx_fim(p: Vector2) -> void:
 func explodir(com_fx := true) -> void:
 	if not vivo: return
 	vivo = false
-	if com_fx and fase != "espera": Som.tocar("explosao", -5.0, 0.02)
+	if com_fx and fase != "espera": Som.fim_objeto(dono, String(esp.get("tipo", tipo)), position.x)
 	if com_fx and fase != "espera":
 		var p := position
 		match tipo:

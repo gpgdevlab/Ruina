@@ -67,17 +67,17 @@ func _input(ev: InputEvent) -> void:
 	if nav == "": return
 	get_viewport().set_input_as_handled()
 	match nav:
-		"cima": linha = posmod(linha - 1, N_LIN); Som.tocar("menu_mover", 0.0, 0.0)
-		"baixo": linha = posmod(linha + 1, N_LIN); Som.tocar("menu_mover", 0.0, 0.0)
+		"cima": linha = posmod(linha - 1, N_LIN); Som.tela("mover")
+		"baixo": linha = posmod(linha + 1, N_LIN); Som.tela("mover")
 		"esq":
-			if linha < 8: coluna = posmod(coluna - 1, 4); Som.tocar("menu_mover", 0.0, 0.0)
+			if linha < 8: coluna = posmod(coluna - 1, 4); Som.tela("mover")
 			elif linha < 10: _volume(-0.1)
 			elif linha == 10: _tela(-1)
 		"dir":
-			if linha < 8: coluna = posmod(coluna + 1, 4); Som.tocar("menu_mover", 0.0, 0.0)
+			if linha < 8: coluna = posmod(coluna + 1, 4); Som.tela("mover")
 			elif linha < 10: _volume(0.1)
 			elif linha == 10: _tela(1)
-		"volta": Som.tocar("menu_voltar", 0.0, 0.0); _sair()
+		"volta": Som.tela("voltar"); _sair()
 		"ok": _escolher()
 
 ## teclas e botões fixos de navegação (não dependem do que foi trocado, para nunca ficar preso no menu)
@@ -106,19 +106,19 @@ func _volume(d: float) -> void:
 		Som.definir_volume("musica", Som.vol_musica + d)
 	else:
 		Som.definir_volume("efeitos", Som.vol_efeitos + d)
-	Som.tocar("golpe_fraco_carne" if linha == 9 else "menu_mover", 0.0, 0.0)
+	Som.tocar("golpes/chute_fraco" if linha == 9 else "telas/mover", 0.0, 0.0)
 
 ## TELA (linha 10): janela, janela cheia (sem borda) ou tela cheia; vale na hora e fica salvo
 func _tela(d: int) -> void:
 	Tela.definir(Tela.modo + d)
-	Som.tocar("menu_mover", 0.0, 0.0)
+	Som.tela("mover")
 
 func _escolher() -> void:
 	if linha == 8 or linha == 9:
-		Som.tocar("menu_nao", 0.0, 0.0); _avisar("USE ESQUERDA E DIREITA PARA O VOLUME"); return
+		Som.tela("nao"); _avisar("USE ESQUERDA E DIREITA PARA O VOLUME"); return
 	if linha == 10:
 		_tela(1); return
-	Som.tocar("menu_ok", 0.0, 0.0)
+	Som.tela("ok")
 	if linha == 11:
 		Controles.restaurar(); _avisar("TUDO VOLTOU AO PADRÃO"); return
 	if linha == 12:

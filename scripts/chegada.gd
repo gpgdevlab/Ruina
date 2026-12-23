@@ -43,7 +43,7 @@ func iniciar(main_: Node, cen_: Node2D) -> void:
 	for p in [main.p1, main.p2]: p.visible = false
 	_hud_visivel(false)
 	_por_camera()
-	Som.tocar("chegada_queda", -2.0, 0.0)
+	Som.tocar("golpes/chegada_queda", -2.0, 0.0)
 
 func _hud_visivel(v: bool) -> void:
 	var no: Node = main.painel
@@ -90,7 +90,7 @@ func _impacto() -> void:
 	if cen.has_method("pulsar_runas"): cen.pulsar_runas(1.7)
 	cen.agitar_vida(1.6)
 	for p in [main.p1, main.p2]: p.visible = true
-	Som.tocar("chegada_impacto", 0.0, 0.0)
+	Som.tocar("golpes/chegada_impacto", 0.0, 0.0)
 	var c := _ponto_impacto()
 	for i in 46:   # faíscas espirrando do impacto
 		var a := _rnd.randf_range(PI * 1.05, PI * 1.95)

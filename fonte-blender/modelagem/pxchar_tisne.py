@@ -6,7 +6,7 @@ COROA, DENTRO = (255, 178, 44), (82, 62, 134)
 CATS = [
     c("mancha", [(12, 8, 24), (22, 16, 42), (40, 30, 72), (72, 56, 118)], line=COROA, dentro=DENTRO),
     c("bruma", [(17, 11, 34), (31, 22, 58), (54, 40, 94), (96, 74, 150)], line=COROA, dentro=DENTRO),
-    c("sol", [(244, 140, 20), (255, 200, 60), (255, 246, 184)], (.05, .12), line=COROA, dentro=(66, 34, 3), glow=True, voto=6.),
+    c("sol", [(244, 140, 20), (255, 200, 60), (255, 246, 184)], (.05, .12), line=COROA, dentro=(66, 34, 3), glow=True, voto=6., luz="fixa"),
 ]
 VISUAIS = {      # contorno aceso (coroa), linha de dentro e a cor de cada material
     "futurista": ((40, 190, 255), (74, 104, 164), dict(mancha=[(10, 12, 26), (18, 22, 44), (34, 44, 78), (68, 88, 134)], bruma=[(12, 24, 48), (22, 44, 80), (40, 78, 126), (86, 140, 186)], sol=[(40, 170, 255), (96, 222, 255), (226, 250, 255)])),

@@ -14,11 +14,9 @@ static func iniciar(l: Lutador, vel: float) -> void:
 		l.ef["fase"] = "carrega"
 		Especiais._anim(l, "special", vel)
 		Especiais._seguir(l, "nyra_carga", l, "arma", 0.24, {})      # a carga junta na ponta do bastão
-		Som.tocar("golpe_fraco_magia", -12.0, 0.1)
 	else:
 		l.ef["fase"] = "salta"
 		Especiais._anim(l, "tesoura", vel)
-		Som.tocar("ar_forte", -5.0, 0.05)
 
 ## 1 = acabou
 static func passo(l: Lutador, dt: float) -> int:
@@ -38,7 +36,6 @@ static func _choque(l: Lutador, dt: float) -> int:
 	var q := l.boneco.t * l.boneco.fps
 	if l.ef["fase"] == "carrega" and q >= 3.0:
 		l.ef["fase"] = "bate"
-		Som.tocar("ar_forte", -4.0, 0.05)
 	if l.ef["fase"] == "bate":
 		if q < 4.6:                                   # o passo que leva o corpo junto
 			l.position.x += l.olhando * (70.0 if l.ef["fraco"] else 150.0) * dt
@@ -52,7 +49,6 @@ static func _choque(l: Lutador, dt: float) -> int:
 			l._acertar_com(g, [[l.posicao_osso("hand_r").lerp(ponta, 0.5), 10.0], [ponta, 11.0]])
 			if l.ja_acertou:
 				FxEsp.tocar(Especiais._pai(l), "nyra_estouro", ponta, l.olhando, 0.3, {})
-				Som.tocar("golpe_forte_magia", -3.0, 0.05)
 				if g.has("prende"): FxEsp.seguir(Especiais._pai(l), "nyra_presa", op, "spine_03", float(g["prende"]) + 0.25, {"alvo": op})
 	return 1 if Especiais._anim_acabou(l) else 0
 
@@ -73,7 +69,6 @@ static func _chave(l: Lutador, dt: float) -> int:
 					ef["fase"] = "torce"
 					l.aviso_luta.emit(l, "CHAVE DE PERNA")
 					Especiais._anim(l, "tesoura_gira", 1.0)
-					Som.tocar("golpe_fraco", -4.0, 0.05)
 					return 0
 			if q >= 5.6 or Especiais._anim_acabou(l):
 				ef["fase"] = "errou"
@@ -87,12 +82,11 @@ static func _chave(l: Lutador, dt: float) -> int:
 				var g := Especiais._g(l, {"derruba": true, "altura": "agarrao", "chip": 0.0})
 				op.receber(l, g, op.posicao_osso("spine_03"), l.position.x)
 				FxEsp.tocar(Especiais._pai(l), "nyra_poeira", Vector2(op.position.x, 0.0), l.olhando, 0.4, {})
-				Som.tocar("queda", -2.0, 0.0)
 				if l.main_ref: l.main_ref.tremor = maxf(l.main_ref.tremor, 0.14); l.main_ref.tremor_forca = maxi(l.main_ref.tremor_forca, 2)
 		"levanta", "errou":
 			if ef["fase"] == "errou" and q >= 2.0 and not ef.has("bateu"):
 				ef["bateu"] = true
-				Som.tocar("queda", -9.0, 0.0)
+				Som.tocar("golpes/queda_" + Som.piso, -7.0, 0.05, l.position.x)
 				Especiais._fx(l, "nyra_poeira", Vector2(l.position.x, 0.0), 0.3, {})
 			if Especiais._anim_acabou(l): return 1
 	return 0

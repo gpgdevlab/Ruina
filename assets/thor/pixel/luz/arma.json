@@ -1,0 +1,26 @@
+{
+ "tipo": "raio",
+ "cores": {
+  "normal": [
+   "2882ec",
+   "2882ec",
+   "6ec8ff",
+   "6ec8ff",
+   "e2f6ff"
+  ],
+  "futurista": [
+   "ff5a0a",
+   "ff5a0a",
+   "ffa032",
+   "ffa032",
+   "ffecb4"
+  ],
+  "propria": [
+   "3cbeaa",
+   "3cbeaa",
+   "82f6dc",
+   "82f6dc",
+   "e8fffa"
+  ]
+ }
+}

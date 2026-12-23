@@ -68,12 +68,11 @@ static func _punho(l: Lutador, dt: float) -> int:
 			if t > 0.06 + int(ef["puff"]) * 0.14:
 				ef["puff"] = int(ef["puff"]) + 1
 				_vapor(l, 0.5, 0.7 + 0.15 * int(ef["puff"]))
-				Som.tocar("golpe_fraco_metal", -14.0 + 2.0 * int(ef["puff"]), 0.0)
+				Som.esp(l, "roma_punho_vapor", -7.0 + 2.0 * int(ef["puff"]), 0.0)
 			if t >= float(ef["carga"]):
 				ef["fase"] = "soco"; ef["t_s"] = t; l.ja_acertou = false
 				l.boneco.t_max = -1.0; l.boneco.t = Q_SOLTA / fps; l.boneco.vel = VEL_SOCO
 				if is_instance_valid(ef["placas"]): ef["placas"].queue_free()
-				Som.tocar("ar_forte", 0.0, 0.0); Som.tocar("explosao", -14.0, 0.0)
 				_vapor(l, 0.6, 1.5)
 		"soco":
 			var q := l.boneco.t * fps
@@ -98,7 +97,6 @@ static func _punho(l: Lutador, dt: float) -> int:
 					if l.ja_acertou:
 						Especiais._fx(l, "roma_impacto", m + Vector2(l.olhando * (PONTA + 12), 0), 0.42, {})
 						_tremer(l, 0.2, 3 if forte else 2)
-						Som.tocar("golpe_forte_pedra", 0.0, 0.0)
 						ef["joga"] = forte
 			# o acerto entra no passo do oponente: quando ele já está no ar, é jogado longe
 			if ef.get("joga", false) and l.oponente and l.oponente.estado == "queda":
@@ -120,7 +118,6 @@ static func _via(l: Lutador, _dt: float) -> int:
 				Especiais._fx(l, "roma_cratera", Vector2(l.posicao_osso("hand_r").x + l.olhando * 3, 0), 0.55, {})
 				_vapor(l, 0.6, 1.3)
 				_tremer(l, 0.16, 2)
-				Som.tocar("queda", 0.0, 0.0); Som.tocar("golpe_forte_pedra", -4.0, 0.0)
 		"via":
 			var tv := l.tempo_estado - float(ef["t_v"])
 			var q := l.boneco.t * fps
@@ -138,7 +135,7 @@ static func _via(l: Lutador, _dt: float) -> int:
 				var tc: float = f.t - AVISO
 				if tc >= 0.0 and not f.p.has("subiu"):
 					f.p["subiu"] = true
-					Som.tocar("golpe_fraco_metal", -3.0, 0.05); Som.tocar("golpe_forte_pedra", -9.0, 0.05)
+					Som.esp(l, "roma_via_coluna", 0.0, 0.05, f.position.x)
 					_tremer(l, 0.07, 1)
 				if tc >= 0.0 and tc < SOBE + 0.08 and not l.ja_acertou and Especiais._op_ok(l):
 					var op := l.oponente
@@ -163,7 +160,7 @@ static func interceptar(l: Lutador, at: Lutador, g: Dictionary, ponto: Vector2, 
 	if at: at.congelado = 0.08
 	if l.vida > 0.0:
 		Especiais._fx(l, "roma_placa_bate", ponto, 0.3, {})
-		Som.tocar("golpe_forte_metal", -5.0, 0.03)
+		Som.esp(l, "roma_punho_aguenta")
 	return 1
 
 ## colunas que ainda só avisavam somem; as que já subiram descem sozinhas (some tudo em < 0,6 s)

@@ -94,6 +94,7 @@ static func _dial(l: Lutador) -> Fx:
 
 ## chuva de engrenagens (latão e rubi); grande = faíscas vermelhas em estrela também
 static func _estouro(l: Lutador, pos: Vector2, n: int, grande: bool) -> void:
+	if grande: Som.esp(l, "duelo_quebra", 0.0, 0.03, pos.x)
 	var f := _novo(l, "estouro", 22, 0.95)
 	f.position = pos.round()
 	f.p["grande"] = grande

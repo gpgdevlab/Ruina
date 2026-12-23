@@ -57,8 +57,7 @@ static func cupula(l: Lutador, _dt: float) -> int:
 		l.boneco.t = _t_q(VIC_BATE)
 		l.boneco.vel = (VIC_SEGURA - VIC_BATE) / FPS / dur
 		l.boneco.t_max = _t_q(VIC_SEGURA)
-		Som.tocar("golpe_forte_metal", -4.0, 0.0)
-		Som.tocar("queda", -6.0, 0.0)
+		Som.esp(l, "cupula_dobre", 0.0, 0.0)
 	if ef.get("fase", "") == "segura" and l.tempo_estado >= float(ef.get("t_inv", 0.0)):
 		l.invencivel = false
 		l.sem_especial_t = maxf(l.sem_especial_t, float(l.esp.get("sem_especial_dono", 1.0)))
@@ -133,8 +132,7 @@ static func sino(l: Lutador, dt: float) -> int:
 			if l.main_ref:
 				l.main_ref.criar_objeto(l, e, Vector2(l.position.x, 0))
 				l.main_ref.tremor = maxf(l.main_ref.tremor, 0.18); l.main_ref.tremor_forca = maxi(l.main_ref.tremor_forca, 2)
-			Som.tocar("queda", 0.0, 0.0)
-			Som.tocar("golpe_forte_metal", -3.0, 0.0)
+			Som.esp(l, "sino_bate", 0.0, 0.0)
 			if ok:   # fica plantado no chão com ele dentro (sobe só no limpar, depois dos 0,5 s vulneráveis)
 				s.position = Vector2(s.position.x, 0.0).round()
 				s.p["a"] = 1.0; s.p["imp"] = s.t

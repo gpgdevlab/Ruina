@@ -74,7 +74,10 @@ static func carregar(caminho: String) -> Dictionary:
 			elif ev is Dictionary:
 				for k in ev: evento[k] = i
 			var org: Array = q.get("origem", [0, 0])
-			quadros.append({"tex": at, "origem": Vector2i(roundi(org[0]), roundi(org[1])), "ossos": ossos})
+			var quadro := {"tex": at, "origem": Vector2i(roundi(org[0]), roundi(org[1])), "ossos": ossos}
+			if q.has("arma_a_vista"): quadro["a_vista"] = float(q["arma_a_vista"])   # quanto da arma aparece (0 = atrás do corpo)
+			if q.has("lamina"): quadro["lamina"] = Vector4(q["lamina"][0], q["lamina"][1], q["lamina"][2], q["lamina"][3])   # cabo e ponta, em pixels do recorte
+			quadros.append(quadro)
 			i += 1
 		if quadros.is_empty(): continue
 		if not nome.begins_with("jump"): _assentar_ossos(quadros)
@@ -198,7 +201,11 @@ class Boneco extends Node2D:
 	var pivo: Node2D
 	var sprite: Sprite2D
 	var _quadro := -1
-	var usa_regiao := false
+	var aceso := false            # veste o material dos lutadores (LuzPropria.vestir)
+	var copias: Array[ShaderMaterial] = []   # materiais que acompanham o dele (reflexo no chão)
+	var pagina: Texture2D = null  # folha do último quadro mostrado
+	var eixo_arma := Vector2.ZERO # direção e giro da arma viva (só a luz usa)
+	var giro_arma := 0.0
 
 	func _init(caminho_json: String) -> void:
 		folha = Sprites.carregar(caminho_json)
@@ -263,11 +270,7 @@ class Boneco extends Node2D:
 		var q: Dictionary = a["quadros"][i]
 		sprite.texture = q["tex"]
 		sprite.offset = Vector2(-q["origem"])
-		if usa_regiao:   # shader dos lutadores (shaders/lutador.gdshader) precisa saber onde o quadro está no atlas
-			var at: AtlasTexture = q["tex"]
-			var tam := at.atlas.get_size()
-			sprite.material.set_shader_parameter("regiao", Vector4(at.region.position.x / tam.x, at.region.position.y / tam.y,
-				(at.region.end.x - 0.5) / tam.x, (at.region.end.y - 0.5) / tam.y))
+		if aceso: LuzPropria.quadro(self, q)   # contorno, halo e arma acesa dependem do quadro
 
 	func quadro() -> int:
 		return maxi(_quadro, 0)

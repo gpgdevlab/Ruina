@@ -24,7 +24,7 @@ func _ready() -> void:
 		if a.begins_with("--pausa-captura="): captura = a.get_slice("=", 1)
 	get_tree().paused = true
 	Som.abafar_musica(true)
-	Som.tocar("menu_ok", -4.0, 0.0)
+	Som.tela("pausa")
 
 func _sair(cena: String) -> void:
 	get_tree().paused = false
@@ -69,13 +69,13 @@ func _process(dt: float) -> void:
 	var volta := _toque([KEY_ESCAPE, "j0_volta", "j1_volta", "j0_start", "j1_start"])
 	if _quadros < 2: return
 	if volta: _sair(""); return
-	if cima: cursor = (cursor + OPCOES.size() - 1) % OPCOES.size(); Som.tocar("menu_mover", -4.0, 0.0)
-	if baixo: cursor = (cursor + 1) % OPCOES.size(); Som.tocar("menu_mover", -4.0, 0.0)
+	if cima: cursor = (cursor + OPCOES.size() - 1) % OPCOES.size(); Som.tela("mover", -4.0)
+	if baixo: cursor = (cursor + 1) % OPCOES.size(); Som.tela("mover", -4.0)
 	if ok:
 		match cursor:
-			0: Som.tocar("menu_voltar", -4.0, 0.0); _sair("")
-			1: Som.tocar("menu_ok", -4.0, 0.0); _sair("res://scenes/main.tscn")
-			2: Som.tocar("menu_voltar", -4.0, 0.0); _sair("res://scenes/titulo.tscn")
+			0: Som.tela("voltar", -4.0); _sair("")
+			1: Som.tela("ok", -4.0); _sair("res://scenes/main.tscn")
+			2: Som.tela("voltar", -4.0); _sair("res://scenes/titulo.tscn")
 
 func _desenhar() -> void:
 	var W := 480; var H := 270

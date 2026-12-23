@@ -85,7 +85,7 @@ static func _distante(l: Lutador, _dt: float) -> int:
 	var pl: Vector2 = ef["plano"]
 	if not ef.has("porta") and T >= 0.06:
 		ef["porta"] = _no(l, "limiar_porta", l.position + Vector2(l.olhando * pl.x, pl.y), 9.0, {"ry": PORTA_RY, "rx": 8.0}, 9)
-		Som.tocar("ar_forte", -8.0, 0.0)
+		Som.esp(l, "limiar_distante_porta")
 	if not ef.has("saida") and T >= 0.14: _abrir_saida(l)
 	# o braço atravessa o plano: o resto dele some de verdade
 	if l.boneco.t >= 3.6 / 15.0: _corpo(l, 0.0, pl.x, pl.y)
@@ -97,7 +97,6 @@ static func _distante(l: Lutador, _dt: float) -> int:
 			if l.boneco.t >= 8.0 / 15.0: l.boneco.t_max = 8.0 / 15.0   # braço lá dentro, parado
 			if ef.has("saida") and T >= float(ef["t_soco"]):
 				ef["fase"] = "soco"; l.ja_acertou = false
-				Som.tocar("chegada_salto", -8.0, 0.05)
 				_tremer(l, 0.1, 1)
 		"soco":
 			var s := T - float(ef["t_soco"])
@@ -150,7 +149,7 @@ static func _abrir_saida(l: Lutador) -> void:
 	var p := {"rx": 10.0, "ry": 33.0, "punho": _punho(l, PUNHO), "e": 0.0, "avisa": float(ef["t_soco"]) - l.tempo_estado}
 	if modo == "cima": p = {"rx": 34.0, "ry": 9.0, "punho": _punho(l, PUNHO_V), "e": 0.0, "cima": true, "avisa": p["avisa"]}
 	ef["saida"] = _no(l, "limiar_saida", pos, 9.0, p, 21, 1 if modo == "cima" else int(dir.x))
-	Som.tocar("especial", -9.0, 0.1)
+	Som.esp(l, "limiar_distante_saida", 0.0, 0.03, pos.x)
 
 static func _bater_punho(l: Lutador, e: float) -> void:
 	if e < 10.0 or not Especiais._op_ok(l): return
@@ -191,7 +190,7 @@ static func _queda(l: Lutador, dt: float) -> int:
 			if T >= 0.2 and not ef.has("foi"):
 				ef["foi"] = true
 				Especiais._fx(l, "limiar_partida", Vector2(l.position.x, 0.0), 0.42, {"alt": -_topo(l)})
-				Som.tocar("chegada_salto", -10.0, 0.0)
+				Som.esp(l, "limiar_queda_parte", 0.0, 0.0)
 			if T >= 0.4:
 				Especiais._sumir(l)
 				l.boneco.t_max = l.boneco.t
@@ -199,7 +198,6 @@ static func _queda(l: Lutador, dt: float) -> int:
 				ef["alt"] = -_topo(l)
 				ef["x"] = _alvo(l)
 				ef["ceu"] = _no(l, "limiar_ceu", Vector2(ef["x"], -float(ef["alt"])), 9.0, {"alt": ef["alt"], "trava": -1.0}, 21, 1)
-				Som.tocar("especial", -8.0, 0.1)
 		"mira":
 			var v := (170.0 if l.forca_esp == "fraco" else 330.0) * dt
 			ef["x"] = move_toward(float(ef["x"]), _alvo(l), v)
@@ -208,13 +206,11 @@ static func _queda(l: Lutador, dt: float) -> int:
 			if T - float(ef["t_f"]) >= float(l.esp["mira_fraco"] if l.forca_esp == "fraco" else l.esp["mira"]):
 				ef["fase"] = "trava"; ef["t_f"] = T
 				if is_instance_valid(ef["ceu"]): ef["ceu"].p["trava"] = ef["ceu"].t; ef["ceu"].p["dur_t"] = float(l.esp["trava"])
-				Som.tocar("menu_mover", -6.0, 0.0)
 		"trava":
 			if T - float(ef["t_f"]) >= float(l.esp["trava"]):
 				ef["fase"] = "raio"; ef["t_f"] = T; l.ja_acertou = false
 				ef["cometa"] = _no(l, "limiar_cometa", Vector2(ef["x"], 0.0), T_CAI + 0.02, {"alt": ef["alt"]}, 22, 1)
 				if is_instance_valid(ef["ceu"]): ef["ceu"].p["raio"] = true
-				Som.tocar("ar_forte", -2.0, 0.0)
 		"raio":
 			var s := T - float(ef["t_f"]) - T_CAI
 			if s < 0.0: return 0
@@ -225,7 +221,7 @@ static func _queda(l: Lutador, dt: float) -> int:
 				_no(l, "limiar_raio_frente", x, 0.42, {"alt": ef["alt"]}, 22, 1)
 				Especiais._fx(l, "limiar_onda", x, 0.5, {}, 1).z_index = 8
 				Especiais._fx(l, "limiar_impacto", x, 0.6, {}, 1)
-				Som.tocar("chegada_impacto", -7.0, 0.0); Som.tocar("explosao", -6.0, 0.0)
+				Som.esp(l, "limiar_queda_impacto", 0.0, 0.0, x.x)
 				_tremer(l, 0.28, 4)
 				var m = l.main_ref
 				if m != null and m.cenario and m.cenario.has_method("pulsar_runas"): m.cenario.pulsar_runas(1.0)
@@ -278,7 +274,6 @@ static func _pousar(l: Lutador) -> void:
 	Especiais._virar(l)
 	Especiais._anim(l, "limiar_pouso", 1.15)
 	l.pousou.emit(l)
-	Som.tocar("queda", -3.0, 0.0)
 
 # ================================================================ CPU
 static func vale(_eu: Lutador, op: Lutador, dist: float, e: Dictionary, reage: String) -> float:

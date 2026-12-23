@@ -24,6 +24,8 @@ passa a sair da arma (osso `arma`), não mais da mão.
 3. `pano.py modelo.blend poses.npz pronto.blend`. Com uma pasta no fim dá para simular em vários processos. O `numba` deixa bem mais rápido.
 4. `../../pipeline/pixel_render.py -- --id <id> --blend pronto.blend --out render --nopack 1`
 5. `atlas.py <id> render <pasta pixel do jogo> saida` e `retrato.py <id> pronto.blend tmp saida`
+   (THOR leva também `sem=<render sem o martelo>`: a folha dele de mãos vazias tem que ser montada junto, senão ele aparece picotado no arremesso)
+   Depois rode `../../pipeline/luz.py <id>` (mapa de luz) e `../../pipeline/confere_folhas.py <id>`, que acusa folha desatualizada.
 
 `modelos/<id>.blend` guarda o modelo do passo 2 (o do passo 3 passa de 30 MB e sai igual rodando de novo).
 
@@ -86,3 +88,13 @@ Quem mostra o rosto chama `perfil(nariz)` no fim do `<id>.py`:
 O olho tem uns 3 pixels no sprite. Decidido por votação, cada quadro saía de um jeito e o olho piscava. Com `fixo=True` na cor `iris`
 (em `pxchar_<id>.py`), o `pixelB_style.py` carimba sempre o mesmo desenho, preso no centro do olho 3D: cílio, íris de 1 x 2 e o branco atrás dela (dos dois lados só no rosto de frente).
 Cabeça tombada e olho tapado pelo cabelo ficam de fora.
+
+## Luz própria
+Olho, runa, lava, cristal e lâmina de fogo acendem no jogo: não escurecem com o palco, pulsam e clareiam o que está em volta.
+É um sistema só para todos, sem código por lutador:
+1. a paleta (`pxchar_<id>.py`) diz o que acende (`glow=True`) e como (`luz="fixa"`, `corrente`, `brasa`, `raio` ou `cristal`);
+2. `../../pipeline/luz.py <id>` grava o mapa de luz de cada folha em `assets/<id>/pixel/luz/`. Arma com energia viva (a espada do Vaelor,
+   o martelo do Thor) entra em `ARMA`, no mesmo arquivo, e o jogo desenha a energia a cada instante em cima do osso `arma`;
+3. no jogo, `scripts/luz_propria.gd` entrega o mapa e `shaders/luz.gdshaderinc` faz a luz, na luta, na seleção e no reflexo do chão.
+
+A luz dos especiais, projéteis e faíscas é outra, também uma só para todos: `scripts/luz_efeitos.gd`.

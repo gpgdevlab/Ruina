@@ -96,7 +96,7 @@ func _interrogatorio(dt: float) -> bool:
 			position = de.lerp(_pescoco(), k * k) + Vector2(0.0, -34.0 * sin(k * PI))   # arco por cima do Cássio
 			if k >= 1.0:
 				_fase("pica"); _tocar("ferroa", 1.6); faisca = FAISCA
-				Som.tocar("golpe_fraco_magia", -6.0, 0.1)
+				Som.tocar("golpes/ollo", 0.0, 0.08, position.x)
 		"pica":
 			position = _pescoco()
 			if t_fase >= PICA: _fase("volta"); _tocar("anda", 1.8); boneco.olhando = -dono.olhando

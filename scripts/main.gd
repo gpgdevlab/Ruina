@@ -85,6 +85,7 @@ func _ready() -> void:
 		if a.begins_with("--roteiro2="): roteiro2 = Array(a.split("=")[1].split(","))
 	Lutador.debug_caixas = "--caixas" in args
 	_pausa_teste = "--pausa-teste" in args
+	if capturas != "" and not OS.has_feature("movie"): RenderingServer.render_loop_enabled = false   # só desenha os quadros que vai salvar: bem mais rápido sem placa de vídeo (gravando vídeo, desenha todos)
 	_soak_ler_args(args)
 	var demo := "--demo" in args or capturas != "" or soak > 0
 	if demo:  # sem tela de título: CPU x CPU
@@ -126,7 +127,8 @@ func _cenario() -> void:
 	Som.ambiente(id_palco)
 	cenario.name = "Cenario"
 	add_child(cenario)
-	Som.musica("mus_luta")
+	Som.preparar([Personagens.p1.to_lower(), Personagens.p2.to_lower()])
+	_musica_da_luta()
 
 func _lutadores(roteiro1: Array, roteiro2: Array) -> void:
 	p1 = Lutador_.new(); p1.jogador = 1; p1.name = "P1"; p1.personagem = Personagens.p1
@@ -185,6 +187,7 @@ func _camera() -> void:
 				if not rf.is_empty() and not Particulas.desligado: p.ligar_reflexo(rf[0], rf[1])
 
 func _interface() -> void:
+	LuzEfeitos.ligar(self, efeitos)   # halo dos especiais, por baixo da vinheta e do HUD
 	# vinheta em pixel (cantos escurecidos com pontilhado): centra o olhar na luta; textura pronta, custo zero
 	var vin := CanvasLayer.new(); vin.layer = 1; add_child(vin)
 	var vs := Sprite2D.new(); vs.texture = vinheta(); vs.centered = false; vin.add_child(vs)
@@ -197,10 +200,11 @@ func _mostrar(texto: String, legenda := "") -> void:
 	aviso_atual = texto
 	painel.mostrar(texto, legenda)
 	# anúncios com som (o texto já diz qual é)
-	if texto.begins_with("ROUND"): Som.tocar("round", -2.0, 0.0)
-	elif texto == "LUTEM!": Som.tocar("lutem", 0.0, 0.0); Som.abafar_musica(false)
-	elif texto == "TEMPO!": Som.tocar("tempo", 0.0, 0.0); Som.abafar_musica(true)
-	elif texto == "PERFEITO!": Som.tocar("perfeito", -1.0, 0.0)
+	if texto.begins_with("ROUND"): Som.tela("round_final" if texto == "ROUND FINAL" else "round")
+	elif texto == "LUTEM!": Som.tela("lutem"); Som.abafar_musica(false)
+	elif texto == "TEMPO!": Som.tela("tempo"); Som.abafar_musica(true)
+	elif texto == "PERFEITO!": Som.tela("perfeito")
+	elif texto.ends_with(" VENCE"): Som.musica("fim_derrota" if ModoHistoria.ativo and _vencedor_partida() == p2 else "fim_vitoria")
 
 # ---------------- rounds ----------------
 func _comecar_round() -> void:
@@ -317,7 +321,7 @@ func _ao_aviso(quem: Lutador, texto: String) -> void:
 	painel.aviso_lado(0 if quem == p1 else 1, texto)
 	if texto == "GUARDA QUEBRADA":
 		particulas.brasas(quem.posicao_osso("spine_03"), 14, "frio", 18.0)
-		Som.tocar("defesa", 0.0, 0.0)
+		Som.tocar("golpes/guarda_quebrada", 0.0, 0.0, quem.position.x)
 		tremor = maxf(tremor, 0.2); tremor_forca = maxi(tremor_forca, 2)
 
 func _ao_nocaute(quem: Lutador) -> void:
@@ -329,7 +333,7 @@ func _ao_nocaute(quem: Lutador) -> void:
 	perfeito = vencedor.vida >= vencedor.vida_max
 	p1.controle = false; p2.controle = false
 	_mostrar("NOCAUTE!")
-	Som.tocar("nocaute", 0.0, 0.0); Som.abafar_musica(true)
+	Som.tela("nocaute"); Som.voz(quem, "ko"); Som.abafar_musica(true)
 	Engine.time_scale = 0.4; lento = 0.9   # câmera lenta curtinha no golpe final
 	FX.tocar_tinta(efeitos, "aura_ko", quem.posicao_osso("spine_03"), 1, 21, _cor_fx(quem), _luz_fx())
 	particulas.estouro(quem.posicao_osso("spine_03"))
@@ -381,6 +385,8 @@ func _fim_por_tempo() -> void:
 		perfeito = vencedor.vida >= vencedor.vida_max
 		_marcar_vitoria(vencedor)
 
+func _musica_da_luta() -> void: Som.musica_luta(str(cenario.id_palco), "SOLENNAR" in [Personagens.p1, Personagens.p2])
+
 func _marcar_vitoria(v: Lutador) -> void:
 	var i := 0 if v == p1 else 1
 	vitorias[i] += 1
@@ -417,6 +423,7 @@ func _proximo_round() -> void:
 			Engine.time_scale = 1.0
 			get_tree().change_scene_to_file("res://scenes/titulo.tscn"); return
 		vitorias = [0, 0]; round_atual = 0; fim_de_partida = false
+		_musica_da_luta()   # a vinheta de vitória parou a música
 	round_atual += 1
 	_comecar_round()
 
@@ -455,6 +462,7 @@ func criar_objeto(quem: Lutador, e: Dictionary, pos: Vector2, dir := 0) -> Proje
 	pr.iniciar(quem, esp, dir if dir != 0 else quem.olhando)
 	efeitos.add_child(pr)
 	projeteis.append(pr)
+	Som.esp(quem, String(e.get("tipo", "")) + "_solta", 0.0, 0.03, pos.x)
 	if pr.voador(): FxForca.luz(pr, quem)
 	var slot: String = esp.get("slot", "projetil" if not (pr is ObjEsp) else "")
 	if slot == "projetil": quem.projetil = pr
@@ -531,7 +539,7 @@ func _ao_acertar(atacante: Lutador, defensor: Lutador, dano: float, ponto: Vecto
 	var fx_acerto := FX.tocar_tinta(efeitos, nome, ponto, -dir, 21, cor_fx, _luz_fx())
 	if fx_acerto and not defendeu:   # (18/12) faísca menor e translúcida: o golpe e a reação aparecem por baixo
 		fx_acerto.scale = Vector2.ONE * (0.75 if nome == "faisca_forte" else 0.65); fx_acerto.modulate.a = 0.8
-	Som.golpe(atacante, dano >= 80.0 or defensor.foi_contra, defendeu)
+	Som.golpe(atacante, defensor, dano, defendeu, ponto.x)
 	var pal := particulas.paleta(cor_fx, _luz_fx())
 	if defendeu: particulas.defesa(ponto, Vector2(defensor.position.x, 0), dir)
 	else: particulas.impacto(ponto, dir, clampf((dano - 30.0) / 70.0, 0.0, 1.0) if not defensor.foi_contra else 1.0, pal)
@@ -541,7 +549,7 @@ func _ao_acertar(atacante: Lutador, defensor: Lutador, dano: float, ponto: Vecto
 	if not defendeu and defensor.foi_contra: tremor = 0.28; tremor_forca = 4
 	if not defendeu and defensor.bateu_parede:   # costas na parede: poeira na altura do corpo e baque
 		particulas.queda(Vector2(defensor.position.x, 0)); particulas.poeira(Vector2(defensor.position.x + dir * 10.0, -50), 6)
-		Som.tocar("queda", -5.0, 0.1); tremor = 0.28
+		Som.tocar("golpes/parede", 0.0, 0.08, defensor.position.x); tremor = 0.28
 	if not defendeu and defensor.veio_especial: FxForca.impacto(efeitos, atacante, defensor, ponto, dano, dir)
 	if cenario: cenario.impacto(ponto, dano, defendeu)
 
@@ -553,13 +561,13 @@ func _ao_arrancar(quem: Lutador, dir: int) -> void:
 func _ao_pousar(quem: Lutador) -> void:
 	FX.tocar_tinta(efeitos, "poeira_pouso", Vector2(quem.position.x, 0), quem.olhando, 9, _cor_poeira(), _luz_fx())
 	particulas.poeira(Vector2(quem.position.x, 0), 4)
-	Som.tocar("pouso", -7.0)
+	Som.tocar("golpes/pouso_" + Som.piso, 0.0, 0.06, quem.position.x)
 
 func _ao_cair(quem: Lutador) -> void:
 	var pel := quem.posicao_osso("pelvis")
 	FX.tocar_tinta(efeitos, "poeira_queda", Vector2(pel.x, 0), quem.olhando, 9, _cor_poeira(), _luz_fx())
 	particulas.queda(Vector2(pel.x, 0))
-	Som.tocar("queda", -1.0)
+	Som.queda(quem)
 	tremor = maxf(tremor, 0.16); tremor_forca = maxi(tremor_forca, 2)
 	if cenario: cenario.impacto(Vector2(pel.x, 0), 60.0, false)
 
@@ -617,6 +625,7 @@ func _capturar() -> void:
 	_t_total += get_process_delta_time()
 	if tempos_captura.size() > 0 and _t_total >= tempos_captura[0]:
 		var t: float = tempos_captura.pop_front()
+		if not RenderingServer.render_loop_enabled: RenderingServer.force_draw(false)
 		var img := get_viewport().get_texture().get_image()
 		# a tela base (480x270) ampliada 3x sem filtro
 		if img.get_width() <= 480:

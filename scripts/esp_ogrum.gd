@@ -74,7 +74,6 @@ static func forja(l: Lutador, dt: float) -> int:
 					_calor(op, true)
 					ef["fase"] = "martela"; ef["t_m"] = l.tempo_estado; ef["n"] = 0; ef["sub"] = -1
 					ef["bigorna"] = tocar(l, "bigorna", Vector2(l.position.x + l.olhando * BIG_DX, 0), 0.0, {"calor": 0.0, "t_bate": -9.0})
-					Som.tocar("golpe_forte_pedra", -4.0, 0.0)
 					_tremer(l, 0.1, 1)
 				else:
 					ef["fase"] = "errou"
@@ -117,7 +116,7 @@ static func _martelada(l: Lutador, op: Lutador, n: int) -> void:
 	var b = ef.get("bigorna")
 	if b != null and is_instance_valid(b):
 		b.p["calor"] = float(n + 1); b.p["t_bate"] = b.t
-	Som.tocar("golpe_forte_pedra", -3.0 + n, 0.05)
+	Som.esp(l, "forja_batida_%d" % (n + 1), 0.0, 0.0)
 	_tremer(l, 0.08 + n * 0.03, 1 + int(n == 2))
 
 static func _tempera(l: Lutador, op: Lutador) -> void:
@@ -141,7 +140,7 @@ static func _tempera(l: Lutador, op: Lutador) -> void:
 	# o empurrão fica no ar ~0,2 s; 18-22 é a volta). 16 quadros em 0,42 s.
 	_quadro(l, "special", 12)   # (v3) empurrão com as duas mãos (12-16)
 	l.boneco.t_max = -1.0; l.boneco.vel = 2.5
-	Som.tocar("queda", -2.0, 0.0); Som.tocar("explosao", -8.0, 0.05)
+	Som.esp(l, "forja_solta")
 	_tremer(l, 0.18, 2)
 	Especiais._fim(l, 0.42)
 
@@ -159,11 +158,10 @@ static func armadura_iniciar(l: Lutador) -> void:
 	var pele := PeleBasalto.new()
 	pele.lutador = l
 	pele.pintar(PAL_ROUPA.get(_roupa(l), {}))
-	l.boneco.pivo.add_child(pele)
+	l.boneco.pivo.add_child(pele); LuzEfeitos.acender(pele)
 	(l.ef.get_or_add("fx", []) as Array).append(pele)
 	l.ef["pele"] = pele
 	tocar(l, "pisada", Vector2(l.position.x, 0), 0.45, {})
-	Som.tocar("queda", -8.0, 0.0)
 	_tremer(l, 0.08, 1)
 
 static func armadura(l: Lutador, dt: float) -> int:
@@ -198,7 +196,6 @@ static func armadura(l: Lutador, dt: float) -> int:
 				var g := Especiais._g(l, {"dano": float(l.esp.get("dano", 110.0)), "atordoa": 0.6, "empurra": 230.0, "hitstop": 0.2, "lanca": true})
 				if Especiais._bater(l, g, ["hand_r"], 14.0):
 					tocar(l, "cruz_forja", l.oponente.posicao_osso("spine_03"), 0.34, {"seguir": l.oponente, "osso": "spine_03"})
-					Som.tocar("golpe_forte_pedra", 0.0, 0.05)
 					_tremer(l, 0.16, 2)
 					ef["joga"] = true
 			# o acerto entra no passo do oponente: no quadro seguinte ele já está no ar e é jogado longe

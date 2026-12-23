@@ -90,7 +90,7 @@ static func muralha(l: Lutador, dt: float) -> int:
 		ef["obj"] = l.main_ref.criar_objeto(l, e, Vector2(l.position.x, 0)) if l.main_ref else null
 		ef["t_l"] = l.tempo_estado
 		l.boneco.t_max = Q_AJOELHADO / fps
-		Som.tocar("queda", -4.0, 0.0)
+		Som.esp(l, "muralha_sobe", 0.0, 0.0)
 		if l.main_ref: l.main_ref.tremor = maxf(l.main_ref.tremor, 0.12); l.main_ref.tremor_forca = maxi(l.main_ref.tremor_forca, 1)
 	if not l.lancado: return 0
 	if not ef.has("solto"):
@@ -195,7 +195,7 @@ static func raizes(o: ObjEsp, dt: float) -> bool:
 				o.pegou = true
 				a.vel = Vector2.ZERO
 				p["t_pega"] = t; p["mf"] = "segura"
-				Som.tocar("queda", -6.0, 0.0)
+				Som.esp(o.dono, "muralha_prende", 0.0, 0.0, a.position.x)
 		elif absf(a.position.x - o.position.x) < 100.0:
 			var g2 := o._golpe({"dano": float(o.esp.get("dano_chao", 40.0)), "empurra": 260.0, "atordoa": 0.75, "prende": 0.0})
 			o._bater(g2, a.posicao_osso("spine_01"))
