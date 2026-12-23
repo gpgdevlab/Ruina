@@ -2,7 +2,7 @@
 "_solta" = o projétil saiu, "_acerta" = pegou no rival, "_acaba" = o projétil morreu no vazio. Sem fase = o começo do especial.
 Os tempos (quanto dura a carga, quando bate) vieram das lutas gravadas, então cada som cabe no movimento dele."""
 from lutadores import *
-from lutadores import _acorde, _tam, _marcha, _varko, _fera_robo
+from lutadores import _acorde, _tam, _marcha, _varko, _fera_robo, _bote
 
 def K(n, s=0.0, **k): return norma(no_ataque(grav("kit:" + n, s, **k)))
 def SP(n, s=0.0, **k): return norma(no_ataque(grav("sp:" + n, s, **k)))
@@ -269,13 +269,13 @@ def _(r): return [(soco(r, 1, .7), .8), (baque(r, 110, 40, .35, .5, 2.4), .8), (
 
 # HEXAGOR: seis feras, uma máquina.
 @e("hexagor/hexagor_punho", -16)
-def _(r): return [(servo(r, .28, 160, 480), .6), (trava(r, 240), .6), (rugido(r, ((0, -2), (.3, 3)), .4), .3)]
+def _(r): x = R("foguete_voa.ogg", d=.5); d = len(x) / SR; return [(R("chama.ogg", 2, d=.4), .6), (varre(x, curva_exp(d, (0, 260), (.3, 2600), (d, 3200)), .8) * curva(d, (0, .1), (.3, 1), (d, .6)) * 1.6, .8, .04)]                      # o motor pega
 @e("hexagor/hexagor_punho_solta", -12.5)
-def _(r): return [(boom(r, 2, .7), .6), (fogo(r, .8, .06, 1100, .3), .9), (rugido(r, ((0, 2), (.12, 6), (.6, -3)), .5), .6), (vento(r, .4, 400, 2200, 600, peso=1), .6)]            # punho-foguete com boca de fera
+def _(r): d = 1.3; v = fita(R("foguete_voa.ogg", d=1.6), (0, 3), (.25, 5), (1.3, -7))[:N(d)]; return [(boom(r, 0, .9), .7), (K("whooshes/whoosh-medium-hard", -5, d=.9), .8), (R("chama.ogg", -4), .8), (v * curva(len(v) / SR, (0, .3), (.08, 1), (.5, .7), (len(v) / SR, 0)), .7), (R("bola_de_fogo.ogg", -4), .4)]       # foguete saindo e indo embora
 @e("hexagor/hexagor_punho_acerta", -11.5)
-def _(r): return [(soco(r, 1, .8), .9), (metal(r, 233, .6, .8), .5), (trava(r, 200), .5), (boom(r, 0, .8), .5)]
-@e("hexagor/hexagor_punho_encaixa", -14)
-def _(r): return [(trava(r, 230), 1), (servo(r, .2, 420, 200), .35, .05), (vapor(r, .25), .3, .08)]
+def _(r): return [(boom(r, -3, 1.2), 1), (K("booms-and-bass/boom-hit-strong", 3, d=.9), .5), (R("bola_de_fogo.ogg", -7), .7), (fogo(r, .7, .02, 900, .2), .5)]       # foguete explodindo
+@e("hexagor/hexagor_punho_encaixa", -16)
+def _(r): v = fita(R("foguete_voa.ogg", d=.6), (0, -3), (.45, 2)); return [(v * curva(len(v) / SR, (0, 0), (.12, 1), (.3, .7), (len(v) / SR, 0)), 1), (baque(r, 130, 60, .08, .14), .5, .3)]            # volta freando no jato
 @e("hexagor/hexagor_lamina", -14.5)
 def _(r):   # seis travas, uma por fera, e a energia sobe
     L = [(zumbido(r, .62, 38, 1), .7), (sobe(r, .57, -3), .35)]
@@ -329,16 +329,18 @@ def _(r): return [(K("swishes-and-zips/zip-out-hard", 3), .5), (vento(r, .22, 12
 def _(r): return [(soco(r, .45, .9), .8), (madeira(r, 480, .2), .4), (nota(r, 74, 81, 86, d=.8), .4), (raspa(r, .2, 3000, 700), .3)]
 @e("kessa/kessa_dardo_acaba", -20)
 def _(r): return [(nota(r, 86, 81, d=.5), .5), (madeira(r, 520), .5)]
+def _zune(r, s=0.0, v=1.0): x = R("corda_zune.wav", s); return norma(soma((x, 1), (vento(r, len(x) / SR, 380 * 2 ** (s / 12), 1500 * 2 ** (s / 12), 520, 1.4, .5, .2, .4), .7))) * v          # laço cortando o ar
+def _aperta(r, d=.4, s=0.0): x = R("madeira_range_%d.ogg" % r.integers(1, 4), 5 + s, d=d); return norma(soma((alta(x, 500), .6), (rangido(r, d, 90, .5), .5), (areia(r, d, .1, .2, 2200), .25)))      # fibra torcendo sob peso
 @e("kessa/kessa_corrente", -18)
-def _(r): return [(corrente(r, .3, 60, 2400), .7), (vento(r, .16, 500, 1700, 700), .5), (vento(r, .16, 500, 1900, 700), .5, .13)]       # gira a corrente
+def _(r): return [(_zune(r, -7), .6), (_zune(r, -5), .75, .14), (_zune(r, -3), .9, .27), (R("corda_mao_2.wav"), .3)]       # gira o laço, cada volta mais depressa
 @e("kessa/kessa_corrente_solta", -14.5)
-def _(r): return [(corrente(r, .4, 120, 2500), .8), (vento(r, .3, 600, 2800, 900), .7)]
+def _(r): return [(_zune(r, -2), 1), (vento(r, .42, 500, 2400, 700, 1.2, .3, .16, .5), .8), (soma(*[(R("corda_mao_1.wav", 4 + i), .8 - .1 * i, i * .055) for i in range(5)]), .45, .05)]         # solta a mão: a corda corre
 @e("kessa/kessa_corrente_acerta", -13)
-def _(r): return [(metal(r, 620, .5, .9), .6), (soco(r, .5, .8), .8), (corrente(r, .25, 70, 2600), .4)]
+def _(r): return [(tapa(r, 520, .07), .8), (soco(r, .5, .3), .7), (_zune(r, 1), .5, .04), (_zune(r, 4), .5, .11), (tapa(r, 640, .05), .5, .17), (_aperta(r, .3, 3), .7, .2)]       # laça, dá as voltas e aperta
 @e("kessa/kessa_corrente_puxa", -15.5)
-def _(r): return [(corrente(r, .45, 100, 2100), .8), (raspa(r, .4, 500, 2000, 1.4), .5), (rangido(r, .3, 90, 1.3), .25)]
+def _(r): return [(_aperta(r, .45), 1), (vento(r, .5, 260, 1300, 420, 1.1, .5, .24, .9), .7, .06), (R("corda_mao_1.wav", -3), .5, .02), (baque(r, 120, 60, .1, .16), .4)]      # corda esticada, tranco
 @e("kessa/kessa_corrente_acaba", -20)
-def _(r): return [(corrente(r, .4, 60, 1700), .7), (areia(r, .2, .05, .08, 1800), .3)]
+def _(r): return [(R("corda_mao_2.wav", -4), .7), (baque(r, 150, 90, .06, .12), .7, .09), (R("corda_mao_1.wav", -7), .5, .14), (areia(r, .2, .05, .08, 1800), .25, .1)]       # a corda cai no chão
 
 # SAEL: pistola de gelo e cristal.
 @e("sael/pistola_abre", -16.5)
@@ -403,20 +405,20 @@ def _(r): return [(sombra(r, .5, .15, 420), .9), (sussurro(r, .4), .5)]
 @e("thallow/bolso_fecha", -21)
 def _(r): return [(norma(grav("kit:foley/foley-fabric-touch", -2)), .8)]
 
-# ISKRA: a voz dos ancestrais.
+# ISKRA: santa violenta. Sino, tambor de guerra e cajado; quem grita é a voz dela (grito_N).
 @e("iskra/palavra", -17)
-def _(r): return [(madeira(r, 420), .8), (inverte(coro(r, (57, 62, 65), .5, 100, 52)), .5), (norma(sussurro(r, .4)), .3)]          # o cajado bate e eles puxam o ar
+def _(r): return [(madeira(r, 420), .8), (inverte(sino(r, 62, .5, 1)), .6), (SP("tabla_ghe8", -7, d=.3), .6), (SP("tabla_ghe8", -6, d=.3), .8, .2)]          # o cajado bate e o sino é sugado
 @e("iskra/palavra_solta", -14.5)
-def _(r): return [(coro(r, (50, 57, 62, 65), 1.0, 118, 52), .9), (brilho(r, (0, 2, 3, 5), .05, 74, 8, .9), .3), (vento(r, .6, 300, 1400, 500, 1.4, .3, .22), .4)]
+def _(r): return [(sino(r, 50, 1.6, 1), .8), (metal(r, 220, .9, 1), .4), (boom(r, 0, .9), .7), (vento(r, .5, 300, 2200, 500, 1.2, .25, .2, .5), .6)]
 @e("iskra/palavra_acerta", -13)
-def _(r): return [(SP("tabla_ghe8", -4), .9), (coro(r, (62, 69, 74), .9, 122, 52), .6), (corrente(r, .3, 30, 2600), .15), (nota(r, 74, 81, 86, instr=9, d=.9), .35), (tapa(r, 700, .05), .5)]
+def _(r): return [(SP("tabla_ghe8", -7), 1), (sino(r, 62, 1.2, 1), .6), (metal(r, 311, .5, 1), .35), (soco(r, .9, .8), .8), (baque(r, 120, 42, .25, .4), .7)]
 @e("iskra/palavra_acaba", -20)
-def _(r): return [(norma(sussurro(r, .5)), .6), (nota(r, 81, 74, instr=8, d=.7), .4)]
+def _(r): return [(sino(r, 62, .9, .5), .7), (norma(sussurro(r, .5)), .3)]
 @e("iskra/geracoes", -16.5)
-def _(r): return [(madeira(r, 400), .8), (SP("tabla_ghe3", -2, d=.5), .6), (coro(r, (50, 57), .6, 104, 52), .4)]
-for _n, _k in ((1, 62), (2, 65), (3, 69), (4, 74)): e(f"iskra/geracoes_{_n}_acerta", -14.5 + .7 * _n)(lambda r, k=_k, n=_n: [(SP("tabla_ghe8", -4 + n), .8), (soco(r, .3 + .15 * n, .6), .7), (madeira(r, 360 + 30 * n, .1), .5), (coro(r, (k - 12, k), .8, 116, 52), .45)])   # quatro gerações, quatro notas
+def _(r): return [(madeira(r, 400), .8), (SP("tabla_ghe3", -5, d=.5), .7), (SP("tabla_ghe8", -7, d=.4), .8, .12), (SP("tabla_ghe8", -5, d=.4), .9, .24), (inverte(sino(r, 50, .5, 1)), .5)]
+for _n, _k in ((1, 62), (2, 65), (3, 69), (4, 74)): e(f"iskra/geracoes_{_n}_acerta", -14.5 + .7 * _n)(lambda r, k=_k, n=_n: [(SP("tabla_ghe8", -8 + n), 1), (soco(r, .4 + .15 * n, .7), .8), (madeira(r, 360 + 30 * n, .1), .45), (sino(r, k, .9, 1), .3 + .07 * n)] + ([(boom(r, 0, .9), .7), (metal(r, 247, .8, 1), .35)] if n == 4 else []))   # quatro gerações, quatro pancadas, o sino subindo
 @e("iskra/geracoes_fim", -20)
-def _(r): return [(norma(sussurro(r, .5)), .7), (coro(r, (62, 65, 69), .9, 70, 52), .4)]
+def _(r): return [(sino(r, 50, 1.4, .6), .7), (SP("tabla_ghe3", -7), .4)]
 
 # LIMIAR: porteiro do limiar. Portas de luz e gongo.
 def _gongo(r, n=38, d=2.0): f = hz(n); return norma(soma((modos(d, [(f * m, a, d * k) for m, a, k in ((1, 1, 1), (1.48, .7, .8), (2.03, .8, .7), (2.62, .6, .6), (3.31, .6, .5), (4.12, .5, .4), (5.4, .4, .3), (7.1, .3, .2), (9.3, .2, .15))], r, .004) * (1 + .15 * np.sin(2 * np.pi * 4.3 * T(d))), 1), (banda(ruido(d, r), 900, 5000) * curva(d, (0, 0), (.08, .5), (.5, .2), (d, 0)), .35)))
@@ -439,25 +441,31 @@ def _(r): return [(portal(r, .6, 57, .5, .5), .7), (nota(r, 74, instr=14, d=.7),
 @e("limiar/limiar_queda_trava", -15.5)
 def _(r): return [(nota(r, 74, 86, instr=14, d=.6, v=112), .7), (sobe(r, .35, 3), .45)]
 @e("limiar/limiar_queda_raio", -14)
-def _(r): return [(raspa(r, .16, 5200, 900, 1.0), 1), (_acorde((50, 57, 62, 66), 52, .5, 120).mean(1), .35)]
+def _(r): return [(raspa(r, .16, 5200, 900, 1.0), 1), (metal(r, 587.3, .4, .5), .3), (nota(r, 62, 69, 74, instr=14, d=.5, v=112), .35)]
 @e("limiar/limiar_queda_impacto", -10.5)
-def _(r): return [(_gongo(r, 38, 2.4), .9), (boom(r, -4, 1.4), .9), (esmaga(r, 0, 1.4), .6), (_acorde((50, 57, 62, 66, 69), 52, 1.8, 112).mean(1), .35)]
+def _(r): return [(_gongo(r, 38, 2.4), .9), (boom(r, -4, 1.4), .9), (esmaga(r, 0, 1.4), .6), (nota(r, 50, 57, 62, instr=14, d=1.8, v=116), .35)]
 @e("limiar/limiar_queda_acerta", -13)
 def _(r): return [(soco(r, 1, .7), 1), (metal(r, 294, .6, .7), .4)]
 @e("limiar/limiar_queda_pouso", -16.5)
 def _(r): return [(metal(r, 220, .5, .6), .5), (baque(r, 110, 45, .25, .35), .9), (nota(r, 50, 62, instr=14, d=.8), .3)]
 
 # VARKO: sucata viva. O bicho muda com a roupa: lobo, rinoceronte (futurista), crocodilo (ferro-velho).
-@e("varko/varko_bocarra", -17)
-def _(r): return [(corrente(r, .35, 50, 1500), .6), (metal(r, 300, .2), .4, .06), (metal(r, 240, .25), .5, .14)]
+def _urro(r, d=1.0, s=0.0):
+    """rosnado de monstro, o mesmo para as três roupas: cachorro grande de verdade em fita lenta, com a garganta do Varko por baixo"""
+    a = R("cachorro_rosna.wav", -5 + s); b = R("monstro_1.wav", -4 + s); k = rugido(r, ((0, -3 + s), (d * .3, 3 + s), (d, -5 + s)), .6, .3, (78, 120, 60)); f = lambda x: norma(bordas(x[:N(d)], .03, min(.2, d * .3))); return norma(soma((f(k), .8), (f(a), .8), (f(b), .5)))
+def _mandibula(r, s=0.0):
+    """a mordida: duas chapas grossas se fechando, osso no meio e o chão respondendo"""
+    return [(_bote(r), .7), (metal(r, 147 * 2 ** (s / 12), .7, 1), .8), (metal(r, 98 * 2 ** (s / 12), .9, .9), .7, .008), (ossos(r, 6, 700), .45, .015), (baque(r, 110, 36, .3, .45, 2.4), 1), (esmaga(r, 1, .9), .6)]
+@e("varko/varko_bocarra", -16)
+def _(r): return [(_urro(r, .5, -2), 1), (baque(r, 60, 34, .4, .5), .6)]
 @e("varko/varko_bocarra_planta", -13.5)
-def _(r): return [(trava(r, 180), .9), (pedra(r, .7, .7, .6), .7), (corrente(r, .5, 60, 1600), .4, .04), (metal(r, 420, .2), .4, .1), (metal(r, 350, .2), .4, .17)]      # ferro-velho se juntando
+def _(r): return [(_urro(r, .9, -5), .9), (R("dobradica_1.ogg", -9, d=.8), .6), (boom(r, -3, .9), .7), (pedra(r, .5, .3, .5), .35)]      # a bocarra sai do chão se abrindo: dobradiça enferrujada e garganta
 @e("varko/varko_bocarra_fecha", -11)
-def _(r): return [(brado(r, 3, 1.1), .8), (trava(r, 200), .9), (metal(r, 247, .5, .9), .6), (soco(r, .9, .8), .6), (madeira(r, 220, .8), .4)]
+def _(r): return _mandibula(r) + [(_urro(r, .8, 1), .6, .1)]        # NHAC
 @e("varko/varko_bocarra_acerta", -14)
-def _(r): return [(soco(r, .9, .7), 1), (madeira(r, 250, .6), .5)]
+def _(r): return [(soco(r, 1, .6), 1), (ossos(r, 8, 600), .6), (_urro(r, .45, 3), .5, .03)]
 @e("varko/varko_bocarra_volta", -18)
-def _(r): return [(corrente(r, .6, 40, 1700), .6)] + [(metal(r, r.uniform(220, 700), .2), r.uniform(.2, .5), r.uniform(0, .45)) for _ in range(7)]       # desaba em pedaços
+def _(r): return [(_urro(r, .7, -6), .8), (baque(r, 70, 34, .4, .5), .6)]            # afunda rosnando
 @e("varko/varko_matilha", -17)
 def _(r): return [(trava(r, 210), .7), (fera(r, .35, [(0, 70), (.35, 105)], ronco=.8, ar=.7), .5), (corrente(r, .3, 40), .3)]
 @e("varko/varko_matilha_corre", -17)
@@ -480,25 +488,29 @@ def _bichos(nome, alvo, normal, rino, croco):
     e(nome, alvo)(normal); e(nome + "_futurista", alvo)(rino); e(nome + "_propria", alvo)(croco)
 _bichos("varko/varko_bocarra_rosna", -14.5, lambda r: [(rugido(r, ((0, -1), (.1, 3), (.35, -2)), .6, .35, (85, 130, 75)), 1), (corrente(r, .25, 40, 1300), .25)],
     lambda r: [(_varko(r, "voz_1", "futurista"), 1), (corrente(r, .25, 40, 1300), .25)], lambda r: [(_varko(r, "voz_1", "propria"), 1), (corrente(r, .25, 40, 1300), .25)])
-_bichos("varko/varko_matilha_uiva", -12.5, lambda r: [(uivo(r, 1.8), 1), (corrente(r, .3, 30, 1500), .1)],
-    lambda r: [(rugido(r, ((0, -8), (.2, -3), (1.0, -12)), .8, .05, (50, 78, 40)), 1), (soma(*[(baque(r, 95, 38, .2, .3, 2.4), .9, i * .09) for i in range(6)]), .7, .15)],                 # urra e dispara em estouro de manada
-    lambda r: [(banda(ruido(.8, r), 1300, 6500) * curva(.8, (0, 0), (.06, 1), (.8, 0)), .9), (fera(r, .9, [(0, 40), (.9, 32)], (260, 620, 1500, 2500, 3500), .95, .5, 24), .9), (madeira(r, 200, .6), .8, .5)])      # chia, ronca e estala a boca
+@e("varko/varko_matilha_uiva", -12.5)
+def _(r): return [(_urro(r, 1.5, -1), 1), (_urro(r, 1.2, 4), .45, .18), (_urro(r, 1.1, -7), .5, .3)]            # a matilha inteira rosna: serve para qualquer roupa
 
 # CASSIO: detetive de filme antigo. Pistola de raio, soco inglês e metais de noir.
+def _faisca(r, d, f=1500): return norma(alta(ruido(d, r) * (r.random(N(d)) > .997) * 30, f) * curva(d, (0, 1), (d * .4, .5), (d, 0)))      # estática: estalinhos soltos que rareiam
+def _descarga(r, d=.5, forca=1.0):
+    """tiro elétrico: o estalo que rasga o ar, o guincho que despenca em 90 ms, o tranco grave, o zumbido da rede e a estática que sobra"""
+    f = curva_exp(.09, (0, 5200), (.022, 2600), (.09, 210)); c = norma(np.sin(fase(f) + 2.2 * np.sin(fase(f * 1.41)))) * curva(.09, (0, 1), (.05, .8), (.09, 0)); q = norma(alta(ruido(.03, r), 1800) * cai(.03, .02))
+    return [(q, .8), (c, .6), (raio(r, .16, 130, 1), 1), (_faisca(r, d), .8, .02), (norma(alta(dura(R("eletrico.ogg", 5), d * .8, d * .4), 300)), .45, .02), (baque(r, 210, 48, .12, .22, 2.2), .65 * forca)]
 @e("cassio/cassio_tiro", -17)
-def _(r): return [(sen(curva_exp(.3, (0, 180), (.25, 900), (.3, 950)) * (1 + .03 * np.sin(2 * np.pi * 31 * T(.3)))) * curva(.3, (0, 0), (.05, .8), (.28, 1), (.3, 0)), .3), (K("mechanical/mechanical-switch-heavy"), .9), (norma(grav("kit:foley/foley-fabric-slide", 1)), .35), (zumbido(r, .3, 50, .5), .4)]     # válvulas esquentando
-@e("cassio/cassio_tiro_solta", -13)
-def _(r): return [(laser(r, .45, 2300, 190, .5), .75), (laser(r, .35, 1500, 130, .5), .4, .03), (tapa(r, 1100, .05), .6), (baque(r, 170, 50, .18, .3), .6)]
+def _(r): d = .34; f = curva_exp(d, (0, 240), (d, 4800)); return [(sen(f) * (1 + .5 * np.sin(2 * np.pi * 100 * T(d))) * curva(d, (0, 0), (.06, .5), (d - .02, 1), (d, 0)), .3), (zumbido(r, d, 38, .8) * curva(d, (0, .2), (d, 1)), .6), (raio(r, d, 60, .4), .35), (K("mechanical/mechanical-switch-heavy"), .6)]     # o capacitor enchendo
+@e("cassio/cassio_tiro_solta", -12.5)
+def _(r): return _descarga(r, .55)
 @e("cassio/cassio_tiro_acerta", -15)
-def _(r): return [(tapa(r, 1000, .06), .7), (raio(r, .3, 90, .5), .4)]
+def _(r): return [(raio(r, .5, 85, 1), 1), (_faisca(r, .5), .7), (norma(alta(dura(R("eletrico.ogg", 5), .45, .2), 300)), .5), (tapa(r, 1000, .06), .6)]          # choque
 @e("cassio/cassio_tiro_some", -14.5)
-def _(r): d = .45; f = curva_exp(d, (0, 420), (d, 2600)) * (1 + .22 * np.sin(2 * np.pi * 17 * T(d))); return [(np.sin(fase(f)) * curva(d, (0, 0), (.03, 1), (d * .7, .8), (d, 0)), .35), (np.sin(fase(f * 1.503)) * curva(d, (0, 0), (.05, 1), (d, 0)), .2), (portal(r, .5, 62, .7, 1), .6), (brilho(r, (0, 4, 7, 11), .03, 81, 9, .6), .25, .35)]      # teleporte de seriado: "uiuiuiu"
+def _(r): d = .45; f = curva_exp(d, (0, 180), (d, 4200)); return [(sen(f) * (1 + .6 * np.sin(2 * np.pi * 60 * T(d))) * curva(d, (0, .2), (d * .8, 1), (d, 0)), .3), (raio(r, .4, 60, .7), .7), (_faisca(r, .45), .5), (raio(r, .15, 140, 1), 1, .38), (baque(r, 200, 60, .08, .14), .6, .4)]      # a corrente leva o rival
 @e("cassio/cassio_tiro_volta", -15)
-def _(r): d = .4; f = curva_exp(d, (0, 2400), (d, 300)) * (1 + .22 * np.sin(2 * np.pi * 17 * T(d))); return [(K("pops/pop-medium-out"), .5), (np.sin(fase(f)) * curva(d, (0, 1), (d, 0)), .4), (raspa(r, .4, 2600, 500), .35)]
+def _(r): return [(raio(r, .14, 140, 1), 1), (baque(r, 180, 55, .1, .16), .6), (_faisca(r, .4), .7, .04)]
 @e("cassio/cassio_tiro_queda_acerta", -11.5)
 def _(r): return [(baque(r, 120, 38, .4, .5, 2.4), .9), (soco(r, 1, .6), .7), (esmaga(r, 3, .8), .6), (pedra(r, .5, .4, .5), .3)]
 @e("cassio/cassio_tiro_acaba", -20)
-def _(r): return [(laser(r, .3, 700, 120, .6), .6), (sombra(r, .3, .2, 700), .4)]
+def _(r): return [(_faisca(r, .35), .8), (zumbido(r, .3, 38, .6) * curva(.3, (0, 1), (.3, 0)), .4)]
 @e("cassio/cassio_inter", -17)
 def _(r): return [(vento(r, .22, 400, 1900, 600), .8), (_acorde((38, 45), 32, .5, 116).mean(1), .6)]
 for _n in (1, 2): e(f"cassio/cassio_inter_soco_{_n}", -20)(lambda r: [(vento(r, .14, 600, 2300, 800, peso=.4), 1)])

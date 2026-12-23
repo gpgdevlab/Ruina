@@ -140,25 +140,6 @@ def _(r):   # A Ruína: cordas que galopam, cristal por cima, trompa e coro cant
     for b in (0, 32, 128): m.solta(pancada(), b, -12)
     return m.mixa()
 
-HIJAZ = "D4:1 Bb4:1.5 A4:.5 F#4:1 | G4:1 Eb4:1 D4:2 | D4:1 C5:1.5 Bb4:.5 G4:1 | A4:4 | F#4:1 D5:1.5 C5:.5 A4:1 | Bb4:1 G4:1 F#4:2 | Eb4:1 Bb4:1.5 A4:.5 G4:1 | F#4:1 Eb4:1 D4:2"
-@musica("ossara")
-def _(r):   # Ossara: tambor de mão no passo do deserto, cítara e charamela na escala que "dança cobra", coro grave por baixo
-    m = Peca("ossara", 114, 40, sala_=(1.7, .4)); q = 4
-    V = "D5:4 D5:4 D5:4 Eb:2 D5:2"; C_H = "D:4 Eb:2 D:2 Gm:4 D:4 D7:4 Gm:2 D:2 Cm:4 D:1 Eb:1 D:2"; C = cifra(nn(V, V, C_H, "Gm:4 D:4 Cm:4 D:4 Gm:4 D:4 Eb:4 D:4", C_H, C_H)); de = lambda a, b: [c for c in C if a * q <= c[0] < b * q]
-    R = "D4:.5 Eb4:.25 F#4:.25 G4:.5 F#4:.5 Eb4:.5 D4:.5 C4:.5 D4:.5 | D4:.5 Eb4:.25 F#4:.25 G4:.5 A4:.5 Bb4:.5 A4:.25 G4:.25 F#4:1 | D5:.5 C5:.25 Bb4:.25 A4:.5 G4:.5 F#4:.5 G4:.5 A4:1 | Bb4:.5 A4:.25 G4:.25 F#4:.5 Eb4:.5 D4:2"
-    dhum = [no_ataque(grav("sp:tabla_ghe1", -4)), no_ataque(grav("sp:tabla_ghe4", -4))]; tek = [no_ataque(grav("sp:tabla_na", 0)), no_ataque(grav("sp:tabla_te1", 0)), no_ataque(grav("sp:tabla_ke1", 1))]
-    m.amostra(dhum, "X.......x.......", 0, 24, -9, 0, .15); m.amostra(tek, "..x...x.....x.oo", 0, 24, -13, .25, .2); m.amostra(dhum, "X.....x.x.......", 24, 40, -8, 0, .15); m.amostra(tek, "..x.o.x.o.oox.xo", 24, 40, -12, .25, .2)
-    m.amostra(tambor(-1), "X.......x.......", 4, 16, -11); m.amostra(tambor(-1), "X.....x.X...x...", 24, 40, -8.5); m.amostra(tambor(4, .5), "....x.......x.xx", 24, 40, -13, -.3); m.bate(54, "x.oxx.oxx.oxx.ox", 4, 16, -22, pan=-.3); m.bate(54, "x.oxX.oxx.oxX.ox", 24, 40, -20, pan=-.3); m.bate(39, "....x.......x...", 24, 40, -21, 0, .3)
-    m.inst([(b, n, 8, 80) for b in range(0, 160, 8) for n in (38, 45)], 48, -17, 0, .3, agudo=1400); m.inst([(b, 38, 7.6, 90) for b in range(0, 160, 8)], 52, -18, 0, .5)
-    m.inst(mel(nn(R, R), 0, 96), 104, -10.5, -.3, .3); m.inst(mel(R, 16, 88), 106, -14, .35, .3); m.inst(corre(de(24, 40), "0 2 3 2 5 3 2 3", .25, 50, 88), 104, -13.5, -.35, .3)
-    m.inst(mel(HIJAZ, 32, 104), 111, -10.5, .15, .4); m.inst(mel(HIJAZ, 32, 84), 45, -13, -.2, .3, oit=-1)
-    m.inst(mel("-:1 D5:2 C5:.5 Bb4:.5 | A4:1.5 Bb4:.5 A4:.5 G4:.5 F#4:1 | -:1 Eb5:1.5 D5:.5 C5:.5 Bb4:.5 | A4:4 | -:1 D5:1 F#5:1 G5:1 | A5:2 G5:.5 F#5:.5 Eb5:1 | D5:1 C5:.5 Bb4:.5 A4:1 G4:1 | F#4:4", 64, 92), 77, -10.5, .1, .55)
-    m.inst(mel(nn(HIJAZ, HIJAZ), 96, 108), 111, -10.5, .15, .35); m.inst(mel(nn(HIJAZ, HIJAZ), 96, 100), 48, -8.5, 0, .35); m.inst(mel(nn(HIJAZ, HIJAZ), 96, 92), 48, -12, .1, .35, oit=1)
-    m.inst(deitado(de(16, 40), 57, 4, 80), 52, -14, 0, .5); m.inst(riff(de(8, 16) + de(24, 40), "0.....0.0...0...", 38, 100, d=.45), 43, -11, 0, .15)
-    m.amostra(guizo(rng("g"), .5), "............x...", 0, 40, -25, .6); m.bate(59, "X...............|" + "." * 112, 8, 40, -15, eco=.4); m.sobe(96, -14)
-    for b in (32, 96): m.solta(pancada(-2), b, -12)
-    return m.mixa()
-
 @musica("karvan")
 def _(r):   # Karvan: a frota. Marcha de caixa, metais pesados, ferro batendo e um grave de motor
     m = Peca("karvan", 126, 44, sala_=(2.0, .35)); q = 4

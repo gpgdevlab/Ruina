@@ -1,7 +1,8 @@
 extends Node
 ## Som (autoload): efeitos, vozes, música e ambiente. Os arquivos de assets/som nascem em tools/sons (gerar.py):
 ##   golpes/           batidas, defesa, pulo, pouso por tipo de chão: valem para todos
-##   lutadores/<id>/   arma, corte no ar, voz, assinatura e cada momento dos especiais (<tipo do especial>_<fase>)
+##   lutadores/<id>/   arma, corte no ar, assinatura, cada momento dos especiais (<tipo do especial>_<fase>) e a voz:
+##                     "voz" nos golpes, "dor" ao apanhar, "grito" nos especiais (sem grito, vale a voz), "ko". Sem voz = mudo
 ##   palcos/  musica/  telas/
 ## Variações: quem pede "fraco" recebe "fraco_1", "fraco_2"..., sem repetir a anterior. Roupa que é outro bicho (Varko,
 ## Hexagor) toca "<som>_<roupa>" quando existe. Som que não existe só não toca: nada na luta depende dele.
@@ -13,11 +14,11 @@ const VOZES := 22
 const CENTRO := 6.0   # o player 2D no meio da tela sai 6 dB mais baixo que o comum: compensa
 const PES := ["chute", "chute_alto", "rasteira", "chute_ar", "salto_alto"]
 
-## palco: [chão, música, eco (tamanho, abafa, quanto)]
+## palco: [chão, música, eco (tamanho, abafa, quanto)]. Ossara luta sem música: lá só se ouve o deserto
 const PALCOS := {
 	"santuario": ["pedra", "ruina", 0.55, 0.5, 0.12], "jardins": ["mato", "ruina", 0.35, 0.7, 0.06], "coracao": ["cristal", "ruina", 0.75, 0.2, 0.2],
 	"campanario": ["pedra", "ruina", 0.6, 0.5, 0.14], "vidraria": ["pedra", "ruina", 0.5, 0.35, 0.14],
-	"dunas": ["areia", "ossara", 0.2, 0.9, 0.04], "salao": ["areia", "ossara", 0.85, 0.4, 0.22], "tempestade": ["pedra", "ossara", 0.45, 0.7, 0.08],
+	"dunas": ["areia", "", 0.2, 0.9, 0.04], "salao": ["areia", "", 0.85, 0.4, 0.22], "tempestade": ["pedra", "", 0.45, 0.7, 0.08],
 	"feixe": ["terra", "karvan", 0.4, 0.6, 0.08], "canion": ["terra", "karvan", 0.6, 0.5, 0.13], "hangar": ["metal", "karvan", 0.8, 0.25, 0.2],
 	"aurora": ["mato", "selvara", 0.25, 0.8, 0.05], "bosque": ["mato", "selvara", 0.45, 0.6, 0.1], "planalto": ["mato", "selvara", 0.3, 0.7, 0.06],
 	"valmaris": ["fundo", "selvara", 0.7, 0.8, 0.18],
@@ -200,14 +201,21 @@ func queda(quem) -> void:
 	tocar("golpes/queda_" + piso, 0.0, 0.05, quem.position.x)
 	if CORPO.has(quem.personagem): tocar("golpes/corpo_" + CORPO[quem.personagem], -7.0, 0.08, quem.position.x)
 
-## voz curta (voz, dor, ko); chance de 0 a 1 e um descanso, para ninguém falar sem parar
+## voz curta (voz, dor, grito, ko); chance de 0 a 1 e um descanso, para ninguém falar sem parar
 func voz(l, tipo: String, chance := 1.0) -> void:
 	var agora := Time.get_ticks_msec()
 	if tipo != "ko" and (agora < int(_calado.get(l.get_instance_id(), 0)) or _ac.randf() > chance): return
-	if esp(l, tipo, 0.0, 0.04): _calado[l.get_instance_id()] = agora + 650
+	if tipo == "grito" and not _fala(l, tipo): tipo = "voz"
+	if _fala(l, tipo) and esp(l, tipo, 0.0, 0.04): _calado[l.get_instance_id()] = agora + (1500 if tipo == "grito" else 650)
+
+## o lutador tem essa voz? (o Limiar não tem nenhuma)
+func _fala(l, tipo: String) -> bool:
+	var n := pasta(l.personagem) + "/" + tipo
+	return _pega(n + "_1") != null or _pega(n) != null
 
 # ---------------------------------------------------------------- música e ambiente
 func musica(nome: String) -> void:
+	if nome == "": parar_musica(); return
 	if nome == _mus_nome and _mus.playing:
 		abafar_musica(false); return
 	_mus_nome = nome
@@ -235,6 +243,7 @@ func abafar_musica(sim: bool) -> void:
 func ambiente(id_palco: String, db := -4.0) -> void:
 	var d: Array = PALCOS.get(id_palco, ["pedra", "ruina", 0.5, 0.5, 0.1])
 	piso = d[0]
+	if d[1] == "" and db < 0.0: db += 6.0   # luta sem música: o palco fala mais alto
 	var e: AudioEffectReverb = AudioServer.get_bus_effect(_bus_luta, 1)
 	e.room_size = d[2]; e.damping = d[3]; e.wet = d[4]
 	AudioServer.set_bus_effect_enabled(_bus_luta, 0, piso == "fundo")

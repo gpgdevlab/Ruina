@@ -12,7 +12,7 @@ def volta(x, c=2.5):
 def par(f): return np.stack([f(), f()], 1)                                    # o mesmo som sorteado duas vezes = estéreo largo
 def tece(nome, d, r, semis=0.0, grao=2.2):
     """estica uma gravação curta sem ouvir a repetição: pedaços sorteados, um cruzando com o outro"""
-    a = mono(SP(nome, semis)); g = N(grao); h = g // 2; w = np.sin(np.linspace(0, np.pi, g)); n = N(d); y = np.zeros(n + g)
+    a = mono(norma(grav(nome, semis)) if ":" in nome else SP(nome, semis)); g = N(grao); h = g // 2; w = np.sin(np.linspace(0, np.pi, g)); n = N(d); y = np.zeros(n + g)
     for i in range(0, n, h): k = int(r.uniform(0, len(a) - g)); y[i:i + g] += a[k:k + g] * w
     return norma(y[:n])
 class Cena:
@@ -172,17 +172,19 @@ def _(r, d): return soma((grilos(r, d), .42), (brisa(r, d, 200, 900, 1.8, .7, .4
 @vida("aurora", 45)
 def _(c, r):
     c.poe(urro_longe(r, -2), .5, 12, -.7, .72, 3); c.poe(urro_longe(r, -5), .4, 35, .6, .8, 3); c.espalha(6, coaxo, (.12, .28), longe=(.4, .65)); c.espalha(3, lambda r: canto(r, 2), (.12, .22), longe=(.6, .75), t60=2.6); c.espalha(5, lambda r: cristal(r, *r.choice((74, 77, 81, 86, 89), 3, replace=False), d=2.2), (.1, .22), longe=(.4, .6), t60=5); c.espalha(5, lambda r: folhas(r, r.uniform(.8, 1.6)), (.2, .4), longe=(.1, .4))
+def gravado(nome, d, r, semis=0.0, grao=2.2, corte=0): x = tece("real:coisas/" + nome, d, r, semis, grao); return alta(x, corte) if corte else x
 @leito("bosque", 32)
-def _(r, d): return soma((brisa(r, d, 220, 1200, 1.6, .6, .4, .25, .2, .35), .9), (par(lambda: banda(ruido(d, r), 2600, 8000) * lento(d, r, 1.2, 0, 1) ** 3), .4), (acorde_vidro(r, d, (50, 57, 62), (.6, .5, .4)), .08))
+def _(r, d):   # mata quieta, sem vento: pássaros longe, bichinhos e as folhas de prata tilintando
+    f = soma((vazio(d), 1), *[(lado(tilinta(r, r.uniform(.5, 1.1), r.choice((1174.7, 1396.9, 1760, 2093, 2349))), r.uniform(-1, 1)), r.uniform(.15, .5), r.uniform(0, d - 1.4)) for _ in range(int(d * .8))])
+    return soma((par(lambda: gravado("passaros.ogg", d, r, -2, 5, 900)), .55), (grilos(r, d, 3), .3), (norma(f), .3), (acorde_vidro(r, d, (50, 57, 62), (.6, .5, .4)), .3))
 @vida("bosque", 47)
 def _(c, r):
-    for t, L, p in ((4, (62, 65, 69, 74, 77), -.5), (24, (57, 62, 65, 69, 74, 72), .5), (38, (74, 72, 69, 65), -.1)): c.poe(toca([(i * .34, n, 1.6, 74 + 3 * i) for i, n in enumerate(L)], 46, d=4.2, cauda=2), .4, t, p, .55, 4)      # harpa entre as árvores
     c.poe(toca([(0, 57, 4, 70), (0, 62, 4, 70), (0, 65, 4, 66)], 52, d=5, cauda=2), .22, 14, .2, .7, 5); c.espalha(4, lambda r: geme(r, 1.2) if r.random() < .3 else rangido(r, .9, 40, .8), (.15, .3), longe=(.3, .6)); c.espalha(8, lambda r: folhas(r, r.uniform(.6, 1.5)), (.25, .5), longe=(.05, .35)); c.espalha(6, lambda r: canto(r, int(r.choice([0, 1, 3]))), (.12, .25), longe=(.45, .7)); c.espalha(4, lambda r: cristal(r, 74, 81, 86, d=1.6), (.1, .2), t60=4)
 @leito("planalto", 30)
-def _(r, d): return soma((cachoeira(r, d, .8), .85), (brisa(r, d, 140, 950), .7))
+def _(r, d): return baixa(soma((cachoeira(r, d, .8), .7), (par(lambda: gravado("cachoeira.ogg", d, r, -2, 1.4)), 1), (par(lambda: baixa(ruido(d, r, 1.6), 130)), .35)), 5000)        # só as quedas-d'água
 @vida("planalto", 41)
 def _(c, r):
-    c.espalha(4, lambda r: norma(canto(r, 2)), (.3, .5), longe=(.4, .7), t60=3); c.espalha(7, lambda r: canto(r, int(r.choice([0, 1, 3]))), (.15, .35), longe=(.3, .6), t60=1.8); c.espalha(3, voo, (.25, .45), longe=(.2, .5)); c.espalha(3, lambda r: vento(r, 2.6, 280, 1100, 320, 1.1, .5, .22, .3), (.4, .7)); c.poe(urro_longe(r, 1), .25, 30, .7, .8, 3.5)
+    c.espalha(4, lambda r: norma(canto(r, 2)), (.3, .5), longe=(.4, .7), t60=3); c.espalha(7, lambda r: canto(r, int(r.choice([0, 1, 3]))), (.15, .35), longe=(.3, .6), t60=1.8); c.espalha(3, voo, (.25, .45), longe=(.2, .5)); c.poe(urro_longe(r, 1), .25, 30, .7, .8, 3.5)
 @leito("valmaris", 32)
 def _(r, d):
     b = soma((vazio(d), 1), *[(bolhas(r, r.uniform(.5, 1.4), int(r.integers(4, 12)), 180, 900), r.uniform(.2, .8), r.uniform(0, d - 1.5)) for _ in range(int(d / 2.2))]); return soma((fundo_do_mar(r, d), 1), (largo(b, r), .3), (acorde_vidro(r, d, (38, 45, 53), (.6, .5, .3)), .12))
@@ -208,10 +210,12 @@ def _(c, r):
 def tigela(r, d, n=50):   # tigela que canta: harmônicos batendo devagar
     return norma(par(lambda: sum(np.sin(fase(np.full(N(d), hz(n) * k * (1 + r.uniform(-.0009, .0009)))) + r.uniform(0, 6)) * v * lento(d, r, .35, .35, 1) for k, v in ((1, 1), (2.76, .5), (5.4, .2), (8.9, .07)))))
 @leito("orbe", 32)
-def _(r, d): return soma((brisa(r, d, 240, 1300, 1.8, .6, .4, .3, .15), .75), (tigela(r, d, 50), .3), (tigela(r, d, 57), .16))
+def _(r, d):   # o orbe canta baixinho e, de vez em quando, alguém toca a borda. Nada de vento
+    toque = lambda n: norma(modos(5.0, [(hz(n) * k, v, t) for k, v, t in ((1, 1, 5), (2.76, .5, 3), (5.4, .25, 1.6))], r, .003)); q = soma((vazio(d), 1), *[(lado(toque(n), r.uniform(-.8, .8)), r.uniform(.5, 1), 1 + i * (d - 5) / 7 + r.uniform(-.8, .8)) for i, n in enumerate((50, 57, 62, 45, 50, 65, 57))])
+    return soma((tigela(r, d, 50), .3), (tigela(r, d, 57), .2), (tigela(r, d, 62), .12), (norma(q), 1), (acorde_vidro(r, d, (38, 45), (1, .5)), .1))
 @vida("orbe", 48)
 def _(c, r):
-    c.poe(dragao(r), .55, 9, -.7, .6, 4); c.poe(dragao(r), .4, 34, .7, .75, 4); c.espalha(4, lambda r: norma(modos(4.0, [(hz(62) * k, v, t) for k, v, t in ((1, 1, 4), (2.76, .5, 2.6), (5.4, .25, 1.4))], r, .003)), (.15, .3), longe=(.4, .6), t60=5); c.espalha(5, lambda r: cristal(r, *r.choice((69, 74, 78, 81, 86), 2, replace=False), d=1.8), (.1, .2), t60=5); c.espalha(4, lambda r: vento(r, 3.0, 420, 1700, 500, 1.3, .5, .22, .2), (.35, .6))
+    c.poe(dragao(r), .55, 9, -.7, .6, 4); c.poe(dragao(r), .4, 34, .7, .75, 4); c.espalha(4, lambda r: norma(modos(4.0, [(hz(62) * k, v, t) for k, v, t in ((1, 1, 4), (2.76, .5, 2.6), (5.4, .25, 1.4))], r, .003)), (.15, .3), longe=(.4, .6), t60=5); c.espalha(5, lambda r: cristal(r, *r.choice((69, 74, 78, 81, 86), 2, replace=False), d=1.8), (.1, .2), t60=5)
 @leito("olimpo", 32)
 def _(r, d): return soma((brisa(r, d, 150, 1000), .9), (fogueira(r, d, 7), .6))
 @vida("olimpo", 47)

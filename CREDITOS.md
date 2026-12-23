@@ -11,6 +11,15 @@
     hullum, maqsim, menegass, SoundCollectah e Zajo
   - Instrumentos do MuseScore General, de S. Christian Collins, feito a partir do Fluid (R3), de Frank Wen, e do FluidR3Mono, de
     Michael Cowgill (licença MIT, texto em `assets/som/LICENCA-musescore-general-MIT.txt`)
+- Vozes: gravações livres de gente de verdade, cortadas e modificadas para este jogo. Obrigado a:
+  - Volonda, martian, AuraVoice, carmsie, dmoran87, Teebee_Deael, Tac_333, ckvoiceover e jawbutch (CC0)
+  - Alba MacKenna, "Universal Spurts", e F.M.Audio (CC BY 4.0)
+  - Equipes do Glest e do MegaGlest, megaglest.org (CC BY-SA 3.0)
+  - Wildfire Games, do 0 A.D., www.wildfiregames.com (CC BY-SA 3.0)
+  - ala, do OpenClonk, openclonk.org (CC BY 3.0)
+- Fogo, corda, bichos, água e outras gravações: Julien Matthey, volivieri, CGEffex, cmusounddesign, Halleck, primeval_polypod,
+  dobroide, ala, Ringwaul e Sven2 (CC BY 3.0); /tg/station (CC BY-SA 3.0); qubodup, Sadiquecat e alienistcog (CC0)
+- Arquivo por arquivo, com o endereço de cada um e onde toca: `tools/sons/gravacoes/AUTORES.md`
 - Engine: Godot 4 (licença MIT).
 A pasta `fonte-blender` tem os modelos do Blender e os scripts Python que geram personagens, sprites, efeitos e cenário.
 
@@ -23,6 +32,7 @@ Ruina é um projeto open source, com uma licença para o código e outra para as
   GNU General Public License, versão 3 ou posterior. Texto completo em `LICENSE`.
 - **Artes, sons e história** (`assets/`, menos as fontes, `data/historia.json` e `fonte-blender/modelos/`):
   Creative Commons Atribuição-CompartilhaIgual 4.0 (CC BY-SA 4.0). Texto completo em `LICENSE-ASSETS`.
+- **Gravações** (`tools/sons/gravacoes/`): continuam com a licença dos seus autores, listada em `AUTORES.md` na mesma pasta.
 - **Fontes** (`assets/fontes/`): continuam com a licença dos seus autores, a SIL Open Font License 1.1.
   Os textos estão na mesma pasta.
 

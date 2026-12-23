@@ -12,6 +12,7 @@ SAIDA = os.environ.get("RUINA_SOM", RAIZ + "/assets/som") + "/"
 # material de fora, só livre (como baixar: tools/sons/LEIA-ME.md)
 KIT = os.environ.get("RUINA_KIT", "")                                   # SFX Kit, da Wyzowl (CC0)
 SONICPI = os.environ.get("RUINA_SONICPI", "/usr/share/sonic-pi/samples")   # gravações do Sonic Pi (CC0)
+GRAVACOES = os.environ.get("RUINA_GRAVACOES", os.path.dirname(os.path.abspath(__file__)) + "/gravacoes")   # gente e coisas de verdade, já no projeto (autores em CREDITOS.md)
 FONTE = os.environ.get("RUINA_FONTE", "/usr/share/sounds/sf3/MuseScore_General_Full.sf3")   # MuseScore General (MIT)
 CACHE = os.environ.get("RUINA_CACHE", os.path.join(tempfile.gettempdir(), "ruina_som"))
 
@@ -170,7 +171,7 @@ def ecos(x, atraso, volta=0.4, vezes=3, escurece=3000):
 # ---------------------------------------------------------------- gravações livres e instrumentos
 @lru_cache(400)
 def _abre(nome):
-    onde, arq = nome.split(":"); c = {"kit": f"{KIT}/{arq}.flac", "sp": f"{SONICPI}/{arq}.flac"}[onde]; x, s = sf.read(c)
+    onde, arq = nome.split(":"); c = {"kit": f"{KIT}/{arq}.flac", "sp": f"{SONICPI}/{arq}.flac", "real": f"{GRAVACOES}/{arq}"}[onde]; x, s = sf.read(c)
     if s != SR: g = np.gcd(s, SR); x = signal.resample_poly(x, SR // g, s // g, axis=0)
     return x / (np.abs(x).max() + 1e-9)
 def grav(nome, semis=0.0, est=False, ini=0.0, d=None):

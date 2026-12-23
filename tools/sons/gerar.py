@@ -5,7 +5,7 @@ import fnmatch, importlib, os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from multiprocessing import Pool
 import base
-MODULOS = ["lutadores", "especiais", "gerais", "telas", "palcos", "musicas"]
+MODULOS = ["lutadores", "vozes", "especiais", "gerais", "telas", "palcos", "musicas"]
 for _m in MODULOS:
     if os.path.exists(f"{os.path.dirname(os.path.abspath(__file__))}/{_m}.py"): importlib.import_module(_m)
 

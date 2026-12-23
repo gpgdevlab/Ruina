@@ -1080,7 +1080,7 @@ func _som_golpe(forte: bool) -> void:
 func _som_especial() -> void:
 	_fase_som = ""
 	if not Som.esp(self, String(esp.get("tipo", "")), 0.0, 0.0): Som.tocar("golpes/especial", -3.0, 0.0, position.x)
-	Som.voz(self, "voz", 0.8)
+	Som.voz(self, "grito", 0.8)
 
 func _comecar_golpe(nome: String) -> void:
 	golpe = golpes[nome]; golpe_nome = nome; _n_golpe += 1; _aguentou = false

@@ -11,7 +11,7 @@ def lasca(r, f=1960, d=.12): return norma(modos(d, [(f, 1, .09), (f * 2.71, .4, 
 def encaixa(r, f=150): return soma((baque(r, f, f * .5, .07, .12), 1), (madeira(r, 300), .35), (areia(r, .1, .02, .025, 2400), .35))   # pedra assentando
 
 @Q("mover", -25, (.25, .05))
-def _(r): return [(lasca(r), .6), (K("interface/click-tap-medium", -2), .45), (baque(r, 260, 160, .02, .05), .5)]
+def _(r): return [(lasca(r, 784), .5), (K("interface/click-tap-medium", -10), .5), (baque(r, 165, 95, .03, .07), .8)]
 @Q("ok", -18, (.8, .14))
 def _(r): return [(encaixa(r), .9), (nota(r, 74, 81, d=.8, instr=9), .4, .015), (nota(r, 86, d=.8, instr=9), .35, .075), (nota(r, 62, 69, d=.8, instr=8), .4, .015)]
 @Q("voltar", -20, (.6, .1))

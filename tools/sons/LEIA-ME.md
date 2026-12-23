@@ -1,5 +1,5 @@
 # Os sons do Ruina
-Tudo o que se ouve no jogo sai daqui: 725 sons, escritos em Python e gravados em `assets/som/`.
+Tudo o que se ouve no jogo sai daqui: 772 sons, escritos em Python e gravados em `assets/som/`.
 Cada som é uma receita de poucas linhas: camadas somadas, cada uma com o seu volume.
 
 ```python
@@ -11,8 +11,10 @@ def _(r): return [(raspa(r, .38, 700, 1500, 1), .6),       # (som, volume, quand
 ## A regra
 - **Som que se reconhece, não som real.** Uma espada faz "shing", um sino dobra, um lobo uiva. O material de verdade quase nunca soa assim.
 - **Tem que caber no mundo.** A interface é pedra e cristal, a frota de Karvan é metal e motor, Selvara é madeira e folha.
-- **Quem não é gente não fala.** O Grael é sino, o Quillon é relógio, o Limiar é um coro, o Hexagor é um robô de seis feras.
+- **Voz de gente é gente de verdade.** São gravações livres, uma pessoa diferente por lutador. Voz sintetizada não convence ninguém.
+- **Quem não é gente não fala.** O Grael é sino, o Quillon é relógio, o Hexagor é um robô de seis feras. O Limiar é mudo.
 - **Uma música só.** O tema de 8 compassos, em ré menor, volta em todas as faixas: cada mundo canta do jeito dele e o chefe canta torto.
+  Ossara é a exceção: lá se luta sem música, só com o deserto.
 
 ## Os arquivos
 | Arquivo | O que faz |
@@ -20,12 +22,14 @@ def _(r): return [(raspa(r, .38, 700, 1500, 1), .6),       # (som, volume, quand
 | `gerar.py` | Gera e grava. Sem filtro, faz tudo |
 | `base.py` | Ferramentas: ondas, ruído, filtros, sala, volume e o catálogo |
 | `icones.py` | Peças prontas: soco, metal, pedra, vidro, sino, trovão, uivo, asas... |
-| `lutadores.py` | Golpe da arma, corte no ar, voz, nocaute e assinatura de cada lutador |
+| `lutadores.py` | Golpe da arma, corte no ar e assinatura de cada lutador; voz de quem não é gente |
+| `vozes.py` | Voz de quem é gente: quem fala por quem e o acabamento de cada um |
+| `gravacoes/` | As gravações usadas; autores e licenças em `AUTORES.md` |
 | `especiais.py` | Cada momento de cada especial |
 | `gerais.py` | O que vale para todos: defesa, chute, pulo, queda em cada chão |
 | `telas.py` | Menus, escolha, mapa, VS e avisos da luta |
 | `palcos.py` | Ambiente dos 19 palcos |
-| `musicas.py` | As 13 faixas |
+| `musicas.py` | As 12 faixas |
 
 ## Como o jogo escolhe o som
 Quem toca é `scripts/som.gd`. O nome do arquivo é que decide, sem tabela no meio:
@@ -36,6 +40,7 @@ Quem toca é `scripts/som.gd`. O nome do arquivo é que decide, sem tabela no me
 | `lutadores/<id>/<especial>` | Começo do especial |
 | `lutadores/<id>/<especial>_solta`, `_acerta`, `_acaba` | O projétil sai, pega no rival, morre no vazio |
 | `lutadores/<id>/<especial>_<fase>` | O especial entrou nessa fase |
+| `lutadores/<id>/voz_N`, `dor_N`, `grito_N`, `ko` | Voz nos golpes, ao apanhar, nos especiais e no nocaute. Sem `grito`, vale a `voz`; sem nenhuma, é mudo |
 | `lutadores/<id>/voz_<roupa>_1` | A roupa tem voz própria; sem isso, vale a comum |
 | `palcos/<id>` e `palcos/<id>_vida` | O leito do palco e o que acontece por cima dele |
 
@@ -51,6 +56,8 @@ Precisa de Python 3 com `numpy`, `scipy`, `soundfile` e `mido`, do `fluidsynth` 
 | Gravações do Sonic Pi | CC0 | `apt install sonic-pi-samples` | `RUINA_SONICPI` |
 | MuseScore General | MIT | `apt install musescore-general-soundfont` | `RUINA_FONTE` |
 
+As vozes e outras gravações já vêm em `gravacoes/` (no Git LFS: rode `git lfs pull` antes).
+
 ```sh
 export RUINA_KIT=/caminho/para/sounds
 python3 tools/sons/gerar.py                       # tudo, uns 5 minutos
@@ -58,4 +65,4 @@ python3 tools/sons/gerar.py "lutadores/thor/*"    # só o Thor
 ```
 
 O sorteio de cada som parte do nome dele, então a mesma receita dá sempre o mesmo arquivo.
-Volumes: golpe forte -13 dB, golpe fraco -15,5, voz -21, música de luta -15,5, ambiente -26,5.
+Volumes: golpe forte -13 dB, golpe fraco -15,5, voz -19,5, grito -17, nocaute -15,5, música de luta -15,5, ambiente -26,5.
