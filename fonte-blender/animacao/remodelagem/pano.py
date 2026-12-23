@@ -77,13 +77,14 @@ if "perfil" in CFG:
         if a_ == "passinho": continue      # a dança é para quem está assistindo
         L_, u_ = de_perfil(*POSE[a_], *CFG["perfil"]); POSE[a_] = (L_, POSE[a_][1])
         if not SO or a_ in SO: print("PERFIL %-13s gira de %d a %d graus" % (a_, min(u_), max(u_)))
+GUIA = {k[:-2]: list(np.load(sys.argv[2])[k]) for k in np.load(sys.argv[2]).files if k.endswith("|H")}      # lugar exato da haste em cada quadro (haste_na_tela.py)
 def empunha(nome, L, T, c):
     """arma de haste: ela fica parada onde sempre esteve (o golpe não muda) e a mão procura a melhor pegada em volta dela, quadro a quadro.
     Em cada quadro testa giro em volta da haste, inclinação da mão e altura do cotovelo; ganha o punho mais reto, sem torcer o antebraço além do
     que um braço torce e sem trocar de pegada de repente. Devolve as poses novas e a posição da arma em cada quadro"""
     l, d, c0, pc, o, fr, pa = c["l"], *(np.array(c[x]) for x in ("d", "c", "pc", "o", "fr", "pa")); u_, a_, m_ = (IX[x + l] for x in ("upperarm_", "lowerarm_", "hand_")); s_ = 1. if l == "r" else -1.
     L = L.copy(); n = len(L); g_ = pc - o; t0 = (pc - c0) @ d; un = lambda v: v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-9); H0 = np.linalg.inv(R0[m_]); TH, PH, PS = np.arange(-180, 180, 12.), np.array([-32., -16, 0, 16, 32]), np.arange(-70, 71, 20.)
-    E3 = [(a, b, e) for a in TH for b in PH for e in PS]; X = np.array(E3); GS = [fk(L[k], T[k]) for k in range(n)]; ARMA = [rigido(g[m_]) @ H0 for g in GS]
+    E3 = [(a, b, e) for a in TH for b in PH for e in PS]; X = np.array(E3); GS = [fk(L[k], T[k]) for k in range(n)]; ARMA = GUIA.get(nome) or [rigido(g[m_]) @ H0 for g in GS]
     def braco(k, th, ph, ps):
         """(ombro, cotovelo, punho, direção da haste, rotação nova da mão, falta de alcance)"""
         g, A = GS[k], ARMA[k]; S, E, W = (g[i][:3, 3] for i in (u_, a_, m_)); l1, l2 = np.linalg.norm(E - S), np.linalg.norm(W - E); dw = un(A[:3, :3] @ d); Rm = rot(dw, math.radians(th)) @ A[:3, :3] @ rot(pa, math.radians(ph)); W2 = A[:3, :3] @ (c0 + d * t0) + A[:3, 3] - Rm @ g_
