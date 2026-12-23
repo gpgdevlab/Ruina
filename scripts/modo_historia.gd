@@ -155,14 +155,6 @@ static func retrato(id: String, n: int) -> Texture2D:
 	_ret[k] = tex
 	return tex
 
-## desenho feito à mão para a tela final (assets/desenhos/<id>_fim.png, já na posição e com contorno); null = não tem
-static func desenho(id: String) -> Texture2D:
-	var k := id + "_fim"
-	if not _ret.has(k):   # guardada: textura solta seria liberada antes de o quadro ser desenhado
-		var p := "res://assets/desenhos/%s_fim.png" % id.to_lower()
-		_ret[k] = load(p) if ResourceLoader.exists(p) else null
-	return _ret[k]
-
 static func _busto_chefe(n: int) -> Image:
 	var s := 48
 	var img := Image.create(s, s, false, Image.FORMAT_RGBA8)

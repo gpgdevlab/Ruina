@@ -205,6 +205,14 @@ static func silhueta(tex: Texture2D) -> Texture2D:
 	_silhuetas[tex] = ImageTexture.create_from_image(img)
 	return _silhuetas[tex]
 
+static var _desenhos := {}
+## desenho do lutador (assets/desenhos/<id>_<qual>.png, já com contorno); null = não tem.
+## sol e noite: tela VS, com a luz do lado em que ele luta (virado para a direita); fim: tela final, feito das cores do céu e já na posição
+static func desenho(id: String, qual: String) -> Texture2D:
+	var p := "res://assets/desenhos/%s_%s.png" % [id.to_lower(), qual]
+	if not _desenhos.has(p): _desenhos[p] = load(p) if ResourceLoader.exists(p) else null   # guardada: textura solta seria liberada antes de o quadro ser desenhado
+	return _desenhos[p]
+
 ## retrato com contorno de papel; reg = pedaço da imagem, em (x, y), ampliado esc vezes; virado = olhando para a esquerda
 static func retrato(ci: CanvasItem, tex: Texture2D, x: int, y: int, reg: Rect2, esc := 1, virado := false, tom := Color.WHITE, borda := 2) -> void:
 	if tex == null: return

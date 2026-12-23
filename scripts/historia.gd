@@ -375,7 +375,7 @@ func _desenhar_fim(_p: Dictionary) -> void:
 	var tx: Dictionary = MH.texto().get("telas", {})
 	var j := MH.jogador
 	CZ.tira(ui, 74, 50, 104, 0, Color.WHITE, 20.0)
-	var des := MH.desenho(j)   # quem tem desenho próprio para esta tela; os outros usam o retrato ampliado
+	var des := CZ.desenho(j, "fim")   # sem desenho, usa o retrato ampliado
 	if des: ui.draw_texture(des, Vector2.ZERO)
 	else: CZ.retrato(ui, MH.retrato(j, 96), 24, 4, Rect2(0, 0, 96, 80), 2)
 	var fim := String(tx.get("fim", "FIM"))
