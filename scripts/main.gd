@@ -191,7 +191,7 @@ func _interface() -> void:
 	painel = HUD_.new()
 	var camada := CanvasLayer.new(); camada.layer = 10; add_child(camada)
 	camada.add_child(painel)
-	painel.configurar(p1.dados, p2.dados)
+	painel.configurar(p1.dados, p2.dados, [Skins.id_de(1, Personagens.p1), Skins.id_de(2, Personagens.p2)])
 
 func _mostrar(texto: String, legenda := "") -> void:
 	aviso_atual = texto

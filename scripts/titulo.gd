@@ -57,9 +57,9 @@ var _cmd: Node2D               # golpes especiais da escolha (por cima da ui)
 var _chave_cmd := []
 var _tela: CanvasItem          # onde _r()/_txt() desenham (a ui ou a camada de comandos)
 
-func _ret(id: String, n: int) -> Texture2D:
-	var k := "%s_%d" % [id, n]
-	if not _retratos.has(k): _retratos[k] = HUD.carregar_retrato(id, n)
+func _ret(id: String, n: int, roupa := 0) -> Texture2D:
+	var k := "%s_%d_%d" % [id, n, roupa]
+	if not _retratos.has(k): _retratos[k] = HUD.carregar_retrato(id, n, Skins.opcoes(id)[roupa][0])
 	return _retratos[k]
 
 func _ready() -> void:
@@ -531,7 +531,7 @@ func _desenhar_palco() -> void:
 	for lado in 2:
 		var x := 6 if lado == 0 else W - 40
 		_r(x + 2, 8, 34, 34, CZ.TINTA); _r(x, 6, 34, 34, CZ.OSSO); _r(x + 1, 7, 32, 32, CZ.LADO[lado])
-		var r := _ret(_id(lado), 32)
+		var r := _ret(_id(lado), 32, skin[lado])
 		if r: ui.draw_texture(r, Vector2(x + 1, 7))
 		CZ.etiqueta(ui, CZ.P, x if lado == 0 else x + 34, 36, _quem(lado), CZ.OSSO, CZ.TINTA, -1 if lado == 0 else 1, 3)
 
@@ -567,7 +567,7 @@ func _desenhar_vs() -> void:
 			var topo := float(Y1 - CZ.RUINAS.get_height()); var xt := lerpf(pol[1].x if lado == 0 else pol[0].x, pol[2].x if lado == 0 else pol[3].x, (topo - Y0) / (Y1 - Y0))
 			CZ.ruinas(ui, -150 + dx, Y1, [Color8(122, 48, 88), Color8(42, 22, 80)][lado], PackedVector2Array([Vector2(pol[0].x if lado == 0 else xt, topo), Vector2(xt if lado == 0 else pol[1].x, topo), pol[2], pol[3]]))
 			var des := CZ.desenho(id, ["sol", "noite"][lado], Skins.opcoes(id)[skin[lado]][0])
-			if des == null: CZ.retrato(ui, _ret(id, 96), (6 if lado == 0 else W - 198) + dx, Y0 + 6, Rect2(0, 2, 96, 77), 2, lado == 1, Color.WHITE, 2)
+			if des == null: CZ.retrato(ui, _ret(id, 96, skin[lado]), (6 if lado == 0 else W - 198) + dx, Y0 + 6, Rect2(0, 2, 96, 77), 2, lado == 1, Color.WHITE, 2)
 			else:   # a cabeça passa da moldura; o da direita é espelhado para encarar o outro
 				ui.draw_set_transform(Vector2((-14 if lado == 0 else W + 14) + dx, Y1 - des.get_height()), 0.0, Vector2(-sinal, 1))
 				ui.draw_texture(des, Vector2.ZERO)
@@ -691,7 +691,7 @@ func _roster() -> void:
 		if k == ORDEM.size():
 			CZ.txt(ui, CZ.X, x + 17, y + 29, "?", CZ.OSSO, 0)
 		else:
-			var rt := _ret(ORDEM[k], 32)
+			var rt := _ret(ORDEM[k], 32, skin[lados[0]] if not lados.is_empty() else 0)   # a casa marcada mostra a roupa escolhida
 			if rt: ui.draw_texture(rt, Vector2(x + 1, y + 1), Color.WHITE if not lados.is_empty() else Color(0.82, 0.80, 0.80))
 
 func _desenhar_comandos() -> void:

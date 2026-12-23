@@ -34,6 +34,7 @@ static func iniciar(id: String, semente := -1) -> void:
 	luta = 0
 	continuacoes = 0
 	etapa = "prologo"
+	Skins.p2 = 0   # rival de roupa normal: a skin que sobrou do versus não passa para os sete
 	var rng := RandomNumberGenerator.new()
 	if semente >= 0: rng.seed = semente
 	else: rng.randomize()
@@ -144,14 +145,14 @@ static var _ret := {}
 
 ## retrato do lutador (assets/retratos ou o substituto da HUD); o do chefe, enquanto o arquivo dele não existe,
 ## é desenhado aqui: busto de obsidiana rachada, máscara lisa e a coroa de estilhaços com o vão no meio.
-static func retrato(id: String, n: int) -> Texture2D:
-	var k := "%s_%d" % [id, n]
+static func retrato(id: String, n: int, skin := "normal") -> Texture2D:
+	var k := "%s_%s_%d" % [id, skin, n]
 	if _ret.has(k): return _ret[k]
 	var p := "res://assets/retratos/%s_%d.png" % [id.to_lower(), n]
 	var tex: Texture2D = null
-	if ResourceLoader.exists(p): tex = load(p)
+	if skin == "normal" and ResourceLoader.exists(p): tex = load(p)
 	elif id == CHEFE: tex = ImageTexture.create_from_image(_busto_chefe(n))
-	else: tex = load("res://scripts/hud.gd").carregar_retrato(id, n)
+	else: tex = load("res://scripts/hud.gd").carregar_retrato(id, n, skin)
 	_ret[k] = tex
 	return tex
 

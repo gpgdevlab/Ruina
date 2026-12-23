@@ -276,6 +276,10 @@ func _cor(id: String) -> Color:
 	if id == MH.CHEFE: return CZ.ROXO
 	return CZ.SOL if id == MH.jogador else CZ.CRISTAL
 
+## id da roupa que ele veste nesta história (a mesma da luta)
+func _roupa(id: String) -> String:
+	return Skins.id_de(1 if id == MH.jogador else 2, id)
+
 ## retrato 96 contra o céu do lado dele; espelhado quando olha para a esquerda; apagado quando não fala
 func _retrato_grande(id: String, x: int, y: int, espelhar: bool, aceso: bool) -> void:
 	CZ.painel(ui, x, y, 102, 102, CZ.LUZ if aceso else CZ.FIO)
@@ -283,7 +287,7 @@ func _retrato_grande(id: String, x: int, y: int, espelhar: bool, aceso: bool) ->
 	if not aceso: tom = tom * Color(0.4, 0.36, 0.46)
 	var p := Vector2(x + 2, y + 2)
 	CZ.ceu(ui, PackedVector2Array([p, p + Vector2(98, 0), p + Vector2(98, 98), p + Vector2(0, 98)]), 0 if id == MH.jogador else 1, tom, 60.0 - y)
-	CZ.retrato(ui, MH.retrato(id, 96), x + 3, y + 4, Rect2(0, 0, 96, 96), 1, espelhar, Color.WHITE if aceso else Color(0.45, 0.42, 0.5), 0)
+	CZ.retrato(ui, MH.retrato(id, 96, _roupa(id)), x + 3, y + 4, Rect2(0, 0, 96, 96), 1, espelhar, Color.WHITE if aceso else Color(0.45, 0.42, 0.5), 0)
 
 func _desenhar() -> void:
 	match estado:
@@ -365,7 +369,7 @@ func _escada() -> void:
 		var mod := Color.WHITE
 		if i < MH.luta: mod = Color(0.4, 0.38, 0.38)
 		elif i > MH.luta: mod = Color(0.75, 0.72, 0.72)
-		var rt := MH.retrato(id, 24)
+		var rt := MH.retrato(id, 24, _roupa(id))
 		if oculto: CZ.txt(ui, CZ.G, x + cel / 2, y + 19, "?", CZ.OSSO, 0)
 		elif rt: ui.draw_texture(rt, Vector2(x, y), mod)
 		if i < MH.luta:   # riscado: vencido
@@ -375,9 +379,9 @@ func _desenhar_fim(_p: Dictionary) -> void:
 	var tx: Dictionary = MH.texto().get("telas", {})
 	var j := MH.jogador
 	CZ.tira(ui, 74, 50, 104, 0, Color.WHITE, 20.0)
-	var des := CZ.desenho(j, "fim", Skins.id_de(1, j))   # sem desenho, usa o retrato ampliado
+	var des := CZ.desenho(j, "fim", _roupa(j))   # sem desenho, usa o retrato ampliado
 	if des: ui.draw_texture(des, Vector2.ZERO)
-	else: CZ.retrato(ui, MH.retrato(j, 96), 24, 4, Rect2(0, 0, 96, 80), 2)
+	else: CZ.retrato(ui, MH.retrato(j, 96, _roupa(j)), 24, 4, Rect2(0, 0, 96, 80), 2)
 	var fim := String(tx.get("fim", "FIM"))
 	CZ.letras(ui, 338 - CZ.larg_letras(fim), 82, fim, CZ.TINTA, Color(0, 0, 0, 0), 1.0, PackedInt32Array(), 2)
 	CZ.chao(ui, 196)

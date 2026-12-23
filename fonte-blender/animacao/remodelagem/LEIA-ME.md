@@ -16,6 +16,7 @@ passa a sair da arma (osso `arma`), não mais da mão.
 | `thor_martelo.py` | Thor sem o martelo e o martelo girando sozinho |
 | `atlas.py` | pinta as roupas, monta as folhas do jogo e confere que os ossos não saíram do lugar |
 | `retrato.py` | retratos de 24, 32, 64 e 96 |
+| `retrato_skins.py` | os mesmos retratos com as skins, sem renderizar de novo (`assets/retratos/<id>_<skin>_<n>.png`); rodar sempre que o retrato mudar |
 
 ## Ordem
 1. `../cassio/poses.py <id>.blend <id>.json <id>_passinho.json poses.npz`: recupera a pose 3D de cada quadro do jogo.

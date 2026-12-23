@@ -4,7 +4,7 @@ extends Control
 ## e avisos numa faixa que corta a tela, com as letras partidas pelo golpe.
 ##
 ## API usada pelo main.gd:
-##   configurar(d1, d2)              dados de Personagens.dados ("nome", "titulo", "cor", "cor_escura", "sprites")
+##   configurar(d1, d2, skins)       dados de Personagens.dados ("nome", "titulo", "cor", "cor_escura", "sprites") e o id da roupa de cada um
 ##   definir_vida(lado, v)           v de 0 a 1
 ##   reiniciar_vida()
 ##   mostrar(texto, legenda := "")   "ROUND 1", "LUTEM!", "NOCAUTE!", "TEMPO!", "PERFEITO!", "YSOLDE VENCE"; "" apaga
@@ -64,13 +64,13 @@ func _ready() -> void:
 	if _medir != "": RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 
 # ---------------------------------------------------------------- API
-func configurar(d1: Dictionary, d2: Dictionary) -> void:
+func configurar(d1: Dictionary, d2: Dictionary, skins := ["normal", "normal"]) -> void:
 	var ds := [d1, d2]
 	for i in 2:
 		var d: Dictionary = ds[i]
 		nomes[i] = String(d.get("nome", "???"))
 		cores[i] = d.get("cor", Color.WHITE)
-		retratos[i] = carregar_retrato(nomes[i], 24)
+		retratos[i] = carregar_retrato(nomes[i], 24, skins[i])
 	_chave_fixo = []   # força o redesenho da camada fixa
 
 func definir_vida(lado: int, v: float) -> void:
@@ -115,9 +115,11 @@ func mostrar(texto: String, leg := "") -> void:
 	elif u.begins_with("PERFEITO") or u.begins_with("EMPATE"): estilo_aviso = "runa"
 	else: estilo_aviso = "ouro"
 
-## retrato pixel do personagem (assets/retratos/<id>_<n>.png); se ainda não existir, um recorte da cabeça
+## retrato pixel do personagem (assets/retratos/<id>_<n>.png; com skin, <id>_<skin>_<n>.png); se ainda não existir, um recorte da cabeça
 ## do sprite parado (o substituto), ou null
-static func carregar_retrato(nome: String, n: int) -> Texture2D:
+static func carregar_retrato(nome: String, n: int, skin := "normal") -> Texture2D:
+	var ps := "res://assets/retratos/%s_%s_%d.png" % [nome.to_lower(), skin, n]
+	if skin != "normal" and ResourceLoader.exists(ps): return load(ps)
 	var p := "res://assets/retratos/%s_%d.png" % [nome.to_lower(), n]
 	if ResourceLoader.exists(p): return load(p)
 	return retrato_substituto(nome, n)
