@@ -8,6 +8,11 @@ import golpes_vaelor as VA
 G, CR, TUCK = VA.G, VA.CR, VA.TUCK
 
 
+def ergue(P, alto=.105):
+    z = P["pel"][2]; k = max(0.0, min(1.0, (.68 - z) / .14)) * max(0.0, min(1.0, (z - .32) / .10))      # inteiro perto de .5 (agachado), nada em pé nem deitado
+    return add(P, pel=(0, 0, alto * k), hl=(0, 0, alto * k), hr=(0, 0, alto * k)) if k else P
+
+
 def moves(h):
     M = VA.moves(h); del M["ascensao"], M["ascensao_cai"]
     # CHUTE FRACO: o Abissal vai de cara (o pé aponta para a frente, não para cima)
@@ -51,7 +56,7 @@ def moves(h):
     b5 = D(b5, wr=(0, 58, 0)); b6 = D(h.punch(add(b5, pel=(.01, 0, -.02), ch=(0, 3, 0)), "r", 1, -.42, 1.10), wr=(0, 80, 0)); b7 = D(mix(b6, G, .5), hr=(.44, -.38, .74), wr=(0, 6, 0), fl=(.58, .17, .13)); b8 = D(mix(b6, G, .82), hr=(.32, -.38, .84), wr=(0, 0, 0), fl=(.46, .17, .13))
     M["lamina"] = [(0, G), (1, b1, "io"), (3, b2, "out"), (6, b3, "io"), (8, bt, "io"), (9, b4, "in"), (10, b5, "out3"), (11, b6, "out"), (14, add(b6, ch=(0, -1, 0)), "io"), (16, b7, "io"), (18, b8, "io"), (20, G, "io")]
     # GANCHO (baixo + soco forte): a espada sai de perto do chão e sobe até apontar para o céu, com as pernas esticando
-    u1 = D(CR, pel=(-.02, 0, CR["pel"][2] - .05), pr=(6, 22, 0), ch=(-4, 20, 0), hd=(0, -30, 0), hr=(.12, -.44, .56), er=(-.8, -.6, .2), wr=(0, 34, 0))
+    u1 = D(CR, pel=(-.02, 0, CR["pel"][2] - .015), pr=(6, 22, 0), ch=(-4, 20, 0), hd=(0, -30, 0), hr=(.12, -.44, .56), er=(-.8, -.6, .2), wr=(0, 27, 0))
     u2 = D(mix(CR, G, .5), pr=(14, 12, 0), ch=(14, 8, 0), hd=(-18, -14, 0), hr=(.60, -.26, .98), er=(-.1, -.7, -.7), wr=(0, 8, 0), fl=(.52, .17, .11))
     u3 = D(G, pel=(.10, 0, .85), pr=(12, -4, 0), ch=(14, -8, 0), hd=(-14, 6, 0), hr=(.50, -.22, 1.60), er=(.4, -.8, -.4), wr=(0, 0, 0), hl=(.20, .26, 1.10), fl=(.50, .17, .10))
     u4 = D(u3, pel=(.08, 0, .90), pr=(10, -8, 0), ch=(10, -12, 0), hd=(-12, 10, 0), hr=(.22, -.24, 1.90), er=(.5, -.9, 0), wr=(0, 10, 0), ftr=(24, 10, 0), tor=8.0)
@@ -64,15 +69,18 @@ def moves(h):
     # VITÓRIA: a espada para o céu e o Aurilo ruge
     v1 = D(i3, pel=(0, 0, .91), hr=(.12, -.34, 1.94), hl=(.30, .36, 1.44), el=(-.4, .8, -.5), hd=(-14, 10, 0))
     M["victory"] = [(0, G), (4, D(mix(G, i3, .5), pel=(0, 0, .78)), "io"), (8, v1, "out"), (13, add(v1, ch=(0, -3, 0), hd=(0, 3, 0), pel=(0, 0, .006)), "io"), (18, v1, "io"), (22, add(v1, ch=(0, -2, 0)), "io")]
+    # agachado: a joelheira é mais grossa que o joelho do Vaelor e furava o chão; o quadril e as mãos sobem e os pés ficam
+    for a in M:
+        if a != "knockdown": M[a] = [(q, ergue(P), *e) for q, P, *e in M[a]]
     return M
 
 
 EXTRA = {"walk_fwd": andar(G, False, .25, .09, 24.0, 5), "walk_back": andar(G, True, .25, .08, 26.0)}
 PROPS = {"special": {"evento": {"lancar": 5}}, "lamina": {"evento": {"lancar": 10}}, "intro": {"chao": "livre"}}
 
-# mandíbula: {ação: {osso: [(quadro, graus aberta)]}}
+# mandíbula: {ação: {osso: [(quadro, graus aberta)]}}. A do pé esquerdo (boca_pl) nunca abre: ele é o pé da frente, e a boca aberta batia no chão;
+# pelo mesmo motivo a do direito fica fechada na rasteira
 BOCAS = {"gancho": {"boca_l": [(1, 0), (3, 36), (5, 30), (8, 0)]}, "jab": {"boca_l": [(0, 0), (1, 40), (2, 34), (3, 0)]}, "crouch_punch": {"boca_l": [(0, 0), (1, 40), (2, 34), (3, 0)]}, "kick_front": {"boca_pr": [(1, 0), (2, 38), (3, 34), (4, 4), (5, 0)]},
-         "kick_round": {"boca_pl": [(2, 0), (4, 42), (5, 38), (6, 6), (7, 0)]}, "crouch_kick": {"boca_pr": [(1, 0), (3, 34), (4, 30), (5, 0)]}, "jump_kick": {"boca_pl": [(0, 0), (1, 30), (2, 40)]},
          "special": {"boca_l": [(0, 0), (1, 36), (4, 40), (5, 40), (10, 0)]}, "lamina": {"boca_l": [(1, 0), (3, 26), (8, 30), (10, 0)]},
          "intro": {"boca_l": [(16, 0), (18, 38), (22, 38), (25, 0)]}, "victory": {"boca_l": [(5, 0), (8, 40), (18, 36), (22, 40)]}}
 # entrada: osso -> (quadro em que encaixa, de onde vem: frente e cima, em metros)
@@ -80,18 +88,42 @@ CHEGA = {"thigh_r": (4, -1.5, -.25), "thigh_l": (6, 1.6, -.2), "upperarm_l": (8,
 VOO = 3               # quadros de voo de cada peça
 
 
+def apoia(PB, pecas, osso):
+    """o pé é uma cabeça de fera, mais comprida que um pé: gira o tornozelo até o focinho apoiar em z=0 em vez de furar o chão e empurrar o corpo para cima.
+    pecas = [(osso, vértices em repouso no espaço do osso)]. Não mexe na posição do tornozelo, então os ossos que acertam o golpe ficam onde estavam.
+    Serve também para a mão que apoia na rasteira"""
+    import numpy as np
+    from mathutils import Matrix
+    pe = PB[osso]; A = np.array(pe.head); X = np.concatenate([v @ np.array(PB[o].matrix)[:3, :3].T + np.array(PB[o].matrix)[:3, 3] for o, v in pecas[osso]]) - A
+    if X[:, 2].min() + A[2] >= -.001: return
+    baixo = X[X[:, 2].argmin()]; s = 1 if baixo[1] > 0 else -1; melhor = (-9, 0)      # sobe o lado que está furando
+    for g in range(1, 71):
+        a = math.radians(g * s); z = float((X[:, 1] * math.sin(a) + X[:, 2] * math.cos(a)).min()) + float(A[2]); melhor = max(melhor, (z, a))
+        if z >= -.001: melhor = (z, a); break
+    c = Matrix.Translation(pe.head); pe.matrix = c @ Matrix.Rotation(melhor[1], 4, "X") @ c.inverted() @ pe.matrix
+
+
 def depois(arm, feitas):
     """mandíbulas, fitas que balançam com o corpo, punho que sai voando e as peças da entrada"""
-    import bpy
+    import bpy, numpy as np
     from mathutils import Vector, Quaternion
     sc = bpy.context.scene; PB = arm.pose.bones; RQ = {b.name: b.matrix_local.to_quaternion() for b in arm.data.bones}
     lerp = lambda K, g: K[0][1] if g <= K[0][0] else next((a + (b - a) * (g - x) / (y - x) for (x, a), (y, b) in zip(K, K[1:]) if g <= y), K[-1][1])
     fitas = [[PB["fita%d_%d" % (i, j)] for j in range(4)] for i in range(3)]; ang0 = [[math.atan2((b.bone.tail_local - b.bone.head_local).z, (b.bone.tail_local - b.bone.head_local).y) for b in F] for F in fitas]
-    LEVE = (.70, .55, .44, .36)
+    LEVE = (.70, .55, .44, .36); BOCA_DE = {"foot_l": "boca_pl", "foot_r": "boca_pr", "hand_l": "boca_l"}; pecas = {b: [] for b in BOCA_DE}
+    for o in bpy.data.objects:
+        if o.type == "MESH":
+            for pai, boca in BOCA_DE.items():
+                for b in (pai, boca):
+                    if b in o.vertex_groups: I = arm.data.bones[b].matrix_local.inverted() @ arm.matrix_world.inverted() @ o.matrix_world; pecas[pai].append((b, np.array([I @ v.co for v in o.data.vertices])))
     for nome in feitas:
         act = bpy.data.actions[nome]; arm.animation_data.action = act; arm.animation_data.action_slot = act.slots[0]; n = (int(round(act.frame_range[1])) + 1) // 2; volta = nome in ("idle", "walk_fwd", "walk_back", "crouch")
-        for osso, K in BOCAS.get(nome, {}).items():
+        for osso in ("boca_l", "boca_pr", "boca_pl"):      # toda ação grava as três, senão a boca fica como a ação anterior deixou
+            K = BOCAS.get(nome, {}).get(osso, [(0, 0)])
             for g in range(n): PB[osso].rotation_quaternion = Quaternion((1, 0, 0), -math.radians(lerp(K, g))); PB[osso].keyframe_insert("rotation_quaternion", frame=1 + 2 * g, group=osso)
+        for g in range(n):
+            sc.frame_set(1 + 2 * g)
+            for b in ("foot_l", "foot_r") + (("hand_l",) if nome == "crouch_kick" else ()): apoia(PB, pecas, b); PB[b].keyframe_insert("rotation_quaternion", frame=1 + 2 * g, group=b)
         # onde está a base das fitas em cada quadro do jogo
         base = []
         for g in range(n): sc.frame_set(1 + 2 * g); m = PB["spine_01"].matrix; q = m.to_quaternion() @ RQ["spine_01"].inverted(); y = q @ Vector((0, 1, 0)); base.append((fitas[1][0].head.copy(), math.atan2(y.z, y.y)))
