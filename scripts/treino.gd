@@ -35,7 +35,7 @@ func _physics_process(dt: float) -> void:
 		if l.estado in ["parado", "andando", "agachado"] and (_t_sem_apanhar[i] > 1.2 or l.vida < l.vida_max * 0.35):
 			l.vida = l.vida_max
 	_teclas()
-	main._hud("definir_treino", [_texto()])
+	main.painel.definir_treino(_texto())
 
 func _teclas() -> void:
 	var f1 := Input.is_key_pressed(KEY_F1); var tab := Input.is_key_pressed(KEY_TAB); var f4 := Input.is_key_pressed(KEY_F4)
@@ -71,6 +71,6 @@ func _ao_acertar(atacante: Lutador, defensor: Lutador, dano: float, _p: Vector2,
 	var falta := maxf(0.0, (g["fim"] - atacante.boneco.t) / v)
 	var vant := roundi((defensor.duracao_estado - falta) * 60.0)
 	var vtxt := ("+%d" % vant) if vant > 0 else str(vant)
-	if defensor.estado == "queda": vtxt = "DERRUBA"
-	ultimo = "%s: %s   PREP %d  ATIVO %d  RECUP %d\nDANO %d   VANTAGEM %s%s" % [quem, String(g["nome"]).to_upper().replace("_", " "),
+	if defensor.estado in ["queda", "caido", "nocaute"]: vtxt = "DERRUBA"   # queda = no ar; caido = rasteira
+	ultimo = "%s: %s   PREP %d  ATIVO %d  RECUP %d   DANO %d   VANTAGEM %s%s" % [quem, String(g["nome"]).to_upper().replace("_", " "),
 		prep, ativo, recup, roundi(dano), vtxt, "   (DEFENDEU)" if defendeu else ""]

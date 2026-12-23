@@ -18,6 +18,14 @@ const DADOS := {
 		[45, "golpe_fraco_magia", -5.0], [47, "especial", -4.0], [49, "chegada_impacto", -5.0], [50, "golpe_forte_cristal", -3.0]],
 		"intro": [[4, "golpe_fraco_metal", -5.0], [6, "golpe_fraco_metal", -5.0], [8, "golpe_forte_metal", -6.0],
 		[10, "golpe_forte_metal", -5.0], [12, "golpe_fraco_magia", -6.0], [18, "golpe_forte_magia", -3.0]]},
+	# o que muda com a roupa: cor da energia (Skins.cor), título e nome do punho (Skins.titulo / Skins.nome_especial)
+	"skins": {
+		"furtivo": {"cor": Color(0.31, 0.91, 0.55)},
+		"fossil": {"cor": Color(1.0, 0.69, 0.19), "titulo": "As Seis Feras Sem Carne", "especiais": {"hexagor_punho": "Punho Ossada"}},
+		"enxame": {"cor": Color(1.0, 0.35, 0.33), "titulo": "O Enxame de Seis Cascos", "especiais": {"hexagor_punho": "Punho Lucano"}},
+		"mare": {"cor": Color(0.44, 0.91, 0.97), "titulo": "As Seis Feras do Fundo", "especiais": {"hexagor_punho": "Punho Pinça"}},
+		"hidra": {"cor": Color(1.0, 0.58, 0.16), "titulo": "A Fera de Seis Cabeças", "especiais": {"hexagor_punho": "Punho Dragão"}},
+	},
 	"especiais": [
 		# o punho só volta quando termina o voo: errar de longe deixa ele aberto e sem um braço
 		{"nome": "Punho Aurilo", "descricao": "O PUNHO VOA MORDENDO O QUE ACHAR", "comando": "qcf", "botao": "P",
@@ -33,6 +41,7 @@ const DADOS := {
 	# elenco, então errar custa caro e quem entra na guarda dele leva vantagem ("vel" menor = animação mais lenta)
 	"golpes": {
 		"jab": {"ossos": ["hand_l"], "dano": 42.0, "vel": 1.0, "prep_max": 9, "recup": 0.24},
+		"gancho": {"ossos": ["arma"], "raio": 0.12, "quadros": [1, 4], "prep_min": 8, "dano": 80.0},      # a ponta varre do chão até o céu
 		"direto": {"ossos": ["arma"], "dano": 78.0, "vel": 0.9, "prep_max": 24, "ativo_max": 4, "recup": 0.52,
 			"empurra": 140.0, "atordoa": 0.38},   # empurra pouco: quem defende fica perto e consegue revidar,
 		"chute": {"ossos": ["foot_r"], "dano": 66.0, "vel": 1.0, "prep_max": 14, "recup": 0.32},                      # mordida do Abissal

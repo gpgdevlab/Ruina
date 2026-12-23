@@ -4,6 +4,9 @@ class_name Skins
 ## Cada skin é só outra PÁGINA de atlas com o MESMO layout da folha normal:
 ##   res://assets/<id>/pixel/skins/<skin>/<id>_N.png   (rects, origens, ossos e eventos vêm do <id>.json normal)
 ## Por isso a skin não muda nada da luta (alcances, caixas, tempos) e só a página escolhida vai para a memória.
+## Exceção: folhas próprias da skin, com os ossos e eventos copiados da normal (o golpe continua igual):
+##   skins/<skin>/<id>_bicho.json   troca só as ações que tiver (VARKO vira outro animal em cada skin; HEXAGOR troca o robô inteiro)
+##   skins/<skin>/<nome>.json       no lugar de extra/<nome>.json, para quem pedir por extra()
 ## Índice 0 = roupa normal. A escolha é feita na tela de seleção (P1: K; P2: Num 2) e fica em Skins.p1 / Skins.p2.
 ## Teste pela linha de comando: -- --skins=1,2  (P1, P2; índice ou id da skin, ex. --skins=futurista,vitral)
 
@@ -13,7 +16,7 @@ const LISTA := {
 	"CALYX": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["elixir_rubro", "ELIXIR RUBRO"]],
 	"GRAEL": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["trovao", "DOBRE DE TROVÃO"]],
 	"VESPERA": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["aurora", "ASAS DA AURORA"]],
-	"OGRUM": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["forja_apagada", "FORJA APAGADA"]],
+	"OGRUM": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["forja_apagada", "FORJA APAGADA"], ["marmore", "MÁRMORE E OURO"]],
 	"CRYSSE": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["degelo", "DEGELO"]],
 	"QUILLON": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["ebano", "ÉBANO E MADREPÉROLA"]],
 	"THALLOW": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["tesouro", "TESOURO ROUBADO"]],
@@ -30,7 +33,7 @@ const LISTA := {
 	"SAEL": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "CREPUSCULO"]],
 	"CASSIO": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "CASO NOTURNO"]],
 	"THOR": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "INVERNO LONGO"]],
-	"HEXAGOR": [["normal", "NORMAL"], ["furtivo", "MODO FURTIVO"]],
+	"HEXAGOR": [["normal", "NORMAL"], ["furtivo", "MODO FURTIVO"], ["fossil", "FÓSSIL"], ["enxame", "ENXAME"], ["mare", "MARÉ"], ["hidra", "HIDRA"]],
 }
 
 ## escolha de cada jogador (índice em opcoes(personagem))
@@ -43,7 +46,7 @@ static func opcoes(personagem: String) -> Array:
 	var lista: Array = LISTA.get(personagem, [["normal", "NORMAL"]])
 	var folha: String = Personagens.dados(personagem).get("sprites", "")
 	for s in lista:
-		if s[0] == "normal" or _existe(_pagina(folha, s[0])): r.append(s)
+		if s[0] == "normal" or _existe(_pagina(folha, s[0])) or _existe(_bicho(folha, s[0])): r.append(s)
 	return r
 
 static func quantas(personagem: String) -> int:
@@ -65,6 +68,25 @@ static func de(jogador: int, personagem: String) -> int:
 				if o[i][0] == v: return i
 			return 0
 	return clampi(p1 if jogador == 1 else p2, 0, quantas(personagem) - 1)
+
+## id da roupa do jogador ("normal", "futurista"...)
+static func id_de(jogador: int, personagem: String) -> String:
+	return opcoes(personagem)[de(jogador, personagem)][0]
+
+## textos que mudam com a roupa: "skins" nos dados do personagem ({id da roupa: {"titulo", "cor", "especiais": {tipo: nome}}})
+static func _textos(personagem: String, sid: String) -> Dictionary:
+	return Personagens.dados(personagem).get("skins", {}).get(sid, {})
+
+static func titulo(personagem: String, sid: String) -> String:
+	return String(_textos(personagem, sid).get("titulo", Personagens.dados(personagem).get("titulo", "")))
+
+## nome do especial para mostrar na tela (a contagem de golpes continua pelo nome normal)
+static func nome_especial(personagem: String, sid: String, esp: Dictionary) -> String:
+	return String(_textos(personagem, sid).get("especiais", {}).get(esp.get("tipo", ""), esp.get("nome", "especial")))
+
+## cor da energia (rastro do golpe, faísca, carga, luz do projétil): a da roupa, se ela tiver uma
+static func cor(l: Lutador, padrao := Color.WHITE) -> Color:
+	return _textos(l.personagem, id_de(l.jogador, l.personagem)).get("cor", l.dados.get("cor", padrao))
 
 ## uma skin ao acaso (CPU/arcade): metade das vezes a normal
 static func sortear(personagem: String) -> int:
@@ -98,6 +120,8 @@ static func caminho(caminho_json: String, personagem: String, i: int) -> String:
 	var r: Dictionary = Sprites._cache.get(chave, {"ppm": base["ppm"], "fps": base["fps"], "anims": {}})
 	var id := caminho_json.get_file().get_basename()
 	var pasta := caminho_json.get_base_dir()
+	var bicho := _bicho(caminho_json, sid)
+	if _existe(bicho): r["anims"].merge(Sprites.carregar(bicho)["anims"])
 	for nome_a in base["anims"]:
 		if r["anims"].has(nome_a): continue
 		var a: Dictionary = base["anims"][nome_a]
@@ -117,13 +141,18 @@ static func caminho(caminho_json: String, personagem: String, i: int) -> String:
 	Sprites._cache[chave] = r
 	return chave
 
+## folha avulsa (projétil, invocação) na versão da roupa do jogador; sem versão própria, a normal
+static func extra(caminho_json: String, personagem: String, jogador: int) -> String:
+	var p := "%s/skins/%s/%s" % [caminho_json.get_base_dir().get_base_dir(), id_de(jogador, personagem), caminho_json.get_file()]
+	return p if _existe(p) else caminho_json
+
 static var _paginas := {}
 
 ## página da skin que substitui uma página da folha normal (<pasta>/<id>_N.png); outras texturas ficam iguais
 static func _trocar(tex: Texture2D, pasta: String, id: String, sid: String) -> Texture2D:
 	var rp := tex.resource_path
-	# folha extra do passinho (extra/<id>_passinho_N.png): a skin tem a sua em skins/<sid>/ (tools/skin_passinho.py)
-	if rp.get_base_dir() == pasta + "/extra" and rp.get_file().begins_with(id + "_passinho_"):
+	# folha extra do passinho e do gancho (extra/<id>_<ação>_N.png): a skin tem a sua em skins/<sid>/ (tools/skin_passinho.py)
+	if rp.get_base_dir() == pasta + "/extra" and (rp.get_file().begins_with(id + "_passinho_") or rp.get_file().begins_with(id + "_gancho_")):
 		var pe := "%s/skins/%s/%s" % [pasta, sid, rp.get_file()]
 		if not _paginas.has(pe): _paginas[pe] = load(pe) if _existe(pe) else null
 		return _paginas[pe] if _paginas[pe] != null else tex
@@ -137,6 +166,9 @@ static func _trocar(tex: Texture2D, pasta: String, id: String, sid: String) -> T
 static func _pagina(caminho_json: String, sid: String, n := 0) -> String:
 	var id := caminho_json.get_file().get_basename()
 	return "%s/skins/%s/%s_%d.png" % [caminho_json.get_base_dir(), sid, id, n]
+
+static func _bicho(caminho_json: String, sid: String) -> String:
+	return "%s/skins/%s/%s_bicho.json" % [caminho_json.get_base_dir(), sid, caminho_json.get_file().get_basename()]
 
 static func _existe(p: String) -> bool:
 	return p != "" and ResourceLoader.exists(p)

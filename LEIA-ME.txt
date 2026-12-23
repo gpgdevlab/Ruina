@@ -1,9 +1,9 @@
-Ruína Arcana (Windows 64 bits): 23 lutadores + o chefe Solennar, 19 cenários. Novos: Varko, Tisne, Roma, Limiar, Vaelor, Kessa, Nyra, Sael, Cássio, Thor e Hexagor.
+RUINA (Windows 64 bits): 23 lutadores + o chefe Solennar, 19 cenários. Novos: Varko, Tisne, Roma, Limiar, Vaelor, Kessa, Nyra, Sael, Cássio, Thor e Hexagor.
 Tem skins, modo história, palcos, teclas editáveis e controle de Xbox/PlayStation.
-- Dê dois cliques em RuinaArcana.exe. Não precisa instalar nada.
+- Dê dois cliques em Ruina.exe. Não precisa instalar nada.
 - Se o Windows mostrar "O Windows protegeu o computador", clique em "Mais informações" e depois em "Executar assim mesmo"
   (o aviso aparece porque o .exe não tem assinatura digital).
-- No título: W/S escolhe VERSUS, TREINO, HISTÓRIA, OPÇÕES ou SAIR; Enter confirma.
+- No título: A/D escolhe VERSUS, TREINO, HISTÓRIA, OPÇÕES ou SAIR; Enter confirma.
 - OPÇÕES > CONTROLES: troque qualquer tecla do teclado e os botões de golpe do controle dos dois jogadores.
   Enter numa célula e aperte a nova tecla/botão (Esc cancela). Se a tecla já era usada, as duas trocam de lugar.
   "Restaurar o padrão" volta tudo ao original. Fica salvo sozinho.
@@ -14,6 +14,10 @@ Tem skins, modo história, palcos, teclas editáveis e controle de Xbox/PlayStat
   Pode desconectar e reconectar no meio da luta: o controle volta para o mesmo jogador.
   Os nomes e ícones dos botões aparecem certos para Xbox ou PlayStation.
 - Agarrão: colado no outro, frente + soco forte (P1: D + K). Quem é agarrado escapa apertando soco forte logo em seguida.
+- Gancho: baixo + soco forte (P1: S + K). Levanta o rival e tira do ar quem vem pulando. Se for defendido, você fica aberto.
+- Sequências: aperte o próximo golpe enquanto o anterior ainda está batendo. Fraco emenda em forte, forte pode levantar, e quem foi
+  levantado ainda leva mais um golpe (segure para cima para subir atrás). Cada golpe seguido tira menos vida que o anterior.
+- Golpe que acerta também emenda em especial. Alcance custa tempo: arma comprida bate de longe, mas demora mais para sair.
 - Golpe alto (pega quem defende agachado): frente + chute forte (P1: D + I). Rasteira e golpes agachados pegam quem defende em pé.
 - Guarda: a barra fina embaixo do nome gasta a cada golpe defendido e volta sozinha. Se zerar, a guarda quebra e você fica tonto.
 - ESCOLHA DO PALCO: A/D anda entre os planetas, Enter entra em um, A/D escolhe o palco e Enter começa a luta.
@@ -21,8 +25,20 @@ Tem skins, modo história, palcos, teclas editáveis e controle de Xbox/PlayStat
 - VERSUS contra a CPU: na tela do palco, W/S muda a dificuldade (FÁCIL, NORMAL ou DIFÍCIL). Fica salva sozinha.
 - TREINO: escolha você e o boneco. TAB troca o que o boneco faz (parado, defende, defende baixo, agachado, pula, CPU),
   F1 mostra as áreas de acerto, F4 volta às posições. O painel embaixo mostra preparação, ativo, recuperação e vantagem do golpe.
-- Skins: na tela de escolha, o botão de soco forte (K / Num 2 / Y / triângulo) troca a roupa.
+- Skins: na tela de escolha, o botão de soco forte (K / Num 2 / Y / triângulo) troca a roupa. A última casa da grade, "?", sorteia um lutador.
 - Segredo: logo depois de vencer, faça trás, frente, trás, frente + chute (P1: A D A D + U ou I) em até 5 segundos.
+
+ESTILOS DE LUTA (aparecem na tela de escolha)
+- Boxe (Cássio, Varko, Roma, Kessa): jabs rápidos que emendam até na defesa do rival, e esquiva no arranque para trás.
+- Muay thai (Ysolde, Limiar, Solennar): chute gasta mais a guarda e, defendido, quase não perde a vez.
+- Karatê (Sael): acertar quem errou tira muito mais vida; tempo maior para a defesa perfeita.
+- Luta agarrada (Morrowen, Grael, Odrane): agarra de mais longe e com mais força.
+- Capoeira (Calyx, Tisne): chute atrás de chute, arranque veloz.
+- Bojutsu (Crysse, Iskra): a ponta da arma tira mais vida que o cabo.
+- Esgrima (Quillon, Vaelor): acertou, pode saltar para trás e sair do alcance do troco.
+- Peso-pesado (Thor, Ogrum, Hexagor): o golpe forte atravessa um golpe fraco do rival sem parar.
+- Kali (Thallow, Vessra, Nyra): acertou, pode avançar colado e continuar cortando.
+- Kung fu (Vespera): golpe fraco que acertou pode virar pulo.
 
 ESPECIAIS (cada lutador tem dois; os comandos valem olhando para a direita, do outro lado inverta)
 - Meia-lua p/ frente = baixo, baixo+frente, frente. Meia-lua p/ trás = baixo, baixo+trás, trás.
@@ -51,7 +67,7 @@ ESPECIAIS (cada lutador tem dois; os comandos valem olhando para a direita, do o
 - Sael: Tiro de Cristal (meia-lua frente + soco) um tiro veloz | Rajada (meia-lua frente + chute) três tiros seguidos.
 - Cássio: Fora do Lugar (meia-lua frente + soco) tiro que teleporta o rival para o alto, e ele cai | Interrogatório (meia-lua frente + chute) cinco socos seguidos. Os botões de chute dele também são socos.
 - Thor: Mjolnir (meia-lua frente + soco) o martelo vai e volta | Queda do Trovão (de trás para a frente, por baixo + soco) agarra e crava com um raio, não se defende. O chute forte dele é um golpe de martelo por baixo.
-- Hexagor: Punho Aurilo (meia-lua frente + soco) o punho sai voando e morde | Lâmina dos Seis (meia-lua trás + soco) as seis feras viram uma espada gigante: lenta e muito forte. Na abertura da partida as seis feras-robô chegam e se transformam nele (qualquer botão pula). Roupa exclusiva: Modo Furtivo.
+- Hexagor: Punho Aurilo (meia-lua frente + soco) o punho sai voando e morde | Lâmina dos Seis (meia-lua trás + soco) as seis feras viram uma espada gigante: lenta e muito forte. Na abertura da partida as seis feras-robô chegam e se transformam nele (qualquer botão pula). Roupa exclusiva: Modo Furtivo. As skins Fóssil, Enxame, Maré e Hidra trocam as seis feras por outras (os golpes são os mesmos).
 - Os comandos aparecem também na tela de escolha.
 
 PALCO NOVO: O FEIXE CAÍDO

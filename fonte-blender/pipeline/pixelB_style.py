@@ -75,6 +75,7 @@ def classify(cid, matname, alb, emi, cats):
     cat = np.full((h, w), -1, np.int16)
     R, G, B = alb[..., 0], alb[..., 1], alb[..., 2]
     L = lum(alb); E = lum(emi)
+    if _remodelado(cid): return _plugin(cid).classify(matname, alb, emi, cats, idx)
     if cid == "ysolde":
         aco = matname == "armadura_aco"; ouro = np.isin(matname, ["armadura_ouro", "armadura_ouro_escarpe"])
         gib = matname == "gibao"
@@ -105,8 +106,13 @@ def _plugin(cid):
     return importlib.import_module("pxchar_" + cid)
 
 
+def _remodelado(cid):
+    """existe pxchar_<id>.py? então a paleta vem dele, mesmo para quem tinha a paleta fixa neste arquivo (Ysolde e Morrowen)"""
+    return os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "modelagem", "pxchar_%s.py" % cid))
+
+
 def config(cid):
-    if cid not in CATS: CATS[cid] = _plugin(cid).CATS
+    if cid not in CATS or _remodelado(cid): CATS[cid] = _plugin(cid).CATS
     cats = CATS[cid]
     for c in cats:
         c["pal_a"] = np.array(c["pal"], F32); c["line_a"] = np.array(c["line"], F32)
@@ -238,6 +244,9 @@ def clean(lab, cats):
     return lab
 
 
+ROSTO = ("pele", "boca", "olho", "iris", "escuro", "sobrancelha", "sombra")
+
+
 def finalize(lab, Nf, Zf, raw, cfg):
     cats = cfg["cats"]
     luz = json.loads(str(raw["luz"]))
@@ -274,10 +283,10 @@ def finalize(lab, Nf, Zf, raw, cfg):
         b = np.clip(band[m], 0, c["nb"] - 1)
         cc = c["pal_a"][b]
         k = kind[m]
-        cc[k == 1] = c["line_a"] * 0.6 + c["pal_a"][0] * 0.4
+        cc[k == 1] = np.array(c["dentro"], F32) if "dentro" in c else c["line_a"] * 0.6 + c["pal_a"][0] * 0.4      # dentro: linha interna de outra cor (contorno aceso por fora, escuro por dentro)
         if (k == 3).any():
-            top = c["pal_a"][max(0, c["nb"] - 2)]
-            cc[k == 3] = top * 0.35 + RIM_COL * 0.65
+            if c["nome"] in ROSTO: cc[k == 3] = c["pal_a"][max(0, c["nb"] - 3)] * 0.92 + RIM_COL * 0.08      # na pele o violeta comia a testa e o nariz
+            else: cc[k == 3] = c["pal_a"][max(0, c["nb"] - 2)] * 0.35 + RIM_COL * 0.65
         col[m] = cc
     # contorno externo 1 px (vizinhança 4), cor da categoria vizinha
     alpha = op.copy()
@@ -297,12 +306,76 @@ def finalize(lab, Nf, Zf, raw, cfg):
     return rgba
 
 
-def stylize(raw, cfg):
+def olho_fixo(lab, cat, ss, cats):
+    """O olho tem uns 3 pixels: por votação ele muda de cara a cada quadro (ora só íris, ora só branco) e pisca.
+    Aqui ele vira um carimbo de desenho fixo, preso no centro do olho 3D: cílio em cima, íris de 1 x 2 e o branco atrás dela.
+    Só para quem tem dict(nome="iris", fixo=True). Cabeça deitada ou olho tapado pelo cabelo: fica o que a votação deu."""
+    ix = {c["nome"]: i for i, c in enumerate(cats)}
+    if not ("iris" in ix and cats[ix["iris"]].get("fixo")): return lab
+    I_, O_, E_, S_, P_ = (ix.get(k, -9) for k in ("iris", "olho", "escuro", "sobrancelha", "pele")); lab = lab.copy(); h, w = lab.shape
+    face = [k for k in (I_, O_, E_, S_, P_, ix.get("sombra", -9)) if k >= 0]
+    ys, xs = np.nonzero((cat == I_) | (cat == O_))
+    if len(xs) < 10: return lab
+    cols = np.unique(xs); grupos = np.split(cols, np.nonzero(np.diff(cols) > 3)[0] + 1); feito = []
+    for g in grupos:
+        m = (xs >= g[0]) & (xs <= g[-1]); y, x = ys[m], xs[m]; ir = cat[y, x] == I_
+        if len(x) < 10 or ir.sum() < 4 or (x.max() - x.min()) / ss > 4.6: continue      # retrato grande: aí o olho tem pixel de sobra
+        yc, xi, yi = y.mean(), x[ir].mean(), y[ir].mean(); ey, ex = np.nonzero(cat[max(0, int(yc) - 12):int(yc) + 12, max(0, int(xi) - 14):int(xi) + 14] == E_)
+        if len(ey):      # cílio fora de cima do olho = cabeça tombada
+            uy, ux = yc - (ey.mean() + max(0, int(yc) - 12)), ex.mean() + max(0, int(xi) - 14) - x.mean()
+            if uy < .5 * np.hypot(uy, ux): continue
+        X = int((xi + .5) // ss); Y = int(round((.6 * yc + .4 * yi + .5) / ss)) - 1; esq, dir_ = (xi - x.min()) / ss, (x.max() - xi) / ss
+        L = [(X, Y, I_, 0), (X, Y + 1, I_, 1)]; b = []
+        if len(grupos) > 1 and min(esq, dir_) > 1.05: b = [-1, 1]      # rosto de frente
+        elif esq > .30 or dir_ > .55: b = [1 if dir_ > 2 * esq + .8 else -1]      # de lado ele olha para o adversário: íris na frente, branco só atrás
+        L += [(X + s, Y + k, O_, 0 if k == 0 else 2) for s in b for k in (0, 1)]; lado = [0] + b; L += [(X + s, Y - 1, E_, 0) for s in sorted(set(lado))]
+        feito.append((X, Y, L, b))
+    for X, Y, L, b in feito:      # limpa o que a votação deixou em volta e carimba
+        for yy in range(max(0, Y - 2), min(h, Y + 4)):
+            for xx in range(max(0, X - 4), min(w, X + 5)):
+                if lab[yy, xx] >= 0 and lab[yy, xx] // 16 in (I_, O_, E_) and not (len(feito) > 1 and any(abs(xx - q[0]) < abs(xx - X) for q in feito)):
+                    v = [lab[a, c] for a in range(max(0, yy - 1), min(h, yy + 3)) for c in range(max(0, xx - 2), min(w, xx + 3)) if lab[a, c] >= 0 and lab[a, c] // 16 == P_]
+                    if v: lab[yy, xx] = max(set(v), key=v.count)
+    for X, Y, L, b in feito:
+        for x, y, c, f in L:
+            if 0 <= y < h and 0 <= x < w and lab[y, x] >= 0 and lab[y, x] // 16 in face: lab[y, x] = c * 16 + f
+        sy, sx = np.nonzero(cat[max(0, (Y - 6) * ss):Y * ss, max(0, (X - 4) * ss):(X + 5) * ss] == S_)      # sobrancelha: um traço contínuo de 1 px
+        if len(sx) > 8:
+            sx = (sx + max(0, (X - 4) * ss)) // ss; sy = (sy + max(0, (Y - 6) * ss) + .5) / ss
+            for yy in range(max(0, Y - 6), Y + 1):
+                for xx in range(max(0, X - 4), min(w, X + 5)):
+                    if lab[yy, xx] >= 0 and lab[yy, xx] // 16 == S_:
+                        v = [lab[a, c] for a in range(max(0, yy - 2), min(h, yy + 3)) for c in range(max(0, xx - 2), min(w, xx + 3)) if lab[a, c] >= 0 and lab[a, c] // 16 == P_]
+                        if v: lab[yy, xx] = max(set(v), key=v.count)
+            for c in np.unique(sx):
+                q = sy[sx == c]; y = min(int(q.mean()), Y - 2)
+                if len(q) >= 3 and y >= 0 and lab[y, c] >= 0 and lab[y, c] // 16 in face: lab[y, c] = S_ * 16
+    return lab
+
+
+def boca_fixa(lab, cat, ss, cats):
+    """a boca do sprite é um traço de 1 ou 2 px na posição da boca 3D. Por votação ela sumia de perfil e virava um borrão vermelho de frente"""
+    ix = {c["nome"]: i for i, c in enumerate(cats)}; B, P = ix.get("boca", -9), ix.get("pele", -9); ys, xs = np.nonzero(cat == B); h, w = lab.shape
+    if len(xs) < 4 or P < 0 or (xs.max() - xs.min()) / ss > 5: return lab      # tapada, ou retrato grande: aí tem pixel de sobra
+    lab = lab.copy(); Y, X = int((ys.mean() + .5) // ss), int(xs.max() // ss); n = 2 if (xs.max() - xs.min()) / ss > 1. else 1
+    for y, x in zip(*np.nonzero(lab // 16 == B)):
+        v = [lab[a, c] for a in range(max(0, y - 2), min(h, y + 3)) for c in range(max(0, x - 2), min(w, x + 3)) if lab[a, c] >= 0 and lab[a, c] // 16 == P]
+        if v: lab[y, x] = max(set(v), key=v.count)
+    for x in range(X - n + 1, X + 1):
+        if 0 <= Y < h and 0 <= x < w and lab[Y, x] >= 0 and lab[Y, x] // 16 in (P, B): lab[Y, x] = B * 16 + (min(int(cats[B]["nb"]) - 1, 1) if x == X and n > 1 else 0)
+    return lab
+
+
+def rotula(raw, cfg):
+    """tudo o que não depende das cores da roupa: dá para pintar várias roupas com a mesma conta"""
     ss = int(raw["ss"])
     cat, band, N, Z, A, crev = shade_labels(raw, cfg)
     lab, Nf, Zf = vote(cat, band, N, Z, A, ss, cfg["cats"], crev)
-    lab = clean(lab, cfg["cats"])
-    return finalize(lab, Nf, Zf, raw, cfg)
+    return boca_fixa(olho_fixo(clean(lab, cfg["cats"]), cat, ss, cfg["cats"]), cat, ss, cfg["cats"]), Nf, Zf
+
+
+def stylize(raw, cfg):
+    return finalize(*rotula(raw, cfg), raw, cfg)
 
 
 def save_png(path, rgba):

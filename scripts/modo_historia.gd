@@ -34,6 +34,7 @@ static func iniciar(id: String, semente := -1) -> void:
 	luta = 0
 	continuacoes = 0
 	etapa = "prologo"
+	Skins.p2 = 0   # rival de roupa normal: a skin que sobrou do versus não passa para os sete
 	var rng := RandomNumberGenerator.new()
 	if semente >= 0: rng.seed = semente
 	else: rng.randomize()
@@ -90,8 +91,10 @@ static func texto() -> Dictionary:
 		if _txt.is_empty(): push_error("ModoHistoria: não consegui ler " + ARQ_TEXTO)
 	return _txt
 
-static func dados_lutador(id: String) -> Dictionary:
-	return texto().get("lutadores", {}).get(id, {})
+## textos do lutador; "skins" troca só os que mudam com a roupa (o animal do VARKO)
+static func dados_lutador(id: String, roupa := "normal") -> Dictionary:
+	var d: Dictionary = texto().get("lutadores", {}).get(id, {})
+	return d.merged(d.get("skins", {}).get(roupa, {}), true)
 
 ## fala de rivalidade entre os dois (ordem [quem fala primeiro, fala, quem responde, fala]) ou []
 static func rivalidade(a: String, b: String) -> Array:
@@ -129,36 +132,29 @@ static func preparar_luta(main: Node) -> void:
 
 ## plaquinha sob o relógio: "LUTA 3 DE 7" (ou "REI SEM COROA" na luta final)
 class Placa extends Control:
+	const CZ := preload("res://scripts/cartaz.gd")
 	var texto := ""
 	var chefe := false
-	var fs: Font
 	func _ready() -> void:
 		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		fs = load("res://scripts/hud.gd").fonte("res://assets/fontes/silkscreen-400.woff2")
 	func _draw() -> void:
-		var lw := int(fs.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x)
-		var x := 240 - lw / 2
-		draw_rect(Rect2(x - 5, 41, lw + 10, 11), Color8(14, 6, 24))
-		draw_rect(Rect2(x - 4, 41, lw + 8, 10), Color8(40, 16, 62) if chefe else Color8(30, 14, 44))
-		draw_rect(Rect2(x - 4, 50, lw + 8, 1), Color8(146, 88, 42))
-		draw_string(fs, Vector2(x, 49), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 8,
-			Color8(214, 176, 255) if chefe else Color8(242, 196, 92))
+		CZ.etiqueta(self, CZ.P, 239, 44, texto, CZ.OSSO if chefe else CZ.TINTA, CZ.ROXO if chefe else CZ.AMA, 0, 5)
 
 # ---------------------------------------------------------------- retratos
 static var _ret := {}
 
 ## retrato do lutador (assets/retratos ou o substituto da HUD); o do chefe, enquanto o arquivo dele não existe,
 ## é desenhado aqui: busto de obsidiana rachada, máscara lisa e a coroa de estilhaços com o vão no meio.
-static func retrato(id: String, n: int) -> Texture2D:
-	var k := "%s_%d" % [id, n]
+static func retrato(id: String, n: int, skin := "normal") -> Texture2D:
+	var k := "%s_%s_%d" % [id, skin, n]
 	if _ret.has(k): return _ret[k]
 	var p := "res://assets/retratos/%s_%d.png" % [id.to_lower(), n]
 	var tex: Texture2D = null
-	if ResourceLoader.exists(p): tex = load(p)
+	if skin == "normal" and ResourceLoader.exists(p): tex = load(p)
 	elif id == CHEFE: tex = ImageTexture.create_from_image(_busto_chefe(n))
-	else: tex = load("res://scripts/hud.gd").carregar_retrato(id, n)
+	else: tex = load("res://scripts/hud.gd").carregar_retrato(id, n, skin)
 	_ret[k] = tex
 	return tex
 
@@ -225,37 +221,14 @@ static func _busto_chefe(n: int) -> Image:
 	return img
 
 # ---------------------------------------------------------------- tela de escolha (lado direito)
-## Desenha, no lugar do painel do adversário (lado direito da tela de escolha), o Rei escondido na moldura grande
-## e o resumo do modo história na caixa de comandos. Usado por titulo.gd (mesmas posições do painel do lado 2).
-static func desenhar_escolha(ui: CanvasItem, f8: Font, fs: Font, t: float) -> void:
-	var HUD = load("res://scripts/hud.gd")
-	var tinta := Color8(14, 6, 24)
-	var W := 480
-	# moldura grande espelhada com a silhueta do Rei: só as rachaduras e a coroa respiram
-	var fx := W - 8 - 102
-	ui.draw_rect(Rect2(fx + 3, 39, 96, 96), Color8(8, 6, 16))
-	var r := retrato(CHEFE, 96)
-	var pulso := 0.45 + 0.2 * sin(t * 2.4)
-	if r:
-		ui.draw_set_transform(Vector2(2 * fx + 102, 0), 0.0, Vector2(-1, 1))
-		ui.draw_texture(r, Vector2(fx + 3, 39), Color(pulso * 0.55, pulso * 0.45, pulso, 1.0))
-		ui.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	ui.draw_texture(load("res://assets/ui/moldura_grande.png"), Vector2(fx, 36))
-	var q := "???"
-	var lw := int(f8.get_string_size(q, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x)
-	HUD.texto_px(ui, f8, Vector2(W - 10 - lw, 152), q, 8, Color8(214, 176, 255), tinta)
-	var sub := "ESPERA NO FIM DA ESCADA"
-	lw = int(fs.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x)
-	HUD.texto_px(ui, fs, Vector2(W - 10 - lw, 163), sub, 8, Color8(220, 200, 180), tinta)
-	# caixa de comandos do lado 2 com o resumo do modo
-	var bx := 244; var by := 176; var bw := 230; var bh := 79
-	ui.draw_rect(Rect2(bx, by, bw, bh), tinta)
-	ui.draw_rect(Rect2(bx + 1, by + 1, bw - 2, bh - 2), Color8(26, 12, 40))
-	ui.draw_rect(Rect2(bx + 1, by + 1, bw - 2, 1), Color8(146, 88, 42))
-	ui.draw_rect(Rect2(bx + 1, by + bh - 2, bw - 2, 1), Color8(60, 28, 46))
-	HUD.texto_px(ui, fs, Vector2(bx + 6, by + 14), "MODO HISTÓRIA", 8, Color8(242, 196, 92), tinta)
-	var linhas := ["6 RIVAIS SORTEADOS, SEM REPETIR", "A CPU FICA MAIS FORTE A CADA LUTA",
-		"PERDEU? CONTINUE NA MESMA LUTA", "NO FIM, O REI SEM COROA"]
+## Desenha, no lado direito da tela de escolha, o Rei escondido (só a silhueta respira) e o resumo do modo. Usado por
+## titulo.gd, que já pintou o fundo roxo e a fita de tinta (nas mesmas posições do painel do lado 2).
+static func desenhar_escolha(ui: CanvasItem, t: float) -> void:
+	var CZ = load("res://scripts/cartaz.gd")
+	var pulso := 0.35 + 0.2 * sin(t * 2.4)
+	CZ.retrato(ui, retrato(CHEFE, 96), 316, 42, Rect2(0, 0, 96, 96), 1, true, Color(pulso * 0.6, pulso * 0.5, pulso, 1.0), 0)
+	CZ.txt(ui, CZ.X, 475, 34, "???", CZ.OSSO, 1, CZ.TINTA, 1)
+	CZ.etiqueta(ui, CZ.P, 475, 42, "ESPERA NO FIM DA ESCADA", CZ.AMA, CZ.TINTA, 1, 4)
+	var linhas := ["6 RIVAIS SORTEADOS, SEM REPETIR", "A CPU FICA MAIS FORTE A CADA LUTA", "PERDEU? CONTINUE NA MESMA LUTA", "NO FIM, O REI SEM COROA"]
 	for i in linhas.size():
-		HUD.texto_px(ui, fs, Vector2(bx + 6, by + 30 + i * 11), linhas[i], 8,
-			Color8(214, 176, 255) if i == 3 and fmod(t, 1.2) < 0.8 else Color8(220, 206, 190), tinta, false)
+		CZ.txt(ui, CZ.P, 475, 149 + i * 10, linhas[i], CZ.AMA if i == 3 and fmod(t, 1.2) < 0.8 else CZ.OSSO, 1)

@@ -197,7 +197,7 @@ static func raizes(o: ObjEsp, dt: float) -> bool:
 				p["t_pega"] = t; p["mf"] = "segura"
 				Som.tocar("queda", -6.0, 0.0)
 		elif absf(a.position.x - o.position.x) < 100.0:
-			var g2 := o._golpe({"dano": float(o.esp.get("dano_chao", 40.0)), "empurra": 260.0, "atordoa": 0.35})
+			var g2 := o._golpe({"dano": float(o.esp.get("dano_chao", 40.0)), "empurra": 260.0, "atordoa": 0.75, "prende": 0.0})
 			o._bater(g2, a.posicao_osso("spine_01"))
 	var mf: String = p["mf"]
 	if o.pegou and a:

@@ -1,46 +1,34 @@
-"""Plugin do pixel_render/pixelB_style para o OGRUM (o Ferreiro de Basalto).
-Materiais: ogrum_pedra (basalto + magma por emissão + cinza nas faces de cima), ogrum_couro (avental, cinto,
-alças), ogrum_ferro (braçadeiras, elos, rebites, tachas, punho-bigorna), ogrum_brasa (olhos)."""
+"""Rampas de pixel do OGRUM (basalto rachado com magma, couro queimado, ferro de bigorna). VISUAIS guarda as roupas extras: cada uma troca só as rampas, sem renderizar de novo.
+ogrum_pedra é o corpo antigo: basalto, magma por emissão e cinza nas faces de cima."""
 import numpy as np
-
+def c(nome, pal, thr=(.18, .48, .80), line=None, **k):
+    d = dict(nome=nome, pal=[tuple(p) for p in pal], thr=list(thr), kd=.78, ka=.22, ks=0., sp=1, crev=0., line=line or tuple(int(v * .38) for v in pal[0])); d.update(k); return d
+MET = dict(kd=.72, ka=.24, ks=.5, sp=22)
 CATS = [
-    dict(nome="basalto", pal=[(14, 13, 20), (28, 27, 38), (48, 46, 62), (76, 72, 92), (116, 110, 132)],
-         thr=[0.20, 0.46, 0.72, 0.95], kd=0.78, ka=0.22, ks=0.12, sp=14, crev=0.7, line=(5, 4, 9)),
-    dict(nome="cinza", pal=[(70, 66, 70), (104, 98, 98), (142, 136, 130), (180, 174, 164)],
-         thr=[0.25, 0.55, 0.85], kd=0.78, ka=0.22, ks=0.0, sp=1, crev=0.4, line=(28, 26, 30)),
-    dict(nome="couro", pal=[(44, 22, 12), (78, 42, 20), (118, 68, 32), (158, 102, 52), (196, 140, 80)],
-         thr=[0.16, 0.42, 0.70, 0.93], kd=0.78, ka=0.22, ks=0.05, sp=8, crev=0.8, line=(22, 9, 4)),
-    dict(nome="ferro", pal=[(20, 22, 28), (44, 48, 56), (78, 84, 96), (126, 132, 144), (192, 196, 206)],
-         thr=[0.22, 0.47, 0.72, 0.92], kd=0.72, ka=0.22, ks=0.5, sp=22, crev=0.5, line=(7, 8, 12), voto=1.4),
-    dict(nome="magma", pal=[(150, 36, 8), (226, 92, 14), (255, 170, 40), (255, 236, 150)], glow=True,
-         thr=[0.45, 1.2, 2.3], line=(64, 12, 2), voto=2.6),
+    c("basalto", [(14, 13, 20), (28, 27, 38), (48, 46, 62), (76, 72, 92), (116, 110, 132)], (.20, .46, .72, .95), line=(5, 4, 9), ks=.12, sp=14, crev=.7),
+    c("coluna", [(20, 19, 28), (42, 40, 54), (70, 67, 86), (104, 100, 122), (146, 140, 160)], (.18, .42, .68, .92), line=(6, 5, 10), ks=.12, sp=14, crev=.4),
+    c("cinza", [(70, 66, 70), (104, 98, 98), (142, 136, 130), (180, 174, 164)], (.25, .55, .85), line=(28, 26, 30), crev=.4),
+    c("couro_e", [(24, 12, 10), (44, 24, 16), (70, 40, 26), (100, 62, 40)], (.18, .50, .84), line=(12, 5, 4), crev=.4),
+    c("ferro", [(20, 22, 28), (44, 48, 56), (78, 84, 96), (126, 132, 144), (192, 196, 206)], (.18, .42, .68, .90), line=(7, 8, 12), voto=1.4, crev=.3, **MET),
+    c("latao", [(66, 36, 14), (122, 76, 28), (184, 126, 48), (238, 190, 96)], (.16, .44, .74), voto=1.5, **MET),
+    c("magma", [(150, 36, 8), (226, 92, 14), (255, 170, 40), (255, 236, 150)], (.45, 1.2, 2.3), line=(64, 12, 2), glow=True, voto=2.6),
+    c("olho", [(255, 206, 104), (255, 240, 176)], (1.6,), line=(64, 12, 2), glow=True, voto=7.),
+    c("escuro", [(6, 5, 10), (13, 11, 20)], (.9,), voto=1.6),
 ]
-GLOW_MIN = 0.07
-
-
-def lum(c): return c[..., 0] * 0.2126 + c[..., 1] * 0.7152 + c[..., 2] * 0.0722
-
-
+VISUAIS = {
+    "forja_apagada": dict(olho=[(255, 214, 122), (255, 244, 196)], coluna=[(30, 34, 53), (55, 63, 82), (84, 96, 116), (118, 134, 160), (170, 186, 206)], basalto=[(22, 25, 37), (38, 42, 54), (58, 66, 82), (90, 104, 122), (134, 150, 168)], cinza=[(110, 125, 143), (150, 164, 182), (195, 207, 225), (245, 249, 252)], couro_e=[(8, 10, 16), (18, 21, 32), (30, 34, 51), (46, 52, 74)],
+        ferro=[(30, 34, 53), (55, 63, 82), (90, 104, 122), (146, 160, 180), (222, 232, 244)], latao=[(30, 40, 70), (62, 78, 112), (112, 134, 170), (190, 208, 232)], magma=[(20, 44, 124), (36, 70, 170), (100, 160, 255), (208, 232, 255)]),
+    "futurista": dict(basalto=[(35, 38, 56), (68, 75, 99), (124, 134, 160), (190, 200, 218), (237, 242, 252)], coluna=[(54, 23, 27), (100, 38, 26), (169, 60, 26), (214, 92, 34), (246, 150, 70)], cinza=[(166, 176, 198), (206, 214, 230), (237, 242, 252), (255, 255, 255)], couro_e=[(15, 15, 29), (28, 30, 49), (43, 47, 69), (68, 75, 99)], ferro=[(54, 23, 27), (100, 38, 26), (169, 60, 26), (232, 118, 44), (255, 186, 98)], latao=[(25, 28, 44), (43, 47, 69), (93, 102, 128), (166, 176, 198)], magma=[(169, 60, 26), (255, 150, 40), (255, 208, 110), (255, 246, 214)], olho=[(255, 200, 96), (255, 240, 190)]),
+    # a esfera do palco "O Orbe Remendado": marmore branco de sombra anil, rachado e emendado com ouro
+    "marmore": dict(olho=[(232, 160, 30), (255, 206, 70)], coluna=[(107, 115, 153), (158, 164, 196), (210, 212, 232), (244, 243, 253), (255, 255, 255)], basalto=[(78, 86, 124), (136, 143, 179), (188, 192, 218), (238, 237, 251), (255, 255, 255)], cinza=[(172, 136, 51), (216, 173, 69), (247, 212, 94), (254, 243, 128)], couro_e=[(16, 19, 38), (28, 33, 60), (44, 51, 84), (66, 74, 110)],
+        ferro=[(106, 72, 18), (150, 112, 36), (196, 154, 58), (232, 194, 84), (255, 243, 150)], latao=[(136, 143, 179), (188, 192, 218), (238, 237, 251), (255, 255, 255)], magma=[(137, 102, 32), (216, 173, 69), (247, 212, 94), (255, 255, 177)]),
+}
+def visual(nome):
+    """a mesma lista de materiais com as rampas da roupa"""
+    m = VISUAIS.get(nome, {}); return [dict(k, pal=m[k["nome"]], line=tuple(int(v * .38) for v in m[k["nome"]][0])) if k["nome"] in m else dict(k) for k in CATS]
 def classify(matname, alb, emi, cats, idx):
-    h, w = alb.shape[:2]
-    cat = np.full((h, w), -1, np.int16)
-    L = lum(alb); E = lum(emi)
-    mx = np.max(alb, -1); mn = np.min(alb, -1)
-    sat = (mx - mn) / np.maximum(mx, 1e-4)
-    ped = matname == "ogrum_pedra"; cou = matname == "ogrum_couro"; fer = matname == "ogrum_ferro"
-    bra = matname == "ogrum_brasa"
-    cat[ped] = idx["basalto"]
-    cat[ped & (L > 0.085) & (sat < 0.35)] = idx["cinza"]
-    cat[cou] = idx["couro"]
-    cat[fer] = idx["ferro"]
-    cat[bra] = idx["basalto"]
-    cat[(bra | ped | fer) & (E > GLOW_MIN)] = idx["magma"]
-    cat[bra & (E > GLOW_MIN * 0.3)] = idx["magma"]
+    cat = np.full(alb.shape[:2], -1, np.int16); nm = matname.astype(str); L = alb @ np.array([.2126, .7152, .0722]); E = emi @ np.array([.2126, .7152, .0722]); mx, mn = alb.max(-1), alb.min(-1)
+    for n in sorted(idx, key=len): cat[np.char.endswith(nm, "_" + n)] = idx[n]
+    ped = nm == "ogrum_pedra"; cat[ped] = idx["basalto"]; cat[ped & (L > .085) & ((mx - mn) / np.maximum(mx, 1e-4) < .35)] = idx["cinza"]; cat[ped & (E > .07)] = idx["magma"]
     return cat
-
-
-def prep(arm, S):
-    import bpy
-    for o in bpy.data.objects:
-        if o.type == "MESH" and o.parent == arm: o.hide_render = False
-    arm["brilho"] = 1.0
+def prep(arm, S): pass

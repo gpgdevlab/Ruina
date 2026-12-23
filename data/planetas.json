@@ -1,27 +1,27 @@
 {
   "planetas": [
-    {"id": "ruina", "nome": "A RUÍNA", "frase": "A CIDADE PARTIDA EM VOLTA DO CRISTAL",
+    {"id": "ruina", "nome": "A RUÍNA", "cor": "6a3bd0", "frase": "A CIDADE PARTIDA EM VOLTA DO CRISTAL",
      "mapa": [96, 106], "raio": 24, "raio_grande": 64, "inclina": 14, "tomba": -10, "giro": 9, "oco": true,
      "ar": "9a5cf0", "palcos": {
        "santuario": {"lon": -70, "lat": 24}, "jardins": {"lon": -32, "lat": -14}, "coracao": {"lon": 4, "lat": 14, "altura": 0.3},
        "campanario": {"lon": 42, "lat": 34}, "vidraria": {"lon": 74, "lat": -8}}},
-    {"id": "ossara", "nome": "OSSARA", "frase": "O MUNDO DAS DUNAS, ONDE O MAR SECOU",
+    {"id": "ossara", "nome": "OSSARA", "cor": "e58a1f", "frase": "O MUNDO DAS DUNAS, ONDE O MAR SECOU",
      "mapa": [164, 160], "raio": 27, "raio_grande": 68, "inclina": 12, "tomba": 12, "giro": 7,
      "ar": "ffc46a", "palcos": {
        "dunas": {"lon": -45, "lat": 2}, "salao": {"lon": 5, "lat": 34}, "tempestade": {"lon": 52, "lat": -6}}},
-    {"id": "karvan", "nome": "KARVAN", "frase": "TERRA VERMELHA À SOMBRA DA FROTA",
+    {"id": "karvan", "nome": "KARVAN", "cor": "cf3b26", "frase": "TERRA VERMELHA À SOMBRA DA FROTA",
      "mapa": [238, 106], "raio": 22, "raio_grande": 56, "inclina": 17, "tomba": -16, "giro": 11, "anel": [1.36, 1.78],
      "ar": "ff7a52", "palcos": {
        "feixe": {"lon": -48, "lat": 30}, "canion": {"lon": 2, "lat": 2}, "hangar": {"lon": 46, "lat": 40, "altura": 1.32}}},
-    {"id": "selvara", "nome": "SELVARA", "frase": "MATAS, SERRAS E UM REINO AFOGADO",
+    {"id": "selvara", "nome": "SELVARA", "cor": "2c9a4b", "frase": "MATAS, SERRAS E UM REINO AFOGADO",
      "mapa": [312, 160], "raio": 28, "raio_grande": 70, "inclina": 14, "tomba": 14, "giro": 8, "nuvens": 4,
      "ar": "7ad6ff", "palcos": {
        "aurora": {"lon": -66, "lat": 8}, "bosque": {"lon": -24, "lat": 34}, "planalto": {"lon": 14, "lat": 8}, "valmaris": {"lon": 62, "lat": 16}}},
-    {"id": "nocthera", "nome": "NOCTHERA", "frase": "NEVE, TEMPESTADE E NENHUM SOL",
+    {"id": "nocthera", "nome": "NOCTHERA", "cor": "157f8f", "frase": "NEVE, TEMPESTADE E NENHUM SOL",
      "mapa": [384, 106], "raio": 22, "raio_grande": 62, "inclina": 16, "tomba": -8, "giro": -6, "nuvens": -5,
      "ar": "5ce8a8", "palcos": {
        "invertido": {"lon": -28, "lat": 0}, "cidadela": {"lon": 26, "lat": 30}}},
-    {"id": "aureon", "nome": "AUREON", "frase": "MÁRMORE E OURO ACIMA DAS NUVENS",
+    {"id": "aureon", "nome": "AUREON", "cor": "d9a514", "frase": "MÁRMORE E OURO ACIMA DAS NUVENS",
      "mapa": [442, 160], "raio": 23, "raio_grande": 64, "inclina": 13, "tomba": 10, "giro": 6, "nuvens": 3,
      "ar": "ffe2a0", "palcos": {
        "orbe": {"lon": -26, "lat": 6}, "olimpo": {"lon": 28, "lat": 28}}}

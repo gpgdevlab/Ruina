@@ -3,6 +3,7 @@
 *.wav binary
 *.ogg binary
 *.woff2 binary
+*.ico binary
 *.blend binary
 *.blend filter=lfs diff=lfs merge=lfs -text
 *.png filter=lfs diff=lfs merge=lfs -text

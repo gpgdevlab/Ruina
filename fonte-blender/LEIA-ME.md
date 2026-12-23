@@ -1,4 +1,4 @@
-# Fontes do Ruína Arcana (Blender)
+# Fontes do Ruina (Blender)
 
 Aqui estão os modelos e os scripts que geram os sprites do jogo. Para **jogar ou mexer no código**, esta pasta não é
 necessária: o Godot a ignora (arquivo `.gdignore`).

@@ -19,7 +19,7 @@ static func sem_martelo(l: Lutador) -> bool:
 ## Enquanto o martelo voa, o corpo usa uma segunda folha, desenhada sem ele (assets/thor/pixel/sem/, mesmo encaixe da
 ## normal; cada roupa tem a sua em skins/<roupa>/sem/). O punho vazio também alcança menos que o martelo.
 const PUNHO := 0.143   # quanto o punho passa do osso da mão (m)
-const DE_MARTELO := ["direto", "chute_alto", "soco_ar"]
+const DE_MARTELO := ["direto", "chute_alto", "rasteira", "soco_ar"]
 
 static func mao_vazia(l: Lutador, vazia: bool) -> void:
 	if l == null or not is_instance_valid(l) or l.boneco == null: return
@@ -28,10 +28,12 @@ static func mao_vazia(l: Lutador, vazia: bool) -> void:
 	if vazia:
 		var alem := {}
 		for g in DE_MARTELO:
-			alem[g] = [l.golpes[g]["alem"], l.golpes[g]["alcance"]]
-			var perde := maxf(0.0, float(alem[g][0]) - PUNHO)
-			l.golpes[g]["alem"] = float(alem[g][0]) - perde
-			l.golpes[g]["alcance"] = float(alem[g][1]) - perde * b.ppm
+			var d: Dictionary = l.golpes[g]
+			alem[g] = {}
+			for k in ["osso", "base", "alem", "raio", "alcance"]: alem[g][k] = d[k]
+			d["osso"] = MAO; d["base"] = Lutador.PAI_GOLPE[MAO]; d["alem"] = PUNHO; d["raio"] = 0.075
+			var a := b.anim_de(d["anim"])
+			d["alcance"] = l._alcance_px(a, Sprites.medir_golpe(a, [MAO]), d)
 		l.set_meta("com_martelo", [b.folha, alem])
 		b.folha = _folha_sem(b.folha)
 	else:
@@ -39,7 +41,7 @@ static func mao_vazia(l: Lutador, vazia: bool) -> void:
 		l.remove_meta("com_martelo")
 		b.folha = m[0]
 		for g in m[1]:
-			l.golpes[g]["alem"] = m[1][g][0]; l.golpes[g]["alcance"] = m[1][g][1]
+			for k in m[1][g]: l.golpes[g][k] = m[1][g][k]
 	b._anim = b.folha["anims"].get(b.nome, b.folha["anims"]["idle"])
 	b._quadro = -1
 	b._mostrar()

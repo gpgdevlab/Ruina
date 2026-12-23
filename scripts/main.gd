@@ -154,7 +154,7 @@ func _lutadores(roteiro1: Array, roteiro2: Array) -> void:
 		p.aviso_luta.connect(_ao_aviso)
 		p.arrancou.connect(_ao_arrancar)
 		var ra := RastroGolpe.new(); ra.dono = p; ra.z_index = 9
-		ra.cor = p.dados.get("cor", Color.WHITE); add_child(ra)
+		ra.cor = Skins.cor(p); add_child(ra)
 	p1.oponente = p2; p2.oponente = p1
 
 ## monta (e guarda no cache do FX) as animações de efeito que a luta vai usar, para o primeiro acerto da
@@ -191,7 +191,7 @@ func _interface() -> void:
 	painel = HUD_.new()
 	var camada := CanvasLayer.new(); camada.layer = 10; add_child(camada)
 	camada.add_child(painel)
-	painel.configurar(p1.dados, p2.dados)
+	painel.configurar(p1.dados, p2.dados, [Skins.id_de(1, Personagens.p1), Skins.id_de(2, Personagens.p2)])
 
 func _mostrar(texto: String, legenda := "") -> void:
 	aviso_atual = texto
@@ -514,7 +514,7 @@ func _luz_fx() -> Color:
 ## cor de destaque do lutador (a mesma da HUD e das runas dele)
 func _cor_fx(l: Lutador) -> Color:
 	if l == null or Particulas.desligado: return Color(1.0, 0.7, 0.2)
-	return l.dados.get("cor", Color(1.0, 0.7, 0.2))
+	return Skins.cor(l, Color(1.0, 0.7, 0.2))
 
 ## poeira: pedra do chão, puxada pra luz do palco
 func _cor_poeira() -> Color:

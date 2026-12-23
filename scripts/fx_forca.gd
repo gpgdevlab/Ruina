@@ -10,7 +10,7 @@ static func tons(cor: Color) -> Array:
 	return [cor.darkened(0.62), cor.darkened(0.28), cor, cor.lightened(0.5), cor.lightened(0.86)]
 
 static func cor_de(l: Lutador) -> Color:
-	return l.dados.get("cor", Color(1.0, 0.8, 0.4)) if l != null else Color(1.0, 0.8, 0.4)
+	return Skins.cor(l, Color(1.0, 0.8, 0.4)) if l != null else Color(1.0, 0.8, 0.4)
 
 # ================================================================ carga
 class Carga extends Node2D:

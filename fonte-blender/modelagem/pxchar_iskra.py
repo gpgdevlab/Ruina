@@ -1,67 +1,34 @@
-"""Plugin do pixel_render/pixelB_style para a ISKRA (A Voz das Gerações).
-Categorias: veu (branco-creme), tunica (areia clara), veste (ocre), couro, pedra, osso, cobre, ouro (pó), ambar (olhos, emissão).
-"""
+"""Rampas de pixel de ISKRA (capuz e véu refeitos). VISUAIS guarda as roupas extras: cada uma troca só as rampas, sem renderizar de novo."""
 import numpy as np
-
-CATS = [   # (17/12) visual novo: véu e roupa brancos ensanguentados, rosto à mostra, cabelo preto, olhos azuis
-    dict(nome="veu", pal=[(104, 104, 116), (166, 166, 176), (214, 214, 218), (246, 245, 242)],
-         thr=[0.12, 0.36, 0.70], kd=0.78, ka=0.22, ks=0.0, sp=1, crev=0.7, line=(36, 34, 44)),
-    dict(nome="tunica", pal=[(96, 94, 104), (156, 154, 162), (204, 202, 204), (236, 234, 230)],
-         thr=[0.12, 0.36, 0.68], kd=0.78, ka=0.22, ks=0.0, sp=1, crev=0.9, line=(32, 30, 40)),
-    dict(nome="veste", pal=[(60, 58, 66), (100, 98, 106), (142, 140, 146), (182, 180, 182)],
-         thr=[0.12, 0.38, 0.70], kd=0.78, ka=0.22, ks=0.0, sp=1, crev=0.8, line=(22, 20, 28)),
-    dict(nome="couro", pal=[(34, 20, 12), (66, 42, 24), (104, 70, 40), (146, 102, 62)],
-         thr=[0.14, 0.42, 0.74], kd=0.75, ka=0.25, ks=0.2, sp=10, crev=0.8, line=(16, 8, 4)),
-    dict(nome="pedra", pal=[(20, 18, 22), (40, 36, 42), (66, 62, 66), (100, 94, 94)],
-         thr=[0.16, 0.44, 0.78], kd=0.72, ka=0.28, ks=0.3, sp=14, crev=0.6, line=(6, 5, 8), voto=1.2),
-    dict(nome="osso", pal=[(104, 90, 70), (164, 150, 122), (216, 204, 176), (244, 238, 220)],
-         thr=[0.14, 0.42, 0.74], kd=0.75, ka=0.25, ks=0.2, sp=12, crev=0.8, line=(44, 34, 22), voto=1.4),
-    dict(nome="cobre", pal=[(64, 26, 14), (124, 58, 28), (192, 104, 54), (240, 170, 112)],
-         thr=[0.20, 0.48, 0.80], kd=0.75, ka=0.25, ks=0.5, sp=24, crev=0.4, line=(30, 10, 4), voto=1.6),
-    dict(nome="pele", pal=[(150, 100, 92), (204, 156, 138), (236, 200, 180), (252, 228, 212)],
-         thr=[0.14, 0.42, 0.74], kd=0.75, ka=0.25, ks=0.1, sp=8, crev=0.6, line=(52, 22, 20), voto=1.6),
-    dict(nome="cabelo", pal=[(10, 8, 12), (26, 24, 32), (52, 50, 62)],
-         thr=[0.30, 0.75], kd=0.75, ka=0.25, ks=0.6, sp=20, crev=0.3, line=(4, 3, 6), voto=1.8),
-    dict(nome="sangue", pal=[(66, 6, 8), (116, 12, 12), (164, 22, 18), (204, 42, 30)],
-         thr=[0.14, 0.40, 0.72], kd=0.75, ka=0.25, ks=0.3, sp=16, crev=0.4, line=(36, 2, 4), voto=1.5),
-    dict(nome="azul", pal=[(40, 110, 220), (110, 180, 255), (210, 240, 255)], glow=True,
-         thr=[0.5, 1.6], line=(10, 30, 70), voto=6.0),
+def c(nome, pal, thr=(.18, .48, .80), line=None, **k):
+    d = dict(nome=nome, pal=[tuple(p) for p in pal], thr=list(thr), kd=.78, ka=.22, ks=0., sp=1, crev=0., line=line or tuple(int(v * .38) for v in pal[0])); d.update(k); return d
+CATS = [
+    c("veu", [(108, 110, 132), (168, 170, 186), (218, 218, 226), (250, 249, 246)], (.12, .36, .70)),
+    c("tunica", [(88, 88, 112), (140, 140, 160), (190, 190, 204), (230, 229, 234)], (.12, .38, .72)),
+    c("veste", [(44, 44, 62), (72, 72, 94), (106, 106, 128), (146, 146, 164)], (.12, .38, .72)),
+    c("sangue", [(74, 6, 16), (124, 12, 20), (176, 24, 26), (220, 56, 44)], (.12, .38, .74), line=(38, 4, 10)),
+    c("pele", [(150, 92, 92), (206, 148, 136), (240, 198, 182), (255, 230, 216)], (.12, .36, .72), line=(58, 24, 30)),
+    c("cabelo", [(12, 10, 18), (28, 26, 40), (54, 54, 76), (92, 96, 124)], (.18, .50, .86)),
+    c("couro", [(40, 22, 18), (74, 44, 30), (114, 72, 46), (158, 108, 70)]),
+    c("cobre", [(70, 30, 18), (132, 62, 32), (200, 112, 60), (246, 180, 118)], (.18, .46, .80), ks=.5, sp=24, voto=1.4),
+    c("osso", [(106, 92, 76), (166, 152, 126), (218, 206, 178), (248, 242, 224)], (.12, .38, .72), voto=1.4),
+    c("pedra", [(20, 18, 28), (38, 36, 50), (64, 62, 80), (104, 102, 124)], (.14, .42, .78), ks=.4, sp=16),
+    c("escuro", [(16, 12, 20), (30, 22, 34)], (.9,), voto=1.5),
+    c("sobrancelha", [(18, 14, 24), (36, 30, 44)], (.55,), voto=1.5),
+    c("sombra", [(160, 96, 104), (198, 132, 132)], (.5,)),
+    c("boca", [(140, 34, 44), (186, 62, 66), (214, 98, 92)], (.12, .55), voto=3.2),
+    c("olho", [(214, 220, 236), (244, 247, 252), (255, 255, 255)], (.02, .30), line=(40, 28, 40), voto=1.7),
+    c("iris", [(28, 92, 220), (84, 176, 255)], (.45,), voto=2.6, fixo=True),
 ]
-GLOW_MIN = 0.07
-# (v3) contraste: membros (veste/pele) sobre o pano branco (túnica/véu) ganham contorno e sombra; cores iguais
-CONTRASTE = dict(membro=["iskra_veste", "iskra_pele"], pano=["iskra_tunica", "iskra_veu"], zline=0.035)
-
-
-def lum(c): return c[..., 0] * 0.2126 + c[..., 1] * 0.7152 + c[..., 2] * 0.0722
-
-
+VISUAIS = {
+    "futurista": dict(veu=[(26, 34, 56), (46, 58, 88), (78, 94, 130), (126, 146, 182)], tunica=[(18, 24, 42), (32, 42, 66), (54, 68, 98), (90, 108, 142)], veste=[(74, 48, 14), (128, 86, 22), (188, 134, 36), (236, 190, 74)], sangue=[(150, 98, 8), (214, 154, 14), (252, 208, 44), (255, 240, 146)], couro=[(16, 18, 28), (30, 34, 50), (54, 60, 82), (90, 98, 124)], cobre=[(60, 66, 88), (112, 122, 150), (176, 188, 212), (236, 242, 250)], osso=[(82, 90, 116), (138, 150, 178), (200, 210, 230), (248, 250, 255)], iris=[(214, 146, 10), (255, 214, 70)]),
+    "veu_cinzas": dict(veu=[(34, 28, 32), (58, 50, 52), (90, 80, 80), (130, 118, 114)], tunica=[(22, 18, 24), (40, 34, 40), (64, 56, 60), (94, 84, 86)], veste=[(44, 16, 14), (78, 28, 20), (118, 46, 28), (160, 72, 42)], sangue=[(170, 48, 8), (232, 92, 14), (255, 152, 40), (255, 220, 120)], couro=[(24, 14, 14), (46, 28, 24), (74, 48, 38), (108, 76, 58)], cabelo=[(40, 38, 46), (76, 74, 84), (122, 120, 130), (176, 174, 182)], pele=[(112, 72, 70), (160, 110, 100), (202, 156, 142), (232, 196, 180)], iris=[(224, 84, 10), (255, 176, 60)]),
+}
+def visual(nome):
+    """a mesma lista de materiais com as rampas da roupa"""
+    m = VISUAIS.get(nome, {}); return [dict(k, pal=m[k["nome"]], line=tuple(int(v * .38) for v in m[k["nome"]][0])) if k["nome"] in m else dict(k) for k in CATS]
 def classify(matname, alb, emi, cats, idx):
-    h, w = alb.shape[:2]
-    cat = np.full((h, w), -1, np.int16)
-    E = lum(emi)
-    mx = np.max(alb, -1); mn = np.min(alb, -1)
-    sat = (mx - mn) / np.maximum(mx, 1e-4)
-    for nm, c in (("iskra_veu", "veu"), ("iskra_tunica", "tunica"), ("iskra_veste", "veste"), ("iskra_couro", "couro"),
-                  ("iskra_pedra", "pedra"), ("iskra_osso", "osso"), ("iskra_cobre", "cobre"),
-                  ("iskra_pele", "pele"), ("iskra_cabelo", "cabelo")):
-        cat[matname == nm] = idx[c]
-    # sangue: vermelho saturado pintado no véu, na roupa e no rosto
-    verm = (sat > 0.70) & (alb[..., 0] > 0.20) & (alb[..., 0] > alb[..., 1] * 4.0)
-    pano = np.isin(matname, ["iskra_veu", "iskra_tunica", "iskra_veste", "iskra_pele"])
-    cat[pano & verm] = idx["sangue"]
-    cat[(matname != "") & (E > GLOW_MIN)] = idx["azul"]
+    cat = np.full(alb.shape[:2], -1, np.int16)
+    for n in idx: cat[np.char.endswith(matname.astype(str), "_" + n)] = idx[n]
     return cat
-
-
-def prep(arm, S):
-    """o pé do cajado e as pontas das tiras do véu não podem empurrar o corpo para cima no 'pés no chão'."""
-    orig = S.mesh_points
-
-    def mp(objs):
-        g = [o for o in objs if o.name in ("Cajado", "Veu")]
-        rest = [o for o in objs if o.name not in ("Cajado", "Veu")]
-        if not g or not rest: return orig(objs)
-        a = orig(rest); b = orig(g).copy()
-        b[:, 2] = np.maximum(b[:, 2], a[:, 2].min())
-        return np.concatenate([a, b], 0)
-    S.mesh_points = mp
+def prep(arm, S): pass

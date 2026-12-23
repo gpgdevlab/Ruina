@@ -32,6 +32,7 @@ signal mudou
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_trazer_ajustes_antigos()
 	_padrao()
 	_carregar()
 	for dev in Input.get_connected_joypads(): _conectou(dev)
@@ -157,6 +158,15 @@ func salvar() -> void:
 		for a in ACOES: cfg.set_value("p%d_teclado" % j, a, teclas[j][a])
 		for a in GOLPES: cfg.set_value("p%d_controle" % j, a, botoes[j][a])
 	cfg.save(ARQUIVO)
+
+## O jogo se chamava "Ruína Arcana", e a pasta user:// leva o nome do jogo: na primeira vez com o nome novo, copia de lá os
+## ajustes salvos (controles, som, tela e dificuldade). Roda antes de todo mundo porque este é o primeiro autoload.
+func _trazer_ajustes_antigos() -> void:
+	var nova := OS.get_user_data_dir(); var antiga := nova.get_base_dir().path_join("Ruína Arcana")
+	if antiga == nova or not DirAccess.dir_exists_absolute(antiga): return
+	for arq in ["controles.cfg", "audio.cfg", "tela.cfg", "dificuldade.cfg"]:
+		if FileAccess.file_exists(antiga.path_join(arq)) and not FileAccess.file_exists(nova.path_join(arq)):
+			DirAccess.copy_absolute(antiga.path_join(arq), nova.path_join(arq))
 
 func _carregar() -> void:
 	var cfg := ConfigFile.new()

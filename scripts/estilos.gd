@@ -13,66 +13,103 @@ class_name Estilos
 ##   esquiva        s de invencibilidade no começo do arranque para trás
 ##   agarra         {"dist": px a mais, "dano": multiplicador}
 ##   ponta          bônus de dano de quem acerta com a ponta (longe)
+##   cancela        golpes fortes que também emendam em especial (os fracos sempre emendam)
+##   passo          1: golpe que encostou emenda num arranque para a frente (→ →); -1: num recuo (← ←)
+##   pula           golpe fraco que encostou emenda num pulo para a frente (segurar cima)
+##   couraca        golpes que, na preparação, aguentam um golpe fraco sem parar
+##   vant           quadros de vantagem próprios do estilo em alguns golpes [acertando, defendido] (Lutador.VANTAGEM)
+##   cpu            jeito de lutar da CPU: "pesos" dos golpes e multiplicadores de "agarra", "pulo", "recuo" e "defesa"
 ##   golpes         o que muda na tabela GOLPES do lutador.gd (vale antes dos números do personagem)
 
 const LISTA := {
 	"boxe": {"nome": "BOXE", "resumo": "JABS RÁPIDOS E ESQUIVA",
-		"cadeias": {"jab": ["jab", "direto", "soco_baixo"], "soco_baixo": ["direto", "jab"], "direto": ["chute"]},
-		"na_defesa": true, "levanta": {"golpe": "chute", "min": 3}, "esquiva": 0.1, "arranque": 1.0},
+		"cadeias": {"jab": ["jab", "direto", "soco_baixo"], "soco_baixo": ["direto", "jab", "gancho"], "direto": ["chute", "soco_baixo", "gancho"]},
+		"na_defesa": true, "levanta": {"golpe": "chute", "min": 3}, "cancela": ["direto"], "esquiva": 0.1, "arranque": 1.0,
+		"cpu": {"pesos": {"jab": 2.2, "soco_baixo": 1.3, "direto": 1.2, "chute": 0.7, "chute_alto": 0.4, "rasteira": 0.5, "gancho": 0.5}, "pulo": 0.5, "recuo": 1.0}},
 	"muay_thai": {"nome": "MUAY THAI", "resumo": "QUEBRA A GUARDA DO RIVAL",
-		"cadeias": {"jab": ["direto", "chute"], "chute": ["direto", "chute_alto"], "direto": ["chute_alto"], "soco_baixo": ["chute"]},
-		"levanta": {"golpe": "chute_alto", "min": 2}, "guarda": 1.35, "arranque": 0.95},
+		"cadeias": {"jab": ["direto", "chute"], "chute": ["direto", "chute_alto"], "direto": ["chute_alto"], "soco_baixo": ["chute", "gancho"]},
+		"levanta": {"golpe": "chute_alto", "min": 2}, "guarda": 1.35, "arranque": 0.95, "vant": {"chute": [4, -1], "chute_alto": [8, -5]},
+		"cpu": {"pesos": {"jab": 0.9, "soco_baixo": 0.6, "direto": 1.0, "chute": 1.9, "chute_alto": 1.2, "rasteira": 0.7}, "agarra": 1.3, "pulo": 0.7}},
 	"karate": {"nome": "KARATÊ", "resumo": "CONTRA-GOLPE E DEFESA PERFEITA",
-		"cadeias": {"jab": ["direto"], "chute": ["direto"], "direto": ["chute_alto", "rasteira"], "soco_baixo": ["direto", "chute"]},
-		"levanta": {"golpe": "chute_alto", "min": 1}, "contra": 1.45, "perfeita": 0.14, "arranque": 1.05},
+		"cadeias": {"jab": ["direto"], "chute": ["direto"], "direto": ["chute_alto", "rasteira"], "soco_baixo": ["direto", "chute", "gancho"]},
+		"levanta": {"golpe": "chute_alto", "min": 1}, "contra": 1.45, "perfeita": 0.14, "arranque": 1.05,
+		"cpu": {"pesos": {"jab": 0.8, "soco_baixo": 0.8, "direto": 1.9, "chute": 1.1, "chute_alto": 0.7, "rasteira": 0.8}, "defesa": 1.5, "pulo": 0.7}},
 	"agarrada": {"nome": "LUTA AGARRADA", "resumo": "AGARRÃO FORTE E DE LONGE",
-		"cadeias": {"jab": ["direto", "chute"], "soco_baixo": ["direto"], "chute": ["direto"]},
-		"levanta": {"golpe": "direto", "min": 2}, "agarra": {"dist": 10.0, "dano": 1.25}, "arranque": 0.85},
+		"cadeias": {"jab": ["direto", "chute"], "soco_baixo": ["direto", "gancho"], "chute": ["direto"]},
+		"levanta": {"golpe": "direto", "min": 2}, "agarra": {"dist": 10.0, "dano": 1.25}, "arranque": 0.85,
+		"cpu": {"pesos": {"jab": 1.2, "soco_baixo": 1.1, "direto": 1.0, "chute": 1.0, "chute_alto": 0.6, "rasteira": 0.7}, "agarra": 2.4, "pulo": 0.8}},
 	"capoeira": {"nome": "CAPOEIRA", "resumo": "CHUTES EM SEQUÊNCIA E GINGA",
-		"cadeias": {"jab": ["chute", "rasteira"], "chute": ["rasteira", "chute_alto"], "rasteira": [], "soco_baixo": ["rasteira", "chute"], "direto": ["chute"]},
-		"levanta": {"golpe": "chute_alto", "min": 2}, "arranque": 1.2, "esquiva": 0.06},
-	"armas": {"nome": "ARMAS", "resumo": "MAIS DANO COM A PONTA DA ARMA",
-		"cadeias": {"jab": ["direto", "soco_baixo"], "soco_baixo": ["direto"], "chute": ["direto"], "direto": ["chute_alto"]},
-		"levanta": {"golpe": "chute_alto", "min": 2}, "ponta": 1.15, "arranque": 0.95},
+		"cadeias": {"jab": ["chute", "rasteira"], "chute": ["rasteira", "chute_alto"], "rasteira": [], "soco_baixo": ["rasteira", "chute", "gancho"], "direto": ["chute"]},
+		"levanta": {"golpe": "chute_alto", "min": 2}, "arranque": 1.2, "esquiva": 0.06,
+		"cpu": {"pesos": {"jab": 0.5, "soco_baixo": 0.5, "direto": 0.5, "chute": 2.0, "chute_alto": 1.3, "rasteira": 1.6}, "pulo": 1.5, "recuo": 1.4}},
+	# (23/12) estilos novos: antes a mesma "ARMAS" juntava martelo, bastão, espada e quem nem arma tem
+	"haste": {"nome": "BOJUTSU", "resumo": "CONTROLA DE LONGE COM A PONTA",
+		"cadeias": {"jab": ["direto", "soco_baixo"], "soco_baixo": ["direto", "gancho"], "chute": ["direto"], "direto": ["chute_alto"]},
+		"levanta": {"golpe": "chute_alto", "min": 2}, "ponta": 1.2, "arranque": 0.9, "vant": {"direto": [5, -8], "soco_baixo": [3, -1]},
+		"cpu": {"pesos": {"jab": 0.9, "soco_baixo": 0.9, "direto": 1.9, "chute": 0.9, "chute_alto": 0.8, "rasteira": 1.0}, "agarra": 0.4, "pulo": 0.6, "recuo": 1.9}},
+	"esgrima": {"nome": "ESGRIMA", "resumo": "ACERTA E SAI ANTES DO TROCO",
+		"cadeias": {"jab": ["jab", "direto"], "soco_baixo": ["direto", "gancho"], "chute": ["direto"], "direto": ["chute_alto"]},
+		"levanta": {"golpe": "chute_alto", "min": 2}, "passo": -1, "ponta": 1.1, "perfeita": 0.12, "arranque": 1.15,
+		"cpu": {"pesos": {"jab": 1.5, "soco_baixo": 0.8, "direto": 1.7, "chute": 0.8, "chute_alto": 0.6, "rasteira": 0.7}, "agarra": 0.5, "defesa": 1.2, "recuo": 1.5}},
+	"pesado": {"nome": "PESO-PESADO", "resumo": "GOLPE FORTE NÃO PARA COM O FRACO",
+		"cadeias": {"jab": ["direto"], "soco_baixo": ["direto", "gancho"], "chute": ["direto"], "direto": ["chute_alto"]},
+		"levanta": {"golpe": "chute_alto", "min": 2}, "couraca": ["direto", "chute_alto"], "guarda": 1.2, "arranque": 0.85, "vant": {"direto": [8, -5], "chute_alto": [10, -7]},
+		"cpu": {"pesos": {"jab": 0.6, "soco_baixo": 0.7, "direto": 2.0, "chute": 0.8, "chute_alto": 1.5, "rasteira": 0.9}, "agarra": 1.2, "pulo": 0.4, "recuo": 0.6}},
+	"kali": {"nome": "KALI", "resumo": "CORTA, GRUDA E CONTINUA",
+		"cadeias": {"jab": ["jab", "soco_baixo", "chute", "direto"], "soco_baixo": ["jab", "chute", "direto", "gancho"], "chute": ["direto"], "direto": ["rasteira"]},
+		"na_defesa": true, "passo": 1, "arranque": 1.1,
+		"cpu": {"pesos": {"jab": 2.0, "soco_baixo": 1.7, "direto": 0.9, "chute": 1.0, "chute_alto": 0.3, "rasteira": 0.9}, "pulo": 0.7, "recuo": 0.6}},
+	"kung_fu": {"nome": "KUNG FU", "resumo": "GOLPE FRACO VIRA PULO",
+		"cadeias": {"jab": ["jab", "chute"], "soco_baixo": ["chute", "gancho"], "chute": ["chute_alto", "direto"], "direto": ["chute_alto"]},
+		"levanta": {"golpe": "chute_alto", "min": 2}, "pula": true, "arranque": 1.15, "esquiva": 0.06,
+		"cpu": {"pesos": {"jab": 1.2, "soco_baixo": 0.8, "direto": 0.7, "chute": 1.7, "chute_alto": 0.9, "rasteira": 0.6}, "agarra": 0.6, "pulo": 2.2}},
 }
 
 const DE := {
-	"YSOLDE": "muay_thai", "MORROWEN": "agarrada", "CALYX": "capoeira", "GRAEL": "agarrada", "VESPERA": "armas",
-	"OGRUM": "agarrada", "CRYSSE": "armas", "QUILLON": "karate", "THALLOW": "agarrada", "ODRANE": "agarrada",
-	"VESSRA": "karate", "ISKRA": "armas", "VAELOR": "armas", "KESSA": "boxe", "NYRA": "karate", "SAEL": "karate",
-	"CASSIO": "boxe", "THOR": "armas", "VARKO": "boxe", "TISNE": "capoeira", "ROMA": "boxe", "LIMIAR": "muay_thai",
-	"HEXAGOR": "armas", "SOLENNAR": "muay_thai",
+	"YSOLDE": "muay_thai", "LIMIAR": "muay_thai", "SOLENNAR": "muay_thai",
+	"MORROWEN": "agarrada", "GRAEL": "agarrada", "ODRANE": "agarrada",
+	"CASSIO": "boxe", "VARKO": "boxe", "ROMA": "boxe", "KESSA": "boxe",
+	"CALYX": "capoeira", "TISNE": "capoeira",
+	"SAEL": "karate",
+	"CRYSSE": "haste", "ISKRA": "haste",
+	"QUILLON": "esgrima", "VAELOR": "esgrima",
+	"THOR": "pesado", "OGRUM": "pesado", "HEXAGOR": "pesado",
+	"THALLOW": "kali", "VESSRA": "kali", "NYRA": "kali",
+	"VESPERA": "kung_fu",
 }
+
+## as sequências ficaram maiores: menos dano por golpe mantém o round em uns 40 s
+const DANO_GERAL := 0.95
 
 ## ajuste fino do equilíbrio (medido em torneio de todos contra todos com a CPU): [dano que causa, dano que recebe]
 const AJUSTE := {
-	"CALYX": [1.048, 0.955],
-	"CASSIO": [0.957, 1.045],
-	"CRYSSE": [0.815, 1.228],
-	"GRAEL": [1.029, 0.972],
-	"HEXAGOR": [0.910, 1.100],
-	"ISKRA": [1.065, 0.939],
-	"KESSA": [1.089, 0.919],
-	"LIMIAR": [1.030, 0.971],
-	"MORROWEN": [1.006, 0.994],
-	"NYRA": [0.959, 1.043],
-	"ODRANE": [1.052, 0.951],
-	"OGRUM": [1.072, 0.933],
-	"QUILLON": [1.037, 0.965],
-	"ROMA": [1.214, 0.824],
-	"SAEL": [0.966, 1.035],
-	"THALLOW": [0.985, 1.015],
-	"THOR": [0.938, 1.066],
-	"TISNE": [0.911, 1.098],
-	"VAELOR": [0.958, 1.044],
-	"VARKO": [1.047, 0.955],
-	"VESPERA": [0.952, 1.050],
-	"VESSRA": [0.992, 1.008],
-	"YSOLDE": [0.945, 1.058],
+	"CALYX": [1.030, 0.971],
+	"CASSIO": [1.039, 0.963],
+	"CRYSSE": [0.827, 1.210],
+	"GRAEL": [0.999, 1.001],
+	"HEXAGOR": [0.995, 1.005],
+	"ISKRA": [1.072, 0.932],
+	"KESSA": [1.082, 0.924],
+	"LIMIAR": [1.043, 0.958],
+	"MORROWEN": [1.043, 0.959],
+	"NYRA": [0.970, 1.031],
+	"ODRANE": [1.135, 0.881],
+	"OGRUM": [1.032, 0.969],
+	"QUILLON": [1.022, 0.979],
+	"ROMA": [1.190, 0.840],
+	"SAEL": [0.922, 1.085],
+	"THALLOW": [0.948, 1.055],
+	"THOR": [0.945, 1.058],
+	"TISNE": [0.934, 1.071],
+	"VAELOR": [0.803, 1.245],
+	"VARKO": [1.120, 0.893],
+	"VESPERA": [0.968, 1.033],
+	"VESSRA": [0.999, 1.001],
+	"YSOLDE": [0.972, 1.029],
 }
 
 static func forca(id: String) -> float: return float(AJUSTE[id][0]) if AJUSTE.has(id) else 1.0
-static func pele(id: String) -> float: return float(AJUSTE[id][1]) if AJUSTE.has(id) else 1.0
+static func pele(id: String) -> float: return DANO_GERAL * (float(AJUSTE[id][1]) if AJUSTE.has(id) else 1.0)
 
 static func de(id: String) -> Dictionary:
 	return LISTA.get(DE.get(id, "boxe"), {})

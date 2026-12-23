@@ -123,7 +123,23 @@
     "Nos lixões, as crianças agora dormem sem medo. Toda noite, uma alcateia de ferro-velho dá a volta no acampamento, e o maior dos lobos tem a ponta do pelo preta."
    ],
    "provocacao": "Coisa quebrada não me assusta. Eu conserto, ou então eu visto.",
-   "resposta_ao_rei": "O seu trono é sucata, Rei. E sucata é comigo."
+   "resposta_ao_rei": "O seu trono é sucata, Rei. E sucata é comigo.",
+   "skins": {
+    "futurista": {
+     "motivo": "Varko cresceu nos lixões sob a cidade caída, catando o que os deuses jogavam fora. Numa carcaça de máquina achou um estilhaço que bufava. Desde então a sucata obedece a ele, e de noite a manada pede que ele fareje o resto do cristal.",
+     "final": [
+      "Quando o Rei cai, sobra do trono um monte de cacos. Varko escolhe os melhores, sopra a poeira e encaixa um por um na máscara do rinoceronte.",
+      "Nos lixões, as crianças agora dormem sem medo. Toda noite, uma manada de ferro-velho dá a volta no acampamento, e o maior dos rinocerontes tem a ponta do chifre acesa."
+     ]
+    },
+    "propria": {
+     "motivo": "Varko cresceu nos lixões sob a cidade caída, catando o que os deuses jogavam fora. Numa carcaça de máquina achou um estilhaço que rosnava. Desde então a sucata obedece a ele, e de noite o bando pede que ele fareje o resto do cristal.",
+     "final": [
+      "Quando o Rei cai, sobra do trono um monte de cacos. Varko escolhe os melhores, sopra a poeira e encaixa um por um na máscara do crocodilo.",
+      "Nos lixões, as crianças agora dormem sem medo. Toda noite, um bando de ferro-velho dá a volta no acampamento, e o maior dos crocodilos tem escamas de pneu."
+     ]
+    }
+   }
   },
   "TISNE": {
    "motivo": "No dia em que o cristal rachou, o sol piscou. Na pedra queimada do pátio ficou a sombra de alguém que ninguém lembra, e a sombra se levantou. Tisne procura quem ele era antes de ser mancha.",
@@ -213,7 +229,37 @@
     "Mas quando o céu racha em algum lugar, seis rugidos respondem de seis mundos diferentes. E a sombra de um gigante aparece no horizonte."
    ],
    "provocacao": "Você lutou contra um. Faltam cinco.",
-   "resposta_ao_rei": "Você quis ser um só com o cristal. Nós somos seis, e somos um."
+   "resposta_ao_rei": "Você quis ser um só com o cristal. Nós somos seis, e somos um.",
+   "skins": {
+    "fossil": {
+     "motivo": "Um dos estilhaços caiu num cemitério de feras, e o âmbar derretido acordou os ossos. Seis esqueletos de seis mundos se fecharam em volta dele e viraram um gigante, que marcha até as ruínas para que nenhum mundo acabe como eles acabaram.",
+     "final": [
+      "HEXAGOR crava a espada ao lado do cristal e, pela primeira vez, ninguém manda as seis ossadas se separarem. Elas é que decidem: cada uma volta para a terra onde foi enterrada, levando um fio da luz.",
+      "Mas quando o céu racha em algum lugar, seis rugidos respondem de seis mundos diferentes. E a sombra de um gigante aparece no horizonte."
+     ]
+    },
+    "enxame": {
+     "motivo": "Um dos estilhaços caiu dentro de uma colmeia-máquina, e seis castas de seis mundos se fecharam em volta dele. Sozinha, cada uma guardava só o próprio ninho. Juntas viraram um gigante, que marcha até as ruínas para que nenhum mundo caia.",
+     "final": [
+      "HEXAGOR crava a espada ao lado do cristal e, pela primeira vez, nenhuma rainha manda o enxame se separar. Ele é que decide: cada casta volta para o seu ninho levando um fio da luz.",
+      "Mas quando o céu racha em algum lugar, seis rugidos respondem de seis mundos diferentes. E a sombra de um gigante aparece no horizonte."
+     ]
+    },
+    "mare": {
+     "motivo": "Um dos estilhaços afundou até onde a luz não chega. Seis feras de seis mares se fecharam em volta daquele brilho e viraram um gigante, que subiu até as ruínas para que nenhum mundo afunde como a cidade afundou.",
+     "final": [
+      "HEXAGOR crava a espada ao lado do cristal e, pela primeira vez, a maré não puxa as seis feras de volta. Elas é que decidem: cada uma mergulha no seu mar levando um fio da luz.",
+      "Mas quando o céu racha em algum lugar, seis rugidos respondem de seis mundos diferentes. E a sombra de um gigante aparece no horizonte."
+     ]
+    },
+    "hidra": {
+     "motivo": "A hidra de ferro engoliu um dos estilhaços, e cada uma das seis cabeças acordou com uma vontade. Brigaram por cem noites até descobrir que queriam a mesma coisa: marchar até as ruínas para que nenhum mundo caia como a cidade caiu.",
+     "final": [
+      "HEXAGOR crava a espada ao lado do cristal e, pela primeira vez, as seis cabeças concordam em ficar quietas. Depois cada uma escolhe um mundo para vigiar, levando um fio da luz.",
+      "Mas quando o céu racha em algum lugar, seis rugidos respondem de seis mundos diferentes. E a sombra de um gigante aparece no horizonte."
+     ]
+    }
+   }
   }
  },
  "rivalidades": [

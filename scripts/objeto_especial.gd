@@ -367,7 +367,7 @@ func _raizes(dt: float) -> void:
 					a.vel = Vector2.ZERO
 					Som.tocar("queda", -6.0, 0.0)
 			elif absf(a.position.x - position.x) < 70.0:
-				var g2 := _golpe({"dano": float(esp.get("dano_chao", 40.0)), "empurra": 260.0, "atordoa": 0.35})
+				var g2 := _golpe({"dano": float(esp.get("dano_chao", 40.0)), "empurra": 260.0, "atordoa": 0.75, "prende": 0.0})
 				_bater(g2, a.posicao_osso("spine_01"))
 	if pegou and a: p["pega"] = true; p["alvo"] = (a.posicao_osso("pelvis") - position) * Vector2(dir, 1)
 	if t_fase >= (0.62 if pegou else 0.4):

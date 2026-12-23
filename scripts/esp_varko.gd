@@ -2,6 +2,7 @@ extends RefCounted
 ## Especiais de VARKO. O estado do especial em andamento fica em l.ef (zerado a cada uso).
 ##  varko_bocarra: crava a manopla no chão; a cabeça gigante de sucata se junta, abre a boca (aviso) e fecha a mordida
 ##  varko_matilha: vira lobo, avança e emenda serra, corrente, marreta e garras; só continua enquanto acertar
+## Cada skin é outro animal (FUTURISTA rinoceronte, FERRO-VELHO crocodilo): muda a folha, os golpes são os mesmos (skins.gd)
 ## As ações lobo_* moram na folha do próprio Varko: qualquer outra ação (apanhar, defender...) já é a forma humana.
 
 const SUCATA := "res://assets/varko/pixel/extra/sucatao.json"
@@ -27,9 +28,9 @@ const VEL_LOBO := 1.45
 class Cabeca extends Node2D:
 	var boneco: Sprites.Boneco
 	var solta := false          # true = desabando sozinha
-	func _init() -> void:
+	func _init(folha: String) -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		boneco = Sprites.Boneco.new(SUCATA); add_child(boneco)
+		boneco = Sprites.Boneco.new(folha); add_child(boneco)
 		boneco.tocar("bocarra", VEL_CAB, true)
 		z_index = 20
 	func quadro() -> float: return boneco.t * Q
@@ -54,7 +55,7 @@ static func _matar(ef: Dictionary) -> void:
 static func iniciar(l: Lutador, _vel: float) -> void:
 	l.ef["fase"] = "comeca"
 	if l.esp.get("tipo", "") == "varko_bocarra":
-		Sprites.carregar(SUCATA)
+		l.ef["folha"] = Skins.extra(SUCATA, l.personagem, l.jogador); Sprites.carregar(l.ef["folha"])
 		l.tocar("special", VEL_ESP, true)
 	else:
 		l.tocar("vira_lobo", 1.8, true)
@@ -75,7 +76,7 @@ static func _bocarra(l: Lutador, dt: float) -> int:
 			if q >= 4.0:
 				ef["fase"] = "junta"
 				var d := float(Especiais._forca(l, l.esp.get("dist_fraco", 14.0), l.esp.get("dist_forte", 44.0)))
-				var c := Cabeca.new()
+				var c := Cabeca.new(ef["folha"])
 				c.position = Vector2(roundf(l.position.x + l.olhando * d), 0.0)
 				c.boneco.olhando = l.olhando
 				Especiais._pai(l).add_child(c)
@@ -144,10 +145,10 @@ static func _matilha(l: Lutador, dt: float) -> int:
 			if float(ef["andou"]) >= mx - 0.5 or falta <= 0.5: _proximo(l, 0)
 		"golpes":
 			var i: int = ef["i"]; var g0: Dictionary = LOBO[i]
-			# chega para dentro no começo de cada golpe
+			# ajusta a distância no começo de cada golpe (negativo = recua para a ponta da arma pegar em cheio)
 			var passo_px := float(ef.get("passo_px", 0.0))
-			if passo_px > 0.0:
-				var d := minf(passo_px, 460.0 * dt); ef["passo_px"] = passo_px - d
+			if passo_px != 0.0:
+				var d := clampf(passo_px, -460.0 * dt, 460.0 * dt); ef["passo_px"] = passo_px - d
 				l.position.x += l.olhando * d; l._limitar()
 			var a0: float = g0["ativo"][0]; var a1: float = g0["ativo"][1]
 			if q >= a0 - 0.5 and not ef.get("zuniu", false):
@@ -192,7 +193,8 @@ static func _proximo(l: Lutador, i: int) -> void:
 	if LOBO[i]["anim"] != "": l.tocar(LOBO[i]["anim"], VEL_LOBO, true)
 	ef["passo_px"] = 0.0
 	if l.oponente:
-		ef["passo_px"] = clampf((l.oponente.position.x - l.position.x) * l.olhando - float(LOBO[i]["dist"]), 0.0, 40.0)
+		var recuo := -40.0 if i in [1, 2] else 0.0      # corrente e marreta são compridas: coladas, passariam por trás do adversário
+		ef["passo_px"] = clampf((l.oponente.position.x - l.position.x) * l.olhando - float(LOBO[i]["dist"]), recuo, 40.0)
 
 static func _volta(l: Lutador, extra: float) -> void:
 	l.ef["fase"] = "volta"; l.ef["extra"] = extra

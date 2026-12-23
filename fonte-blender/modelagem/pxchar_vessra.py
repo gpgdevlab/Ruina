@@ -1,56 +1,32 @@
-"""Plugin do render pixel (pixel_render.py / pixelB_style.py) para VESSRA, a Andarilha das Dunas.
-Categorias: tecido (roupa de tecido cru), lenco (capuz/capa/lenço areia), veu (pano do rosto, marrom), couro
-(tiras ocre/marrom, botas, luvas, joelheiras), cobre (óculos, respirador, fivelas, rebites), osso (adaga curva),
-ambar (lentes, brilho fraco)."""
+"""Rampas de pixel de VESSRA (traje canelado, dreads e lenço de linho). VISUAIS guarda as roupas extras: cada uma troca só as rampas, sem renderizar de novo."""
 import numpy as np
-
+def c(nome, pal, thr=(.18, .48, .80), line=None, **k):
+    d = dict(nome=nome, pal=[tuple(p) for p in pal], thr=list(thr), kd=.78, ka=.22, ks=0., sp=1, crev=0., line=line or tuple(int(v * .38) for v in pal[0])); d.update(k); return d
 CATS = [
-    # (17/12) visual novo: macacão areia-terra mais escuro, xale de gaze cinza-areia, rosto e locs à mostra
-    dict(nome="tecido", pal=[(66, 52, 40), (108, 88, 66), (150, 126, 96), (188, 164, 128), (218, 198, 162)],
-         thr=[0.12, 0.36, 0.62, 0.88], kd=0.78, ka=0.22, ks=0.0, sp=1, crev=0.8, line=(34, 22, 14)),
-    dict(nome="lenco", pal=[(70, 64, 56), (110, 102, 90), (150, 142, 126), (186, 178, 160), (214, 208, 192)],
-         thr=[0.12, 0.36, 0.62, 0.88], kd=0.78, ka=0.22, ks=0.0, sp=1, crev=0.8, line=(40, 24, 10)),
-    dict(nome="veu", pal=[(36, 24, 16), (62, 42, 28), (94, 66, 44), (128, 94, 64)],
-         thr=[0.16, 0.45, 0.78], kd=0.78, ka=0.22, ks=0.0, sp=1, crev=0.9, line=(18, 10, 6)),
-    dict(nome="couro", pal=[(44, 36, 28), (76, 62, 48), (112, 94, 74), (148, 128, 102), (180, 162, 134)],
-         thr=[0.14, 0.40, 0.68, 0.92], kd=0.78, ka=0.22, ks=0.12, sp=10, crev=0.6, line=(24, 10, 4), voto=1.3),
-    dict(nome="cobre", pal=[(38, 34, 30), (68, 62, 54), (104, 96, 84), (144, 136, 122), (190, 184, 170)],
-         thr=[0.16, 0.44, 0.74, 0.97], kd=0.72, ka=0.28, ks=0.6, sp=26, crev=0.4, line=(30, 10, 4), voto=2.0),
-    dict(nome="osso", pal=[(110, 94, 70), (162, 146, 114), (212, 198, 164), (242, 234, 210)],
-         thr=[0.16, 0.44, 0.76], kd=0.62, ka=0.40, ks=0.15, sp=12, crev=1.0, line=(44, 32, 20), voto=1.6),
-    dict(nome="pele", pal=[(34, 20, 16), (62, 38, 28), (96, 62, 44), (132, 92, 66)],
-         thr=[0.16, 0.45, 0.78], kd=0.75, ka=0.25, ks=0.15, sp=10, crev=0.6, line=(14, 7, 5), voto=1.6),
-    dict(nome="cabelo", pal=[(10, 8, 8), (24, 18, 16), (44, 34, 28)],
-         thr=[0.30, 0.75], kd=0.75, ka=0.25, ks=0.3, sp=14, crev=0.5, line=(4, 3, 3), voto=1.8),
-    dict(nome="ambar", pal=[(150, 80, 14), (214, 136, 36), (250, 200, 110)], glow=True,
-         thr=[0.3, 0.8], line=(60, 26, 6), voto=6.0),
+    c("pele", [(52, 28, 32), (92, 54, 46), (136, 86, 64), (182, 126, 92)], (.10, .34, .70), line=(20, 10, 14)),
+    c("tecido", [(44, 36, 42), (78, 66, 66), (118, 102, 94), (164, 146, 128)], (.14, .42, .76)),
+    c("sulco", [(24, 18, 26), (42, 34, 42), (64, 54, 60)], (.30, .75)),
+    c("lenco", [(134, 104, 80), (192, 160, 120), (232, 206, 162), (254, 240, 210)], (.12, .38, .72)),
+    c("lencob", [(108, 78, 62), (158, 124, 92), (202, 170, 128), (236, 212, 172)], (.12, .38, .72)),
+    c("couro", [(44, 24, 20), (80, 46, 32), (122, 74, 48), (168, 112, 72)]),
+    c("cobre", [(82, 36, 22), (150, 74, 38), (216, 126, 66), (252, 196, 126)], (.18, .46, .80), ks=.5, sp=24, voto=1.4),
+    c("osso", [(126, 110, 92), (190, 176, 148), (236, 226, 200), (255, 252, 240)], (.10, .32, .64), voto=1.5),
+    c("cabelo", [(16, 12, 20), (34, 26, 36), (60, 48, 58), (96, 80, 88)], (.18, .50, .86)),
+    c("escuro", [(16, 12, 18), (28, 20, 28)], (.9,), voto=1.5),
+    c("sobrancelha", [(18, 12, 18), (36, 24, 30)], (.55,), voto=1.5),
+    c("boca", [(92, 38, 42), (134, 62, 58), (170, 90, 80)], (.12, .55), voto=3.),
+    c("olho", [(206, 216, 232), (240, 245, 252), (255, 255, 255)], (.02, .30), line=(24, 14, 20), voto=1.7),
+    c("iris", [(24, 104, 236), (92, 188, 255)], (.45,), voto=2.6, fixo=True),
 ]
-GLOW_MIN = 0.07
-
-
-def lum(c): return c[..., 0] * 0.2126 + c[..., 1] * 0.7152 + c[..., 2] * 0.0722
-
-
+VISUAIS = {
+    "futurista": dict(tecido=[(20, 24, 36), (38, 44, 62), (66, 76, 100), (110, 122, 150)], sulco=[(150, 60, 10), (226, 104, 18), (255, 160, 52)], lenco=[(150, 56, 14), (220, 98, 22), (255, 150, 46), (255, 210, 120)], lencob=[(104, 34, 14), (166, 64, 20), (222, 104, 34), (252, 160, 80)], couro=[(26, 28, 40), (50, 54, 72), (84, 90, 114), (130, 138, 164)], cobre=[(96, 104, 126), (160, 170, 192), (222, 230, 242), (255, 255, 255)], osso=[(120, 134, 160), (184, 198, 218), (232, 240, 250), (255, 255, 255)], iris=[(236, 120, 14), (255, 206, 80)]),
+    "noite_dunas": dict(tecido=[(16, 16, 40), (30, 34, 68), (54, 62, 108), (92, 106, 160)], sulco=[(8, 8, 22), (16, 18, 40), (30, 34, 66)], lenco=[(34, 40, 86), (58, 68, 128), (94, 110, 176), (146, 164, 220)], lencob=[(24, 28, 64), (42, 50, 98), (70, 84, 140), (110, 128, 186)], couro=[(18, 16, 28), (34, 30, 48), (58, 54, 76), (92, 88, 114)], cobre=[(60, 68, 94), (112, 124, 154), (180, 192, 218), (232, 240, 252)], osso=[(92, 100, 130), (150, 160, 190), (208, 218, 240), (248, 252, 255)], pele=[(34, 22, 34), (62, 44, 58), (98, 74, 84), (142, 114, 118)], iris=[(86, 214, 240), (206, 250, 255)]),
+}
+def visual(nome):
+    """a mesma lista de materiais com as rampas da roupa"""
+    m = VISUAIS.get(nome, {}); return [dict(k, pal=m[k["nome"]], line=tuple(int(v * .38) for v in m[k["nome"]][0])) if k["nome"] in m else dict(k) for k in CATS]
 def classify(matname, alb, emi, cats, idx):
-    h, w = alb.shape[:2]
-    cat = np.full((h, w), -1, np.int16)
-    L = lum(alb); E = lum(emi)
-    tec = matname == "vessra_tecido"
-    cat[tec] = idx["tecido"]
-    cat[tec & (L < 0.12)] = idx["couro"]          # botas, luvas, joelheiras (albedo escuro)
-    # (17/12) a cabeça tem material próprio (vessra_pele): a faixa escura do tecido não vira mais "veu"
-    cat[matname == "vessra_lenco"] = idx["lenco"]
-    cat[matname == "vessra_veu"] = idx["veu"]
-    cat[matname == "vessra_couro"] = idx["couro"]
-    cat[matname == "vessra_pele"] = idx["pele"]
-    cat[matname == "vessra_cabelo"] = idx["cabelo"]
-    cat[matname == "vessra_cobre"] = idx["cobre"]
-    cat[matname == "vessra_osso"] = idx["osso"]
-    cat[(matname == "vessra_ambar") | ((matname != "") & (E > GLOW_MIN))] = idx["ambar"]
+    cat = np.full(alb.shape[:2], -1, np.int16)
+    for n in idx: cat[np.char.endswith(matname.astype(str), "_" + n)] = idx[n]
     return cat
-
-
-def prep(arm, S):
-    import bpy
-    for o in bpy.data.objects:
-        if o.type == "MESH" and o.parent == arm: o.hide_render = False
+def prep(arm, S): pass

@@ -159,7 +159,7 @@ static func duelo(l: Lutador, dt: float) -> int:
 				_mirar(f, 5.0, 17.0)
 				if f: f.p["rastro"] = true
 			if t >= 0.16 and t < 0.30 and Especiais._op_ok(l):
-				if _acertar_lamina(l, Especiais._g(l, {"dano": float(l.esp.get("dano", 40.0)), "atordoa": 0.42, "empurra": 50.0, "hitstop": 0.1})):
+				if _acertar_lamina(l, Especiais._g(l, {"dano": float(l.esp.get("dano", 40.0)), "atordoa": 0.62, "empurra": 50.0, "hitstop": 0.1})):
 					ef["tocou"] = true
 					_estouro(l, ef["t_ponto"], 6, false)
 			if t >= 0.30 and not ef.get("volta", false):

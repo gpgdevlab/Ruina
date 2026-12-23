@@ -1,30 +1,36 @@
-# Ruína Arcana
+# RUINA
 
 Jogo de luta 2D em pixel art, feito com Godot 4.8 e Blender. Código e artes abertos.
 
 ![Tela de título](docs/titulo.png)
 
+## Baixar e jogar
+Para Windows 64 bits, sem instalar nada:
+
+1. Baixe o **Ruina-windows.zip** na página de **[Releases](https://github.com/gpgdevlab/Ruina/releases)** e extraia a pasta.
+2. Abra o **Ruina.exe**. Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações** e em
+   **Executar assim mesmo**: o aviso aparece porque o arquivo não tem assinatura digital.
+
+## O que tem no jogo
 - **23 lutadores** e um chefe final, cada um com dois golpes especiais próprios
-- Golpes animados respeitando o corpo: joelhos, quadril, tronco e pés se movem juntos, e capas e casacos balançam
-- Parceiros que entram na luta, como o Ollo, o dragão-azul do detetive Cássio
+- **10 estilos de luta**, do boxe à capoeira e à esgrima, cada um com as suas sequências e a sua vantagem
+- **Pelo menos três roupas por lutador.** No Varko e no Hexagor, algumas trocam até o bicho ou o robô inteiro, e a luta continua igual
 - **19 cenários** animados, escolhidos num mapa com 6 planetas
 - Modos **versus** (contra a CPU, com três dificuldades, ou outra pessoa no mesmo computador), **treino** e **história**
+- **Treino com números:** preparação, tempo ativo, recuperação e vantagem de cada golpe, com as áreas de acerto na tela
 - Teclado e controles de Xbox e PlayStation, com botões configuráveis
 
 | | |
 |---|---|
+| ![Escolha de lutador](docs/escolha.png) | ![Tela de VS: Cássio contra o Hexagor Hidra](docs/vs.png) |
 | ![Mapa dos mundos](docs/mundos.png) | ![Escolha do palco dentro do planeta](docs/planeta.png) |
-| ![Escolha de lutador](docs/escolha.png) | ![Cássio e Ollo no Bosque de Ouro e Prata](docs/bosque.png) |
-| ![Vaelor e Kessa na Cidadela da Chama Verde](docs/cidadela.png) | ![Thor e Roma no Monte Olimpo](docs/olimpo.png) |
-| ![Nyra e Sael no Hangar da Nave-Fortaleza](docs/hangar.png) | ![Limiar e Tisne no Feixe Caído](docs/feixe.png) |
+| ![Cássio atira em Thallow no Bosque de Ouro e Prata, com o Ollo ao lado](docs/bosque.png) | ![Vaelor e Kessa na Cidadela da Chama Verde](docs/cidadela.png) |
+| ![Thor levanta Roma com o gancho no Monte Olimpo](docs/olimpo.png) | ![Nyra dá uma descarga em Sael no Hangar da Nave-Fortaleza](docs/hangar.png) |
+| ![Tisne acerta Limiar no Feixe Caído](docs/feixe.png) | ![O rinoceronte de sucata do Varko morde o Hexagor Hidra em Valmaris, a cidade afogada](docs/valmaris.png) |
 
-## Como abrir
-1. Baixe o [Godot 4.8](https://godotengine.org/download) (versão padrão).
-2. Clone ou baixe este repositório e importe o arquivo `project.godot`.
-3. Aperte **F5**. Na primeira vez, o Godot leva alguns instantes importando as imagens.
+As seis versões do Hexagor: normal, furtivo, Fóssil, Enxame, Maré e Hidra.
 
-Para gerar o executável de Windows, instale os modelos de exportação (**Editor > Gerenciar modelos de exportação**) e use
-**Projeto > Exportar > Windows Desktop**.
+![As seis versões do Hexagor lado a lado](docs/skins.png)
 
 ## Comandos
 | Ação | Jogador 1 | Jogador 2 |
@@ -32,22 +38,42 @@ Para gerar o executável de Windows, instale os modelos de exportação (**Edito
 | Andar, pular e agachar | `A` `D` `W` `S` | Setas |
 | Soco fraco e forte | `J` `K` | `Num 1` `Num 2` |
 | Chute fraco e forte | `U` `I` | `Num 4` `Num 5` |
+| Gancho (levanta o rival e tira do ar quem pula) | `S` + `K` | `Baixo` + `Num 2` |
 | Defender | Segurar para trás | Segurar para trás |
 | Agarrar (perto do rival) | Frente + `K` | Frente + `Num 2` |
+| Trocar a roupa (na escolha) | `K` | `Num 2` |
 
-`Esc` pausa e `F11` alterna a tela cheia. Teclas, volume e modo de tela mudam em **Opções**. A lista completa de
-especiais está no [LEIA-ME.txt](LEIA-ME.txt), e os de cada lutador aparecem na tela de escolha.
+Para emendar uma sequência, aperte o próximo golpe enquanto o anterior ainda está batendo. `Esc` pausa e `F11` alterna a tela
+cheia. Teclas, volume e modo de tela mudam em **Opções**. Os especiais de cada lutador aparecem na tela de escolha, e a lista
+completa está no [LEIA-ME.txt](LEIA-ME.txt).
+
+No treino, `TAB` muda o que o boneco faz, `F1` mostra ou esconde as áreas de acerto e `F4` volta às posições.
+
+![Modo treino, com os números do golpe na faixa de baixo](docs/treino.png)
+
+## Abrir o projeto no Godot
+1. Baixe o [Godot 4.8](https://godotengine.org/download) (versão padrão).
+2. Baixe o projeto, de um destes jeitos:
+   - **ZIP:** botão **Code > Download ZIP** (mais de 300 MB, já com imagens e sons).
+   - **Git:** instale antes o [Git LFS](https://git-lfs.com) e rode `git lfs install`. Sem ele, o clone vem com arquivos de texto
+     no lugar das imagens e dos sons, e o jogo não abre direito.
+3. Importe o arquivo `project.godot` e aperte **F5**. Na primeira vez, o Godot leva alguns instantes importando as imagens.
+
+Para gerar o executável de Windows, instale os modelos de exportação (**Editor > Gerenciar modelos de exportação**) e use
+**Projeto > Exportar > Windows Desktop**.
 
 ## O que tem em cada pasta
 | Pasta | Conteúdo |
 |---|---|
 | `scripts/`, `scenes/`, `shaders/` | O jogo em si |
 | `assets/` | Sprites, cenários, sons, fontes e interface |
-| `data/` | Textos da história, alcance e tempo dos golpes |
-| `tools/` | Ferramentas de medição, de checagem das animações e o gerador dos sons |
+| `data/` | Textos da história, planetas, alcance e tempo dos golpes |
+| `tools/` | Medição dos golpes, torneio entre CPUs, testes e o gerador dos sons |
+| `docs/` | Imagens desta página e a [análise do combate](docs/analise-do-combate.md): o que foi medido e o que mudou |
 | `fonte-blender/` | Modelos e scripts que geram os sprites ([guia](fonte-blender/LEIA-ME.md)) |
 
-Um cenário novo é só uma pasta em `assets/cenarios/`: o jogo a encontra sozinho. Para escolher o planeta e o lugar dele no mapa, ponha uma linha em `data/planetas.json` (sem isso, ele aparece em A Ruína).
+Um cenário novo é só uma pasta em `assets/cenarios/`: o jogo a encontra sozinho. Para escolher o planeta e o lugar dele no mapa,
+ponha uma linha em `data/planetas.json` (sem isso, ele aparece em A Ruína).
 
 ## Licença
 - **Código:** [GPL-3.0 ou posterior](LICENSE)

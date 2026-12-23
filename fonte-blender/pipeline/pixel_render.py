@@ -255,8 +255,9 @@ def main():
     bpy.ops.wm.open_mainfile(filepath=bp)
     print("BLEND", bp)
     arm = [o for o in bpy.data.objects if o.type == "ARMATURE"][0]
-    if cid == "ysolde": prep_ysolde(arm)
-    elif cid == "morrowen": prep_morrowen(arm)
+    novo = os.path.exists(os.path.join(MODELAGEM, "pxchar_%s.py" % cid))      # remodelado: as poses já vêm prontas do pano.py
+    if cid == "ysolde" and not novo: prep_ysolde(arm)
+    elif cid == "morrowen" and not novo: prep_morrowen(arm)
     else:   # personagens novos: pxchar_<id>.prep(arm, S) opcional
         import importlib
         mod = importlib.import_module("pxchar_" + cid)
@@ -298,6 +299,7 @@ def main():
             root = arm.matrix_world @ arm.pose.bones["pelvis"].head
             arm.animation_data.action = act; arm.animation_data.action_slot = act.slots[0]
             sc.frame_set(f0)
+        if props.pop("origem_zero", 0): root = Vector((0.0, 0.0, 0.0))      # a action já está nas coordenadas do sprite do jogo
         org4 = pr.px4([(root.x, root.y, 0.0)])[0]
         ox4, oy4 = int(round(org4[0])), int(round(org4[1]))       # a origem cai num canto de bloco 4x4
         orgf = np.array([ox4, oy4], np.float64) / ss              # origem em px finais do canvas (inteira)
@@ -356,7 +358,7 @@ def main():
             rgba = ST.stylize(raw, style_cfg)
             ST.save_png(os.path.join(out, "frames", name + ".png"), rgba)
             ossos = {}
-            for b in list(BONES) + (["arma"] if "arma" in arm.pose.bones else []):      # "arma": ponta da arma, se o esqueleto tiver
+            for b in list(BONES) + [b.name for b in arm.pose.bones if b.name in ("arma", "arma_l")]:      # ponta da arma da mão direita e da esquerda, se o esqueleto tiver
                 pb = arm.pose.bones[b]
                 p = (pb.head + pb.tail) / 2 if b in MID else pb.head
                 q = pr.px4([tuple(arm.matrix_world @ p)])[0] / ss
