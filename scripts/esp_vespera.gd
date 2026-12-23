@@ -209,7 +209,7 @@ static func fantasma(l: Lutador) -> void:
 	m.set_shader_parameter("regiao", Vector4(at.region.position.x / tam.x, at.region.position.y / tam.y,
 		(at.region.end.x - 0.5) / tam.x, (at.region.end.y - 0.5) / tam.y))
 	g.material = m
-	l.get_parent().add_child(g)
+	l.get_parent().add_child(g); LuzEfeitos.acender(g)
 	var tw := g.create_tween()
 	tw.tween_method(func(v: float) -> void: m.set_shader_parameter("alfa", v), 1.0, 0.0, 0.32).set_delay(0.06)
 	tw.tween_callback(g.queue_free)

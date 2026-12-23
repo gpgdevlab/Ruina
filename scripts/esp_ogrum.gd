@@ -158,7 +158,7 @@ static func armadura_iniciar(l: Lutador) -> void:
 	var pele := PeleBasalto.new()
 	pele.lutador = l
 	pele.pintar(PAL_ROUPA.get(_roupa(l), {}))
-	l.boneco.pivo.add_child(pele)
+	l.boneco.pivo.add_child(pele); LuzEfeitos.acender(pele)
 	(l.ef.get_or_add("fx", []) as Array).append(pele)
 	l.ef["pele"] = pele
 	tocar(l, "pisada", Vector2(l.position.x, 0), 0.45, {})

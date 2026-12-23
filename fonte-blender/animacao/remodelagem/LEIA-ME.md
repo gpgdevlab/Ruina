@@ -96,3 +96,5 @@ Olho, runa, lava, cristal e lâmina de fogo acendem no jogo: não escurecem com 
 2. `../../pipeline/luz.py <id>` grava o mapa de luz de cada folha em `assets/<id>/pixel/luz/`. Arma com energia viva (a espada do Vaelor,
    o martelo do Thor) entra em `ARMA`, no mesmo arquivo, e o jogo desenha a energia a cada instante em cima do osso `arma`;
 3. no jogo, `scripts/luz_propria.gd` entrega o mapa e `shaders/luz.gdshaderinc` faz a luz, na luta, na seleção e no reflexo do chão.
+
+A luz dos especiais, projéteis e faíscas é outra, também uma só para todos: `scripts/luz_efeitos.gd`.

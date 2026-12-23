@@ -85,6 +85,7 @@ func _ready() -> void:
 		if a.begins_with("--roteiro2="): roteiro2 = Array(a.split("=")[1].split(","))
 	Lutador.debug_caixas = "--caixas" in args
 	_pausa_teste = "--pausa-teste" in args
+	if capturas != "": RenderingServer.render_loop_enabled = false   # só desenha os quadros que vai salvar: bem mais rápido sem placa de vídeo
 	_soak_ler_args(args)
 	var demo := "--demo" in args or capturas != "" or soak > 0
 	if demo:  # sem tela de título: CPU x CPU
@@ -186,6 +187,7 @@ func _camera() -> void:
 				if not rf.is_empty() and not Particulas.desligado: p.ligar_reflexo(rf[0], rf[1])
 
 func _interface() -> void:
+	LuzEfeitos.ligar(self, efeitos)   # halo dos especiais, por baixo da vinheta e do HUD
 	# vinheta em pixel (cantos escurecidos com pontilhado): centra o olhar na luta; textura pronta, custo zero
 	var vin := CanvasLayer.new(); vin.layer = 1; add_child(vin)
 	var vs := Sprite2D.new(); vs.texture = vinheta(); vs.centered = false; vin.add_child(vs)
@@ -623,6 +625,7 @@ func _capturar() -> void:
 	_t_total += get_process_delta_time()
 	if tempos_captura.size() > 0 and _t_total >= tempos_captura[0]:
 		var t: float = tempos_captura.pop_front()
+		if not RenderingServer.render_loop_enabled: RenderingServer.force_draw(false)
 		var img := get_viewport().get_texture().get_image()
 		# a tela base (480x270) ampliada 3x sem filtro
 		if img.get_width() <= 480:

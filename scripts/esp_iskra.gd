@@ -834,9 +834,9 @@ const C_CRI_ROSTO := [Vector2(4, -59), Vector2(10, -56), Vector2(10, -49), Vecto
 ##   - véu/capa/crista/cachecol ondulam; rastro de pó enquanto giram; sobem do chão em espiral (revelando de baixo
 ##     para cima a partir de uma faixa de pó) e se desfazem em pó de cima para baixo no fim.
 ## Leve: polígonos (recorte Geometry2D só nas peças que cruzam a faixa), no máximo ~30 pontos de pó por quadro.
-const CV_OURO := [Color8(206, 150, 58), Color8(124, 80, 28), Color8(255, 212, 124), Color8(255, 248, 214)]
-const CV_OURO_E := [Color8(150, 100, 36), Color8(84, 52, 18), Color8(206, 150, 58), Color8(240, 190, 90)]
-const CV_OURO_C := [Color8(240, 190, 90), Color8(170, 120, 44), Color8(255, 226, 150), Color8(255, 250, 222)]
+const CV_OURO := [Color8(250, 174, 62), Color8(152, 86, 24), Color8(255, 214, 124), Color8(255, 248, 214)]
+const CV_OURO_E := [Color8(186, 114, 38), Color8(96, 54, 18), Color8(250, 174, 62), Color8(255, 206, 108)]
+const CV_OURO_C := [Color8(255, 202, 100), Color8(196, 128, 44), Color8(255, 230, 158), Color8(255, 250, 222)]
 const CV_VEU := [Color8(194, 190, 220), Color8(112, 104, 146), Color8(234, 232, 248), Color8(255, 255, 255)]
 const CV_VEU_E := [Color8(144, 136, 176), Color8(78, 70, 108), Color8(194, 190, 220), Color8(226, 224, 242)]
 const CV_BRONZE := [Color8(172, 110, 46), Color8(98, 56, 22), Color8(224, 162, 82), Color8(255, 226, 150)]
