@@ -3,7 +3,7 @@ extends SceneTree
 # estilo pega mesmo em sequência (o rival não pode ter tempo de agir entre um golpe e outro).
 # Uso: godot --headless --fixed-fps 60 --path . -s tools/teste_combate.gd -- CALYX
 const BT := {"jab": ["p1_jab", false], "direto": ["p1_direto", false], "chute": ["p1_chute", false], "chute_alto": ["p1_chute_alto", false],
-	"soco_baixo": ["p1_jab", true], "rasteira": ["p1_chute", true]}
+	"soco_baixo": ["p1_jab", true], "rasteira": ["p1_chute", true], "gancho": ["p1_direto", true]}
 var main: Node
 var casos := []; var ic := -1; var f := 0; var id := "CALYX"
 var c := {}; var solta := []; var n_ok := 0; var ruins := []; var avisos := []; var passo := 0
@@ -29,11 +29,12 @@ func _montar() -> void:
 	var es: Dictionary = main.p1.estilo
 	for g in es["cadeias"]:
 		for n in es["cadeias"][g]: casos.append({"tipo": "emenda", "seq": [g, n]})
-	# a sequência que levanta: caminho até o golpe do estilo
-	var lv: Dictionary = es["levanta"]
-	var cam := _caminho(es["cadeias"], str(lv["golpe"]), int(lv["min"]))
-	if cam.is_empty(): ruins.append("SEM CAMINHO para levantar")
-	else: casos.append({"tipo": "levanta", "seq": cam})
+	# a sequência que levanta: caminho até o golpe do estilo (o Kali não tem: ele gruda no rival em vez de levantar)
+	if es.has("levanta"):
+		var lv: Dictionary = es["levanta"]
+		var cam := _caminho(es["cadeias"], str(lv["golpe"]), int(lv["min"]))
+		if cam.is_empty(): ruins.append("SEM CAMINHO para levantar")
+		else: casos.append({"tipo": "levanta", "seq": cam})
 	casos.append({"tipo": "arranque", "dir": 1}); casos.append({"tipo": "arranque", "dir": -1})
 	casos.append({"tipo": "perfeita"}); casos.append({"tipo": "normal"}); casos.append({"tipo": "rapido"})
 
