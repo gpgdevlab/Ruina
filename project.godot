@@ -12,6 +12,10 @@ config_version=5
 
 config/name="Ruina"
 config/icon="res://assets/ui/icone.png"
+boot_splash/bg_color=Color(0.08235294, 0.039215688, 0.14117648, 1)
+boot_splash/stretch_mode=1
+boot_splash/image="res://assets/ui/abertura.png"
+boot_splash/use_filter=false
 run/main_scene="res://scenes/titulo.tscn"
 config/features=PackedStringArray("4.8")
 
