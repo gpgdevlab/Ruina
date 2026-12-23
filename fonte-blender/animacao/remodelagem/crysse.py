@@ -47,9 +47,9 @@ coxas = lambda p: (lambda k, x: {PE: 1 - k, "thigh_l": k * x, "thigh_r": k * (1 
 def pingente(us, n, f0, f1, sem):
     """barra em pingentes de gelo: dentes finos de tamanhos diferentes"""
     g = np.random.default_rng(sem); x = (us - us[0]) / (us[-1] - us[0]) * n; q = np.abs(x % 1 - .5) * 2; a = g.uniform(f0, f1, n + 1)[np.minimum(x.astype(int), n)]; return 1 - a * q ** .75
-for i, (nome, g0, larg, comp, NL, NC, abre_) in enumerate((("saia_l", 2, 50, .60, 10, 6, .085), ("saia_r", 178, 50, .60, 10, 6, .085), ("saia_f", -90, 21, .62, 10, 4, .070), ("cauda", 90, 54, .88, 14, 8, .150))):
+for i, (nome, g0, larg, comp, NL, NC, abre_) in enumerate((("saia_l", -4, 45, .60, 10, 6, .085), ("saia_r", 184, 45, .60, 10, 6, .085), ("saia_f", -90, 21, .62, 10, 4, .070), ("cauda", 90, 54, .88, 14, 8, .150))):
     r0 = .010 if nome in ("saia_f", "cauda") else 0; G = [[elipse(g0 + larg * x * (1 + (.16 if nome == "cauda" else .04) * q), 1.030 - comp * q, .188 + r0 + abre_ * q, .150 + r0 + abre_ * (1.5 if nome == "cauda" else 1.) * q, -.022) for x in np.linspace(-1, 1, NC)] for q in np.linspace(0, 1, NL)]
-    pano(nome, G, PE, coxas, [1, .55, .16, .05, .012] + [0] * (NL - 5), folga=.024 + r0, vento=.9, bate=("tronco", "pernas"), peso=1.25, dobra=.10, dentro=.25, inercia=.30); us = np.linspace(0, NC - 1, (NC - 1) * 16 + 1); f = pingente(us, {4: 6, 6: 10, 8: 16}[NC], .05, .20, 7 + i)
+    pano(nome, G, PE, coxas, [1, .55, .16, .05, .012] + [0] * (NL - 5), folga=.024 + r0, vento=.7, bate=("tronco", "pernas"), peso=2.0, dobra=.10, dentro=.25, inercia=.18); us = np.linspace(0, NC - 1, (NC - 1) * 16 + 1); f = pingente(us, {4: 6, 6: 10, 8: 16}[NC], .05, .20, 7 + i)
     def cor(u, q, f=f, us=us, NC=NC, NL=NL):
         t_ = q / (NL - 1) / float(I(u, us, f)); b = min(u, NC - 1 - u); s = .72 + .05 * math.sin(u * 5.1) + .03 * math.sin(u * 13.7)
         if t_ > s: return 2

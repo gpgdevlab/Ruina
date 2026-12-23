@@ -136,7 +136,7 @@ for i in range(n):
 G = [[tronco(-90 + g_ * (1 + .12 * q), 1.020, .040) * V(1, 1, 0) + V(0, -.030 * q, 1.020 - .530 * q) for g_ in np.linspace(-52, 14, 5)] for q in np.linspace(0, 1, 9)]
 pano("avental", G, "pelvis", coxas(1.03, .80, .85), [1, .22, .04, .01, 0, 0, 0, 0, 0], folga=.044, vento=.8, bate=("tronco", "pernas"), peso=1.6, dobra=.16, dentro=.45)
 us = np.linspace(0, 4, 19); fim = 1 - .10 * np.abs(us - 1.6) / 2.4 - .03 * np.abs(np.sin(us * 4.1)); veste("avental", "avental", np.tile(us, (24, 1)), np.linspace(0, 1, 24)[:, None] * fim * 8, .012, [cor, cou], 0, 1, 1, pinta_=lambda u, q: 1 if u < .30 or u > 3.70 else 0)
-M.cfg.update({"raios": {"quadril": (.175, .175), "barriga": (.165, .175), "peito": (.185, .130), "thigh_": (.158, .104), "calf_": (.098, .090), "foot_": (.078, .062), "upperarm_": (.088, .080), "lowerarm_": (.090, .078)},
+M.cfg.update({"solta_do_braco": ["saia", "avental"], "solta_da_mao": ["capa"], "raios": {"quadril": (.175, .175), "barriga": (.165, .175), "peito": (.185, .130), "thigh_": (.158, .104), "calf_": (.098, .090), "foot_": (.078, .062), "upperarm_": (.088, .080), "lowerarm_": (.090, .078)},
     "vento": {"crava": [0, 1.4, [-3, -2, 3, 2, 0]], "ergue": [0, 1.4, 1.2], "agarra": [0, [1, 3, 1.5], 0], "special": [0, [1, 2.6, 1.6], 0], "victory": [0, 2.3, .3], "intro": [0, 2.3, .3], "idle": [0, 1.35, .1]}})
 # ---------------------------------------------------------------- martelo: ferro escuro, tampas e volutas de ouro, cabo curto trançado
 M.cfg.setdefault("escala", {})["hand_l"] = 1.26; pc, up, hd, _ = pega("r", 1.26); up0 = up; h0 = h("hand_r"); a0 = un(t("middle_01_r") - h0); velho = un(V(0, 0, 1) - a0 * a0[2])

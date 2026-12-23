@@ -237,7 +237,11 @@ const DADOS := {
 		"tom_alt": Color(1.08, 0.86, 0.86),
 		"especiais": ESP_CRYSSE,
 		"fx_vitoria": "geada_nevasca",
-		"golpes": {"rasteira": {"ossos": ["hand_r", "hand_l"]}, "chute_alto": {"ossos": ["hand_r", "hand_l"]}},
+		"golpes": {       # a lâmina da glaive é que corta: vai bem mais longe que a mão, então volta mais devagar. Na rasteira ela varre junto da mão
+			"direto": {"ossos": ["arma"], "raio": 0.05, "recup": 0.36}, "chute_alto": {"ossos": ["arma"], "raio": 0.05, "recup": 0.38},
+			"soco_baixo": {"ossos": ["arma"], "raio": 0.05, "recup": 0.23}, "soco_ar": {"ossos": ["arma"], "raio": 0.05, "dano": 58.0},
+			"rasteira": {"ossos": ["hand_r", "hand_l"]},
+		},
 	},
 	"QUILLON": {
 		"nome": "QUILLON",
@@ -274,7 +278,10 @@ const DADOS := {
 		"cor_escura": Color(0.03, 0.2, 0.24),
 		"tom_alt": Color(1.08, 0.86, 0.8),
 		"especiais": ESP_ODRANE,
-		"golpes": {"chute_alto": {"ossos": ["hand_r", "hand_l"]}},
+		"golpes": {       # o arpão do braço esquerdo é o que fura: alcança mais que o punho, então volta um pouco mais devagar
+			"jab": {"ossos": ["arma_l"], "raio": 0.05, "recup": 0.17}, "direto": {"ossos": ["arma_l"], "raio": 0.05, "recup": 0.30},
+			"chute_alto": {"ossos": ["hand_r", "hand_l"]},
+		},
 	},
 	"VESSRA": {
 		"nome": "VESSRA",
