@@ -229,7 +229,37 @@
     "Mas quando o céu racha em algum lugar, seis rugidos respondem de seis mundos diferentes. E a sombra de um gigante aparece no horizonte."
    ],
    "provocacao": "Você lutou contra um. Faltam cinco.",
-   "resposta_ao_rei": "Você quis ser um só com o cristal. Nós somos seis, e somos um."
+   "resposta_ao_rei": "Você quis ser um só com o cristal. Nós somos seis, e somos um.",
+   "skins": {
+    "fossil": {
+     "motivo": "Um dos estilhaços caiu num cemitério de feras, e o âmbar derretido acordou os ossos. Seis esqueletos de seis mundos se fecharam em volta dele e viraram um gigante, que marcha até as ruínas para que nenhum mundo acabe como eles acabaram.",
+     "final": [
+      "HEXAGOR crava a espada ao lado do cristal e, pela primeira vez, ninguém manda as seis ossadas se separarem. Elas é que decidem: cada uma volta para a terra onde foi enterrada, levando um fio da luz.",
+      "Mas quando o céu racha em algum lugar, seis rugidos respondem de seis mundos diferentes. E a sombra de um gigante aparece no horizonte."
+     ]
+    },
+    "enxame": {
+     "motivo": "Um dos estilhaços caiu dentro de uma colmeia-máquina, e seis castas de seis mundos se fecharam em volta dele. Sozinha, cada uma guardava só o próprio ninho. Juntas viraram um gigante, que marcha até as ruínas para que nenhum mundo caia.",
+     "final": [
+      "HEXAGOR crava a espada ao lado do cristal e, pela primeira vez, nenhuma rainha manda o enxame se separar. Ele é que decide: cada casta volta para o seu ninho levando um fio da luz.",
+      "Mas quando o céu racha em algum lugar, seis rugidos respondem de seis mundos diferentes. E a sombra de um gigante aparece no horizonte."
+     ]
+    },
+    "mare": {
+     "motivo": "Um dos estilhaços afundou até onde a luz não chega. Seis feras de seis mares se fecharam em volta daquele brilho e viraram um gigante, que subiu até as ruínas para que nenhum mundo afunde como a cidade afundou.",
+     "final": [
+      "HEXAGOR crava a espada ao lado do cristal e, pela primeira vez, a maré não puxa as seis feras de volta. Elas é que decidem: cada uma mergulha no seu mar levando um fio da luz.",
+      "Mas quando o céu racha em algum lugar, seis rugidos respondem de seis mundos diferentes. E a sombra de um gigante aparece no horizonte."
+     ]
+    },
+    "hidra": {
+     "motivo": "A hidra de ferro engoliu um dos estilhaços, e cada uma das seis cabeças acordou com uma vontade. Brigaram por cem noites até descobrir que queriam a mesma coisa: marchar até as ruínas para que nenhum mundo caia como a cidade caiu.",
+     "final": [
+      "HEXAGOR crava a espada ao lado do cristal e, pela primeira vez, as seis cabeças concordam em ficar quietas. Depois cada uma escolhe um mundo para vigiar, levando um fio da luz.",
+      "Mas quando o céu racha em algum lugar, seis rugidos respondem de seis mundos diferentes. E a sombra de um gigante aparece no horizonte."
+     ]
+    }
+   }
   }
  },
  "rivalidades": [

@@ -18,6 +18,14 @@ const DADOS := {
 		[45, "golpe_fraco_magia", -5.0], [47, "especial", -4.0], [49, "chegada_impacto", -5.0], [50, "golpe_forte_cristal", -3.0]],
 		"intro": [[4, "golpe_fraco_metal", -5.0], [6, "golpe_fraco_metal", -5.0], [8, "golpe_forte_metal", -6.0],
 		[10, "golpe_forte_metal", -5.0], [12, "golpe_fraco_magia", -6.0], [18, "golpe_forte_magia", -3.0]]},
+	# o que muda com a roupa: cor da energia (Skins.cor), título e nome do punho (Skins.titulo / Skins.nome_especial)
+	"skins": {
+		"furtivo": {"cor": Color(0.31, 0.91, 0.55)},
+		"fossil": {"cor": Color(1.0, 0.69, 0.19), "titulo": "As Seis Feras Sem Carne", "especiais": {"hexagor_punho": "Punho Ossada"}},
+		"enxame": {"cor": Color(1.0, 0.35, 0.33), "titulo": "O Enxame de Seis Cascos", "especiais": {"hexagor_punho": "Punho Lucano"}},
+		"mare": {"cor": Color(0.44, 0.91, 0.97), "titulo": "As Seis Feras do Fundo", "especiais": {"hexagor_punho": "Punho Pinça"}},
+		"hidra": {"cor": Color(1.0, 0.58, 0.16), "titulo": "A Fera de Seis Cabeças", "especiais": {"hexagor_punho": "Punho Dragão"}},
+	},
 	"especiais": [
 		# o punho só volta quando termina o voo: errar de longe deixa ele aberto e sem um braço
 		{"nome": "Punho Aurilo", "descricao": "O PUNHO VOA MORDENDO O QUE ACHAR", "comando": "qcf", "botao": "P",

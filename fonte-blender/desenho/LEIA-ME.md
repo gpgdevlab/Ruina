@@ -23,6 +23,8 @@ O modelo precisa estar com a física de roupa e cabelo pronta: rode antes `../an
 
 A skin troca só a cor, então usa a mesma guia da roupa normal: `python desenha.py <guias> ../../assets/desenhos cassio:todas` refaz as do Cassio. As rampas são as do sprite (`VISUAIS` em `pxchar_<id>.py`; a do Hexagor está em `../animacao/hexagor/furtivo.py`).
 
+Exceção: `fossil`, `enxame`, `mare` e `hidra` do Hexagor são outros robôs. Cada um precisa do seu modelo (`hexagor_<forma>.blend`) e ganha a sua guia; o `gera.sh` já separa.
+
 Na tela de fim o lutador fica da cor do céu e a skin sumiria. Por isso cada uma tem o seu detalhe-chave em `lutadores.py`: `ALMA_SKIN` guarda a cor de algumas peças, e `BANHO` mistura a cor da skin com a do céu em quem é feito de um material só.
 
 **Skin nova:** depois de criar as rampas, escolha o detalhe em `ALMA_SKIN` e gere os três desenhos. Sem eles o jogo mostra o desenho da roupa normal.

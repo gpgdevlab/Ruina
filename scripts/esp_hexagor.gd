@@ -4,11 +4,17 @@ class_name EspHexagor
 ##   Punho Aurilo (hexagor_punho): ↓ ↘ → + soco. O punho se solta, voa mordendo e volta em forma de luz. Fraco vai
 ##     perto, forte vai longe. Enquanto o punho está fora ele não pode fazer nada: errar de longe custa caro.
 ##   Lâmina dos Seis (hexagor_lamina): ↓ ↙ ← + soco. A luz das seis feras entra na espada, que cresce e desce inteira.
-## A roupa MODO FURTIVO troca só as cores (o punho dela fica em skins/furtivo/).
+## Cada roupa tem a sua luz (LUZES) e o seu punho (skins/<roupa>/punho.png); tempo, alcance e dano são os mesmos.
 
 const FERAS := [Color8(248, 204, 96), Color8(255, 132, 220), Color8(204, 216, 236), Color8(120, 240, 255), Color8(255, 146, 38), Color8(228, 52, 180)]
 const LUZ := [Color8(60, 28, 130), Color8(138, 72, 240), Color8(200, 144, 255), Color8(250, 240, 255)]
-const LUZ_FURTIVA := [Color8(8, 60, 32), Color8(24, 140, 72), Color8(80, 232, 140), Color8(226, 255, 234)]
+const LUZES := {      # roupa -> [contorno, corpo, claro, miolo]; quem não está aqui usa LUZ
+	"furtivo": [Color8(8, 60, 32), Color8(24, 140, 72), Color8(80, 232, 140), Color8(226, 255, 234)],
+	"fossil": [Color8(84, 34, 8), Color8(208, 96, 16), Color8(255, 176, 48), Color8(255, 244, 200)],
+	"enxame": [Color8(72, 8, 34), Color8(196, 28, 56), Color8(255, 88, 84), Color8(255, 226, 214)],
+	"mare": [Color8(10, 52, 92), Color8(32, 144, 192), Color8(112, 232, 248), Color8(240, 255, 255)],
+	"hidra": [Color8(92, 20, 10), Color8(224, 72, 8), Color8(255, 164, 40), Color8(255, 248, 190)],
+}
 ## em que quadro da entrada cada peça encaixa, e em que osso (igual a CHEGA em golpes_hexagor.py)
 const ENCAIXES := [[4, "thigh_r"], [6, "thigh_l"], [8, "upperarm_l"], [10, "upperarm_r"], [12, "spine_01"], [18, "arma"]]
 ## o mesmo para a transformação da abertura (CENA e CABECA em transforma.py)
@@ -16,11 +22,8 @@ const ENCAIXES_T := [[27, "spine_03"], [32, "thigh_r"], [35, "thigh_l"], [38, "u
 const ALCANCE_LAMINA := 128.0    # da mão até a ponta da lâmina de luz (px); quando desce, o chão corta o que sobra
 const T_BATE := 0.14             # quanto tempo a lâmina acerta depois de descer (s)
 
-static func furtivo(l: Lutador) -> bool:
-	return Skins.opcoes(l.personagem)[Skins.de(l.jogador, l.personagem)][0] == "furtivo"
-
 static func luz_de(l: Lutador) -> Array:
-	return LUZ_FURTIVA if furtivo(l) else LUZ
+	return LUZES.get(Skins.id_de(l.jogador, l.personagem), LUZ)
 
 static func _tremer(l: Lutador, t: float, f: int) -> void:
 	if l.main_ref:
@@ -36,9 +39,10 @@ class Punho extends Projetil:
 		super.iniciar(dono_, esp_, dir_)
 		tipo = "reto"   # voador: barreiras seguram e projéteis se chocam com ele
 		y0 = position.y
-		var f := EspHexagor.furtivo(dono_ as Lutador)
-		if f: luz = EspHexagor.LUZ_FURTIVA
-		tex = load("res://assets/hexagor/pixel/%spunho.png" % ("skins/furtivo/" if f else ""))
+		var l := dono_ as Lutador
+		luz = EspHexagor.luz_de(l)
+		var meu := "res://assets/hexagor/pixel/skins/%s/punho.png" % Skins.id_de(l.jogador, l.personagem)
+		tex = load(meu if ResourceLoader.exists(meu) else "res://assets/hexagor/pixel/punho.png")
 
 	func _physics_process(dt: float) -> void:
 		super._physics_process(dt)
@@ -196,11 +200,12 @@ static func desenhar(ci: CanvasItem, nome: String, t: float, p: Dictionary, k: f
 			if not is_instance_valid(l): return
 			var seg := lamina_px(l)
 			var ponta: Vector2 = (seg[1] - seg[0]) * Vector2(l.olhando, 1) * 0.5
+			var cores_l := luz_de(l)
 			for i in 6:
 				var kk := clampf((k * 1.5 - i * 0.09), 0.0, 1.0)
 				if kk <= 0.0 or kk >= 1.0: continue
 				var ang := TAU * i / 6.0 + kk * 2.4
-				var cor: Color = FERAS[i] if not EspHexagor.furtivo(l) else LUZ_FURTIVA[2]
+				var cor: Color = FERAS[i] if cores_l == LUZ else cores_l[2]
 				for j in 4:      # rastro curto
 					var kj := maxf(0.0, kk - j * 0.05)
 					var pj := ponta + Vector2(cos(ang - j * 0.1), sin(ang - j * 0.1)) * 58.0 * (1.0 - kj * kj)

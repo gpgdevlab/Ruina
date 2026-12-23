@@ -20,6 +20,8 @@ POSE = {
     "sael":     ("victory:45", -40, -3, .74, .04, .00, 0, ""),     # faca na altura dos olhos
     "solennar": ("idle:0", -36, -12, .86, .03, .04, 0, ""),        # visto de baixo, a coroa inteira
     "hexagor": ("idle:0", -36, -12, 1.20, .07, .00, 0, ""),      # espada cruzada na frente
+    "hexagor_enxame": ("idle:0", -36, -12, 1.40, .07, .10, 0, ""), "hexagor_hidra": ("idle:0", -36, -12, 1.40, .07, .10, 0, ""),      # chifre e asas altos: câmera mais longe
+    "hexagor_mare": ("idle:0", -36, -12, 1.30, .07, .05, 0, ""),
     "morrowen": ("special:11", -38, -4, .84, .03, .06, 0, ""),    # galhada na frente, cogumelos no ombro
     "odrane":   ("idle:0", -38, -6, 1.02, .07, .00, 0, ""),        # arpão em pé ao lado do escafandro
     "vaelor":   ("idle:0", -38, -8, 1.00, .08, -.02, 0, ""),       # espada de fogo

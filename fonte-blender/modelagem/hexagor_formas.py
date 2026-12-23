@@ -40,6 +40,13 @@ def fita(i):
     """linha do meio de cada fita das costas: a mesma do caudalume, porque os ossos são os mesmos. Devolve (eixo, lado, pontos)"""
     l, sobe, comp = [(-.075, .16, .80), (0, -.10, .95), (.075, -.40, .82)][i]; e = Eixo(H("spine_01") + V(0, .10, .10), V(0, 1, 0))
     c = [(comp * u, sobe * u * u * .9 + math.sin(u * 5.2 + i * .5) * .060 * u) for u in np.linspace(0, 1, 11)]; B["FITAS"].append((i, [e.p(a, b, l) for a, b in c], comp)); return e, l, c
+def raios(n, osso, e, D, pele, m=("vermelho",), r=.024, lado=0.0):
+    """leque de raios com a pele recortada entre eles; D = [(graus, comprimento)]"""
+    pt = lambda a, c: (math.cos(math.radians(a)) * c, math.sin(math.radians(a)) * c); borda = []
+    for i, (a, c) in enumerate(D):
+        borda.append(pt(a, c * .95)); cano("%s_r%d" % (n, i), osso, [e.p(0, 0, lado), e.p(*pt(a + 4, c * .5), lado), e.p(*pt(a, c), lado)], [r, r * .72, .004], m[i % len(m)], 6)
+        if pele and i < len(D) - 1: borda.append(pt((a + D[i + 1][0]) / 2, min(c, D[i + 1][1]) * .72))
+    if pele: perfil(n + "_p", osso, e, [(-.02, 0)] + borda, .006, pele, 0, lado)
 def leque(l, i, c, a): d = V(l * .26, math.cos(math.radians(a)), math.sin(math.radians(a))); return Eixo(tr.p(-.20, .15 - i * .05, l * .10), d, V(0, -.6, 1))      # eixo de uma asa
 
 
@@ -84,9 +91,26 @@ class Fossil:
         for l in (-1, 1): perfil("iliaco%d" % l, "pelvis", pv, [(-.110, .080), (-.020, .118), (.090, .090), (.120, .030), (.070, .0), (.085, -.075), (.030, -.120), (-.020, -.040), (-.080, .0)], .022, "marfim", .008, l * .105)
     def cabeca(X):
         for i in range(3): caixa("pesc%d" % i, "neck_01", Eixo(H("neck_01") + V(0, .012, -.015 + i * .042), V(0, -1, 0)), (0, 0, 0), (.036, .016, .040), "prata", .008)
-        c = Cabeca("cab_", "head", hd, 1.12); c.pf("cranio", [(-.120, -.040), (-.140, .060), (-.080, .135), (.020, .150), (.100, .118), (.130, .062), (.100, .006), (.020, -.004), (-.020, -.060)], .092, "marfim", .022, 0, .74)
+        X.rosto(Cabeca("cab_", "head", hd, 1.12))
+    def rosto(X, c):
+        c.pf("cranio", [(-.120, -.040), (-.140, .060), (-.080, .135), (.020, .150), (.100, .118), (.130, .062), (.100, .006), (.020, -.004), (-.020, -.060)], .092, "marfim", .022, 0, .74)
         c.pf("bico", [(.080, .110), (.175, .090), (.245, .025), (.258, -.070), (.205, -.022), (.090, -.006)], .052, "ouro", .010, 0, .36); c.pf("queixo", [(-.030, -.030), (.170, -.044), (.150, -.076), (.0, -.100), (-.050, -.080)], .054, "marfim", .010, 0, .5)
         c.pf("vela", [(.060, .130), (.0, .175), (-.150, .260), (-.340, .300), (-.200, .180), (-.120, .070)], .018, "ouro", .005); c.furo("orbita", .040, .064, .054, .096); c.furo("olho", .050, .060, .027, .102, "cristal"); c.furo("narina", .160, .052, .012, .040)
+    # as feras inteiras da abertura (transforma.py)
+    CARA = ()
+    def pata(X, n, a, b, ea, eb, alt, r):
+        longo(n + "coxa", a, ea.o, eb.o, r * .80); bola(n + "junta", b, eb.o, r * 1.05, "ambar"); longo(n + "canela", b, eb.p(0, -.02), eb.p(.005, -alt * .42), r * .62, "ouro")
+        for l in (-1, 0, 1): perfil(n + "garra%d" % l, b, eb, [(-.020, -alt * .40), (.050, -alt * .385), (.120, -alt * .48), (-.020, -alt * .48)], .009, "marfim", .003, l * .030)
+    def gomo(X, n, b, e, comp, r0, r1, j):
+        r = max(r0, .026) * .80; caixa(n, b, e, (-comp * .5, 0, 0), (comp * .36, r * .8, r * .9), "marfim", .006); perfil(n + "e", b, e, [(-comp * .7, r * .5), (-comp * .3, r * .5), (-comp * .9, r * 2.3)], .010, "ouro", .002)
+    def leme(X, n, b, e, c): raios(n, b, Eixo(e.p(-c * .7, 0), -e.f, e.u), [(48, .24), (16, .30), (-16, .30), (-48, .24)], None, ("marfim", "ouro"), .020)
+    def asa(X, n, b, e): raios(n, b, Eixo(e.p(-.02, .02), e.u - e.f * .45, e.f), [(34, .46), (8, .62), (-16, .60), (-40, .44)], None, ("marfim", "ouro"), .026)
+    def crista(X, n, b, e):
+        for i, (f, h) in enumerate([(.42, .15), (.32, .20), (.21, .20), (.10, .16)]): cano(n + str(i), b, [e.p(f, .04), e.p(f - .02, .06 + h * .6), e.p(f - .07, .06 + h)], [.020, .014, .003], "ouro", 6)
+    def dorso(X, n, b, e):
+        ovo(n + "_a", b, e, (0, .01, 0), (.17, .050, .050), "ambar")
+        for i in range(4): f = -.15 + i * .10; [cano(n + "_c%d%d" % (i, l), b, [e.p(f, .075, 0), e.p(f + .01, .060, l * .070), e.p(f + .02, -.010, l * .088), e.p(f + .035, -.075, l * .050)], [.017, .018, .017, .006], "marfim", 6) for l in (-1, 1)]
+    def ave(X, b, e): X.dorso("ext_cau_corpo", b, Eixo(e.p(.12, .02), e.f, e.u)); X.rosto(Cabeca("ext_cauh_", b, Eixo(e.p(.38, .10), e.f), .86))
     def braco(X, s, l, o, c, m, eo, e, L, fe):
         ub, lb, hb = "upperarm_" + s, "lowerarm_" + s, "hand_" + s; bola("junta_o" + s, ub, o, .070, "ambar"); longo("umero" + s, ub, o.lerp(c, .10), c, .040); bola("cotovelo" + s, lb, c, .056, "ambar")
         perfil("escapula" + s, ub, eo, [(-.090, -.040), (-.190, .120), (-.085, .060), (-.060, .200), (.000, .075), (.070, .165), (.075, .040), (.085, -.030), (.010, -.080)], .040, "marfim", .012)
@@ -112,7 +136,7 @@ class Fossil:
 class Enxame:
     FERAS = [("louva", "marfim", "rubi"), ("lucano", "marfim", "rubi"), ("formiga", "marfim", "rubi"), ("escaravelho", "marfim", "rubi"), ("ferroes", "marfim", "rubi")]
     CORES = {"marfim": "161a48 24468c 1e86a0 48c8a8 d8ffcc", "ouro": "4c2410 984c14 d88c20 f8cc50 fff4b0", "prata": "1c1a34 34345c 545888 8488b4 c4c8e4", "aco": "0c0a1c 181430 28224a 3e3868 6c669c", "neve": "7c9cc8 b4d4ec f0ffff",
-             "cristal": "700c28 c41c38 ff4a50", "rubi": "700c28 c41c38 ff4a50", "energia": "b01840 ff4a5c ff9c94", "gelo": "4a5c94 7098c0 98ccd8 c4f0e4 f4fff8", "noite": "120e30 241c58 443480 6c58b0 a898e0"}
+             "cristal": "700c28 c41c38 ff4a50", "rubi": "700c28 c41c38 ff4a50", "energia": "b01840 ff3c50 ff6a5c", "gelo": "4a5c94 7098c0 98ccd8 c4f0e4 f4fff8", "noite": "120e30 241c58 443480 6c58b0 a898e0"}
     def inseto(X, nome, osso, e, k, tipo):
         c = Cabeca(nome, osso, e, k)
         if tipo == "louva":
@@ -142,10 +166,24 @@ class Enxame:
         ovo("bacia", "pelvis", pv, (0, .010, 0), (.120, .085, .150), "marfim"); perfil("fivela", "pelvis", pv, [(.09, .070), (.150, .050), (.140, -.060), (.10, -.110), (.08, -.05)], .050, "ouro", .010); caixa("fivela_luz", "pelvis", pv, (.146, .010, 0), (.010, .024, .026), "cristal", .004)
         for l in (-1, 1): ovo("saia%d" % l, "thigh_" + ("l" if l > 0 else "r"), pv, (.0, -.040, -l * .165), (.115, .120, .040), "marfim"); ovo("saia_f%d" % l, "thigh_" + ("l" if l > 0 else "r"), pv, (.0, -.075, -l * .160), (.122, .100, .034), "ouro")
     def cabeca(X):
-        tubo("pescoco", "neck_01", H("neck_01") - V(0, 0, .05), T("neck_01"), .056, .050, "aco"); c = Cabeca("cab_", "head", hd, 1.10)
-        c.ovo("elmo", (-.020, .050, 0), (.130, .105, .108), "marfim"); c.pf("rosto", [(.020, .030), (.115, .030), (.120, -.050), (.080, -.105), (-.010, -.090)], .070, "noite", .014, 0, .7); [c.ovo("olho%d" % l, (.075, .012, .074 * l), (.050, .040, .036), "cristal") for l in (-1, 1)]
+        tubo("pescoco", "neck_01", H("neck_01") - V(0, 0, .05), T("neck_01"), .056, .050, "aco"); X.rosto(Cabeca("cab_", "head", hd, 1.10))
+    def rosto(X, c):
+        c.ovo("elmo", (-.020, .050, 0), (.130, .105, .108), "marfim"); c.pf("rosto", [(.020, .030), (.115, .030), (.120, -.050), (.080, -.105), (-.010, -.090)], .070, "noite", .014, 0, .7); [c.ovo("olho%d" % l, (.075, .012, .074 * l), (.050, .040, .036), "cristal") for l in (-1, 1)]; [c.ovo("brilho%d" % l, (.100, .030, .096 * l), (.016, .013, .014), "neve") for l in (-1, 1)]
         c.cano("chifre", [(.050, .110, 0), (.165, .140, 0), (.250, .230, 0), (.265, .340, 0)], [.050, .040, .030, .022], "ouro"); c.pf("forca", [(.245, .315), (.175, .400), (.200, .415), (.268, .365), (.325, .425), (.350, .405), (.290, .315)], .018, "ouro", .005)
         c.cano("chifre2", [(-.060, .130, 0), (-.040, .205, 0), (.020, .260, 0)], [.034, .024, .004], "ouro"); c.par("mandibula", [(.060, -.050), (.140, -.040), (.190, -.100), (.170, -.160), (.150, -.105), (.060, -.100)], .016, "ouro", .005, .052)
+    CARA = ("quilha", "nucleo")
+    def pata(X, n, a, b, ea, eb, alt, r):
+        cano(n + "coxa", a, [ea.p(0, .04), ea.p(-.02, -alt * .20), eb.o], [r * .75, r * .95, r * .55], "marfim", 8); bola(n + "junta", b, eb.o, r * .72, "noite"); cano(n + "canela", b, [eb.o, eb.p(-.015, -alt * .22), eb.p(.010, -alt * .44)], [r * .5, r * .55, r * .40], "noite", 6)
+        for i in range(2): perfil(n + "esp%d" % i, b, eb, [(-.005, -alt * (.08 + i * .14)), (-.005, -alt * (.17 + i * .14)), (-.085, -alt * (.17 + i * .14))], .010, "ouro", .002)
+        perfil(n + "gancho", b, eb, [(-.020, -alt * .40), (.030, -alt * .40), (.120, -alt * .48), (-.010, -alt * .48)], r * .7, "ouro", .004)
+    def gomo(X, n, b, e, comp, r0, r1, j): ovo(n, b, e, (-comp * .5, 0, 0), (comp * .62, max(r0, .034), max(r0, .034)), "marfim" if j % 2 == 0 else "noite")
+    def leme(X, n, b, e, c): cano(n, b, [e.p(-c * .7, 0), e.p(-c * 1.3, .03), e.p(-c * 1.9, .13), e.p(-c * 1.7, .24)], [.044, .040, .026, .003], "rubi", 6)
+    def asa(X, n, b, e):
+        q = Eixo(e.p(-.02, .02), e.u - e.f * .45, e.f)
+        for i, (c, g) in enumerate([(.66, 6), (.50, -34)]): a = math.radians(g); ei = Eixo(q.o, q.f * math.cos(a) + q.u * math.sin(a), q.u); perfil(n + "m%d" % i, b, ei, [(-.02, -.02), (c * .30, .060), (c * .75, .085), (c, .035), (c * .90, -.030), (c * .45, -.050)], .005, "gelo", 0); cano(n + "v%d" % i, b, [ei.p(-.02, 0), ei.p(c * .35, .060), ei.p(c * .76, .085), ei.p(c, .037)], [.016, .014, .011, .006], "noite", 6)
+    def crista(X, n, b, e): [cano(n + str(i), b, [e.p(f, .05), e.p(f, .06 + h * .6), e.p(f + .05, .07 + h)], [.030, .022, .003], "ouro", 6) for i, (f, h) in enumerate([(.40, .10), (.26, .13), (.12, .10)])]
+    def dorso(X, n, b, e): ovo(n, b, e, (-.02, .03, 0), (.24, .092, .090), "marfim"); ovo(n + "_f", b, e, (-.02, .0, 0), (.245, .075, .094), "ouro")
+    def ave(X, b, e): ovo("ext_cau_corpo", b, e, (.14, .02, 0), (.20, .105, .100), "marfim"); [tubo("ext_cau_anel%d" % i, b, e.p(.05 + i * .09, .02), e.p(.075 + i * .09, .02), .106, .106, "ouro", 12) for i in range(3)]; X.inseto("ext_cauh_", b, Eixo(e.p(.38, .06), e.f), .96, "louva")
     def braco(X, s, l, o, c, m, eo, e, L, fe):
         ub, lb, hb = "upperarm_" + s, "lowerarm_" + s, "hand_" + s; bola("junta_o" + s, ub, o, .066, "aco"); tubo("braco" + s, ub, o.lerp(c, .12), c, .046, .040, "prata"); bola("cotovelo" + s, lb, c, .056, "noite")
         ovo("ombreira" + s, ub, eo, (0, .015, l * .020), (.160, .125, .095), "marfim"); ovo("ombro_fr" + s, ub, eo, (0, -.030, l * .012), (.166, .096, .098), "ouro"); cano("ombro_ch" + s, ub, [eo.p(-.02, .11, l * .03), eo.p(-.05, .20, l * .06), eo.p(-.02, .285, l * .08)], [.038, .024, .004], "ouro"); caixa("ombro_luz" + s, ub, eo, (.03, .040, l * .112), (.050, .018, .010), "rubi", .004)
@@ -209,14 +247,28 @@ class Mare:
             perfil("asa%d" % l, b, e, [(-.02, 0)] + borda, .006, "gelo", 0)
         for i, (bn, z, r) in enumerate([("spine_02", .055, .118), ("spine_02", .0, .108), ("spine_01", .035, .112)]): p = H(bn) + V(0, -.012, z); tubo("cint%d" % i, bn, p - V(0, 0, .026), p + V(0, 0, .026), r, r * 1.04, "prata" if i == 1 else "aco", 12)
         ovo("bacia", "pelvis", pv, (0, .010, 0), (.125, .085, .160), "vermelho"); perfil("fivela", "pelvis", pv, [(.09, .080), (.150, .060), (.150, -.040), (.110, -.130), (.08, -.06)], .056, "ouro", .010); caixa("fivela_luz", "pelvis", pv, (.150, .020, 0), (.010, .022, .026), "cristal", .004)
-        for l in (-1, 1): perfil("saia%d" % l, "thigh_" + ("l" if l > 0 else "r"), pv, [(-.130, .050), (.120, .050), (.130, -.080), (.085, -.040), (.050, -.160), (.0, -.070), (-.045, -.190), (-.080, -.080), (-.140, -.150)], .018, "mar", .006, -l * .176)
+        for l in (-1, 1): perfil("saia%d" % l, "thigh_" + ("l" if l > 0 else "r"), pv, [(-.130, .050), (.120, .050), (.130, -.080), (.085, -.040), (.050, -.160), (.0, -.070), (-.045, -.190), (-.080, -.080), (-.140, -.150)], .018, "vermelho" if l > 0 else "mar", .006, -l * .176)
     def cabeca(X):
-        tubo("pescoco", "neck_01", H("neck_01") - V(0, 0, .05), T("neck_01"), .062, .056, "aco"); c = Cabeca("cab_", "head", hd, 1.10)
+        tubo("pescoco", "neck_01", H("neck_01") - V(0, 0, .05), T("neck_01"), .062, .056, "aco"); X.rosto(Cabeca("cab_", "head", hd, 1.10))
+    def rosto(X, c):
         c.pf("elmo", [(-.130, -.070), (-.150, .060), (-.080, .138), (.050, .140), (.160, .092), (.215, .050), (.190, .022), (.040, .020), (.0, -.075)], .102, "mar", .022, 0, .60); c.pf("rosto", [(-.020, .030), (.110, .030), (.105, -.070), (.0, -.080)], .076, "aco", .012, 0, .8)
         c.pf("queixo", [(-.080, -.060), (.030, -.070), (.150, -.054), (.165, -.080), (.080, -.128), (-.050, -.125)], .082, "marfim", .012, 0, .6); c.par("olho", [(.030, .048), (.110, .042), (.100, .014), (.040, .016)], .018, "cristal", .004, .084)
         for i, f in enumerate((.165, .120, .075)): c.dente("d%d" % i, f, .022, .046 + i * .010, .042, .016)
         c.pf("dorsal", [(.040, .125), (-.020, .230), (-.110, .330), (-.120, .220), (-.150, .080)], .018, "mar", .006); c.cano("vara", [(.070, .130, 0), (.110, .240, 0), (.200, .285, 0), (.275, .240, 0)], [.018, .014, .012, .010], "ouro", n=6); c.ovo("isca", (.290, .208, 0), (.040, .040, .040), "cristal")
         c.par("guelra", [(-.090, .040), (-.070, .040), (-.080, -.040), (-.100, -.040)], .008, "vermelho", .002, .102)
+    CARA, VOA = ("perola",), {"pantera": .10, "brasenho": .30}      # VOA: aqui ninguém pisa no chão, todos nadam no ar
+    cor = lambda X, n: "vermelho" if n[4:7] in ("aur", "bra", "cau") else "mar"
+    def pata(X, n, a, b, ea, eb, alt, r):      # nadadeira em vez de perna
+        perfil(n + "nad", a, ea, [(.060, .030), (.030, -alt * .30), (-.070, -alt * .58), (-.200, -alt * .66), (-.130, -alt * .38), (-.150, -alt * .24), (-.060, .020)], .012, "gelo", .003); perfil(n + "raio", a, ea, [(.050, .030), (.020, -alt * .28), (-.080, -alt * .55), (-.020, -alt * .26), (.0, .030)], .018, X.cor(n), .004)
+    def gomo(X, n, b, e, comp, r0, r1, j): cano(n, b, [e.p(.01, 0), e.p(-comp * 1.02, 0)], [max(r0, .034) * 1.25, max(r1, .026) * 1.25], X.cor(n), 10); perfil(n + "e", b, e, [(-comp * .1, r0 * .9), (-comp * .8, r0 * .9), (-comp * 1.0, r0 * .9 + .075)], .010, "gelo", .002)
+    def leme(X, n, b, e, c): raios(n, b, Eixo(e.p(-c * .8, 0), -e.f, e.u), [(56, .34), (30, .30), (0, .17), (-30, .30), (-56, .34)], "gelo", (X.cor(n),), .024)
+    def asa(X, n, b, e): raios(n, b, Eixo(e.p(-.02, .02), e.u - e.f * .5, e.f), [(36, .40), (10, .56), (-16, .54), (-42, .38)], "gelo", (X.cor(n), "marfim"), .022)
+    def crista(X, n, b, e): perfil(n, b, e, [(.40, .05), (.24, .30), (.12, .34), (.14, .20), (.0, .24), (-.04, .05)], .016, "gelo", .004)
+    def dorso(X, n, b, e): cano(n, b, [e.p(f, .0) for f in (-.22, -.10, .06, .20)], [.070, .100, .100, .070], "mar", 10); perfil(n + "_b", b, e, [(-.20, -.055), (.18, -.055), (.14, -.112), (-.14, -.112)], .060, "marfim", .012)
+    def ave(X, b, e):      # polvo: as fitas são os braços dele
+        ovo("ext_cau_corpo", b, e, (.16, .10, 0), (.20, .165, .145), "vermelho"); ovo("ext_cau_manto", b, e, (.02, .0, 0), (.13, .100, .110), "vermelho")
+        for l in (-1, 1): ovo("ext_cau_olho%d" % l, b, e, (.09, -.005, l * .100), (.052, .046, .034), "ciano"); perfil("ext_cau_iris%d" % l, b, e, [(.060, -.014), (.120, -.014), (.120, .004), (.060, .004)], .006, "aco", 0, l * .136)
+        for i, (f, u, r) in enumerate([(.24, .16, .030), (.16, .21, .024), (.28, .06, .022)]): [ovo("ext_cau_pinta%d%d" % (i, l), b, e, (f, u, l * (.115 - i * .012)), (r, r, .016), "marfim") for l in (-1, 1)]
     def braco(X, s, l, o, c, m, eo, e, L, fe):
         ub, lb, hb = "upperarm_" + s, "lowerarm_" + s, "hand_" + s; bola("junta_o" + s, ub, o, .072, "aco"); tubo("braco" + s, ub, o.lerp(c, .12), c, .058, .052, "prata"); bola("cotovelo" + s, lb, c, .064, "aco")
         a = eo.p(-.005, .010, -l * .045); z = eo.p(-.005, .010, l * .070); tubo("ombreira" + s, ub, a, z, .150, .118, "marfim", 14)      # ombreira: concha de náutilo, com a espiral de lado
@@ -271,8 +323,20 @@ class Hidra:
         for l in (-1, 1):
             for i in range(3): perfil("saia%d_%d" % (l, i), "thigh_" + ("l" if l > 0 else "r"), pv, [(-.115 + i * .01, .055 - i * .060), (.115 - i * .01, .055 - i * .060), (.095 - i * .02, -.030 - i * .060), (.0, -.080 - i * .055), (-.095 + i * .02, -.030 - i * .060)], .026 - i * .006, "vermelho" if i % 2 == 0 else "ouro", .006, -l * .172)
     def cabeca(X):
-        tubo("pescoco", "neck_01", H("neck_01") - V(0, 0, .05), T("neck_01"), .062, .056, "noite"); X.dragao("cab_", "head", Eixo(hd.p(-.015, .030), V(0, -1, -.10), V(0, 0, 1)), .98, "chifre_longo"); c = Cabeca("cab2_", "head", hd, 1.0)
+        tubo("pescoco", "neck_01", H("neck_01") - V(0, 0, .05), T("neck_01"), .062, .056, "noite"); X.rosto(Cabeca("cab_", "head", hd, 1.0))
+    def rosto(X, c):
+        e = c.e; X.dragao(c.n + "d_", c.o, Eixo(e.p(-.015 * c.k, .030 * c.k), e.f - e.u * .10, e.u), .98 * c.k, "chifre_longo")
         c.pf("crista", [(.040, .130), (-.010, .240), (-.060, .160), (-.120, .270), (-.140, .120)], .014, "ouro", .004); c.par("gola", [(-.100, -.090), (-.060, .060), (-.190, .060), (-.150, .0), (-.220, -.040), (-.150, -.060), (-.180, -.130)], .012, "roxo", .003, .098)
+    CARA = ("goelao", "beico", "fogo", "presa", "presb", "olho_p")
+    def pata(X, n, a, b, ea, eb, alt, r):
+        cano(n + "coxa", a, [ea.p(.0, .06), ea.p(-.01, -alt * .18), eb.o], [r * 1.2, r * 1.35, r * .75], "vermelho", 8); cano(n + "canela", b, [eb.p(0, .02), eb.p(-.02, -alt * .22), eb.p(0, -alt * .42)], [r * .8, r * .70, r * .85], "vermelho", 8); perfil(n + "esp", b, eb, [(-.02, .03), (-.02, -.06), (-.12, .04)], .012, "ouro", .003)
+        for l in (-1, 0, 1): perfil(n + "garra%d" % l, b, eb, [(-.030, -alt * .38), (.060, -alt * .39), (.130, -alt * .48), (-.030, -alt * .48)], .012, "ouro", .003, l * .032)
+    def gomo(X, n, b, e, comp, r0, r1, j): cano(n, b, [e.p(.01, 0), e.p(-comp * 1.02, 0)], [max(r0, .034) * 1.15, max(r1, .024) * 1.15], "vermelho", 8); perfil(n + "e", b, e, [(-comp * .2, r0 * .8), (-comp * .8, r0 * .8), (-comp * .9, r0 * .8 + .070)], .012, "ouro", .003)
+    def leme(X, n, b, e, c): perfil(n, b, e, [(-c * .7, .025), (-c * 1.1, .100), (-c * 2.0, .0), (-c * 1.1, -.100), (-c * .7, -.025)], .020, "ouro", .006)
+    def asa(X, n, b, e): raios(n, b, Eixo(e.p(-.02, .02), e.u - e.f * .5, e.f), [(40, .46), (12, .68), (-16, .64), (-44, .42)], "roxo", ("vermelho",), .026)
+    def crista(X, n, b, e): [perfil(n + str(i), b, e, [(f + .05, .06), (f - .05, .06), (f - .08, .08 + h)], .014, "ouro", .003) for i, (f, h) in enumerate([(.42, .12), (.31, .15), (.20, .15), (.09, .12)])]
+    def dorso(X, n, b, e): cano(n, b, [e.p(f, .0) for f in (-.22, -.10, .06, .20)], [.070, .092, .092, .074], "vermelho", 10); perfil(n + "_b", b, e, [(-.20, -.050), (.18, -.050), (.14, -.104), (-.14, -.104)], .056, "ouro", .012)
+    def ave(X, b, e): cano("ext_cau_corpo", b, [e.p(f, u) for f, u in ((-.08, .0), (.06, .02), (.20, .03), (.34, .08))], [.080, .112, .104, .070], "vermelho", 10); perfil("ext_cau_ventre", b, e, [(-.06, -.06), (.24, -.05), (.20, -.105), (-.02, -.115)], .060, "ouro", .010); X.dragao("ext_cauh_", b, Eixo(e.p(.44, .12), e.f), .90, "coroa")
     def braco(X, s, l, o, c, m, eo, e, L, fe):
         ub, lb, hb = "upperarm_" + s, "lowerarm_" + s, "hand_" + s; bola("junta_o" + s, ub, o, .072, "aco"); tubo("braco" + s, ub, o.lerp(c, .12), c, .058, .052, "noite"); bola("cotovelo" + s, lb, c, .064, "aco")
         for i in range(3): perfil("ombreira%d%s" % (i, s), ub, eo, [(-.160 + i * .012, -.030 - i * .055), (-.130, .100 - i * .070), (.0, .130 - i * .065), (.130, .090 - i * .070), (.165 - i * .012, -.030 - i * .055), (.0, -.060 - i * .050)], .086 - i * .008, "vermelho" if i % 2 == 0 else "ouro", .016)

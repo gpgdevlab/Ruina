@@ -69,7 +69,7 @@ func configurar(d1: Dictionary, d2: Dictionary, skins := ["normal", "normal"]) -
 	for i in 2:
 		var d: Dictionary = ds[i]
 		nomes[i] = String(d.get("nome", "???"))
-		cores[i] = d.get("cor", Color.WHITE)
+		cores[i] = d.get("skins", {}).get(skins[i], {}).get("cor", d.get("cor", Color.WHITE))
 		retratos[i] = carregar_retrato(nomes[i], 24, skins[i])
 	_chave_fixo = []   # força o redesenho da camada fixa
 
