@@ -5,6 +5,12 @@
 - Fontes (SIL Open Font License, licenças em assets/fontes): Jersey 10, 15 e 25 (Sarah Cadigan-Fried) e Tiny5 (Stefan Schmidt), com a
   Jersey 10 ajustada para cair certinho nos pixels; letras dos avisos derivadas da Russo One (Jovanny Lemonad).
 - Cenário "O Santuário Partido", efeitos, HUD e telas: pixel art gerada por script para este jogo.
+- Sons e músicas: compostos e montados por script para este jogo (`tools/sons`), com síntese e material livre:
+  - SFX Kit, da Wyzowl (domínio público, CC0): wyzowl.com/sfx-kit
+  - Gravações do Sonic Pi (domínio público, CC0), de autores do freesound.org: ani_music, davidworksonline, dio_333, EcoDTR,
+    hullum, maqsim, menegass, SoundCollectah e Zajo
+  - Instrumentos do MuseScore General, de S. Christian Collins, feito a partir do Fluid (R3), de Frank Wen, e do FluidR3Mono, de
+    Michael Cowgill (licença MIT, texto em `assets/som/LICENCA-musescore-general-MIT.txt`)
 - Engine: Godot 4 (licença MIT).
 A pasta `fonte-blender` tem os modelos do Blender e os scripts Python que geram personagens, sprites, efeitos e cenário.
 

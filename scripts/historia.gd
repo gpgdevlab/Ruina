@@ -39,7 +39,6 @@ var captura := ""
 var t_captura := 2.0
 
 func _ready() -> void:
-	Som.musica("mus_menu"); Som.parar_ambiente()
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var pagina_ini := 0
 	var direto := false
@@ -66,6 +65,8 @@ func _ready() -> void:
 			_: MH.etapa = "prologo"
 	if not MH.ativo:   # aberta sem estado (não deveria acontecer): volta ao título
 		get_tree().change_scene_to_file.call_deferred("res://scenes/titulo.tscn"); return
+	Som.parar_ambiente()
+	if MH.etapa != "continuar": Som.musica("final" if MH.etapa == "final" else "historia")   # no CONTINUAR? só o sino da contagem, por cima do fim da vinheta de derrota
 	_cena()
 	var cl := CanvasLayer.new(); cl.layer = 5; add_child(cl)
 	ui = Control.new(); ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -180,6 +181,7 @@ func _proxima() -> void:
 	if pag + 1 >= paginas.size():
 		_fim_da_sequencia(); return
 	pag += 1; t_pag = 0.0; letras = 0.0
+	Som.tela("pagina")
 	_ajustar_tom()
 
 func _fim_da_sequencia() -> void:
@@ -202,6 +204,7 @@ func _lutar() -> void:
 
 func _game_over() -> void:
 	estado = "fim_de_jogo"; t_pag = 0.0
+	Som.musica("fim_derrota")
 	MH.ativo = false
 
 func _sair(cena: String) -> void:
@@ -214,6 +217,7 @@ func _process(dt: float) -> void:
 	if estado == "texto":
 		letras += dt * LETRAS_POR_S
 	elif estado == "continuar":
+		if int((t_cont + dt) / 1.1) != int(t_cont / 1.1): Som.tela("conta")   # um toque por número da contagem
 		t_cont += dt
 		if t_cont >= 11.0: _game_over()
 	elif estado == "fim_de_jogo" and t_pag > 4.0:

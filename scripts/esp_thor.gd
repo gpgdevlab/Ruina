@@ -116,7 +116,7 @@ class Martelo extends Projetil:
 			var passo := float(esp.get("vel_volta", 330.0)) * minf(1.0, 0.4 + t_fase * 2.0) * dt
 			if d.length() <= passo + 4.0:
 				vivo = false; queue_free()
-				Som.tocar("golpe_fraco_metal", -8.0, 0.03)
+				Som.esp(dono, "thor_martelo_volta")
 				return
 			position += d.normalized() * passo
 		queue_redraw()
@@ -175,7 +175,6 @@ static func iniciar(l: Lutador, vel: float) -> void:
 	else:
 		l.ef["fase"] = "pega"
 		Especiais._anim(l, "agarra", 1.6)
-		Som.tocar("ar_forte", -6.0, 0.05)
 
 ## 1 = acabou
 static func passo(l: Lutador, _dt: float) -> int:
@@ -202,7 +201,6 @@ static func _martelo(l: Lutador) -> int:
 		e["vel"] = float(e["vel_fraco" if l.ef["fraco"] else "vel_forte"])
 		e["alcance"] = float(e["alcance_fraco" if l.ef["fraco"] else "alcance_forte"])
 		l.main_ref.criar_objeto(l, e, l.posicao_osso(MAO) + Vector2(l.olhando * 8.0, 0.0))
-		Som.tocar("ar_forte", -4.0, 0.05); Som.tocar("golpe_fraco_magia", -8.0, 0.05)
 	return 1 if Especiais._anim_acabou(l) else 0
 
 static func _queda(l: Lutador) -> int:
@@ -219,7 +217,6 @@ static func _queda(l: Lutador) -> int:
 				ef["fase"] = "ergue"; ef["t"] = l.tempo_estado
 				Especiais._seguir(l, "thor_choque", op, "spine_03", 0.45)
 				Especiais._anim(l, "ergue", 1.45)
-				Som.tocar("golpe_forte_carne", -4.0, 0.0)
 			elif l.tempo_estado >= 0.18:   # errou: braço esticado no vento, aberto para punição
 				var parado := float(l.esp.get("parado", 0.45))
 				l.boneco.vel = maxf(0.5, (l.boneco.duracao() - l.boneco.t) / parado)   # recolhe o braço dentro do tempo aberto
@@ -255,7 +252,7 @@ static func _cravar(l: Lutador, op: Lutador) -> void:
 	Especiais._fx(l, "thor_raio", Vector2(x, 0.0), 0.7, {})
 	FxEsp.seguir(Especiais._pai(l), "thor_choque", op, "spine_03", 0.6)   # fica eletrificado
 	if not l.ef.has("desce"): Especiais._anim(l, "crava", 1.6)
-	Som.tocar("nocaute", -6.0, 0.0); Som.tocar("queda", -1.0, 0.0)
+	Som.esp(l, "thor_queda_raio", 0.0, 0.0, x)
 	if l.main_ref:
 		l.main_ref.tremor = maxf(l.main_ref.tremor, 0.3); l.main_ref.tremor_forca = maxi(l.main_ref.tremor_forca, 3)
 	Especiais._fim(l, 0.35)

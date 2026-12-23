@@ -355,7 +355,7 @@ static func _estouro(o, pos: Vector2, i: int, vida := 0.36) -> void:
 	var pai: Node = o.get_parent()
 	if pai == null: return
 	FxEsp.tocar(pai, "explosao_ambar", pos, o.dir, vida, {"cor": CORES_FRASCO[clampi(i, 0, 2)], "giro": 0.4 * i, "raio": 15.0 + i * 2.0})
-	Som.tocar("explosao", -9.0 + i * 2.0, 0.05)
+	Som.esp(o.dono, "catalisador_estoura", -3.0 + i * 1.5, 0.05, pos.x)
 
 ## primeiro acerto do Catalisador: o laranja estoura e os outros dois vêm atrás
 static func catalisador_acertou(o) -> void:
@@ -446,4 +446,4 @@ static func _chute_na_placa(l) -> void:
 			"vel": 300.0, "anula": true, "caixa": [-12, -10, 24, 20], "esp_id": l.esp.get("esp_id", ""), "atordoa": 0.5,
 			"empurra": 170.0, "derruba": true}
 		if l.main_ref: l.main_ref.criar_objeto(l, e, de + Vector2(lado * 10, 0), lado)
-	Som.tocar("explosao", -6.0, 0.05)
+	Som.esp(l, "espelho_quebra")

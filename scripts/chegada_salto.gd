@@ -83,7 +83,7 @@ func _process(dt: float) -> void:
 		var t0 := float(d.get("t", 0.5))
 		if n["estado"] == 0 and t >= t0:
 			n["estado"] = 1
-			Som.tocar("chegada_salto", lerpf(-9.0, 0.0, clampf(float(d.get("forca", 1.0)) / 1.6, 0.0, 1.0)), 0.06)
+			Som.tocar("golpes/chegada_salto", lerpf(-9.0, 0.0, clampf(float(d.get("forca", 1.0)) / 1.6, 0.0, 1.0)), 0.06)
 		if n["estado"] == 1 and t >= t0 + DUR_RISCO: _chegou(n)
 		var s := t - t0 - DUR_RISCO          # clarão em degraus (sem degradê liso: combina com o pixel)
 		if s >= 0.0 and s < 0.45:

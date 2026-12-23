@@ -66,7 +66,6 @@ static func _atira(l: Lutador, extra: Dictionary) -> void:
 	e["classe"] = Tiro; e.merge(extra, true)
 	l.main_ref.criar_objeto(l, e, _boca(l))
 	Especiais._fx(l, "sael_boca", _boca(l), 0.17, {})
-	Som.tocar("golpe_fraco_cristal", -4.0, 0.08); Som.tocar("ar_fraco", -7.0, 0.05)
 
 ## a pistola não fica no corpo: ela se forma do cristal na mão e se desfaz no fim. O clarão cobre o quadro em que ela troca de lugar com a faca
 static func _pistola(l: Lutador, q: float) -> void:
@@ -75,7 +74,7 @@ static func _pistola(l: Lutador, q: float) -> void:
 	if (fase == 0 and q >= 0.6) or (fase == 1 and q >= fim):
 		l.ef["pistola"] = fase + 1
 		Especiais._seguir(l, "sael_forma", l, "hand_r", 0.2, {"abre": fase == 0})
-		Som.tocar("golpe_fraco_cristal", -12.0, 0.15)
+		Som.esp(l, "pistola_abre" if fase == 0 else "pistola_some")
 
 ## 1 = acabou
 static func passo(l: Lutador, dt: float) -> int:

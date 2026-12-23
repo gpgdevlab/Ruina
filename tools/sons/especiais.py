@@ -1,0 +1,542 @@
+"""Os sons dos especiais, um por momento. O nome é <tipo do especial>_<fase>, e o jogo toca quando a fase começa (som.gd):
+"_solta" = o projétil saiu, "_acerta" = pegou no rival, "_acaba" = o projétil morreu no vazio. Sem fase = o começo do especial.
+Os tempos (quanto dura a carga, quando bate) vieram das lutas gravadas, então cada som cabe no movimento dele."""
+from lutadores import *
+from lutadores import _acorde, _tam, _marcha, _varko, _fera_robo
+
+def K(n, s=0.0, **k): return norma(no_ataque(grav("kit:" + n, s, **k)))
+def SP(n, s=0.0, **k): return norma(no_ataque(grav("sp:" + n, s, **k)))
+def boom(r, s=0.0, d=1.1): return soma((K("booms-and-bass/boom-hit-strong", s, d=d), 1), (baque(r, 90 * 2 ** (s / 12), 34, .5, .6, 2.2), .6))      # o grave dos golpes grandes
+def sobe(r, d, s=0.0): x = norma(grav("kit:risers-and-fallers/riser-1s-strong", s)); x = x[:int(np.argmax(np.abs(x)))]; return bordas(x[-N(d):], d * .3, .012)   # sobe e corta no tempo certo
+def puxa(r, d=0.45, s=0.0): x = norma(grav("kit:reverse-whooshes/reverse-whoosh-medium-strong", s)); k = int(np.argmax(np.abs(x))); return bordas(x[max(0, k - N(d)):k + N(.03)], .03, .02)
+def voa(r, s=0.0, d=0.5): return dura(norma(grav("kit:whooshes/whoosh-medium-hard", s)), d, .1)
+def esmaga(r, s=0.0, d=1.4): return K("cinematic-hits/cinematic-slam-big", s, d=d)
+def brado(r, s=0.0, d=1.6): return K("cinematic-hits/cinematic-metal-big", s, d=d)
+def trinca(r, d=0.5, s=0.0): return norma(dura(no_ataque(grav("kit:appear-and-vanish/appear-burst", s)), d))
+def arpejo(r, notas, passo, instr=9, d=0.9, v=92, sobe_=True): return norma(toca([(i * passo, n, .5, v + (3 * i if sobe_ else 0)) for i, n in enumerate(notas)], instr, d=d, cauda=1.2))
+def raspa(r, d, f0, f1, q=1.4): return bordas(varre(ruido(d, r), curva_exp(d, (0, f0), (d, f1)), q) * curva(d, (0, 0), (d * .3, 1), (d, .2)) * 2.4, .004, .03)
+
+E = {}
+def e(nome, alvo, eco=(0.5, 0.1), **op):
+    """@e("ysolde/selo", -17): a função devolve as camadas (som, volume, começo)"""
+    def m(f): E[nome] = (alvo, eco, op, f); return f
+    return m
+
+# ================================================================ A RUÍNA
+# YSOLDE: cavaleira das runas. Lança, sinos de runa, portão de ferro.
+@e("ysolde/selo", -18)
+def _(r): return [(arpejo(r, (74, 77, 81, 86), .085, 9, .8), .5), (raspa(r, .43, 700, 2600), .3), (zumbido(r, .45, 50, .3), .4)]
+@e("ysolde/selo_solta", -15)
+def _(r): return [(voa(r, -2), .7), (nota(r, 62, 69, instr=14, d=.7), .45), (nota(r, 86, d=.5), .25), (baque(r, 120, 60, .2, .25), .4)]
+@e("ysolde/selo_acerta", -12.5)
+def _(r): return [(boom(r, 2, .8), .8), (nota(r, 62, 69, 74, instr=14, d=1.0, v=112), .6), (gelo(r, .5, .5), .25), (soco(r, .7, .7), .6)]
+@e("ysolde/selo_acaba", -19)
+def _(r): return [(arpejo(r, (86, 81, 77), .06, 9, .7), .4), (sombra(r, .4, .2, 900), .4)]
+@e("ysolde/grade", -18)
+def _(r): return [(arpejo(r, (62, 65, 69), .1, 14, .9), .5), (corrente(r, .4, 26, 1500), .4), (zumbido(r, .4, 38, .4), .5)]
+@e("ysolde/grade_desce", -16)
+def _(r): return [(corrente(r, .3, 90, 1700), .7), (raspa(r, .16, 2600, 500), .5)]
+@e("ysolde/grade_pe", -12.5)
+def _(r): return [(brado(r, 3, 1.2), .7), (metal(r, 196, 1.0, .8), .6), (trava(r, 170), .6), (pedra(r, .5, .5, .5), .35), (nota(r, 50, 57, instr=14, d=1.0), .3)]
+@e("ysolde/grade_acerta", -12.5)
+def _(r): return [(metal(r, 330, .6, .9), .6), (soco(r, .7, .8), .7), (nota(r, 74, 81, d=.6), .3)]
+@e("ysolde/grade_some", -20)
+def _(r): return [(arpejo(r, (81, 77, 74, 69), .07, 9, .8), .4), (corrente(r, .35, 22, 2300), .2), (sombra(r, .5, .3, 700), .35)]
+
+# MORROWEN: raízes. Estalo, rangido e folha.
+@e("morrowen/semente", -19)
+def _(r): return [(folhas(r, .35), .6), (rangido(r, .35, 60, 1.2), .5)]
+@e("morrowen/semente_plantada", -17)
+def _(r): return [(madeira(r, 240, 0), .7), (areia(r, .3, .2, .2, 1500), .4), (folhas(r, .4), .4, .05)]
+@e("morrowen/semente_brota", -14)
+def _(r): return [(rangido(r, .4, 80, 1.1), .6), (trinca(r, .5, -3), .8, .05), (folhas(r, .5), .4, .05), (baque(r, 110, 45, .2, .3), .6)]
+@e("morrowen/semente_acerta", -14)
+def _(r): return [(madeira(r, 260, 1), 1), (rangido(r, .45, 95, .9), .5, .05), (soco(r, .4, .4), .4)]
+@e("morrowen/muralha", -19)
+def _(r): return [(rangido(r, .3, 55, .8), .8), (areia(r, .25, .6, .2, 900), .4)]
+@e("morrowen/muralha_sobe", -12)
+def _(r): return [(pedra(r, .8, .8, .9), .7), (madeira(r, 190, 1), .8, .02), (madeira(r, 240, 1), .6, .09), (rangido(r, .7, 60, .7), .55, .03), (folhas(r, .8), .35, .06), (boom(r, -2, .9), .6)]
+@e("morrowen/raizes_acerta", -13)
+def _(r): return [(madeira(r, 210, 1), 1), (soco(r, .8, .5), .6), (folhas(r, .4), .3)]
+@e("morrowen/muralha_prende", -15)
+def _(r): return [(rangido(r, .6, 75, .75), .9), (madeira(r, 300, .5), .5, .12), (madeira(r, 260, .4), .5, .24)]
+
+# CALYX: alquimista. Vidro, rolha, poção borbulhando.
+@e("calyx/agulha", -19)
+def _(r): return [(tilinta(r, .35, 1700), .4), (K("pops/pop-medium-out"), .7, .1), (bolhas(r, .3, 7), .4, .08)]
+@e("calyx/agulha_solta", -16)
+def _(r): return [(K("whooshes/whoosh-fast-hard", 5), .6), (tilinta(r, .35, 2600), .35), (vapor(r, .16, 6500), .35)]
+@e("calyx/agulha_acerta", -14.5)
+def _(r):   # a amostra enche o frasco: "glu-glu" subindo
+    L = [(soco(r, .1, .8), .55), (tilinta(r, .5, 2093), .5)]
+    for i in range(7): L.append((bolha(r, 300 * 1.16 ** i, .07), .6, .06 + i * .055))
+    return L
+@e("calyx/agulha_acaba", -21)
+def _(r): return [(vidro(r, .3, .2), .6), (tilinta(r, .3, 2300), .4)]
+@e("calyx/catalisador", -17)
+def _(r): return [(tilinta(r, .4, 1500), .4), (tilinta(r, .4, 1780), .4, .08), (tilinta(r, .4, 2100), .4, .16), (bolhas(r, .55, 26, 250, 1600), .55), (sobe(r, .4, 2), .25)]
+@e("calyx/catalisador_solta", -16)
+def _(r): return [(voa(r, 0), .6), (tilinta(r, .4, 1900), .35), (bolhas(r, .4, 10), .3)]
+@e("calyx/catalisador_estoura", -12.5)
+def _(r): return [(vidro(r, .7, 1), .7), (K("cinematic-hits/cinematic-slam-big", 6, d=.6), .6), (fogo(r, .6, .06, 900, .4), .6), (bolhas(r, .8, 24, 200, 1200), .4, .05), (vapor(r, .5), .35, .03)]
+@e("calyx/catalisador_acerta", -13)
+def _(r): return [(soco(r, .6, .7), .8), (vidro(r, .6, .8), .6), (vapor(r, .4), .35)]
+@e("calyx/espelho", -17)
+def _(r): return [(lamina(r, .7, 2400, .6, .3), .3), (bordas(SP("ambi_glass_rub", 5, d=.7), .1, .3), .4), (tilinta(r, .6, 2350), .35)]
+@e("calyx/espelho_quebra", -12)
+def _(r): return [(vidro(r, 1.1, 1), 1), (vidro(r, .8, .8), .6, .05), (puxa(r, .2, 4), .3), (boom(r, 3, .6), .5)]
+@e("calyx/espelho_acerta", -13)
+def _(r): return [(soco(r, .7, .8), .8), (vidro(r, .7, .8), .6)]
+
+# GRAEL: sineiro. Bronze.
+@e("grael/cupula", -18)
+def _(r): return [(corrente(r, .2, 40, 1300), .5), (metal(r, 180, .3), .5)]
+@e("grael/cupula_dobre", -11.5)
+def _(r): return [(sino(r, 45, 3.2, 1.2), 1), (brado(r, 0, 1.6), .5), (boom(r, -3, 1.0), .5)]
+@e("grael/cupula_eco", -19)
+def _(r): return [(inverte(sino(r, 45, .8))[-N(.7):], .6), (baixa(sino(r, 38, 1.4), 500), .8, .3)]      # o silêncio engole o resto do som
+@e("grael/cupula_acerta", -14)
+def _(r): return [(soco(r, .9, .5), .9), (metal(r, 220, .6), .5)]
+@e("grael/sino", -18)
+def _(r): return [(corrente(r, .35, 30, 1200), .5), (metal(r, 160, .5), .4), (vento(r, .4, 160, 700, 240, peso=1), .5)]
+@e("grael/sino_cai", -17)
+def _(r): return [(vento(r, .22, 900, 420, 180, 1.0, .7, .3, 1), 1)]
+@e("grael/sino_bate", -11)
+def _(r): return [(sino(r, 38, 2.4, 1.5), .8), (brado(r, -2, 1.6), .7), (pedra(r, 1, .9, 1.0), .7), (boom(r, -4, 1.2), .7)]
+@e("grael/sino_onda_ativa", -17)
+def _(r): return [(baixa(ruido(.7, r, 1.2), 320) * curva(.7, (0, 0), (.08, 1), (.7, 0)) * 3, 1), (pingos(r, .6, 12, 500, 1400, .01, .03, .4), .4)]
+@e("grael/sino_onda_acerta", -13.5)
+def _(r): return [(soco(r, .8, .5), .9), (pedra(r, .5, .5, .5), .5)]
+
+# VESPERA: mariposa. Asa, luz falsa, sino mole.
+@e("vespera/voo", -17)
+def _(r): return [(asas(r, .45, 11, 700), .9), (vento(r, .35, 300, 1500, 900), .5), (arpejo(r, (74, 77, 80), .07, 8, .6), .3)]
+@e("vespera/voo_mergulho", -16)
+def _(r): return [(raspa(r, .3, 2600, 600, 1.1), .8), (asas(r, .3, 15, 900), .4), (vento(r, .3, 1800, 900, 400, peso=.8), .6)]
+@e("vespera/voo_acerta", -13)
+def _(r): return [(soco(r, .65, .6), .8), (sombra(r, .6, .1, 520), .6), (nota(r, 74, 80, instr=8, d=.8), .35), (pingos(r, .6, 18, 3000, 8000, .04, .15), .2)]
+@e("vespera/voo_volta_tras", -20)
+def _(r): return [(asas(r, .5, 9, 600), 1)]
+@e("vespera/lanterna", -19)
+def _(r): return [(arpejo(r, (86, 80, 77, 74), .09, 8, 1.0), .5), (asas(r, .45, 13, 1100), .35)]
+@e("vespera/lanterna_sobe", -16)
+def _(r): return [(portal(r, .7, 50, .3, .3), .45), (fogo(r, .5, .2, 600, .1), .5), (nota(r, 62, 68, 74, instr=8, d=1.2), .45)]        # a luz acende: "vuuum" morno
+@e("vespera/lanterna_paira", -21)
+def _(r): return [(asas(r, 1.1, 12, 1200), .6), (_acorde((74, 77, 80), 92, 1.4, 80).mean(1), .4)]
+@e("vespera/lanterna_mergulho", -17)
+def _(r): return [(asas(r, .5, 16, 1300), .8), (raspa(r, .35, 1200, 3200), .4)]
+@e("vespera/lanterna_acerta", -17)
+def _(r): return [(tapa(r, 1300, .04), .7), (asas(r, .16, 14, 1500), .6), (nota(r, int(r.choice([74, 77, 80, 86])), instr=8, d=.35), .3)]
+
+# ================================================================ OSSARA
+# VESSRA: serpente das dunas. Areia, guizo, verme.
+@e("vessra/duna", -18)
+def _(r): return [(guizo(r, .7), .9), (areia(r, .5, .3, .2, 1900), .4), (sussurro(r, .4), .25)]          # o guizo chama o verme
+for _n in (1, 2, 3): e(f"vessra/duna_batida_{_n}", -20 + _n * 1.7)(lambda r, n=_n: [(baque(r, 95 + 8 * n, 48, .22, .3, 2.2), 1), (areia(r, .3, .15, .15, 2200), .3 + .1 * n), (guizo(r, .25), .1 * n)])
+@e("vessra/duna_onda", -17)
+def _(r): return [(areia(r, .5, .5, .25, 1300), .9), (baixa(ruido(.5, r, 1.4), 160) * curva(.5, (0, 0), (.4, 1), (.5, .5)) * 3, 1), (guizo(r, .5), .2)]
+@e("vessra/duna_funil", -16)
+def _(r): return [(areia(r, .4, .8, .3, 1700), .8), (baixa(ruido(.4, r, 1.4), 140) * curva(.4, (0, .2), (.35, 1), (.4, .6)) * 3.4, 1), (rugido(r, ((0, -14), (.4, -8)), .3), .4)]
+@e("vessra/duna_sobe", -11)
+def _(r): return [(rugido(r, ((0, -9), (.18, -3), (1.2, -13)), .5, 0, (60, 95, 45)), .9), (areia(r, .9, .12, .2, 1600), .8), (pedra(r, 1, .8, .9), .5), (boom(r, -5, 1.2), .8)]
+@e("vessra/duna_acerta", -13)
+def _(r): return [(soco(r, 1, .6), .9), (areia(r, .4, .1, .15), .5), (madeira(r, 190, .6), .4)]       # a bocada
+@e("vessra/duna_desce", -18)
+def _(r): return [(areia(r, .9, .25, .25, 1100), 1), (baixa(ruido(.8, r, 1.4), 150) * curva(.8, (0, 1), (.8, 0)) * 3, .8)]
+@e("vessra/nado", -16)
+def _(r): return [(areia(r, .5, .2, .15, 1700), 1), (raspa(r, .35, 1900, 380, .8), .5), (baque(r, 100, 45, .2, .3), .4)]
+@e("vessra/nado_viaja", -19)
+def _(r): return [(areia(r, .75, .5, .35, 1500), .9), (guizo(r, .7), .18), (baixa(ruido(.7, r, 1.3), 190) * sino_env(.7, .35, .2) * 3, .7)]
+@e("vessra/nado_sai", -14.5)
+def _(r): return [(areia(r, .6, .1, .14, 2400), 1), (lamina(r, .5, 3700, .4), .45), (vento(r, .3, 500, 2600, 900), .5)]
+@e("vessra/nado_acerta", -13)
+def _(r): return [(soco(r, .6, .8), .9), (lamina(r, .4, 3500, .3), .4), (areia(r, .5, .1, .15), .5)]
+
+# OGRUM: ferreiro de basalto. Bigorna, brasa, pedra.
+@e("ogrum/forja", -16)
+def _(r): return [(pedra(r, .5, .4, .4), .6), (vento(r, .3, 150, 800, 200, peso=1.2), .8)]
+@e("ogrum/forja_martela", -14)
+def _(r): return [(pedra(r, .8, .5, .6), .8), (metal(r, 261, .5), .4), (fogo(r, .5, .2, 600, .3), .4)]                               # a bigorna sai do chão
+for _n, _f in ((1, 392), (2, 440), (3, 330)): e(f"ogrum/forja_batida_{_n}", -14 + _n)(lambda r, n=_n, f=_f: [(metal(r, f, .7 + .25 * n, .95), .8), (metal(r, f * 2.01, .4, .9), .3), (soco(r, .5 + .15 * n, .6), .6), (pingos(r, .4, 8 + 6 * n, 2500, 7000, .01, .04, .25), .3), (boom(r, 0, .8), .25 * (n - 1))])
+@e("ogrum/forja_acerta", -19)
+def _(r): return [(vapor(r, .5, 4600), 1), (fogo(r, .3, .1, 900, .2), .25)]                                                        # ferro em brasa na pele: "tssss"
+@e("ogrum/forja_solta", -12)
+def _(r): return [(boom(r, -2, 1.1), .9), (vapor(r, .8, 3600), .7), (fogo(r, .8, .08, 800, 1), .7), (pedra(r, .8, .6, .8), .4)]
+def _bloco(r, f): return soma((madeira(r, f, .15), .5), (pedra(r, .35, .3, .35), .6))
+@e("ogrum/armadura", -15)
+def _(r): return [(raspa(r, .38, 700, 1500, 1), .6), (_bloco(r, 430), .7, .1), (_bloco(r, 300), 1, .3), (zumbido(r, .7, 31, .3), .5), (fogo(r, .6, .4, 500, .4), .2, .2)]    # placas de basalto se fechando
+@e("ogrum/armadura_aguenta", -13)
+def _(r): return [(pedra(r, .8, .6, .6), 1), (metal(r, 174, .4), .3), (pingos(r, .4, 10, 2500, 6000, .01, .03), .25)]
+@e("ogrum/armadura_acerta", -11.5)
+def _(r): return [(soco(r, 1, .3), .5), (pedra(r, 1, 1.4, 1.1), .9), (raspa(r, .5, 1300, 300, 1), .5, .03), (baque(r, 80, 30, .5, .7), .4), (fogo(r, .7, .35, 650, .8), .4, .1)]      # a placa revida: laje, cascalho e o fogo de dentro
+
+# ================================================================ NOCTHERA
+# CRYSSE: rainha do inverno. Estalo de gelo, celesta, vento.
+@e("crysse/joia", -18)
+def _(r): return [(gelo(r, .5, .8), .6), (arpejo(r, (74, 81, 86, 89), .08, 8, .8), .45), (sobe(r, .35, 7), .2)]
+@e("crysse/joia_solta", -16.5)
+def _(r): return [(vento(r, .6, 500, 1900, 800, 2.4, .3, .25, .3), .8), (pingos(r, .7, 20, 3500, 8000, .06, .25), .3), (nota(r, 86, 93, instr=8, d=.8), .3)]
+@e("crysse/joia_acerta", -12.5)
+def _(r): return [(gelo(r, .9, 1), .8), (vidro(r, .5, .6), .4), (trinca(r, .45, 6), .6), (soco(r, .4, .5), .5), (nota(r, 74, 81, 86, instr=8, d=1.0), .35)]             # congelou: "crrrsh-tim"
+@e("crysse/joia_acaba", -19)
+def _(r): return [(vidro(r, .6, .5), .6), (gelo(r, .5, .5), .5)]
+@e("crysse/inverno", -17)
+def _(r): return [(vento(r, .55, 300, 1400, 500, 2.0, .6, .25, .5), .8), (arpejo(r, (69, 74, 77), .1, 8, .8), .35), (gelo(r, .4, .4), .3, .1)]
+@e("crysse/inverno_corre", -14.5)
+def _(r):   # o gelo corre pelo chão: estalos cada vez mais longe
+    L = [(baque(r, 120, 45, .2, .3), .7), (vento(r, .8, 700, 2200, 900, 1.6, .3, .3), .4)]
+    for i in range(12): t = i * .055 + r.uniform(0, .02); L.append((soma((trinca(r, .2, 5 + r.uniform(-3, 3)), .8), (gelo(r, .2, .5), .4)), .95 * .93 ** i, t))
+    return L
+@e("crysse/inverno_acerta", -13)
+def _(r): return [(trinca(r, .5, 3), .8), (gelo(r, .7, 1), .7), (soco(r, .5, .5), .5), (nota(r, 81, 86, instr=8, d=.8), .3)]
+@e("crysse/inverno_some", -13.5)
+def _(r): return [(vidro(r, .9, 1), .8), (gelo(r, .8, .8), .5), (boom(r, 4, .5), .4)]                                             # o gelo arrebenta
+
+# TISNE: sombra líquida.
+@e("tisne/plana", -20)
+def _(r): return [(sombra(r, .8, .3, 420), .7), (bolhas(r, .6, 8, 120, 420), .4)]
+@e("tisne/tisne_rajada", -17)
+def _(r): return [(bolhas(r, .3, 14, 110, 520), .7), (gosma(r, .3, 380, 1), .5), (raspa(r, .25, 260, 900, 2.6), .5)]
+for _n in (1, 2, 3): e(f"tisne/tisne_rajada_jato_{_n}", -15)(lambda r: [(gosma(r, .3, r.uniform(620, 900), 1), 1), (vento(r, .2, 700, 2200, 900, 1.8), .4)])
+@e("tisne/tisne_rajada_fim", -13.5)
+def _(r): return [(gosma(r, .5, 480, 1), 1), (vento(r, .35, 400, 1700, 500, 1.6, peso=.8), .6), (baque(r, 100, 40, .3, .4), .6)]
+for _n in (1, 2): e(f"tisne/tisne_mancha_acerta_{_n}", -14.5)(lambda r: [(gosma(r, .35, r.uniform(480, 640), 1), 1), (soco(r, .3, .3), .45)])
+@e("tisne/tisne_mancha_acaba", -20)
+def _(r): return [(gosma(r, .3, 420, 1), .8), (bolhas(r, .3, 5, 120, 400), .4)]
+@e("tisne/tisne_eclipse", -15.5)
+def _(r): return [(puxa(r, .45, -7), .7), (_acorde((38, 39, 44), 52, .7, 96).mean(1) * 1.0, .45), (bolhas(r, .45, 16, 90, 380), .5), (sussurro(r, .5), .35)]       # a luz é puxada para dentro
+@e("tisne/tisne_eclipse_onda", -11)
+def _(r): return [(boom(r, -5, 1.4), 1), (gosma(r, .7, 330, 1), .8), (SP("ambi_dark_woosh", 0, d=1.6), .5), (bolhas(r, 1.0, 26, 100, 600), .4, .15)]
+@e("tisne/tisne_eclipse_acerta", -13)
+def _(r): return [(soco(r, 1, .4), .9), (gosma(r, .5, 400, 1), .7)]
+@e("tisne/tisne_eclipse_refaz", -19)
+def _(r): return [(inverte(gosma(r, .5, 420, 1)), .8), (bolhas(r, .5, 10, 110, 450), .5)]
+
+# VAELOR: cavaleiro de brasa. Labareda e lâmina de energia.
+def _energia(r, d, n=45): f = hz(n) * (1 + .02 * np.sin(2 * np.pi * 6 * T(d))); return norma(varre(serra(f) + serra(f * 1.008) + .6 * quadrada(f * .5), curva_exp(d, (0, 500), (d * .3, 2400), (d, 500)), 1.6, "baixa"))
+@e("vaelor/vaelor_corte", -17)
+def _(r): return [(fogo(r, .5, .5, 700, .7), .8), (_energia(r, .4, 38) * curva(.4, (0, 0), (.33, 1), (.4, .6)), .45), (lamina(r, .4, 1900, .3), .2)]
+@e("vaelor/vaelor_corte_solta", -13.5)
+def _(r): return [(vento(r, .5, 500, 2600, 500, 1.2, .25, .2, .8), .8), (_energia(r, .5, 45) * curva(.5, (0, 1), (.5, 0)), .5), (fogo(r, .6, .12, 1000, .8), .8), (lamina(r, .5, 2100, .4), .3)]
+@e("vaelor/vaelor_corte_acerta", -12)
+def _(r): return [(soco(r, .8, .8), .8), (_energia(r, .3, 50) * curva(.3, (0, 1), (.3, 0)), .4), (fogo(r, .6, .08, 1000, 1), .8), (boom(r, 1, .7), .4)]
+@e("vaelor/vaelor_corte_acaba", -20)
+def _(r): return [(fogo(r, .5, .1, 700, .8), 1)]
+@e("vaelor/vaelor_ascensao", -18)
+def _(r): return [(fogo(r, .3, .6, 600, .4), .8), (baque(r, 90, 40, .2, .3), .5)]
+@e("vaelor/vaelor_ascensao_sobe", -12.5)
+def _(r):   # sobe girando: três voltas de lâmina em chama
+    L = [(fogo(r, .9, .35, 900, 1), 1), (boom(r, 0, .8), .4)]
+    for i in range(4): L.append((soma((vento(r, .2, 700 * 1.12 ** i, 2300 * 1.1 ** i, 800, 1.1, peso=.6), 1), (_energia(r, .18, 45 + 2 * i) * sino_env(.18, .08, .04), .5)), .75, .02 + i * .13))
+    return L
+@e("vaelor/vaelor_ascensao_acerta", -13)
+def _(r): return [(soco(r, .7, .8), .8), (lamina(r, .4, 2200, .3), .4), (fogo(r, .5, .08, 1000, 1), .7)]
+
+# ================================================================ KARVAN
+# ROMA: legionária de armadura a vapor.
+@e("roma/roma_punho", -17)
+def _(r): return [(trava(r, 230), .8), (servo(r, .4, 70, 160, .8), .35), (vento(r, .35, 160, 500, 250, peso=1), .4)]
+@e("roma/roma_punho_vapor", -14)
+def _(r): return [(vapor(r, .16, 4600), .7), (metal(r, 520, .1, .7), .35), (K("mechanical/mechanical-lock-heavy", -2), .5)]
+@e("roma/roma_punho_soco", -12.5)
+def _(r): return [(pistao(r, .5), .9), (vento(r, .3, 300, 1700, 400, peso=1.2), .7), (vapor(r, .7, 3800), .5, .04), (_marcha(r).mean(1), .15)]
+@e("roma/roma_punho_acerta", -10.5)
+def _(r): return [(soco(r, 1, .9), .9), (brado(r, 2, 1.4), .8), (metal(r, 208, .9, .8), .5), (boom(r, -2, 1.1), .7), (vapor(r, .6, 3600), .3, .08)]
+@e("roma/roma_punho_aguenta", -13)
+def _(r): return [(metal(r, 262, .7, .9), .8), (soco(r, .6, .6), .6)]
+@e("roma/roma_via", -17)
+def _(r): return [(servo(r, .3, 90, 220), .5), (trava(r, 210), .7), (vapor(r, .3), .4, .06)]
+@e("roma/roma_via_via", -11.5)
+def _(r): return [(brado(r, 0, 1.3), .7), (pedra(r, 1, .9, 1.0), .8), (pistao(r, .5), .5), (boom(r, -3, 1.1), .7)]
+@e("roma/roma_via_coluna", -13)
+def _(r): return [(pistao(r, .4), .8), (pedra(r, .6, .6, .5), .7), (metal(r, 300, .3), .4)]
+@e("roma/roma_via_acerta", -12.5)
+def _(r): return [(soco(r, 1, .8), .9), (metal(r, 247, .6, .8), .5), (vapor(r, .4), .35)]
+
+# NYRA: choque. Bastão carregado.
+@e("nyra/nyra_choque", -17)
+def _(r): return [(sen(curva_exp(.32, (0, 500), (.32, 3400))) * curva(.32, (0, .2), (.28, 1), (.32, 0)), .16), (raio(r, .3, 120, .5), .6), (zumbido(r, .32, 50, .9), .5)]   # capacitor enchendo
+@e("nyra/nyra_choque_bate", -16)
+def _(r): return [(vento(r, .26, 600, 2600, 800, peso=.4), .9), (raio(r, .2, 130, .3), .35)]
+@e("nyra/nyra_choque_acerta", -11.5)
+def _(r): return [(raio(r, .85, 75, 1), .9), (soco(r, .7, .8), .7), (boom(r, 4, .5), .4), (raio(r, .3, 140, .6), .4, .4)]
+@e("nyra/nyra_chave", -17)
+def _(r): return [(vento(r, .3, 400, 2100, 700), .9), (norma(grav("kit:foley/foley-fabric-slide")), .3)]
+@e("nyra/nyra_chave_torce", -14.5)
+def _(r): return [(tapa(r, 900, .06), .8), (norma(grav("kit:foley/foley-fabric-touch", -3)), .5), (raio(r, .2, 110, .5), .5, .02)]
+@e("nyra/nyra_chave_acerta", -11.5)
+def _(r): return [(soco(r, 1, .7), .8), (baque(r, 110, 40, .35, .5, 2.4), .8), (raio(r, .5, 80, .9), .55), (K("cinematic-hits/cinematic-slam-big", 4, d=.6), .5)]
+
+# HEXAGOR: seis feras, uma máquina.
+@e("hexagor/hexagor_punho", -16)
+def _(r): return [(servo(r, .28, 160, 480), .6), (trava(r, 240), .6), (rugido(r, ((0, -2), (.3, 3)), .4), .3)]
+@e("hexagor/hexagor_punho_solta", -12.5)
+def _(r): return [(boom(r, 2, .7), .6), (fogo(r, .8, .06, 1100, .3), .9), (rugido(r, ((0, 2), (.12, 6), (.6, -3)), .5), .6), (vento(r, .4, 400, 2200, 600, peso=1), .6)]            # punho-foguete com boca de fera
+@e("hexagor/hexagor_punho_acerta", -11.5)
+def _(r): return [(soco(r, 1, .8), .9), (metal(r, 233, .6, .8), .5), (trava(r, 200), .5), (boom(r, 0, .8), .5)]
+@e("hexagor/hexagor_punho_encaixa", -14)
+def _(r): return [(trava(r, 230), 1), (servo(r, .2, 420, 200), .35, .05), (vapor(r, .25), .3, .08)]
+@e("hexagor/hexagor_lamina", -14.5)
+def _(r):   # seis travas, uma por fera, e a energia sobe
+    L = [(zumbido(r, .62, 38, 1), .7), (sobe(r, .57, -3), .35)]
+    for i in range(6): L.append((trava(r, 170 * 1.12 ** i), .4 + .06 * i, i * .085));
+    return L
+@e("hexagor/hexagor_lamina_desce", -12)
+def _(r): return [(vento(r, .5, 300, 1900, 300, 1.0, .35, .2, 1.5), 1), (_energia(r, .5, 38) * curva(.5, (0, 1), (.5, 0)), .6), (rugido(r, ((0, 0), (.2, 4), (.7, -5)), .5), .5)]
+@e("hexagor/hexagor_lamina_acerta", -11.5)
+def _(r): return [(soco(r, 1, .9), .8), (_energia(r, .4, 45) * curva(.4, (0, 1), (.4, 0)), .5), (brado(r, 1, 1.2), .6), (lamina(r, .6, 1700, .5), .3)]
+@e("hexagor/hexagor_lamina_chao", -10.5)
+def _(r): return [(esmaga(r, -1, 1.8), .8), (pedra(r, 1, 1, 1.2), .8), (boom(r, -5, 1.4), .9), (brado(r, -2, 1.8), .5)]
+# a transformação da entrada: cada fera chega, encaixa, os olhos acendem e ele ruge
+@e("hexagor/chega", -15)
+def _(r): return [(vento(r, .9, 180, 1300, 260, .9, .45, .24, 1.2), 1), (asas(r, .9, 6, 420), .5), (servo(r, .5, 130, 330), .3, .1), (rugido(r, ((0, -1), (.2, 3), (.6, -5)), .5), .35, .15)]      # uma fera de aço passa voando
+@e("hexagor/monta", -13)
+def _(r): return [(vento(r, .35, 300, 1500, 500, peso=1), .5), (trava(r, 210), .9), (servo(r, .25, 200, 420), .4, .06), (rugido(r, ((0, 3), (.1, 6), (.3, 0)), .4), .25)]
+@e("hexagor/monta_forte", -11.5)
+def _(r): return [(trava(r, 160), 1), (brado(r, 1, 1.2), .6), (boom(r, 0, .9), .5), (vapor(r, .5), .35, .05)]
+@e("hexagor/acende", -14)
+def _(r): return [(zumbido(r, .7, 38, 1), .8), (sobe(r, .4, 0), .35), (_acorde((50, 57, 62), 62, .9, 104).mean(1), .4, .1)]
+@e("hexagor/desperta", -11)
+def _(r): return [(rugido(r, ((0, -4), (.35, 1), (1.4, -9)), .5), .9), (_acorde((38, 50, 57, 62, 66), 62, 1.8, 118).mean(1), .55), (boom(r, -3, 1.3), .7), (brilho(r, (0, 2, 5, 7, 10), .06, 74, 9, 1.4), .25, .05)]
+
+# ================================================================ SELVARA
+# ODRANE: mergulhador do abismo. Tudo debaixo d'água.
+@e("odrane/mergulho", -15)
+def _(r): return [(respingo(r, .9, 1), 1), (bolhas(r, .8, 18, 160, 700), .3, .15), (baque(r, 110, 40, .25, .35), .5)]
+@e("odrane/mergulho_viaja", -19)
+def _(r): return [(baixa(ruido(.5, r, 1.2), 340) * sino_env(.5, .25, .14) * 3, 1), (bolhas(r, .5, 14, 140, 600), .6)]
+@e("odrane/mergulho_maos", -13.5)
+def _(r): return [(respingo(r, .8, 1), .9), (baleia(r, .8, 95), .5), (coro(r, (38, 39, 44), .9, 105, 52), .35)]
+@e("odrane/mergulho_acerta", -13)
+def _(r): return [(soco(r, .8, .5), .8), (respingo(r, .5, .8), .7)]
+@e("odrane/mergulho_emerge", -16.5)
+def _(r): return [(respingo(r, .8, .8), 1), (bolhas(r, .5, 12), .4)]
+@e("odrane/ancora", -17)
+def _(r): return [(corrente(r, .35, 55, 1300), .8), (vento(r, .35, 200, 900, 400, peso=.8), .6)]
+@e("odrane/ancora_solta", -14)
+def _(r): return [(corrente(r, .5, 110, 1500), .8), (vento(r, .45, 300, 1500, 400, peso=1), .7), (metal(r, 180, .4), .3)]            # a corrente desenrola: "trrrrr"
+@e("odrane/ancora_acerta", -12.5)
+def _(r): return [(metal(r, 208, .9, .9), .7), (soco(r, .8, .6), .8), (respingo(r, .5, .6), .35), (corrente(r, .4, 60, 1500), .5, .08)]
+@e("odrane/ancora_acaba", -19)
+def _(r): return [(corrente(r, .5, 60, 1400), .8), (metal(r, 175, .4), .3)]
+
+# KESSA: caçadora. Corrente, gancho, dardo de runa.
+@e("kessa/kessa_dardo", -19)
+def _(r): return [(K("mechanical/mechanical-latch-heavy"), .7), (nota(r, 81, d=.3), .3, .04), (corda_dada(r, .14, .04), .4)]
+@e("kessa/kessa_dardo_solta", -14.5)
+def _(r): return [(K("swishes-and-zips/zip-out-hard", 3), .5), (vento(r, .22, 1200, 5000, 1800, 1.6, .2, .16), .9), (nota(r, 86, 93, d=.6), .35), (tapa(r, 1700, .03), .4)]    # "thwip"
+@e("kessa/kessa_dardo_acerta", -13)
+def _(r): return [(soco(r, .45, .9), .8), (madeira(r, 480, .2), .4), (nota(r, 74, 81, 86, d=.8), .4), (raspa(r, .2, 3000, 700), .3)]
+@e("kessa/kessa_dardo_acaba", -20)
+def _(r): return [(nota(r, 86, 81, d=.5), .5), (madeira(r, 520), .5)]
+@e("kessa/kessa_corrente", -18)
+def _(r): return [(corrente(r, .3, 60, 2400), .7), (vento(r, .16, 500, 1700, 700), .5), (vento(r, .16, 500, 1900, 700), .5, .13)]       # gira a corrente
+@e("kessa/kessa_corrente_solta", -14.5)
+def _(r): return [(corrente(r, .4, 120, 2500), .8), (vento(r, .3, 600, 2800, 900), .7)]
+@e("kessa/kessa_corrente_acerta", -13)
+def _(r): return [(metal(r, 620, .5, .9), .6), (soco(r, .5, .8), .8), (corrente(r, .25, 70, 2600), .4)]
+@e("kessa/kessa_corrente_puxa", -15.5)
+def _(r): return [(corrente(r, .45, 100, 2100), .8), (raspa(r, .4, 500, 2000, 1.4), .5), (rangido(r, .3, 90, 1.3), .25)]
+@e("kessa/kessa_corrente_acaba", -20)
+def _(r): return [(corrente(r, .4, 60, 1700), .7), (areia(r, .2, .05, .08, 1800), .3)]
+
+# SAEL: pistola de gelo e cristal.
+@e("sael/pistola_abre", -16.5)
+def _(r): return [(gelo(r, .3, 1), .6), (arpejo(r, (81, 86, 93), .03, 98, .5), .4), (K("mechanical/mechanical-switch-heavy", 5), .5, .1)]
+@e("sael/pistola_some", -20)
+def _(r): return [(pingos(r, .4, 24, 3000, 8000, .03, .12), .7), (inverte(gelo(r, .3, .6)), .4)]
+# o ar esfria enquanto a pistola se forma: um fôlego gelado puxado para dentro. A rajada começa mais grave, com duas notas
+@e("sael/sael_tiro", -19)
+def _(r): return [(puxa(r, .3, 5), .55), (vento(r, .32, 1300, 4300, 2600, 1.8, .2, .1), .5), (nota(r, 86, instr=98, d=.6), .3)]
+@e("sael/sael_rajada", -18.5)
+def _(r): return [(puxa(r, .34, 1), .6), (vento(r, .36, 900, 3400, 2000, 1.8, .22, .1), .5), (nota(r, 74, 81, instr=98, d=.7), .3), (gelo(r, .3, .5), .25, .06)]
+def _tiro_gelo(r, k=1.0): return [(laser(r, .32, 3400 * k, 520 * k, .25), .3), (tapa(r, 1500, .04), .6), (tilinta(r, .5, 1760 * k), .35), (gelo(r, .35, .5), .3), (baque(r, 190, 60, .12, .2), .6)]
+@e("sael/sael_tiro_solta", -13)
+def _(r): return _tiro_gelo(r) + [(vento(r, .4, 900, 3600, 1300, 1.8, .2, .18), .5), (boom(r, 5, .5), .3)]
+for _n, _k in ((1, 1.0), (2, 1.122), (3, 1.335)): e(f"sael/sael_rajada_solta_{_n}", -14.5)(lambda r, k=_k: _tiro_gelo(r, k))
+@e("sael/sael_tiro_acerta", -12.5)
+def _(r): return [(vidro(r, .7, .8), .6), (gelo(r, .7, .8), .5), (soco(r, .6, .8), .8), (nota(r, 74, 81, instr=98, d=.8), .25)]
+@e("sael/sael_rajada_acerta", -14)
+def _(r): return [(vidro(r, .35, .5), .6), (soco(r, .35, .8), .8)]
+for _n in ("tiro", "rajada"): e(f"sael/sael_{_n}_acaba", -20)(lambda r: [(vidro(r, .4, .3), .6), (tilinta(r, .4, 2300), .4)])
+
+# ================================================================ sem planeta certo
+# QUILLON: autômato de relojoaria. Tique, corda, florete; a mola é aço soltando, nada de desenho animado.
+@e("quillon/duelo", -17)
+def _(r): return [(tique(r), .9), (lamina(r, .4, 4000, .3), .35, .03), (nota(r, 81, instr=10, d=.6), .4)]          # 1º tempo: saudação
+@e("quillon/duelo_reverencia", -17)
+def _(r): return [(tique(r, .85), .9), (vento(r, .16, 1500, 4600, 2000, 1.7, .4, .2, 0), .5), (nota(r, 77, instr=10, d=.6), .4)]
+@e("quillon/duelo_golpe", -14)
+def _(r): return [(tique(r, .7), 1), (vento(r, .2, 1500, 6000, 2200, 1.6, .3, .18, .1), .8), (lamina(r, .5, 4300, .4), .45), (nota(r, 74, 86, instr=10, d=.7), .4)]
+@e("quillon/duelo_acerta", -13.5)
+def _(r): return [(soco(r, .4, .8), .8), (lamina(r, .4, 3700, .3), .45), (nota(r, 86, instr=8, d=.5), .25), (tique(r, .8), .5, .06)]
+@e("quillon/mola", -17)
+def _(r): return [(corda_dada(r, .22, .034), .8), (servo(r, .2, 300, 700), .25)]                                              # dá corda e agacha
+@e("quillon/mola_salto", -13.5)
+def _(r):   # a mola solta: aço vibrando que vai parando, mais o vento da subida
+    d = .6; t = T(d); aco = sum(np.sin(fase(f * (1 + .03 * np.exp(-t * 14)))) * g * np.exp(-t * k) for f, g, k in ((293.7, 1, 7), (589, .8, 9), (1108, .6, 11), (1861, .5, 14), (2790, .35, 18))) * (1 + .6 * np.sin(2 * np.pi * 27 * t) * np.exp(-t * 5))
+    return [(norma(aco), .45), (metal(r, 740, .15, .9), .5), (K("mechanical/mechanical-latch-heavy"), .6), (vento(r, .4, 500, 2600, 900, peso=.4), .7), (corda_dada(r, .3, .045), .3, .08)]
+@e("quillon/mola_acerta", -12.5)
+def _(r): return [(soco(r, .8, .8), .9), (metal(r, 494, .5, .8), .4), (pingos(r, .7, 16, 1800, 5200, .02, .08, .3), .4, .04), (nota(r, 74, 81, 86, instr=10, d=.8), .3)]   # voam engrenagens
+@e("quillon/duelo_quebra", -16)
+def _(r): return [(metal(r, 660, .3), .6), (tique(r), .6, .05)]
+
+# THALLOW: ladrão de sombra.
+@e("thallow/passo", -16.5)
+def _(r): return [(sombra(r, .5, .75, 520), .9), (sussurro(r, .45), .5), (puxa(r, .3, 0), .3)]
+@e("thallow/passo_sombra", -21)
+def _(r): return [(sussurro(r, .4), .8), (baixa(ruido(.4, r, 1), 420) * sino_env(.4, .2, .1) * 2.4, .7)]
+@e("thallow/passo_golpe", -15)
+def _(r): return [(sombra(r, .35, .15, 760), .8), (lamina(r, .4, 4400, .3, .9), .6), (vento(r, .16, 900, 3600, 1200), .6)]
+@e("thallow/passo_acerta", -13)
+def _(r): return [(soco(r, .5, .9), .8), (lamina(r, .3, 4100, .22, .9), .6), (lamina(r, .3, 4700, .22, .9), .5, .05), (sombra(r, .5, .15, 480), .4)]
+@e("thallow/bolso", -17)
+def _(r): return [(norma(grav("kit:foley/foley-fabric-slide", -4)), .7), (portal(r, .5, 38, .4, .2), .5), (sussurro(r, .4), .35)]
+@e("thallow/bolso_engoliu", -13.5)
+def _(r): return [(puxa(r, .22, 3), .7), (K("pops/pop-large-in", -5), .8, .2), (norma(grav("kit:money/money-coin-drop")), .5, .26), (baque(r, 140, 45, .2, .3), .5, .2)]    # "fluup" e a moeda cai
+@e("thallow/bolso_devolve", -14)
+def _(r): return [(sombra(r, .5, .12, 700), .8), (K("whooshes/whoosh-fast-hard", -2), .7), (nota(r, 74, 81, instr=8, d=.6), .3), (sussurro(r, .4), .4)]
+@e("thallow/devolvido_acerta", -12.5)
+def _(r): return [(soco(r, .9, .8), .8), (sombra(r, .6, .12, 460), .7), (nota(r, 62, 69, instr=8, d=.7), .25), (norma(grav("kit:money/money-coin-drop", -3)), .35, .05)]
+@e("thallow/devolvido_acaba", -17)
+def _(r): return [(sombra(r, .5, .15, 420), .9), (sussurro(r, .4), .5)]
+@e("thallow/bolso_fecha", -21)
+def _(r): return [(norma(grav("kit:foley/foley-fabric-touch", -2)), .8)]
+
+# ISKRA: a voz dos ancestrais.
+@e("iskra/palavra", -17)
+def _(r): return [(madeira(r, 420), .8), (inverte(coro(r, (57, 62, 65), .5, 100, 52)), .5), (norma(sussurro(r, .4)), .3)]          # o cajado bate e eles puxam o ar
+@e("iskra/palavra_solta", -14.5)
+def _(r): return [(coro(r, (50, 57, 62, 65), 1.0, 118, 52), .9), (brilho(r, (0, 2, 3, 5), .05, 74, 8, .9), .3), (vento(r, .6, 300, 1400, 500, 1.4, .3, .22), .4)]
+@e("iskra/palavra_acerta", -13)
+def _(r): return [(SP("tabla_ghe8", -4), .9), (coro(r, (62, 69, 74), .9, 122, 52), .6), (corrente(r, .3, 30, 2600), .15), (nota(r, 74, 81, 86, instr=9, d=.9), .35), (tapa(r, 700, .05), .5)]
+@e("iskra/palavra_acaba", -20)
+def _(r): return [(norma(sussurro(r, .5)), .6), (nota(r, 81, 74, instr=8, d=.7), .4)]
+@e("iskra/geracoes", -16.5)
+def _(r): return [(madeira(r, 400), .8), (SP("tabla_ghe3", -2, d=.5), .6), (coro(r, (50, 57), .6, 104, 52), .4)]
+for _n, _k in ((1, 62), (2, 65), (3, 69), (4, 74)): e(f"iskra/geracoes_{_n}_acerta", -14.5 + .7 * _n)(lambda r, k=_k, n=_n: [(SP("tabla_ghe8", -4 + n), .8), (soco(r, .3 + .15 * n, .6), .7), (madeira(r, 360 + 30 * n, .1), .5), (coro(r, (k - 12, k), .8, 116, 52), .45)])   # quatro gerações, quatro notas
+@e("iskra/geracoes_fim", -20)
+def _(r): return [(norma(sussurro(r, .5)), .7), (coro(r, (62, 65, 69), .9, 70, 52), .4)]
+
+# LIMIAR: porteiro do limiar. Portas de luz e gongo.
+def _gongo(r, n=38, d=2.0): f = hz(n); return norma(soma((modos(d, [(f * m, a, d * k) for m, a, k in ((1, 1, 1), (1.48, .7, .8), (2.03, .8, .7), (2.62, .6, .6), (3.31, .6, .5), (4.12, .5, .4), (5.4, .4, .3), (7.1, .3, .2), (9.3, .2, .15))], r, .004) * (1 + .15 * np.sin(2 * np.pi * 4.3 * T(d))), 1), (banda(ruido(d, r), 900, 5000) * curva(d, (0, 0), (.08, .5), (.5, .2), (d, 0)), .35)))
+@e("limiar/limiar_distante", -17)
+def _(r): return [(portal(r, .7, 50, .35, .7), .8), (nota(r, 62, 69, instr=14, d=.8), .35)]
+@e("limiar/limiar_distante_saida", -19)
+def _(r): return [(portal(r, .5, 57, .5, .8), .8), (nota(r, 74, d=.5), .3)]
+@e("limiar/limiar_distante_soco", -12.5)
+def _(r): return [(vento(r, .35, 250, 1500, 350, peso=1.4), .9), (_gongo(r, 45, 1.2), .5), (portal(r, .4, 38, .15, .5), .4)]
+@e("limiar/limiar_distante_acerta", -11.5)
+def _(r): return [(soco(r, 1, .8), .9), (_gongo(r, 38, 1.6), .7), (boom(r, -1, .9), .5)]
+@e("limiar/limiar_distante_volta", -20)
+def _(r): return [(inverte(portal(r, .5, 50, .4, .6)), .9), (nota(r, 69, 62, instr=14, d=.6), .3)]
+@e("limiar/limiar_queda", -18)
+def _(r): return [(zumbido(r, .3, 50, .5), .7), (nota(r, 62, instr=14, d=.6), .4)]
+@e("limiar/limiar_queda_parte", -14.5)
+def _(r): return [(raspa(r, .4, 500, 4200, 1.3), .8), (arpejo(r, (62, 69, 74, 81, 86), .035, 98, .8), .4), (portal(r, .5, 62, .2, 1), .4)]
+@e("limiar/limiar_queda_mira", -20)
+def _(r): return [(portal(r, .6, 57, .5, .5), .7), (nota(r, 74, instr=14, d=.7), .35)]
+@e("limiar/limiar_queda_trava", -15.5)
+def _(r): return [(nota(r, 74, 86, instr=14, d=.6, v=112), .7), (sobe(r, .35, 3), .45)]
+@e("limiar/limiar_queda_raio", -14)
+def _(r): return [(raspa(r, .16, 5200, 900, 1.0), 1), (_acorde((50, 57, 62, 66), 52, .5, 120).mean(1), .35)]
+@e("limiar/limiar_queda_impacto", -10.5)
+def _(r): return [(_gongo(r, 38, 2.4), .9), (boom(r, -4, 1.4), .9), (esmaga(r, 0, 1.4), .6), (_acorde((50, 57, 62, 66, 69), 52, 1.8, 112).mean(1), .35)]
+@e("limiar/limiar_queda_acerta", -13)
+def _(r): return [(soco(r, 1, .7), 1), (metal(r, 294, .6, .7), .4)]
+@e("limiar/limiar_queda_pouso", -16.5)
+def _(r): return [(metal(r, 220, .5, .6), .5), (baque(r, 110, 45, .25, .35), .9), (nota(r, 50, 62, instr=14, d=.8), .3)]
+
+# VARKO: sucata viva. O bicho muda com a roupa: lobo, rinoceronte (futurista), crocodilo (ferro-velho).
+@e("varko/varko_bocarra", -17)
+def _(r): return [(corrente(r, .35, 50, 1500), .6), (metal(r, 300, .2), .4, .06), (metal(r, 240, .25), .5, .14)]
+@e("varko/varko_bocarra_planta", -13.5)
+def _(r): return [(trava(r, 180), .9), (pedra(r, .7, .7, .6), .7), (corrente(r, .5, 60, 1600), .4, .04), (metal(r, 420, .2), .4, .1), (metal(r, 350, .2), .4, .17)]      # ferro-velho se juntando
+@e("varko/varko_bocarra_fecha", -11)
+def _(r): return [(brado(r, 3, 1.1), .8), (trava(r, 200), .9), (metal(r, 247, .5, .9), .6), (soco(r, .9, .8), .6), (madeira(r, 220, .8), .4)]
+@e("varko/varko_bocarra_acerta", -14)
+def _(r): return [(soco(r, .9, .7), 1), (madeira(r, 250, .6), .5)]
+@e("varko/varko_bocarra_volta", -18)
+def _(r): return [(corrente(r, .6, 40, 1700), .6)] + [(metal(r, r.uniform(220, 700), .2), r.uniform(.2, .5), r.uniform(0, .45)) for _ in range(7)]       # desaba em pedaços
+@e("varko/varko_matilha", -17)
+def _(r): return [(trava(r, 210), .7), (fera(r, .35, [(0, 70), (.35, 105)], ronco=.8, ar=.7), .5), (corrente(r, .3, 40), .3)]
+@e("varko/varko_matilha_corre", -17)
+def _(r): return [(baque(r, 130, 60, .08, .12), .8, i * .075) for i in range(4)] + [(vento(r, .35, 300, 1500, 500, peso=.7), .7), (corrente(r, .3, 26), .25)]
+for _n in (1, 2): e(f"varko/varko_matilha_zune_{_n}", -18)(lambda r: [(vento(r, .26, 350, 1800, 500, peso=.7), 1), (corrente(r, .2, 30), .2)])
+@e("varko/varko_matilha_serra", -13.5)
+def _(r):   # motosserra: motor + dente na chapa
+    d = .36; f = curva_exp(d, (0, 95), (.08, 190), (d, 120)); m = norma(satura(serra(f) + .7 * quadrada(f * 2.02) + .3 * ruido(d, r), 1.4)); return [(banda(m, 160, 5200) * curva(d, (0, 0), (.03, 1), (.28, .8), (d, 0)), .5), (raspa(r, d, 3400, 5200, 2.2), .5), (pingos(r, d, 24, 3000, 8000, .01, .03, .5), .3)]
+@e("varko/varko_matilha_corrente", -14)
+def _(r): return [(corrente(r, .4, 90, 2000), .8), (metal(r, 520, .25), .5), (tapa(r, 1200, .04), .5)]
+@e("varko/varko_matilha_marreta", -12)
+def _(r): return [(metal(r, 196, .7, .9), .8), (boom(r, 1, .7), .6), (soco(r, 1, .7), .6)]
+@e("varko/varko_matilha_garras", -14.5)
+def _(r): return [(raspa(r, .1, 2200, 4200, 1.4), .8), (raspa(r, .1, 2000, 4600, 1.4), .8, .035), (raspa(r, .12, 1800, 4200, 1.4), .8, .07), (tapa(r, 1100, .05), .5)]
+@e("varko/varko_matilha_bote", -12)
+def _(r): return [(trava(r, 230), .6), (soco(r, 1, .8), .9), (boom(r, 0, .8), .5), (rugido(r, ((0, 2), (.1, 6), (.45, -3)), .4), .4)]
+@e("varko/varko_matilha_humano", -19)
+def _(r): return [(metal(r, r.uniform(260, 700), .18), r.uniform(.3, .6), i * .07) for i in range(5)] + [(corrente(r, .4, 30, 2000), .4)]
+def _bichos(nome, alvo, normal, rino, croco):
+    e(nome, alvo)(normal); e(nome + "_futurista", alvo)(rino); e(nome + "_propria", alvo)(croco)
+_bichos("varko/varko_bocarra_rosna", -14.5, lambda r: [(rugido(r, ((0, -1), (.1, 3), (.35, -2)), .6, .35, (85, 130, 75)), 1), (corrente(r, .25, 40, 1300), .25)],
+    lambda r: [(_varko(r, "voz_1", "futurista"), 1), (corrente(r, .25, 40, 1300), .25)], lambda r: [(_varko(r, "voz_1", "propria"), 1), (corrente(r, .25, 40, 1300), .25)])
+_bichos("varko/varko_matilha_uiva", -12.5, lambda r: [(uivo(r, 1.8), 1), (corrente(r, .3, 30, 1500), .1)],
+    lambda r: [(rugido(r, ((0, -8), (.2, -3), (1.0, -12)), .8, .05, (50, 78, 40)), 1), (soma(*[(baque(r, 95, 38, .2, .3, 2.4), .9, i * .09) for i in range(6)]), .7, .15)],                 # urra e dispara em estouro de manada
+    lambda r: [(banda(ruido(.8, r), 1300, 6500) * curva(.8, (0, 0), (.06, 1), (.8, 0)), .9), (fera(r, .9, [(0, 40), (.9, 32)], (260, 620, 1500, 2500, 3500), .95, .5, 24), .9), (madeira(r, 200, .6), .8, .5)])      # chia, ronca e estala a boca
+
+# CASSIO: detetive de filme antigo. Pistola de raio, soco inglês e metais de noir.
+@e("cassio/cassio_tiro", -17)
+def _(r): return [(sen(curva_exp(.3, (0, 180), (.25, 900), (.3, 950)) * (1 + .03 * np.sin(2 * np.pi * 31 * T(.3)))) * curva(.3, (0, 0), (.05, .8), (.28, 1), (.3, 0)), .3), (K("mechanical/mechanical-switch-heavy"), .9), (norma(grav("kit:foley/foley-fabric-slide", 1)), .35), (zumbido(r, .3, 50, .5), .4)]     # válvulas esquentando
+@e("cassio/cassio_tiro_solta", -13)
+def _(r): return [(laser(r, .45, 2300, 190, .5), .75), (laser(r, .35, 1500, 130, .5), .4, .03), (tapa(r, 1100, .05), .6), (baque(r, 170, 50, .18, .3), .6)]
+@e("cassio/cassio_tiro_acerta", -15)
+def _(r): return [(tapa(r, 1000, .06), .7), (raio(r, .3, 90, .5), .4)]
+@e("cassio/cassio_tiro_some", -14.5)
+def _(r): d = .45; f = curva_exp(d, (0, 420), (d, 2600)) * (1 + .22 * np.sin(2 * np.pi * 17 * T(d))); return [(np.sin(fase(f)) * curva(d, (0, 0), (.03, 1), (d * .7, .8), (d, 0)), .35), (np.sin(fase(f * 1.503)) * curva(d, (0, 0), (.05, 1), (d, 0)), .2), (portal(r, .5, 62, .7, 1), .6), (brilho(r, (0, 4, 7, 11), .03, 81, 9, .6), .25, .35)]      # teleporte de seriado: "uiuiuiu"
+@e("cassio/cassio_tiro_volta", -15)
+def _(r): d = .4; f = curva_exp(d, (0, 2400), (d, 300)) * (1 + .22 * np.sin(2 * np.pi * 17 * T(d))); return [(K("pops/pop-medium-out"), .5), (np.sin(fase(f)) * curva(d, (0, 1), (d, 0)), .4), (raspa(r, .4, 2600, 500), .35)]
+@e("cassio/cassio_tiro_queda_acerta", -11.5)
+def _(r): return [(baque(r, 120, 38, .4, .5, 2.4), .9), (soco(r, 1, .6), .7), (esmaga(r, 3, .8), .6), (pedra(r, .5, .4, .5), .3)]
+@e("cassio/cassio_tiro_acaba", -20)
+def _(r): return [(laser(r, .3, 700, 120, .6), .6), (sombra(r, .3, .2, 700), .4)]
+@e("cassio/cassio_inter", -17)
+def _(r): return [(vento(r, .22, 400, 1900, 600), .8), (_acorde((38, 45), 32, .5, 116).mean(1), .6)]
+for _n in (1, 2): e(f"cassio/cassio_inter_soco_{_n}", -20)(lambda r: [(vento(r, .14, 600, 2300, 800, peso=.4), 1)])
+@e("cassio/cassio_inter_gancho", -13.5)
+def _(r): return [(vento(r, .3, 300, 2300, 700, peso=1), .8), (_acorde((57, 60, 63, 68), 59, .9, 122).mean(1), .5, .02)]            # os metais entram no gancho
+for _n in (1, 2, 3): e(f"cassio/cassio_inter_acerta_{_n}", -13)(lambda r: [(soco(r, r.uniform(.45, .7), 1), 1), (metal(r, 1100 * r.uniform(.94, 1.06), .12, .8), .22)])
+
+# THOR: martelo e trovão.
+@e("thor/thor_martelo", -16)
+def _(r): return [(raio(r, .5, 62, .7), .5), (zumbido(r, .5, 38, .7), .6), (vento(r, .24, 250, 1000, 350, peso=1), .5), (vento(r, .24, 280, 1200, 400, peso=1), .6, .22)]    # gira o martelo carregando
+@e("thor/thor_martelo_solta", -12.5)
+def _(r): return [(vento(r, .5, 220, 1400, 300, peso=1.6), 1), (raio(r, .4, 75, 1), .5), (trovao(r, .7, .4), .5)]
+@e("thor/thor_martelo_acerta", -11.5)
+def _(r): return [(metal(r, 262, .9, .9), .7), (soco(r, 1, .8), .9), (raio(r, .4, 70, 1), .5), (boom(r, 0, .9), .5)]
+@e("thor/thor_martelo_volta", -14.5)
+def _(r): return [(tapa(r, 700, .06), .9), (metal(r, 330, .4, .6), .5), (raio(r, .2, 100, .4), .35)]                            # "tac" na palma
+@e("thor/thor_queda", -17)
+def _(r): return [(vento(r, .3, 200, 1200, 350, peso=1.2), 1), (raio(r, .2, 110, .3), .3)]
+@e("thor/thor_queda_ergue", -14.5)
+def _(r): return [(tapa(r, 600, .08), .8), (raio(r, .45, 80, .8), .5), (sobe(r, .42, -4), .5), (trovao(r, .6, .3), .4)]
+@e("thor/thor_queda_raio", -9.5)
+def _(r): return [(K("cinematic-hits/cinematic-thunder-big", d=3.4), .9), (trovao(r, 3.0, 1.2), .7), (raio(r, .5, 55, 1), .5), (boom(r, -4, 1.5), .6), (metal(r, 233, 1.0, .8), .35), (pedra(r, .9, .8, .8), .35)]
+@e("thor/thor_queda_acerta", -13)
+def _(r): return [(soco(r, 1, .8), 1)]
+
+# SOLENNAR: o rei no trono de cristal. Órgão e estilhaço.
+@e("solennar/pilar", -15)
+def _(r): return [(_acorde((26, 38, 45, 50, 53), 19, 1.1, 112).mean(1), .8), (sobe(r, .53, -4), .45), (gelo(r, .5, .6), .3)]
+@e("solennar/pilar_solta", -11.5)
+def _(r): return [(vidro(r, .9, 1), .7), (pedra(r, .9, .9, 1), .7), (_acorde((38, 50, 57, 62, 65), 19, 1.2, 118).mean(1), .5), (boom(r, -3, 1.1), .7), (cristal(r, 74, 81, 86), .3)]
+@e("solennar/pilar_acerta", -12)
+def _(r): return [(soco(r, 1, .8), .9), (vidro(r, .8, 1), .7), (metal(r, 220, .5), .3)]
+@e("solennar/pilar_acaba", -18)
+def _(r): return [(vidro(r, .7, .6), .8), (gelo(r, .5, .5), .4)]
+
+# ---------------------------------------------------------------- catálogo
+def _monta(alvo, eco, f):
+    def g(r):
+        L = [tuple(c) if isinstance(c, tuple) else (c,) for c in f(r)]; return bordas(sala(soma(*L), eco[0], eco[1], .6), .001, .04)
+    return g
+for _n, (_a, _s, _o, _f) in E.items(): junta("lutadores/" + _n, _a, _monta(_a, _s, _f), **_o)

@@ -451,7 +451,7 @@ func _sons_entrada() -> void:
 	if boneco.nome != _anim_entrada or q < _q_entrada:   # começou agora (talvez do meio: o que ficou para trás não toca)
 		_anim_entrada = boneco.nome; _q_entrada = q
 	for s in lista:
-		if s[0] > _q_entrada and s[0] <= q: Som.tocar(s[1], s[2], 0.0)
+		if s[0] > _q_entrada and s[0] <= q: Som.esp(self, s[1], s[2], 0.0)
 	_q_entrada = q
 
 func _process(_dt: float) -> void:
@@ -731,6 +731,7 @@ func _passo(dt: float) -> void:
 		"especial":
 			if Especiais.proprio(esp):
 				var r := Especiais.passo(self, dt_esp)
+				if ef.get("fase", "") != _fase_som: _fase_som = ef.get("fase", ""); Som.fase(self, esp.get("tipo", ""), _fase_som)
 				if r == 1 and estado == "especial":
 					_limpar_especial()
 					_neutro(e, dt, true)
@@ -947,7 +948,7 @@ func _arrancar(dir: int, emendado := false) -> void:
 	invencivel = dir < 0 and float(estilo.get("esquiva", 0.0)) > 0.0
 	var acao := "dash_fwd" if dir > 0 else "dash_back"
 	tocar(acao, boneco.anim_de(acao).get("duracao", 0.3) / duracao_estado if boneco.tem(acao) else 2.2, true)
-	Som.tocar("pulo", -13.0, 0.12)
+	Som.tocar("golpes/arranque", 0.0, 0.1, position.x)
 	arrancou.emit(self, dir)
 
 ## avança (ou recua) rápido e freando; para a frente já dá para sair golpeando ou agarrando na metade do caminho
@@ -964,7 +965,7 @@ func _arranque(e: Dictionary, dt: float) -> void:
 func _pular(dir: int) -> void:
 	estado = "pulo"; agachado = false; tempo_estado = 0.0
 	golpe = {}; golpe_nome = ""; ataque_ar_usado = false
-	Som.tocar("pulo", -9.0, 0.08)
+	Som.tocar("golpes/pulo", 0.0, 0.08, position.x)
 	var vx := 0.0
 	if dir > 0: vx = VX_PULO * olhando
 	elif dir < 0: vx = -VX_PULO_TRAS * olhando
@@ -1072,13 +1073,26 @@ func _emendar() -> bool:
 			empurrao = olhando * minf(maxf(sqrt(2.0 * ATRITO * falta), falta / maxf(chega, 0.05) + 0.5 * ATRITO * chega), 560.0)
 	return true
 
+# sons (som.gd): cada fase do especial toca a sua, o golpe corta o ar com a arma dele e às vezes com a voz
+var som_golpe := ""   # tipo do último especial que me acertou
+var _fase_som := ""
+func _som_golpe(forte: bool) -> void:
+	if golpe_nome in Som.PES: Som.tocar("golpes/ar_chute_forte" if forte else "golpes/ar_chute", 0.0, 0.08, position.x)
+	else: Som.esp(self, "ar_forte" if forte else "ar_fraco", 0.0, 0.06)
+	Som.voz(self, "voz", 0.45 if forte else 0.12)
+
+func _som_especial() -> void:
+	_fase_som = ""
+	if not Som.esp(self, String(esp.get("tipo", "")), 0.0, 0.0): Som.tocar("golpes/especial", -3.0, 0.0, position.x)
+	Som.voz(self, "voz", 0.8)
+
 func _comecar_golpe(nome: String) -> void:
 	golpe = golpes[nome]; golpe_nome = nome; _n_golpe += 1; _aguentou = false
 	ja_acertou = false
 	contato_golpe = ""
 	jabs = jabs + 1 if nome == "jab" else 0
 	_usados.append(nome); _levantou = false
-	Som.tocar("ar_forte" if float(golpe.get("dano", 0.0)) >= 70.0 else "ar_fraco", -8.0, 0.1)
+	_som_golpe(float(golpe.get("dano", 0.0)) >= 70.0)
 	if golpe.get("ar", false):
 		ataque_ar_usado = true
 		tocar(golpe["anim"], golpe["vel"] * float(golpe.get("acel", 1.0)), true)
@@ -1100,7 +1114,7 @@ func _salto_alto() -> void:
 	var va: float = maxf(0.5, golpe["ativo"][0] / (no_ar_t * 0.55))
 	tocar(golpe["anim"], va, true)
 	boneco.t_max = golpe["segura"]
-	Som.tocar("pulo", -12.0, 0.1); Som.tocar("ar_forte", -8.0, 0.1)
+	Som.tocar("golpes/pulo", -3.0, 0.1, position.x); _som_golpe(true)
 
 # ---------------- agarrão ----------------
 func _pode_agarrar() -> bool:
@@ -1115,7 +1129,7 @@ func _comecar_agarrao() -> void:
 	var g: Dictionary = golpes["jab"]
 	tocar(g["anim"], 1.6, true)
 	boneco.t_max = g["ativo"][1] - 0.01   # mão esticada segurando
-	Som.tocar("ar_fraco", -8.0, 0.1)
+	Som.tocar("golpes/agarra", 0.0, 0.05, position.x)
 
 func _agarrao(_e: Dictionary) -> void:
 	if not _agarrou:
@@ -1143,7 +1157,7 @@ func _agarrao(_e: Dictionary) -> void:
 		oponente.agarrado_por = null
 		var ag := AGARRAO.duplicate(); ag["dano"] = float(ag["dano"]) * float(estilo.get("agarra", {}).get("dano", 1.0))
 		oponente.receber(self, ag, ponto, position.x)
-		Som.tocar("queda", -4.0, 0.0)
+		Som.tocar("golpes/arremesso", 0.0, 0.03, position.x)
 	if ja_acertou and boneco.t >= boneco.duracao() * 0.8:
 		_neutro(_e, 0.0, true)
 
@@ -1172,7 +1186,7 @@ func _escapou() -> void:
 		l.tocar("hit_low", 1.0, true)
 	empurrao = -lado * 220.0; oponente.empurrao = lado * 220.0
 	aviso_luta.emit(oponente, "ESCAPOU")
-	Som.golpe(self, false, true)
+	Som.tocar("golpes/escapou", 0.0, 0.03, position.x)
 	_fx("faisca_defesa", (posicao_osso("hand_r") + oponente.posicao_osso("spine_03")) * 0.5, 22)
 
 ## especial emendado num golpe que acertou: a preparação corre mais depressa (até soltar ou encostar), senão quase
@@ -1197,12 +1211,12 @@ func _comecar_especial(k := 0) -> void:
 		var c: Dictionary = contagem_esp.get_or_add(esp.get("esp_id", "?"), {"usos": 0, "acertos": 0, "defendidos": 0})
 		c["usos"] += 1
 	if Especiais.proprio(esp):
-		Som.tocar("especial", -3.0, 0.0)
+		_som_especial()
 		Especiais.iniciar(self, float(pr.get("vel", 1.2)))
 		if _dbg_esp: print("[especial] %s %s (%s)" % [personagem, esp.get("nome", "?"), forca_esp])
 		return
 	tocar("special", float(pr.get("vel", esp.get("vel_anim", 1.2))), true)
-	Som.tocar("especial", -3.0, 0.0)
+	_som_especial()
 	if esp.get("fx_lancar_quando", "lancar") == "inicio": _fx_lancar()
 	if _dbg_esp:
 		print("[especial] %s %s dist=%.0f op=%s" % [personagem, esp.get("tipo", "?"), absf(oponente.position.x - position.x) if oponente else 0.0, oponente.estado if oponente else ""])
@@ -1563,6 +1577,7 @@ func receber(atacante: Lutador, g: Dictionary, ponto: Vector2, de_x: float) -> b
 	var hs: float = g.get("hitstop", 0.08)
 	congelado = hs
 	veio_especial = g.get("nome", "") == "especial" or bool(g.get("projetil", false))   # main reforça o impacto
+	som_golpe = g.get("som", "")
 	if atacante and not g.get("projetil", false): atacante.congelado = hs; atacante._tremor = 0.0
 	# quem apanha treme no congelamento (forte treme mais); quem bate fica parado, dá leitura de quem levou
 	_tremor = 1.0 if (defendeu or g.get("forca", "") == "fraco") else 2.0

@@ -71,7 +71,7 @@ static func batidas(l: Lutador, dt: float) -> bool:
 
 static func _batida(l: Lutador, n: int) -> void:
 	_fxv(l, "batida", Vector2(l.position.x + l.olhando * 29.0, 0.0), 0.32, {"forte": n == 3})
-	Som.tocar("queda", -15.0 + n * 3.0, 0.0)
+	Som.esp(l, "duna_batida_%d" % n, 0.0, 0.0)
 	var m = l.main_ref
 	if m: m.tremor = maxf(m.tremor, 0.05 + n * 0.03); m.tremor_forca = maxi(m.tremor_forca, 1)
 

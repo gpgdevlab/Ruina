@@ -92,6 +92,9 @@ func voltar() -> bool:
 	if nivel == "sistema": return false
 	nivel = "sistema"; return true
 
+func mundo_marcado() -> String:
+	return "sorte" if cursor == 0 else str(planetas[cursor - 1]["id"])
+
 func palco_marcado() -> String:
 	return "" if cursor == 0 else str(_lugar()["id"])
 

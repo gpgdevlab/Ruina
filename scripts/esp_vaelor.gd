@@ -87,7 +87,6 @@ static func _corte(l: Lutador) -> int:
 		e["vel"] = float(e["vel_fraco" if fraco else "vel_forte"])
 		var mao := l.posicao_osso("hand_r")
 		l.main_ref.criar_objeto(l, e, Vector2(mao.x + l.olhando * 26.0, -60.0))
-		Som.tocar("ar_forte", -2.0, 0.05); Som.tocar("especial", -8.0, 0.1)
 	return 1 if Especiais._anim_acabou(l) else 0
 
 # ================================================================ ASCENSÃO RUBRA
@@ -103,7 +102,6 @@ static func _ascensao(l: Lutador, dt: float) -> int:
 				l.ja_acertou = false
 				Especiais._seguir(l, "vaelor_giro", l, "spine_03", 0.42, {"r": 46.0, "c": _cores(l)})
 				Especiais._fx(l, "vaelor_salto", Vector2(l.position.x, 0.0), 0.4, {"c": _cores(l)})
-				Som.tocar("ar_forte", -1.0, 0.05); Som.tocar("golpe_fraco_magia", -8.0, 0.05)
 		"sobe":
 			var ts := l.tempo_estado - float(ef["t_s"])
 			if ts < 0.34 and Especiais._op_ok(l) and not l.ja_acertou:
@@ -112,7 +110,7 @@ static func _ascensao(l: Lutador, dt: float) -> int:
 				if l.ja_acertou:
 					FxEsp.tocar(Especiais._pai(l), "vaelor_talho", l.oponente.posicao_osso("spine_03"), l.olhando, 0.28, {"sobe": true, "c": _cores(l)})
 			if Especiais._fisica_ar(l, dt):
-				Som.tocar("pouso", -4.0, 0.05)
+				Som.tocar("golpes/pouso_" + Som.piso, 0.0, 0.05, l.position.x)
 				Especiais._anim(l, "ascensao_cai", 1.0)
 				ef["fase"] = "cai"; ef["t_c"] = l.tempo_estado
 		"cai":

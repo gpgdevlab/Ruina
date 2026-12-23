@@ -198,7 +198,6 @@ func absorver(pr: Projetil) -> void:
 				"caixa": pr.caixa_base}
 			pr.explodir(false)
 			fase = "engoliu"; t_fase = 0.0
-			Som.tocar("especial", -6.0, 0.05)
 
 func apos_acerto(alvo: Node2D) -> void:
 	congelado = 0.0
@@ -242,7 +241,7 @@ func explodir(com_fx := true) -> void:
 		elif tipo == "selo": _fx("selo_impacto", position, 0.42)
 		elif tipo == "joia": _fx("estilhaco_gelo", position, 0.4)
 		else: FxEsp.tocar(get_parent(), "runas_soltas", position, dir, 0.35, {"pal": pal.get(tipo, "runa")})
-		Som.tocar("explosao", -8.0, 0.05)
+		Som.fim_objeto(dono, tipo, position.x)
 	elif com_fx and familia == "semente":
 		EspMorrowen.murchar(get_parent(), position)
 	elif com_fx and familia == "lanterna":   # (18/12) Vespera: anel que cresce e estoura numa estrela
@@ -275,7 +274,10 @@ func _physics_process(dt: float) -> void:
 		"inverno": _inverno(dt)
 		"duna": _duna(dt)
 		"bolso": _bolso(dt)
+	if fase != _fase_som: _fase_som = fase; Som.fase(dono, tipo, fase, position.x)
 	queue_redraw()
+
+var _fase_som := ""   # cada fase do objeto tem o seu som (som.gd)
 
 func _voador(dt: float) -> void:
 	if tipo == "catalisador":   # (18/12, correção) arco e cadeia próprios: esp_calyx.gd
@@ -365,7 +367,7 @@ func _raizes(dt: float) -> void:
 				if _bater(g, a.posicao_osso("pelvis")):
 					pegou = true
 					a.vel = Vector2.ZERO
-					Som.tocar("queda", -6.0, 0.0)
+					Som.esp(dono, "muralha_prende", 0.0, 0.0, position.x)
 			elif absf(a.position.x - position.x) < 70.0:
 				var g2 := _golpe({"dano": float(esp.get("dano_chao", 40.0)), "empurra": 260.0, "atordoa": 0.75, "prende": 0.0})
 				_bater(g2, a.posicao_osso("spine_01"))
@@ -474,7 +476,6 @@ func _duna(dt: float) -> void:
 			p["fase"] = "funil"; p["k"] = clampf(t_fase / float(esp.get("aviso", 0.28)), 0.0, 1.0)
 			if t_fase >= float(esp.get("aviso", 0.28)):
 				fase = "sobe"; t_fase = 0.0
-				Som.tocar("queda", -2.0, 0.0)
 				if a and a.position.y > -16.0 and absf(a.position.x - position.x) < 30.0:
 					_bater(golpe, a.posicao_osso("pelvis"))
 					p["boca"] = a.estado == "queda"
@@ -526,7 +527,7 @@ func _cuspir() -> void:
 	# (2ª passada) sai da boca na altura em que o projétil entrou (o bolso é alto; sem isto passaria por cima de quem agacha)
 	var y_saida := clampf(float(roubado.get("y", position.y)), position.y - 22.0, position.y + 22.0)
 	var pr = m.criar_objeto(dono, e, Vector2(position.x + d * 10, y_saida), d)
-	if pr: Som.tocar("especial", -4.0, 0.05)
+	if pr: Som.esp(dono, "bolso_devolve", 0.0, 0.03, position.x)
 
 # ---------------------------------------------------------------- desenho
 func _draw() -> void:

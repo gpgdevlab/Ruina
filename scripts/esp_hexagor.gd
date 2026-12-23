@@ -85,7 +85,6 @@ static func iniciar(l: Lutador, vel: float) -> void:
 	var sobe := _quadro_evento(l, "lamina") / v
 	Especiais._seguir(l, "hexagor_carga", l, "hand_r", sobe, {"l": l, "dur": sobe})
 	l.ef["lam"] = Especiais._seguir(l, "hexagor_espada", l, "hand_r", sobe + 0.55, {"l": l, "sobe": sobe, "luz": l.ef["luz"]})
-	Som.tocar("golpe_fraco_magia", -5.0, 0.0)
 
 ## tempo (s) do evento "lancar" da animação
 static func _quadro_evento(l: Lutador, anim: String) -> float:
@@ -107,7 +106,6 @@ static func _punho(l: Lutador) -> int:
 				e["alcance"] = float(e["alcance_fraco" if ef["fraco"] else "alcance_forte"])
 				ef["punho"] = l.main_ref.criar_objeto(l, e, l.posicao_osso("hand_l") + Vector2(l.olhando * 6.0, 2.0))
 				l.boneco.t = 6.0 / l.boneco.fps; l.boneco.t_max = 9.5 / l.boneco.fps   # braço sem punho até ele voltar
-				Som.tocar("ar_forte", -2.0, 0.0); Som.tocar("explosao", -13.0, 0.0)
 				_tremer(l, 0.06, 1)
 		"voa":
 			if not is_instance_valid(ef["punho"]) or not ef["punho"].vivo:
@@ -115,7 +113,7 @@ static func _punho(l: Lutador) -> int:
 				elif l.tempo_estado >= float(ef["volta"]):
 					ef["fase"] = "recolhe"
 					l.boneco.t_max = -1.0; l.boneco.t = 11.0 / l.boneco.fps
-					Som.tocar("golpe_fraco_metal", -8.0, 0.03)
+					Som.esp(l, "hexagor_punho_encaixa")
 		"recolhe":
 			if Especiais._anim_acabou(l): return 1
 	return 0
@@ -127,7 +125,6 @@ static func _lamina(l: Lutador, _dt: float) -> int:
 			if l.boneco.t >= _quadro_evento(l, "lamina"):
 				ef["fase"] = "desce"; ef["t_d"] = l.tempo_estado
 				Especiais._fx(l, "hexagor_arco", l.position + Vector2(l.olhando * 30.0, -78.0), 0.24, {"luz": ef["luz"]})
-				Som.tocar("ar_forte", 0.0, 0.0); Som.tocar("golpe_forte_magia", -4.0, 0.0)
 		"desce":
 			var td := l.tempo_estado - float(ef["t_d"])
 			var q := lamina_px(l)
@@ -135,7 +132,7 @@ static func _lamina(l: Lutador, _dt: float) -> int:
 				ef["chao"] = true
 				Especiais._fx(l, "hexagor_chao", Vector2(q[1].x, 0), 0.5, {"luz": ef["luz"]})
 				_tremer(l, 0.22, 3)
-				Som.tocar("queda", -1.0, 0.0); Som.tocar("golpe_forte_pedra", -4.0, 0.0)
+				Som.esp(l, "hexagor_lamina_chao", 0.0, 0.0, q[1].x)
 			if td <= T_BATE and not l.ja_acertou and Especiais._op_ok(l):
 				var g := Especiais._g(l, {"dano": float(l.esp["dano_fraco" if ef["fraco"] else "dano"])})
 				var circ := []

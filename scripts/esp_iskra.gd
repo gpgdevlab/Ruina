@@ -364,7 +364,8 @@ static func passo(l: Lutador, dt: float) -> int:
 		var danos: Array = l.esp.get("danos", [30, 25, 30, 45])
 		var ultimo := i == 3
 		var g := Especiais._g(l, {"dano": float(danos[i]), "atordoa": 0.5, "empurra": 30.0 if not ultimo else 210.0,
-			"hitstop": 0.09 if not ultimo else 0.18, "derruba": ultimo, "chip": 4.0, "altura": PASSO_ALTURA[i]})
+			"hitstop": 0.09 if not ultimo else 0.18, "derruba": ultimo, "chip": 4.0, "altura": PASSO_ALTURA[i],
+			"som": "geracoes_%d" % (i + 1)})   # cada geração acerta uma nota acima da anterior
 		var seg := l._segmento_golpe(gd)
 		var raio: float = float(gd["raio"]) * l.ppm + 1.0
 		var circ := []

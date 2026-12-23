@@ -43,7 +43,7 @@ func _teclas() -> void:
 		Lutador.debug_caixas = not Lutador.debug_caixas
 		for l in [main.p1, main.p2]: l.caixas.queue_redraw()
 	if tab and not _tab:
-		modo = (modo + 1) % MODOS.size(); _aplicar_modo(); Som.tocar("menu_mover", 0.0, 0.0)
+		modo = (modo + 1) % MODOS.size(); _aplicar_modo(); Som.tela("mover")
 	if f4 and not _f4:
 		main.p1.reiniciar(-60.0); main.p2.reiniciar(60.0)
 		main.p1.controle = true; main.p2.controle = true

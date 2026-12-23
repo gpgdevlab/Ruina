@@ -13,11 +13,10 @@ const DADOS := {
 	"entrada": true,                        # toca a "intro" inteira antes do round
 	"aura": "hexagor_montagem", "aura_osso": "spine_03",     # faíscas do encaixe das peças na entrada
 	# som de cada peça encaixando: animação -> [quadro, som, volume]. "transforma" = abertura da partida (chegada_hexagor.gd)
-	"sons_entrada": {"transforma": [[1, "ar_forte", -4.0], [9, "ar_fraco", -4.0], [20, "golpe_fraco_magia", -5.0], [27, "golpe_forte_metal", -2.0],
-		[32, "golpe_forte_metal", -5.0], [35, "golpe_forte_metal", -5.0], [38, "golpe_forte_metal", -5.0], [42, "golpe_forte_metal", -2.0],
-		[45, "golpe_fraco_magia", -5.0], [47, "especial", -4.0], [49, "chegada_impacto", -5.0], [50, "golpe_forte_cristal", -3.0]],
-		"intro": [[4, "golpe_fraco_metal", -5.0], [6, "golpe_fraco_metal", -5.0], [8, "golpe_forte_metal", -6.0],
-		[10, "golpe_forte_metal", -5.0], [12, "golpe_fraco_magia", -6.0], [18, "golpe_forte_magia", -3.0]]},
+	"sons_entrada": {"transforma": [[1, "chega", 0.0], [9, "chega", -2.0], [20, "acende", -4.0], [27, "monta_forte", 0.0],
+		[32, "monta", 0.0], [35, "monta", 0.0], [38, "monta", 0.0], [42, "monta_forte", 0.0],
+		[45, "monta", -1.0], [47, "acende", 0.0], [49, "desperta", 0.0]],
+		"intro": [[4, "monta", -4.0], [6, "monta", -3.0], [8, "monta", -2.0], [10, "monta_forte", -2.0], [12, "acende", -3.0], [18, "assinatura", 0.0]]},
 	# o que muda com a roupa: cor da energia (Skins.cor), título e nome do punho (Skins.titulo / Skins.nome_especial)
 	"skins": {
 		"furtivo": {"cor": Color(0.31, 0.91, 0.55)},

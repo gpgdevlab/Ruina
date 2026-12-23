@@ -269,7 +269,7 @@ static func _revide_espelho(l: Lutador) -> void:
 		var g := _g(l, {"dano": float(l.esp.get("dano", 100.0)), "atordoa": 0.55, "empurra": 190.0, "hitstop": 0.18})
 		at.levar(l, g, at.posicao_osso("spine_03"), l.position.x, "")
 		_fx(l, "cacos", at.posicao_osso("spine_03"), 0.35, {})
-	Som.tocar("explosao", -6.0, 0.05)
+	Som.esp(l, "espelho_quebra")
 
 # --- Pele de Basalto (Ogrum): placas de pedra; o primeiro golpe tira metade e ele revida
 static func _armadura(l: Lutador, dt: float) -> int:
@@ -313,7 +313,7 @@ static func _muralha(l: Lutador, dt: float) -> int:
 		l.lancado = true
 		var e: Dictionary = l.esp.duplicate(); e["tipo"] = "raizes"
 		if l.main_ref: l.main_ref.criar_objeto(l, e, Vector2(l.position.x, 0))
-		Som.tocar("queda", -6.0, 0.0)
+		Som.esp(l, "muralha_sobe", 0.0, 0.0)
 	if l.lancado and _anim_acabou(l):
 		_fim(l, float(l.esp.get("recup_extra", 0.0)))
 	return 0
@@ -341,7 +341,6 @@ static func _forja(l: Lutador, dt: float) -> int:
 					op.position.x = l.position.x + l.olhando * 50.0; op._limitar()
 					ef["fase"] = "martela"; ef["t_m"] = l.tempo_estado; ef["n"] = 0
 					_fx(l, "bigorna", Vector2(l.position.x + l.olhando * 34, 0), 1.05, {})
-					Som.tocar("golpe_forte_pedra", -4.0, 0.0)
 				else:
 					ef["fase"] = "errou"
 					l.boneco.t_max = l.boneco.t
@@ -359,7 +358,7 @@ static func _forja(l: Lutador, dt: float) -> int:
 				op.dano_direto(l, 30.0, pt, l.esp.get("esp_id", ""))
 				op.tocar("hit_high", 1.0, true); op.boneco.t_max = 0.1
 				_fx(l, "faisca_forja", pt, 0.3, {})
-				Som.tocar("golpe_forte_pedra", -3.0, 0.05)
+				Som.esp(l, "forja_batida_1")
 				if op.estado == "nocaute": _fim(l, 0.3); return 0
 			elif n >= 3 and tm >= 0.78:
 				_anim(l, "kick_front", 1.4)
@@ -367,7 +366,7 @@ static func _forja(l: Lutador, dt: float) -> int:
 				var g := _g(l, {"dano": float(l.esp.get("dano", 150.0)) - 90.0, "derruba": true, "empurra": 160.0, "altura": "medio", "chip": 0.0})
 				op.receber(l, g, op.posicao_osso("spine_03"), l.position.x)
 				_fx(l, "vapor", op.posicao_osso("spine_03"), 0.5, {})
-				Som.tocar("queda", -2.0, 0.0)
+				Som.esp(l, "forja_solta")
 				_fim(l, 0.35)
 	return 0
 
@@ -522,7 +521,6 @@ static func _subterraneo(l: Lutador, dt: float) -> int:
 				l.ja_acertou = false
 				_anim(l, "kick_front" if not areia else "cross", 1.3)
 				_fx(l, "leque_areia" if areia else "maos_abismo", Vector2(l.position.x, 0), 0.45, {})
-				Som.tocar("queda", -4.0, 0.0)
 				if areia: preload("res://scripts/esp_vessra.gd").nado_sai(l)   # Vessra sai chutando, não com soco
 			else:
 				l.position.x += signf(x - l.position.x) * passo
@@ -598,7 +596,7 @@ static func interceptar(l: Lutador, at: Lutador, g: Dictionary, ponto: Vector2, 
 				ef["revide"] = at; ef["ponto"] = ponto
 				l.dano_direto(at, float(g.get("dano", 60.0)) * 0.5, ponto, "")
 				l.congelado = 0.08
-				Som.tocar("queda", -6.0, 0.05)
+				Som.esp(l, "armadura_aguenta", 0.0, 0.05)
 				return 1 if l.vida > 0.0 else 0
 		"duelo":
 			if ef.get("fase", "") == "reverencia" and g.get("altura", "medio") != "baixo" and not g.get("projetil", false):

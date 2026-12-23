@@ -69,7 +69,7 @@ nome do ícone errado e isso corrige. Se o Explorer continuar mostrando o ícone
 | `scripts/`, `scenes/`, `shaders/` | O jogo em si |
 | `assets/` | Sprites, cenários, sons, fontes e interface |
 | `data/` | Textos da história, planetas, alcance e tempo dos golpes |
-| `tools/` | Medição dos golpes, torneio entre CPUs, testes e o gerador dos sons |
+| `tools/` | Medição dos golpes, torneio entre CPUs, testes e o gerador dos sons ([guia](tools/sons/LEIA-ME.md)) |
 | `docs/` | Imagens desta página e a [análise do combate](docs/analise-do-combate.md): o que foi medido e o que mudou |
 | `fonte-blender/` | Modelos e scripts que geram os sprites ([guia](fonte-blender/LEIA-ME.md)) |
 
