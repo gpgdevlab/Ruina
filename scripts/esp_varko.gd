@@ -2,6 +2,7 @@ extends RefCounted
 ## Especiais de VARKO. O estado do especial em andamento fica em l.ef (zerado a cada uso).
 ##  varko_bocarra: crava a manopla no chão; a cabeça gigante de sucata se junta, abre a boca (aviso) e fecha a mordida
 ##  varko_matilha: vira lobo, avança e emenda serra, corrente, marreta e garras; só continua enquanto acertar
+## Cada skin é outro animal (FUTURISTA rinoceronte, FERRO-VELHO crocodilo): muda a folha, os golpes são os mesmos (skins.gd)
 ## As ações lobo_* moram na folha do próprio Varko: qualquer outra ação (apanhar, defender...) já é a forma humana.
 
 const SUCATA := "res://assets/varko/pixel/extra/sucatao.json"
@@ -27,9 +28,9 @@ const VEL_LOBO := 1.45
 class Cabeca extends Node2D:
 	var boneco: Sprites.Boneco
 	var solta := false          # true = desabando sozinha
-	func _init() -> void:
+	func _init(folha: String) -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		boneco = Sprites.Boneco.new(SUCATA); add_child(boneco)
+		boneco = Sprites.Boneco.new(folha); add_child(boneco)
 		boneco.tocar("bocarra", VEL_CAB, true)
 		z_index = 20
 	func quadro() -> float: return boneco.t * Q
@@ -54,7 +55,7 @@ static func _matar(ef: Dictionary) -> void:
 static func iniciar(l: Lutador, _vel: float) -> void:
 	l.ef["fase"] = "comeca"
 	if l.esp.get("tipo", "") == "varko_bocarra":
-		Sprites.carregar(SUCATA)
+		l.ef["folha"] = Skins.extra(SUCATA, l.personagem, l.jogador); Sprites.carregar(l.ef["folha"])
 		l.tocar("special", VEL_ESP, true)
 	else:
 		l.tocar("vira_lobo", 1.8, true)
@@ -75,7 +76,7 @@ static func _bocarra(l: Lutador, dt: float) -> int:
 			if q >= 4.0:
 				ef["fase"] = "junta"
 				var d := float(Especiais._forca(l, l.esp.get("dist_fraco", 14.0), l.esp.get("dist_forte", 44.0)))
-				var c := Cabeca.new()
+				var c := Cabeca.new(ef["folha"])
 				c.position = Vector2(roundf(l.position.x + l.olhando * d), 0.0)
 				c.boneco.olhando = l.olhando
 				Especiais._pai(l).add_child(c)

@@ -4,6 +4,9 @@ class_name Skins
 ## Cada skin é só outra PÁGINA de atlas com o MESMO layout da folha normal:
 ##   res://assets/<id>/pixel/skins/<skin>/<id>_N.png   (rects, origens, ossos e eventos vêm do <id>.json normal)
 ## Por isso a skin não muda nada da luta (alcances, caixas, tempos) e só a página escolhida vai para a memória.
+## Exceção: folhas próprias da skin, com os ossos e eventos copiados da normal (o golpe continua igual):
+##   skins/<skin>/<id>_bicho.json   troca só as ações que tiver (VARKO vira outro animal em cada skin)
+##   skins/<skin>/<nome>.json       no lugar de extra/<nome>.json, para quem pedir por extra()
 ## Índice 0 = roupa normal. A escolha é feita na tela de seleção (P1: K; P2: Num 2) e fica em Skins.p1 / Skins.p2.
 ## Teste pela linha de comando: -- --skins=1,2  (P1, P2; índice ou id da skin, ex. --skins=futurista,vitral)
 
@@ -102,6 +105,8 @@ static func caminho(caminho_json: String, personagem: String, i: int) -> String:
 	var r: Dictionary = Sprites._cache.get(chave, {"ppm": base["ppm"], "fps": base["fps"], "anims": {}})
 	var id := caminho_json.get_file().get_basename()
 	var pasta := caminho_json.get_base_dir()
+	var bicho := "%s/skins/%s/%s_bicho.json" % [pasta, sid, id]
+	if _existe(bicho): r["anims"].merge(Sprites.carregar(bicho)["anims"])
 	for nome_a in base["anims"]:
 		if r["anims"].has(nome_a): continue
 		var a: Dictionary = base["anims"][nome_a]
@@ -120,6 +125,11 @@ static func caminho(caminho_json: String, personagem: String, i: int) -> String:
 		r["anims"][nome_a] = na
 	Sprites._cache[chave] = r
 	return chave
+
+## folha avulsa (projétil, invocação) na versão da roupa do jogador; sem versão própria, a normal
+static func extra(caminho_json: String, personagem: String, jogador: int) -> String:
+	var p := "%s/skins/%s/%s" % [caminho_json.get_base_dir().get_base_dir(), id_de(jogador, personagem), caminho_json.get_file()]
+	return p if _existe(p) else caminho_json
 
 static var _paginas := {}
 

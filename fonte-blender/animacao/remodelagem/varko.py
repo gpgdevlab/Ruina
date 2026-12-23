@@ -2,10 +2,13 @@
 jogado para trás e, no lobo, a juba clara, o manto de penas e a máscara riscada. O que já era dele ficou: lona verde, pneu no pescoço, pano
 vermelho e o braço direito de sucata. O olho antigo flutuava 2 cm acima do olho de verdade e o cachecol era um chifre duro.
 uso: python varko.py <varko.blend> <saida.blend>          forma humana
-     python varko.py <varko_lobo.blend> <saida.blend> lobo   forma de lobo (guarda serra, corrente, marreta e garras do arquivo)"""
+     python varko.py <varko_lobo.blend> <saida.blend> lobo   forma de lobo (guarda serra, corrente, marreta e garras do arquivo)
+     ... rinoceronte | crocodilo no lugar de lobo: o bicho das skins FUTURISTA e FERRO-VELHO (varko_bichos.py), com o mesmo corpo e as mesmas armas"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from irmas import *
-ent, sai = sys.argv[1:3]; LOBO = "lobo" in sys.argv[3:]; ER, EL = 1.42, 1.28; rg = np.random.default_rng(13)
+import varko_bichos as BI
+from varko_bichos import orienta, loft
+ent, sai = sys.argv[1:3]; BICHO = (sys.argv[3:] + [""])[0]; LOBO = BICHO != ""; ER, EL = 1.42, 1.28; rg = np.random.default_rng(13)
 FERRAMENTA = ("srr_", "cor_", "mar_", "gar_", "cauda")
 abre(ent, "varko")
 for s, l in ((1, "l"), (-1, "r")):
@@ -21,12 +24,8 @@ def cor_corpo(c, d):
     if d[:4] in MAO: return 3 if d[-1] == "r" else 0 if DEDO(d) else 2
     if d == "lowerarm_l": return 2 if (c - h(d)) @ un(t(d) - h(d)) > .60 * np.linalg.norm(t(d) - h(d)) else 1
     return 0 if d in ("upperarm_r", "lowerarm_r") else 1
-pinta("Corpo", [pele, malha, faixa, bor], cor_corpo)
-def orienta(P, F, c=None):
-    """faces de um sólido quase convexo todas para fora"""
-    P = np.asarray(P, float); c = P.mean(0) if c is None else np.asarray(c, float); r = []
-    for f in F: q = P[list(f)]; n = np.cross(q[1] - q[0], q[2] - q[0]); r.append(tuple(f) if n @ (q.mean(0) - c) > 0 else tuple(f)[::-1])
-    return P, r
+couro_ = {"rinoceronte": aco, "crocodilo": fer}.get(BICHO, pele)      # a pele que aparece
+pinta("Corpo", [couro_, malha, faixa, bor], cor_corpo)
 # ---------------------------------------------------------------- calça larga presa na bota
 TR = ["spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r"]; PE = ["pelvis", "thigh_l", "thigh_r", "calf_l", "calf_r"]
 casca("calca", "Corpo", lambda P, o: (np.isin(o, PE) | (np.isin(o, TR) & (P[:, 2] < 1.02))) & (P[:, 2] > .125) & (P[:, 2] < 1.01), lambda P: I(P[:, 2], [.13, .225, .255, .30, .40, .50, .62, .80, 1.0], [.002, .004, .030, .036, .024, .018, .022, .014, .006]), cal, apara=6)
@@ -69,7 +68,7 @@ for l, e in (("r", ER), ("l", EL)):
         b1, b2 = f + "_01_" + l, f + "_02_" + l; d1 = un(t(b1) - h(b1)); L1 = np.linalg.norm(t(b1) - h(b1))
         if l == "r":
             peca("no_" + f, [(*bola(h(b1) + do * .006, (.0125, .0125, .0135), 8, 6, (la, d1, do)), 0), (*caixa(h(b1) + d1 * L1 * .60 + do * .010, (la, d1, do), (.0100, L1 * .34, .0075), .3), 1)], [aco, fer], b1); d2 = un(t(b2) - h(b2)); L2 = np.linalg.norm(t(b2) - h(b2)); peca("falange_" + f, caixa(h(b2) + d2 * L2 * .5 + do * .009, (la, d2, do), (.0098, L2 * .46, .0070), .3), aco, b2)
-        else: peca("no_l" + f, bola(h(b1) + do * .007, (.0110, .0110, .0115), 8, 6, (la, d1, do)), pele, {hb: .5, b1: .5}, True)
+        else: peca("no_l" + f, bola(h(b1) + do * .007, (.0110, .0110, .0115), 8, 6, (la, d1, do)), couro_, {hb: .5, b1: .5}, True)
         if LOBO:
             b3 = f + "_03_" + l; d3 = un(t(b3) - h(b3)); q = t(b3); peca("unha_%s_%s" % (f, l), tubo(cubica(q - d3 * .010 + do * .002, q + d3 * .018 + do * .010, q + d3 * .040 + do * .006, q + d3 * .058 - do * .012, 7), [.0100, .0095, .0065, .0012], 6, .8, la), osso_, b3, True)
     if l == "l":      # faixa enrolada no pulso e na mão
@@ -108,12 +107,8 @@ if not LOBO:
     for az, el, fx, fz, r in ((26, 40, .012, -.046, .015), (12, 40, .000, -.058, .016), (-2, 41, -.012, -.052, .016), (-16, 41, -.016, -.034, .014), (68, 12, .006, -.080, .013), (-70, 8, -.006, -.078, .012)):
         a, d = cranio(az, el, .004); H.append((cubica(a - d * .006, a + d * .034 + V(fx * .3, 0, .012), a + d * .034 + V(fx * .8, -.004, fz * .45), a + d * .012 + V(fx, -.010, fz), 8), [r * .7, r, r * .8, .002], 5, .6, None))
     fios("cabelo", H, pre, prende=(1, .17, .060, .034, .022), bola_=CRANIO, vento=.55, ponta=(cin, .70))
-else:
-    q = pts("Corpo"); apaga("Corpo", (q[:, 2] > 1.462) & (np.abs(q[:, 0]) < .14)); f_ = (np.arange(14) + .5) * 2 * math.pi / 14
-    def loft(S, n=14):      # S: (y, altura do meio, meia largura, quanto sobe, quanto desce)
-        P = np.vstack([[V(w * np.sign(math.cos(a)) * abs(math.cos(a)) ** .75, y, zc + (up if math.sin(a) > 0 else dn) * np.sign(math.sin(a)) * abs(math.sin(a)) ** .8) for a in f_] for y, zc, w, up, dn in S]); m = len(S); F = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(m - 1) for i in range(n)]; r = []
-        for x in F: q = P[list(x)]; j = x[0] // n; ce = (P[j * n:j * n + n].mean(0) + P[(j + 1) * n:(j + 2) * n].mean(0)) / 2; r.append(x if np.cross(q[1] - q[0], q[2] - q[0]) @ (q.mean(0) - ce) > 0 else x[::-1])
-        return P, r + [tuple(range(n)) if S[0][0] < S[-1][0] else tuple(range(n))[::-1], tuple((m - 1) * n + i for i in range(n))[::-1 if S[0][0] < S[-1][0] else 1]]
+q = pts("Corpo"); LOBO and apaga("Corpo", (q[:, 2] > 1.462) & (np.abs(q[:, 0]) < .14))
+if BICHO == "lobo":
     cr = loft([(.085, 1.595, .070, .060, .070), (.050, 1.605, .096, .082, .085), (-.020, 1.612, .108, .092, .085), (-.085, 1.612, .108, .086, .070), (-.140, 1.600, .092, .066, .048), (-.170, 1.588, .070, .048, .036)])
     fo_ = loft([(-.150, 1.584, .062, .046, .030), (-.200, 1.578, .056, .040, .026), (-.290, 1.568, .047, .032, .024), (-.352, 1.562, .041, .027, .022), (-.372, 1.560, .030, .018, .015)])
     A0 = V(0, -.070, 1.545); ab = math.radians(17); giro = lambda P: np.column_stack([P[:, 0], A0[1] + (P[:, 1] - A0[1]) * math.cos(ab) - (P[:, 2] - A0[2]) * math.sin(ab), A0[2] + (P[:, 1] - A0[1]) * math.sin(ab) + (P[:, 2] - A0[2]) * math.cos(ab)])
@@ -163,7 +158,7 @@ if not LOBO:
     us = np.linspace(0, NC - 1, 73); fim = 1 - .030 * np.abs(np.sin(us * 1.7)) - .10 * np.clip(1 - np.abs(us - 14.2) / .5, 0, 1) - .13 * np.clip(1 - np.abs(us - 8.3) / .45, 0, 1) - .07 * np.clip(1 - np.abs(us - 11.6) / .4, 0, 1)
     veste("aba", "aba", np.tile(us, (30, 1)), np.linspace(0, 1, 30)[:, None] * fim * (NL - 1), .010, [lona, forro, lat, cou], 0, 1, 1, pinta_=lambda u, q: 2 if u < .30 or u > NC - 1.30 else 3 if 12.2 < u < 14.6 and 3.6 < q < 6.2 else 0)
     M.cfg["vento"] = {"intro": [0, 1.7, .3], "victory": [0, 1.7, .3], "idle": [0, .8, 0]}
-else:
+elif BICHO == "lobo":
     # manto de penas: lona por fora, vermelho por dentro, barra recortada; uma segunda fileira mais curta por cima
     NL, NC = 12, 13; OMB = lambda p: {"spine_03": .8, "clavicle_l": .2 * float(suave(-.12, .12, p[0])), "clavicle_r": .2 * float(1 - suave(-.12, .12, p[0]))}
     G = [[elipse(g_, 1.430 - .86 * q, I(q, [0, .22, 1], [.205, .285, .40]), I(q, [0, .22, 1], [.125, .175, .33]), -.010) for g_ in np.linspace(26, 154, NC)] for q in np.linspace(0, 1, NL)]
@@ -172,6 +167,7 @@ else:
     veste("manto", "manto", np.tile(us, (44, 1)), np.linspace(0, 1, 44)[:, None] * pena(8, .20) * (NL - 1), .010, [lona, pano_, cou], 0, 1, 1, pinta_=lambda u, q: 2 if abs((u / (NC - 1) * 8) % 1 - .5) > .44 and q > 4 else 0)
     veste("manto", "manto_c", np.tile(us, (30, 1)), np.linspace(0, 1, 30)[:, None] * pena(9, .24, .5) * (NL - 1) * .70, .010, [lona, pano_, fer], 0, 1, 2, desloca=.020, pinta_=lambda u, q: 2 if q > 5.9 else 0)
     veste("manto", "manto_d", np.tile(us, (22, 1)), np.linspace(0, 1, 22)[:, None] * pena(8, .30) * (NL - 1) * .42, .010, [cou, pano_, fer], 0, 1, 2, desloca=.038, pinta_=lambda u, q: 2 if q > 3.5 else 0)
+if BICHO not in ("", "lobo"): BI.monta(BICHO)
 # cachecol: volta por baixo do pneu e duas pontas de pano vermelho
 if not LOBO:
     for nome, x0, x1, c, gir in (("lenco_a", -.105, -.010, .60, -1), ("lenco_b", .000, .080, .44, 1)):

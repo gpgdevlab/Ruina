@@ -31,6 +31,11 @@ passa a sair da arma (osso `arma`), não mais da mão.
 `varko.py` monta o humano e, com `lobo` no fim, o lobo. Cada forma tem seu passo 3 e 4 (o lobo usa as poses de `varko_poses.py` e só as
 ações `lobo_*`); os dois renders vão com `--id varko` para a mesma pasta e o `atlas.py` junta tudo em `varko.json`.
 
+Cada skin é outro animal, com as mesmas poses, armas e golpes: **FUTURISTA** é rinoceronte e **FERRO-VELHO** é crocodilo.
+1. `varko.py <varko_lobo antigo>.blend modelo.blend rinoceronte` (ou `crocodilo`); as peças de cada um estão em `varko_bichos.py`. Depois, passos 3 e 4 só com as ações `lobo_*`.
+2. `varko_sucata.py ../../modelos/sucatao.blend cabeca.blend rinoceronte`: a cabeça gigante da Bocarra; render com `--id sucatao --actions bocarra`.
+3. `varko_folhas.py <skin> <render do corpo> <render da cabeça> <pasta pixel do jogo> <trabalho>`: grava `skins/<skin>/varko_bicho` e `sucatao`, com os ossos copiados do lobo.
+
 ## Tisne e Limiar (mesmo corpo)
 `gigantes.py` guarda o que os dois dividem: olho em fenda colado na órbita, faixa colada na pele e grade alisada.
 - **Tisne** é todo escuro; só o olho e o contorno acendem. O cabelo é a tinta das manchas que ele atira: `tinta()` faz uma língua que se parte em
