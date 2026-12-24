@@ -74,15 +74,15 @@ def touca(m, e=.012, linha=LINHA):
         for az in range(-180, 181, 10): lim = I(abs(az), *linha); p, _ = cranio(az, max(el, lim), e if el > lim else .001); ln.append(p)
         G.append(ln)
     return peca("cabelo_b", fora_de(G, CR, .006), m, "head", True)
-def penteado(m, raiz, azs, r=(.010, .021, .019, .010), e=.012, linha=LINHA, alto=0., chato=.55, nome="cabelo_p"):
+def penteado(m, raiz, azs, r=(.010, .021, .019, .010), e=.012, linha=LINHA, alto=0., chato=.55, nome="cabelo_p", brilho=(.25, .68)):
     """mechas penteadas da linha do cabelo até um ponto da cabeça (az, el), por cima do crânio"""
     H = []; _, d1 = cranio(*raiz)
     for i, az in enumerate(azs):
         el0 = I(abs(az), *linha); _, d0 = cranio(az, el0 + 2); w = math.acos(np.clip(d0 @ d1, -1, 1)); P = []
         for u in np.linspace(0, 1, 11):
             d = un((math.sin((1 - u) * w) * d0 + math.sin(u * w) * d1) / max(math.sin(w), 1e-3)) if w > .05 else d1; x = C.corpo.ray_cast(Vector(CR + d * .3), Vector(-d)); p = np.array(x[0]) if x[0] else CR + d * .09; P.append(CR + d * (max(np.linalg.norm(p - CR), .080) + e * (.4 + .6 * math.sin(math.pi * min(1, u * 1.3 + .1)) ** .5) + alto * math.sin(math.pi * u) * (.6 + .4 * (i % 2))))
-        T = P[1] - P[0]; H.append(tubo(P, r, 7, chato, np.cross(un(P[0] - CR), T)))
-    return peca(nome, H, m, "head", True)
+        T = P[1] - P[0]; V_, F_, _, tm = feixe(P, r, 7, chato, np.cross(un(P[0] - CR), T), i, brilho); H += [(V_, [f for f, x in zip(F_, tm) if x == k], k) for k in (0, 1, 2)]
+    return peca(nome, H, tons(m), "head", True)
 CRANIO = (V(0, -.050, 1.592), .078)
 def rabo(nome, raiz, m, comp, r=.019, n=15, onda=0., abre=.055, sobe=.050, prende=(1, .60, .15, .040, .018, .010, .007, .005), vento=.55, peso=1.2, semente=3):
     """rabo de cavalo: as mechas saem juntas do elástico, fazem a curva e caem com o próprio peso. onda = cacho; abre = largura no meio"""

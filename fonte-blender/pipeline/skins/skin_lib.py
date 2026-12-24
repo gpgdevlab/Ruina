@@ -135,7 +135,7 @@ class Ctx:
         self.alb = r["alb"].astype(F32); self.emi = r["emi"].astype(F32)
         N = r["nrm"].astype(F32); self.N = N / np.maximum(np.linalg.norm(N, axis=-1, keepdims=True), 1e-6)
         self.L = ST.lum(self.alb); self.E = ST.lum(self.emi)
-        names = np.concatenate([[""], r["matnames"].astype(str)])
+        names = np.array(["", *[str(n).split("#")[0] for n in r["matnames"]]])
         mat = r["mat"].astype(np.int32); mat[~self.A] = 0; mat = np.clip(mat, 0, len(names) - 1)
         self.matname = names[mat]
         bc = ST.classify(cid, self.matname, self.alb, self.emi, base_cfg["cats"])

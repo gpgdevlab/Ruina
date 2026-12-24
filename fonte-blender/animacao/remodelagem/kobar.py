@@ -93,7 +93,7 @@ def testa(az, z, e): a = math.radians(az); d = V(math.sin(a), -math.cos(a), 0); 
 peca("faixa_t", fora_de(np.array([[testa(az, ZF(az) + dz, .0125 + .003 * (abs(dz) < .01)) for az in an] for dz in (.019, .007, -.007, -.019)]), CR_, .007, 0, 0, 1), [jaq, jae], "head", True)
 peca("faixa_f", fora_de(np.array([[testa(az, ZF(az) + dz, .0205) for az in an] for dz in (.0035, -.0035)]), CR_, .004), lin, "head", True)
 p, d = couro_cab(180, 6); peca("no_t", [bola(p + d * .020, (.020, .016, .017), 10, 7)], jaq, "head", True)
-fios("pontas_t", [(cubica(p + d * .022, p + d * .060 + V(s * .015, 0, .010), p + d * .085 + V(s * .035, 0, -.07), p + d * .070 + V(s * .045, 0, -c), 10), [.006, .013, .015, .013], 6, .25, V(1, 0, .2 * s)) for s, c in ((1, .175), (-1, .215))], jaq, linhas=5, prende=(1, .12, .02, .008, .004), vento=1.2, peso=.8, dobra=.2, bola_=(V(0, -.072, 1.752), .100))
+fios("pontas_t", [(cubica(p + d * .022, p + d * .060 + V(s * .015, 0, .010), p + d * .085 + V(s * .035, 0, -.07), p + d * .070 + V(s * .045, 0, -c), 10), [.006, .013, .015, .013], 6, .50, V(1, 0, .2 * s)) for s, c in ((1, .175), (-1, .215))], jaq, linhas=5, prende=(1, .12, .02, .008, .004), vento=1.2, peso=.8, dobra=.2, bola_=(V(0, -.072, 1.752), .100), cabelo="fita")
 # ---------------------------------------------------------------- traje: gola alta e a linha que dobra em quina, do peito até a canela
 C.corpo = bvh("Corpo"); C.tr = so_tronco("Corpo"); PT = pele_de("Corpo"); BC = C.corpo
 BN = [bvh("cabeca"), bvh("Corpo")]

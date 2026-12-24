@@ -43,7 +43,7 @@ for lx, A in ((0, (70, 50, 30, 10, -10)), (.36, (61, 40, 20, 0, -20)), (-.36, (6
     for th in A: chama(th, lx, I(th, [-34, 0, 70], [.180, .236, .284]), I(abs(lx), [0, .8], [.031, .025]))
 for az, x, z in ((-16, -.030, -.044), (-30, -.030, -.040), (10, .014, -.036)):      # fios que caem na testa
     a, d = couro_cab(az, 46); H.append((cubica(a, a + d * .034 + V(x * .2, 0, .020), a + d * .040 + V(x * .7, 0, -.006), a + d * .010 + V(x, -.012, z), 8), [.012, .015, .010, .002], 6, .7, None))
-CRANIO = (V(0, -.075, 1.755), .088); fios("cabelo", H, cab, prende=(1, .14, .050, .028, .020), bola_=CRANIO, vento=.6)
+CRANIO = (V(0, -.075, 1.755), .088); fios("cabelo", H, cab, prende=(1, .14, .050, .028, .020), bola_=CRANIO, vento=.6, solto=.6)
 # barba cheia, em pontas, e bigode; nada de trança
 H = []
 for fila, (z, n, ab, c, r, fr) in enumerate(((1.706, 9, 92, .082, .024, .003), (1.684, 10, 84, .104, .027, .010), (1.664, 8, 62, .112, .028, .016))):

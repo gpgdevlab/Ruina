@@ -70,7 +70,7 @@ def grava(r, pasta, nome):
     os.makedirs(pasta + "/luz", exist_ok=True); Image.fromarray(r, "L").save(f"{pasta}/luz/{nome}", optimize=True); return int((r > 0).sum())
 def faz(cid):
     px = f"{ASSETS}/{cid}/pixel"; roupas = [s for s in sorted(os.listdir(px + "/skins")) if os.path.isdir(f"{px}/skins/{s}")] if os.path.isdir(px + "/skins") else []; feito = []
-    normais = sorted(p for d in ("", "/extra", "/sem") for p in glob.glob(f"{px}{d}/*.png") if not os.path.basename(p).startswith("fx_"))
+    normais = sorted(p for d in ("", "/extra", "/sem") for p in glob.glob(f"{px}{d}/*.png") if not os.path.basename(p).startswith(("fx_", "efeitos")))      # efeito de especial tem luz própria no jogo
     for p in normais:      # folha normal com as irmãs de cada roupa
         nome = os.path.basename(p); sub = os.path.dirname(p)[len(px):]; pid = OUTRA.get(nome.rsplit("_", 1)[0], cid); f = [abre(p)]; pal = [paleta(pid, "normal", cid)]
         for s in roupas:

@@ -181,7 +181,26 @@ def ligas(p, dobra=None):
         else: cores.append(({x[0], x[1]}, [x]))
     return [(np.array([y[0] for y in c]), np.array([y[1] for y in c]), np.array([y[2] for y in c]), np.array([y[3] for y in c]), np.array([y[4] for y in c])) for _, c in cores]
 for p in PANOS: p["comp"] = np.concatenate([np.zeros((1, p["nc"])), np.linalg.norm(np.diff(p["G"], axis=0), axis=2).cumsum(0)]).reshape(-1)      # distância de cada nó até a costura
+def parentes(p):
+    """as duas mechas mais próximas de cada uma (medidas no meio do comprimento), para o cabelo andar em massa e não se abrir em riscos soltos"""
+    G, nc = p["G"], p["nc"]; m = G[p["nl"] // 2]; d = np.linalg.norm(m[:, None] - m[None], axis=2) + np.eye(nc) * 9; q = np.argsort(d, 1)[:, :2] if nc > 2 else np.zeros((nc, 0), int)
+    return [(q[:, k], np.linalg.norm(G - G[:, q[:, k]], axis=2).reshape(-1)) for k in range(q.shape[1])]
+def acompanha():
+    """argola, conta, laço e ponta que foram feitos na curva de uma mecha andam colados nela: cada um tinha a sua conta e eles se separavam"""
+    H = [p for p in PANOS if p.get("cabelo") is not None]; H.sort(key=lambda p: -p["nc"]); feitos = set()
+    for p in PANOS:
+        if not p["fio"]: continue
+        U = np.linspace(0, 1, p["nl"]); q_ = None
+        for h in H:
+            if h is p or (h.get("cabelo") is not None and p.get("cabelo") is not None and (p["nc"], p["nome"]) >= (h["nc"], h["nome"])) or h["nome"] in feitos: continue
+            uh = np.linspace(0, 1, h["nl"]); HG = np.stack([np.stack([np.interp(U, uh, h["G"][:, i, k]) for k in range(3)], 1) for i in range(h["nc"])], 1); d = np.linalg.norm(p["G"][:, :, None] - HG[:, None], axis=3).max(0)
+            if (d.min(1) < .012).all(): q_ = (h, d.argmin(1), uh, U); break
+        if q_: p["segue"] = q_; feitos.add(p["nome"]); print("ACOMPANHA", p["nome"], "->", q_[0]["nome"])
+    PANOS.sort(key=lambda p: "segue" in p)
 def fios(L): x = tuple(np.concatenate([y[i] for y in L]) for i in range(5)); return (x[0].astype(np.int64), x[1].astype(np.int64), *x[2:])
+acompanha()
+for p in PANOS:
+    if p.get("cabelo") is not None: p["parentes"] = parentes(p)
 for p in PANOS: p["fios"] = fios(ligas(p)); p["fios_deitado"] = fios(ligas(p, 0.)) if p.get("macio") else p["fios"]
 def estica(y, w, A, B, C, K, S):
     """puxa de volta cada fio que esticou, um depois do outro"""
@@ -235,6 +254,10 @@ def parado(nome, k=0):
         PARADO[nome] = (R[k], pose(nome, k))
     return PARADO[nome]
 def longe(a, b): d = np.linalg.norm(a - b, axis=1); return float(d[len(d) // 2:].mean())      # metade de baixo do pano
+def firma(p, y, fixo):
+    """fio não estica: numa arrancada a ponta ficava para trás, solta da cabeça"""
+    nl, nc = p["nl"], p["nc"]; Y = y.reshape(nl, nc, 3); r0 = np.linalg.norm(np.diff(p["G"], axis=0), axis=2) * 1.05; fx = fixo.reshape(nl, nc)
+    for l in range(1, nl): d = Y[l] - Y[l - 1]; c = np.linalg.norm(d, axis=1); Y[l] = np.where((fx[l] | (c <= r0[l - 1]))[:, None], Y[l], Y[l - 1] + d * (r0[l - 1] / np.maximum(c, 1e-9))[:, None])
 def simula(nome, L, T):
     """em que partes do corpo cada pano bate nesta ação; depois devolve como estava (uma simulação chama outra: o golpe parte da pose parada)"""
     antes = [p["MG"] for p in PANOS]
@@ -251,7 +274,7 @@ def simula_(nome, L, T):
     dur = {"jab": .050, "crouch_punch": .050, "cross": .055, "kick_front": .055, "kick_round": .060, "dash_fwd": .055, "dash_back": .055}.get(nome, 1 / 15); dt = dur / SUB
     def corpo(p, e): return sum(p["W"][:, i:i + 1] * (hom(p["G"].reshape(-1, 3)) @ (e[b] @ IP[b]).T)[:, :3] for i, b in enumerate(p["ossos"]))
     if SECO: return [{p["nome"]: corpo(p, e) for p in PANOS} for e in E]
-    EST = {}
+    EST = {}; VA = {}      # VA: velocidade da cabeça no passo anterior, para cada cabelo
     def mecha(p, e, x, v, dq, ven, tt, F):
         nl, nc = p["nl"], p["nc"]; alvo = corpo(p, e); seg = 1 - (1 - p["prende"]) ** KS; fixo = seg[:, 0] >= .999; w = np.where(fixo, 0., 1.); desce = np.repeat(np.linspace(0, 1, nl), nc)[:, None]; i = np.tile(np.arange(nc), nl)
         if p.get("onda"): g = 2 * math.pi * tt / (n * dur) * max(1, round(n * dur * .8)) - desce[:, 0] * 3.2 + i * 1.9; alvo = alvo + p["onda"] * desce * np.stack([.5 * np.cos(g), .5 * np.sin(g + 1), np.sin(g)], 1)      # volta ao começo junto com o laço da animação
@@ -264,14 +287,38 @@ def simula_(nome, L, T):
                 M_ = e[p["pai"]] @ IP[p["pai"]]; b_, r_ = np.array(p["bola"][0]), p["bola"][1]; tapa = lambda P: (P[:, 1] < b_[1] - .1 * r_) & (P[:, 2] < b_[2] + .45 * r_) & (P[:, 2] > b_[2] - 1.9 * r_) & (np.abs(P[:, 0]) < 1.7 * r_)
                 m = tapa((y - M_[:3, 3]) @ M_[:3, :3]) & ~tapa(p["G"].reshape(-1, 3)) & ~fixo; y[m] += (alvo[m] - y[m]) * .4
         for _ in range(2): colide(p, y, w, F, y, False); estica(y, w, *p["fios"])
-        Y = y.reshape(nl, nc, 3); r0 = np.linalg.norm(np.diff(p["G"].reshape(nl, nc, 3), axis=0), axis=2) * 1.05      # fio não estica: numa arrancada a ponta ficava para trás, solta da cabeça
-        for l in range(1, nl): d = Y[l] - Y[l - 1]; c = np.linalg.norm(d, axis=1); Y[l] = np.where((fixo.reshape(nl, nc)[l] | (c <= r0[l - 1]))[:, None], Y[l], Y[l - 1] + d * (r0[l - 1] / np.maximum(c, 1e-9))[:, None])
+        firma(p, y, fixo)
         y[:, 2] = np.maximum(y[:, 2], .014); nv = (y - x) / dt; sp = np.linalg.norm(nv, axis=1, keepdims=True); return y, nv * np.minimum(1, 7. / np.maximum(sp, 1e-6))
+    def cabelo(p, e, ea, x, v, ven, tt, F):
+        """mecha de cabelo. O penteado do modelo é o cabelo parado com a cabeça em pé: cada mecha é um pêndulo em volta dele. Quando a cabeça inclina,
+        o peso puxa para o novo "para baixo", então o rabo cai em vez de ficar duro e deitado no ar; quando ela para, ele ainda balança e assenta"""
+        nl, nc = p["nl"], p["nc"]; alvo = corpo(p, e); M_ = e[p["pai"]] @ IP[p["pai"]]; R = M_[:3, :3]; comp = np.maximum(p["comp"], .03)[:, None]; desce = np.repeat(np.linspace(0, 1, nl), nc)[:, None]; i = np.tile(np.arange(nc), nl)
+        seg = 1 - (1 - p["prende"]) ** KS; fixo = seg[:, 0] >= .999; w = np.where(fixo, 0., 1.); seg = seg * np.interp(desce, [0, .15, .45, 1], [1, .8, .14, .08])
+        # no pulo o jogo sobe e desce a 7 m/s: na descida o cabelo levanta
+        G_ = 28.; baixo = np.array([0, 0, -1.]); raj = np.stack([.25 * np.sin(tt * 6.1 + i * .35), .55 * np.sin(tt * 4.7 + i * .12) + .3 * np.sin(tt * 9.3 + i * .2), .2 * np.sin(tt * 5.9 + i * .3)], 1)
+        k_ = G_ / comp * (1 + 9 * max(0, 1 - p["cabelo"])); freio = (.85 + .75 * (1 - min(1, p["cabelo"]))) * np.sqrt(k_)      # mecha curta balança mais rápido que a comprida: o freio segue a frequência de cada uma, senão a curta fica em pé tremendo
+        f = G_ * (baixo - R @ baixo) * p["cabelo"] - k_ * (x - alvo) + (ven * ([1, 1, 2.3] if nome.startswith("jump") else 1) + raj) * p["vento"] * 6. / p["peso"]
+        da = alvo - corpo(p, ea); raiz = np.tile(da[:nc], (nl, 1)); da = da + (raiz - da) * desce * max(0, 1 - 2.5 * max(0, 1 - p["cabelo"])); va = da / dt      # velocidade da cabeça: a mecha curta gira junto, a comprida só é levada pela raiz
+        leva = np.array([.42, .42, .66]) + .65 * (1 - min(1, p["cabelo"])); v = v + (va - VA.get(p["nome"], va)) * np.minimum(.95, leva); VA[p["nome"]] = va      # parte da arrancada vai junto; o resto é o que faz a mecha ficar para trás e depois passar do ponto
+        v = va + (v - va + (f - 1.2 * v) * dt) / (1 + freio * dt)      # o freio é contra a própria cabeça; contra o ar, só o 1.2
+        for q, _ in p["parentes"]: V = v.reshape(nl, nc, 3); v = (V * .97 + V[:, q] * .03).reshape(-1, 3)
+        y = x + v * dt; y[fixo] = alvo[fixo]; y += (alvo - y) * seg
+        for _ in range(6): estica(y, w, *p["fios"])
+        for q, r in p["parentes"]:      # nem se atravessam nem se abrem: a distância para a vizinha fica perto da do penteado
+            Y = y.reshape(nl, nc, 3); d = (Y[:, q] - Y).reshape(-1, 3); l = np.linalg.norm(d, axis=1); c = np.clip(l, r * .55, r * 1.5 + .006); y += np.where(fixo, 0, .25 * (l - c) / np.maximum(l, 1e-6))[:, None] * d
+        if p["bola"]:
+            c = M_[:3, :3] @ np.array(p["bola"][0]) + M_[:3, 3]; d = y - c; l = np.linalg.norm(d, axis=1); m = (l < p["bola"][1]) & ~fixo; y[m] = c + d[m] / l[m][:, None] * p["bola"][1]
+            b_, r_ = np.array(p["bola"][0]), p["bola"][1]; g_ = p["G"].reshape(-1, 3); q = (y - M_[:3, 3]) @ R; m = (q[:, 2] < b_[2] + .7 * r_) & (q[:, 2] > b_[2] - 2.1 * r_) & (np.abs(q[:, 0]) < 1.9 * r_) & (g_[:, 1] > b_[1] - .95 * r_) & ~fixo
+            so = np.maximum(0, g_[:, 1] - .16 * r_ - q[:, 1]); y += np.where(m, so * .7, 0)[:, None] * R[:, 1]      # na altura do rosto a mecha não avança além do lugar dela no penteado: o olho continua à mostra
+            q = ((y - M_[:3, 3]) @ R)[:, 1]; lim = np.minimum(b_[1] + .30 * r_, g_[:, 1]); m = (g_[:, 1] > b_[1] + .30 * r_) & (q < lim) & ~fixo; y[m] += (R[:, 1] * (lim - q)[:, None])[m] * .5      # o que nasce atrás da nuca não dá a volta no pescoço
+        for _ in range(2): colide(p, y, w, F, y, False); estica(y, w, *p["fios"])
+        firma(p, y, fixo); y[:, 2] = np.maximum(y[:, 2], .014); nv = (y - x) / dt; sp = np.linalg.norm(nv, axis=1, keepdims=True); return y, nv * np.minimum(1, 6. / np.maximum(sp, 1e-6))
     def passo(e, ea, ven, tt, veste=False):
         dq = e["pelvis"][:3, 3] - ea["pelvis"][:3, 3]; F = CO.posa(CORPO, e, IP); deitado = nome == "knockdown" or nome in ("getup", "rola") and (e["pelvis"] @ IP["pelvis"])[2, 2] < .7
         for p in PANOS:
             x, v = EST[p["nome"]]; nl, nc = p["nl"], p["nc"]
-            if p["fio"]: EST[p["nome"]] = mecha(p, e, x, v, dq, ven, tt, F); continue
+            if "segue" in p: h, q, uh, U = p["segue"]; H = EST[h["nome"]][0].reshape(h["nl"], h["nc"], 3)[:, q]; EST[p["nome"]] = (np.stack([np.stack([np.interp(U, uh, H[:, a, k]) for k in range(3)], 1) for a in range(nc)], 1).reshape(-1, 3), v); continue
+            if p["fio"]: EST[p["nome"]] = cabelo(p, e, ea, x, v, ven, tt, F) if p.get("cabelo") is not None else mecha(p, e, x, v, dq, ven, tt, F); continue
             q = x.reshape(nl, nc, 3); N = normais(q, p["fecha"]).reshape(-1, 3); alvo = corpo(p, e); fi = p["fios_deitado"] if deitado else p["fios"]; NA = normais(alvo.reshape(nl, nc, 3), p["fecha"]).reshape(-1, 3) * p["sinal"]
             desce = np.repeat(np.linspace(0, 1, nl), nc)[:, None]
             if deitado and p["dentro"] > 1: alvo[:, 2] -= .26 * desce[:, 0] * np.tile(MOLE[p["nome"]], nl) * (1 - max(0., (e["pelvis"] @ IP["pelvis"])[2, 2]))      # saia armada: a frente subia junto com os joelhos e ficava em pé no ar, um volume estranho no quadril. Quanto mais deitado, mais ela baixa até as coxas
@@ -301,14 +348,17 @@ def simula_(nome, L, T):
     def passo(e, ea, ven, tt, veste=False):
         passo_(e, ea, ven, tt, veste); NCAM[0] += 1; descola({n: v[0] for n, v in EST.items()}, 1, NCAM[0] % 4 == 0)
     tt = 0.; e0 = E[0]; pe = {b: e0["pelvis"] @ IP["pelvis"] @ rigido(R0[IX[b]]) for b in USO}; pe["_haste"] = e0["pelvis"] @ IP["pelvis"]; ant = pe      # veste com o corpo em pé e só depois vai para a pose
+    VA.clear()
     for p in PANOS: x = corpo(p, pe); EST[p["nome"]] = (x, np.zeros_like(x))
     chao = parado("knockdown", -1) if nome in ("getup", "rola") and "knockdown" in POSE else None; sai_de = None if chao or nome.startswith(("jump", *NO_AR)) else neutra(E[0])[1]
     if chao:      # quem levanta começa com o pano do jeito que ele ficou no chão
+        VA.clear()
         for p in PANOS: x = chao[0][p["nome"]].copy(); EST[p["nome"]] = (x, np.zeros_like(x))
         ant = chao[1]
         for a in range(int(220 / KS)): e = {b: mistura(chao[1][b], E[0][b], min(1, a * KS / 90)) for b in E[0]}; passo(e, ant, np.zeros(3), tt); ant = e; tt += dt
     if sai_de:      # golpe, passo e defesa partem do pano como ele está na pose parada: vestir de novo podia deixar a aba do outro lado da perna
         x0, f0 = parado(sai_de); ant = f0
+        VA.clear()
         for p in PANOS: x = x0[p["nome"]].copy(); EST[p["nome"]] = (x, np.zeros_like(x))
         for a in range(int(110 / KS)): e = {b: mistura(f0[b], E[0][b], min(1, a * KS / 60)) for b in E[0]}; passo(e, ant, vento(nome, 0, n) if laco else np.array([0, .9, 0.]), tt); ant = e; tt += dt
     for a in range(0 if chao or sai_de else int(170 / KS)):
@@ -332,6 +382,7 @@ def simula_(nome, L, T):
             x1, f1 = parado(volta_a); dp = E[-1]["pelvis"][:3, 3] - f1["pelvis"][:3, 3]; alvo_ = {s: x1[s] + dp for s in F_}; virou = [s for s in F_ if longe(F_[s], alvo_[s]) > .08]; F_ = alvo_
         if virou:      # ficou preso ou virado do avesso: simula de trás para a frente, a partir da pose parada, e troca de um para o outro no quadro em que os dois estão mais perto
             k1 = max(1, n // 3); T_ = {n - 1: {s: F_[s].copy() for s in F_}}; ant = E[-1]
+            VA.clear()
             for s in F_: EST[s] = (F_[s].copy(), np.zeros_like(F_[s]))
             for k in range(n - 1, k1, -1):
                 for s in range(1, SUB + 1): e = {b: mistura(E[k][b], E[k - 1][b], s / SUB) for b in E[k]}; passo(e, ant, vento(nome, k - 1, n), tt); ant = e; tt += dt

@@ -64,14 +64,14 @@ if __name__ == "__main__":
                 D[a] = {**{k: x for k, x in o.items() if k != "quadros"}, "quadros": [{**n_, "ossos": {**o_["ossos"], **{b: x for b, x in n_["ossos"].items() if b[:4] == "arma" or b in MUDA}}} for o_, n_ in zip(o["quadros"], n["quadros"])]}
             novo["animacoes"] = D; assert ref is None or ref == novo, "layout mudou entre roupas"; ref = novo
             extra = nome != cid; n = guarda(t, nome, pasta(v, *(["extra"] if extra and v == "normal" else [])), novo if v == "normal" else None)
-            if "sem" in OP and not extra:      # a mesma folha sem a arma
+            if "sem" in OP and all(os.path.exists(f"{OP['sem']}/meta/{a}.json") for a in acoes):      # a mesma folha sem a arma (o passinho não precisa: ninguém o faz de mãos vazias)
                 P = {}; fora = 0
                 for a in acoes:
                     for q, s in zip(novo["animacoes"][a]["quadros"], json.load(open(f"{OP['sem']}/meta/{a}.json"))["quadros"]):
                         p = q["pagina"]; P.setdefault(p, Image.new("RGBA", Image.open(f"{t}/{nome}_{p}.png").size)); im = Image.open(f"{sai}/qs/{v}/{s['arquivo']}").convert("RGBA"); x, y, w, h = q["rect"]; c = Image.new("RGBA", (w, h))
                         c.paste(im, (q["origem"][0] - int(s["origem"][0]), q["origem"][1] - int(s["origem"][1]))); fora += int((np.array(im)[..., 3] > 0).sum() - (np.array(c)[..., 3] > 0).sum()); P[p].paste(c, (x, y))
-                os.makedirs(pasta(v, "sem"), exist_ok=True)
-                for p, im in P.items(): im.save(pasta(v, "sem", f"{nome}_{p}.png"), optimize=True)
+                ds = (["extra", "sem"] if extra and v == "normal" else ["sem"]); os.makedirs(pasta(v, *ds), exist_ok=True)
+                for p, im in P.items(): im.save(pasta(v, *ds, f"{nome}_{p}.png"), optimize=True)
                 assert fora < 40, ("a folha sem a arma ficou cortada", fora)
         print(nome, sum(len(a["quadros"]) for a in ref["animacoes"].values()), "quadros,", n, "página(s)", *(["| ossos andaram até (px):", " ".join("%s %.0f/%s" % (a, d, b) for a, (d, b, _) in sorted(andou.items(), key=lambda x: -x[1][0])[:8])] if andou else []))
     if SOLTO:
