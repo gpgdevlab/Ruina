@@ -25,7 +25,7 @@ peca("crista_b", tubo([arco(a, r + .012) for a, r in zip(AR, RB)], [.014, .018, 
 for i, (a, r) in enumerate(zip(AR, RB)):      # cerdas: duas fileiras de tufos largos, maiores no alto
     for s in (1, -1):
         c = (.118 + .034 * math.sin(math.pi * i / 39)) * rg.uniform(.92, 1.08); b = a + math.radians(5); p0 = arco(a, r + .016) + X_ * s * .008; d0 = un(arco(a, 1) - CR); d1 = un(arco(b, 1) - CR); H.append((cubica(p0, p0 + d0 * c * .35, p0 + d1 * c * .7 + X_ * s * .004, p0 + d1 * c + V(s * .006, .012, 0), 7), [.012, .0135, .0135, .012, .0035], 6, .75, X_))
-fios("crista", H, cri, linhas=4, prende=(1, .62, .34, .20), vento=.55, peso=1.2)
+fios("crista", H, cri, linhas=4, prende=(1, .62, .34, .20), vento=.55, peso=1.2, solto=.3)
 # ---------------------------------------------------------------- trança com peso, presa por um anel de bronze
 nk = cranio(180, -24, .012)[0]; P = cubica(nk + V(0, -.020, .010), nk + V(-.010, .055, .000), nk + V(-.030, .085, -.120), nk + V(-.036, .060, -.390), 12); peca("cabelo_n", bola(nk + V(0, -.012, 0), (.050, .030, .040), 10, 7), cab, "head", True)
 fios("tranca", [tranca(P, [.030, .034, .032, .028, .022], 6)], cab, linhas=7, prende=(1, .40, .10, .035, .015, .010, .008), bola_=CRANIO, vento=.35, peso=1.8)

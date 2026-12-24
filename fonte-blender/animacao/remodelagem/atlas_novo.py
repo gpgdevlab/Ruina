@@ -1,7 +1,8 @@
 """Monta as folhas de um lutador que o jogo ainda não tem, ou de uma skin com modelo próprio (corpo, cabelo e arma dela, não só outras cores).
-uso: python atlas_novo.py <id> <render> <pasta pixel de saída> [skin=<nome>] [vis=<visual do pxchar>] [sem=<render sem a arma>] [solto=<render>:<nome>:<ação>,<ação>]
+uso: python atlas_novo.py <id> <render> <pasta pixel de saída> [skin=<nome>] [vis=<visual do pxchar>] [sem=<render sem a arma>] [solto=<render>:<nome>:<ação>,<ação>] [punho=1]
 Sem skin: <id>.json, extra/<id>_{gancho,passinho,rola}.json, sem/ (mesmo encaixe da folha normal, sem a arma) e extra/<solto>.json.
 Com skin: skins/<nome>/<id>_bicho.json com tudo junto; os ossos e eventos são os da folha normal, para o golpe acertar igual.
+Com punho=1 o render é o de punho_poses.py: grava só sem/<folha>_punho.json, a guarda e os golpes de quem está sem a arma.
 Os eventos das ações vêm de PROPS em novos_20_12/golpes_<id>.py."""
 import sys, os, json, shutil, importlib
 import numpy as np
@@ -31,9 +32,10 @@ if __name__ == "__main__":
     if VIS != "normal" or "pinta" in OP:
         with ProcessPoolExecutor(4) as ex: list(ex.map(pinta, L, chunksize=16))
     todas = sorted(f[:-5] for f in os.listdir(ren + "/meta")); PR = props(); base = f"{sai}/skins/{SK}" if SK else sai
-    folhas = [(cid + "_bicho", todas, base)] if SK else [(cid, [a for a in todas if a not in EXTRAS], base)] + [(f"{cid}_{a}", [a], base + "/extra") for a in EXTRAS if a in todas]
+    folhas = [(cid + ("_bicho" if SK else "") + "_punho", todas, base + "/sem")] if "punho" in OP else [(cid + "_bicho", todas, base)] if SK else [(cid, [a for a in todas if a not in EXTRAS], base)] + [(f"{cid}_{a}", [a], base + "/extra") for a in EXTRAS if a in todas]
     velho = {}
-    if SK:
+    if SK and "punho" in OP: velho = json.load(open(f"{sai}/sem/{cid}_punho.json"))["animacoes"]
+    elif SK:
         for j in [f"{sai}/{cid}.json"] + [f"{sai}/extra/{cid}_{a}.json" for a in EXTRAS]: velho.update(json.load(open(j))["animacoes"])
     for nome, acoes, dst in folhas:
         js = monta(ren, nome, acoes, tmp); D = js["animacoes"]

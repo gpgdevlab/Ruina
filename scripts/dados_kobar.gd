@@ -22,7 +22,7 @@ const DADOS := {
 		# primeira vez: arremessa, e a lança fica cravada. Segunda vez: ele sai da dobra onde ela está, já arrancando
 		{"nome": "Lança-Âncora", "descricao": "CRAVA A LANÇA. DE NOVO: SURGE NELA", "comando": "qcf", "botao": "P",
 			"tipo": "kobar_lanca", "slot": "lanca", "altura": "medio", "dano": 55.0, "dano_chega": 85.0, "alcance": 250.0,
-			"vel_fraco": 200.0, "vel_forte": 370.0, "fica": 2.6,
+			"vel_fraco": 200.0, "vel_forte": 370.0, "fica": 5.0,
 			"atordoa": 0.55, "defesa": 0.26, "empurra": 60.0, "chip": 6.0, "hitstop": 0.1, "vel_anim": 1.15},
 		# o rival no chão é puxado até a ponta. Pular na hora em que ele crava o cabo escapa; defender a estocada também
 		{"nome": "Dobra", "descricao": "PUXA O CHÃO ATÉ A PONTA DA LANÇA", "comando": "qcb", "botao": "P",
@@ -37,5 +37,14 @@ const DADOS := {
 		"soco_baixo": {"ossos": ["arma"], "dano": 34.0},
 		"rasteira": {"ossos": ["arma"], "dano": 66.0},
 		"soco_ar": {"ossos": ["arma"]},
+	},
+	# enquanto a lança está cravada (scripts/arma_solta.gd): punho alcança menos, tira um pouco menos e recolhe mais depressa
+	"golpes_sem": {
+		"jab": {"dano": 32.0, "recup": 0.1},
+		"direto": {"dano": 70.0, "recup": 0.22},
+		"chute_alto": {"dano": 104.0},
+		"soco_baixo": {"ossos": ["hand_r"], "dano": 32.0, "recup": 0.11},
+		"rasteira": {"dano": 66.0},
+		"soco_ar": {"ossos": ["hand_r"], "quadros": [3, 4]},
 	},
 }

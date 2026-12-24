@@ -2,20 +2,20 @@ extends RefCounted
 class_name EspKobar
 ## KOBAR, o que dobra o caminho. Os dois especiais encurtam a distância, cada um para um lado:
 ##   Lança-Âncora (kobar_lanca): ↓ ↘ → + soco arremessa a lança, que fica cravada. O mesmo comando de novo: ele some num
-##     vinco e sai onde ela está, já arrancando para cima. Fraco crava perto, forte crava longe. Sem a lança na mão os golpes
-##     são de punho (scripts/arma_solta.gd). Ninguém chamou: ela volta sozinha. Passou por cima dela: pega de volta.
+##     vinco e sai onde ela está, já arrancando para cima. Fraco crava perto, forte crava longe. Sem a lança na mão ele luta
+##     com os punhos: guarda e golpes próprios, curtos e rápidos (scripts/arma_solta.gd). Ninguém chamou: ela volta sozinha. Segurou ↓ em cima dela: pega de volta.
 ##   Dobra (kobar_dobra): ↓ ↙ ← + soco crava o cabo e puxa o chão como quem puxa um tapete. Quem está de pé nele vem junto
 ##     até a ponta. Pular escapa; defender a estocada também.
 ## O espaço dobrado é a própria tela, deslocada por shaders/dobra.gdshader (nó Vinco).
 
 const COR := [Color8(10, 48, 54), Color8(40, 176, 160), Color8(118, 240, 212), Color8(228, 255, 244)]
 const MAO := "hand_r"
-const DE_LANCA := {"jab": "hand_l", "direto": MAO, "soco_baixo": "hand_l", "rasteira": MAO, "gancho": "hand_l", "soco_ar": MAO}
 const MEIA := 51.0         # do meio da lança até a ponta (px)
 const PEGADA := 51.0       # quando ele chega, a ponta cravada fica a esta distância do corpo
 const SOME := 0.11
 const SURGE := 0.07
 const PONTA := 84.0        # onde o chão puxado larga o rival: a ponta da estocada alcança
+const PONTA_PUNHO := 60.0  # sem a lança quem espera é o direto
 
 static func lanca(l: Lutador) -> Lanca:
 	var n = l.get_meta("lanca", null) if l.has_meta("lanca") else null
@@ -56,6 +56,7 @@ class Lanca extends Projetil:
 	var ate := Vector2.ZERO
 	var ang0 := 0.0
 	var chamada := false       # ele já está vindo: não expira
+	var agacha := 0.0          # há quanto tempo ele está abaixado em cima dela
 
 	func iniciar(dono_: Node2D, esp_: Dictionary, dir_: int) -> void:
 		super.iniciar(dono_, esp_, dir_)
@@ -64,7 +65,7 @@ class Lanca extends Projetil:
 		poses = Sprites.carregar(Skins.extra("res://assets/kobar/pixel/extra/lanca.json", l.personagem, l.jogador))["anims"]
 		v = Vector2(dir * vel, -20.0 if vel > 300.0 else 0.0)
 		l.set_meta("lanca", self)
-		ArmaSolta.mao_vazia(l, true, EspKobar.DE_LANCA)
+		ArmaSolta.mao_vazia(l, true)
 		_caixa()
 
 	## round acabou, foi pega, voltou: por qualquer caminho a lança reaparece na mão
@@ -99,8 +100,10 @@ class Lanca extends Projetil:
 				if k >= 1.0: _cravar(ponta().x)
 			"cravada":
 				var l := dono as Lutador
-				if not chamada and t_fase >= float(esp.get("fica", 2.6)): _volta(); return
-				if not chamada and t_fase > 0.4 and l.estado in ["parado", "andando"] and absf(l.position.x - (position.x - dir * 22.0)) < 13.0:
+				if not chamada and t_fase >= float(esp.get("fica", 5.0)) and not l.estado in ["golpe", "pulo", "especial"]: _volta(); return      # não volta no meio de um soco
+				# agachou e ficou em cima dela: pega. Só de passar não: ela cai aos pés do rival, bem onde ele luta com os punhos
+				agacha = agacha + dt if l.estado == "agachado" and absf(l.position.x - (position.x - dir * 14.0)) < 30.0 else 0.0
+				if not chamada and agacha > 0.24:
 					Som.esp(l, "kobar_lanca_pega"); vivo = false; queue_free(); return
 		queue_redraw()
 
@@ -154,7 +157,7 @@ class Lanca extends Projetil:
 					for s in [-1.0, 1.0]: FxEsp.lin(self, c, c - u * 7.0 + n * s * a, cor.lightened(0.6) if i == 0 else (cor if i < 3 else cor.darkened(0.45)), 1)
 			_pose("voo", roundi((ang + 4.0) / 8.0), Vector2.ZERO)
 			return
-		var resta := float(esp.get("fica", 2.6)) - t_fase
+		var resta := float(esp.get("fica", 5.0)) - t_fase
 		_pose("crava", int(t_fase * 18.0), Vector2.ZERO)
 		if chamada or (resta < 0.6 and int(t_fase * 16.0) % 2 == 0): return      # perto de voltar, o aviso pisca
 		# o laço que a prende a ele: três vincos pequenos que sobem pela haste
@@ -230,7 +233,8 @@ static func _dobra(l: Lutador, _dt: float) -> int:
 		Som.esp(l, "kobar_dobra_puxa")
 		if l.main_ref: l.main_ref.tremor = maxf(l.main_ref.tremor, 0.2); l.main_ref.tremor_forca = maxi(l.main_ref.tremor_forca, 1)
 		var d := (op.position.x - l.position.x) * l.olhando if op else 0.0
-		if op and d > PONTA and d <= alc: ef["puxa"] = d - PONTA
+		var larga := PONTA if lanca(l) == null else PONTA_PUNHO
+		if op and d > larga and d <= alc: ef["puxa"] = d - larga
 	if ef.has("puxa"):      # o chão anda e leva quem está em cima. Quem saiu dele (pulou, caiu) fica onde está
 		var k := smoothstep(4.0, 9.0, q)
 		if op.position.y < -4.0 or op.invencivel or op.estado in ["queda", "caido", "nocaute", "agarrado", "levantando", "rolando"]: ef.erase("puxa")
@@ -238,7 +242,7 @@ static func _dobra(l: Lutador, _dt: float) -> int:
 			op.position.x -= l.olhando * float(ef["puxa"]) * (k - float(ef["k"])); op._limitar(); ef["k"] = k
 			if k >= 1.0: ef.erase("puxa")
 	if q >= 10.6 and not ef.has("furou"): ef["furou"] = true; Som.esp(l, "kobar_dobra_fura")
-	if q >= 11.0 and q < 14.0: Especiais._bater(l, Especiais._g(l), ["arma", "hand_l"], 13.0)
+	if q >= 11.0 and q < 14.0: Especiais._bater(l, Especiais._g(l), ["arma", "hand_l"] if lanca(l) == null else ["hand_r"], 13.0)
 	return 1 if Especiais._anim_acabou(l) else 0
 
 static func interceptar(_l: Lutador, _at: Lutador, _g: Dictionary, _ponto: Vector2, _de_x: float) -> int:

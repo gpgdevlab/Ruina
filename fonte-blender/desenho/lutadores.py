@@ -5,7 +5,7 @@ POSE = {
     "nyra":     ("victory:44", -42, -3, .64, .02, -.02, 0, "neck_01:0,0,-4;head:-6,6,-9"),              # bastão no ombro, provocando
     "thor":     ("intro:26", -40, -12, .86, .02, .02, 0, "neck_01:0,0,-4;head:4,0,-4"),                 # visto de baixo
     "varko":    ("intro:8", -46, 0, .78, .02, .005, 0, "neck_01:-16,0,0;head:-26,0,0"),                 # curvado, espreitando
-    "calyx": ("intro:36", -36, -2, .70, .03, .01, 0, ""),        # ajeitando a máscara
+    "calyx": ("walk_fwd:16", -36, -2, .70, .03, .01, 0, ""),        # ajeitando a máscara
     "grael": ("idle:0", -38, -8, .98, .02, .04, 0, ""),        # punhos acorrentados embaixo do sino
     "ogrum": ("victory:15", -36, -14, 1.02, .05, -.06, 0, ""),   # martelo no ombro, visto de baixo
     "crysse":   ("intro:17", -40, -8, .92, .00, .07, 0, ""),        # lança em pé, olhando de cima

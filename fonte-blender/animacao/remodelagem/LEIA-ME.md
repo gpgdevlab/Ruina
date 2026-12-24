@@ -23,6 +23,7 @@ dano dos golpes não mudam. Quem luta com arma acerta com ela (osso `arma`), nã
 | `natural.py` | confere, em todos os quadros, pano que atravessa o corpo, volume que não existe, pano que sobe ou treme e olho saltado |
 | `thor_martelo.py` | Thor sem o martelo e o martelo girando sozinho |
 | `kobar_lanca.py` | Kobar sem a lança e a lança sozinha (voando e cravada) |
+| `punho_poses.py` | guarda e golpes de punho de quem arremessou a própria lança (`novos_20_12/golpes_kobar_punho.py`). Depois passa por `assenta.py`, `pano.py`, `kobar_lanca.py` (sem a lança) e `atlas_novo.py ... punho=1`, que grava `sem/<folha>_punho.json` |
 | `lanca_poses.py` | as poses do Kobar: a guarda e os golpes com as duas mãos na haste; empurra a haste para o lado até ela sair do corpo |
 | `haste.py` | confere se a haste passa por dentro do corpo em algum quadro |
 | `kobar_skins.py` | as skins do Kobar com roupa, cabelo e lança próprios (Futurista, Arpoador, Manto do Reino, Travessia no Gelo) |
@@ -40,6 +41,8 @@ dano dos golpes não mudam. Quem luta com arma acerta com ela (osso `arma`), nã
    partir da guarda e as duas metades se juntam no quadro em que estão mais perto. Sem isso o pano pulava ao voltar para a guarda.
 4. `../../pipeline/pixel_render.py -- --id <id> --blend pronto.blend --out render --nopack 1`
 5. `atlas.py <id> render <pasta pixel do jogo> saida` e `retrato.py <id> pronto.blend tmp saida`
+   Pose dos retratos: a de costume é `_retrato:0 50 .92 .52 5`. Outras: Calyx e Iskra `idle:0` (na de costume o cajado tapa o rosto da Iskra), Vessra `kick_front:0 45`,
+   Crysse `walk_fwd:4 40 .80 .52 -2/-12`, Roma `_retrato:0 50 .95 .52 -4/-20`, Kobar `idle:0 50 1 .53 4`.
    (THOR leva também `sem=<render sem o martelo>`: a folha dele de mãos vazias tem que ser montada junto, senão ele aparece picotado no arremesso)
    Mudou a pose? Use `ossos=novos`, senão o golpe continua acertando onde o braço estava. Ação que o jogo ainda não tem entra com `mais=ação`.
    Se um osso mudou de lugar de propósito, `livre=ação,ação` desliga a trava que compara com a folha antiga (`kick_front` da Crysse).
@@ -87,9 +90,24 @@ Cada skin é outro animal, com as mesmas poses, armas e golpes: **FUTURISTA** é
   erguida. `punho_limiar.py` refaz o punho gigante do Golpe Distante, um por roupa.
 
 ## Cabelo
-Cada mecha é um fio de partículas com a raiz presa no couro cabeludo. `prende` é a força que devolve cada ponto ao penteado:
-maior = cabelo duro, menor = solto. O crânio é uma esfera de colisão. `ponta` pinta o fim da mecha de outra cor.
-`rosto=True` impede a mecha que nasce atrás de passar na frente do rosto (Varko: no meio do golpe só se via cabelo).
+Vale para todo mundo: quem chama `fios()` com material de cabelo (`CABELO`, no `base.py`) ganha as duas coisas abaixo sem escrever nada.
+
+**Modelo.** Cada mecha é um `feixe()`: três fios que nascem juntos, torcem e afinam até a ponta, cada um com seu comprimento. `tons()` faz do material
+três tons (`#e` sombra, `#c` brilho) e o `pixelB_style.py` desce ou sobe uma faixa da rampa nessas mechas. O tom é da mecha inteira, porque na tela ela
+tem 2 ou 3 pixels. `brilho=(de, até)` escolhe o trecho que brilha.
+No desenho das telas (`../../desenho/estilo.py`) os três tons voltam a ser um material só, e o que mais aparece fica com a cor do personagem.
+
+**Física** (`cabelo()`, no `pano.py`). O penteado do modelo é o cabelo parado com a cabeça em pé, e cada mecha é um pêndulo em volta dele:
+- a cabeça inclinou, o peso puxa para o novo "para baixo". Antes o rabo de cavalo ficava duro e deitado no ar;
+- a frequência e o freio saem do comprimento da mecha: a curta assenta logo, a comprida continua balançando;
+- o freio é contra a própria cabeça, não contra o ar. Contra o ar, o cabelo do Thor subia todo quando ele descia no golpe;
+- na altura do rosto a mecha não avança além do lugar dela no penteado, e o que nasce atrás da nuca não dá a volta no pescoço;
+- mechas vizinhas andam juntas (nem se atravessam, nem se abrem);
+- argola, conta e ponta feitas na mesma curva de uma mecha andam coladas nela (`acompanha()`).
+
+`solto=` diz quanto ele cede: 1 é cabelo solto, .6 é armado (Thor, Varko), .3 é escova (a crista do Roma). `cabelo="fita"` usa só a física, sem virar
+mecha (as pontas da faixa do Kobar). `prende` é a força perto da raiz, `ponta` pinta o fim de outra cor. O crânio (`bola_`) é uma esfera de colisão.
+O que não é cabelo (tentáculo, alga, antena, tinta do Tisne) continua na conta antiga, `mecha()`.
 
 ## Pano que não atravessa
 O pano bate na forma do corpo, na arma e nos outros panos. Quando uma parte não combina com a regra geral, o fim do `<id>.py` ajusta em `M.cfg`:

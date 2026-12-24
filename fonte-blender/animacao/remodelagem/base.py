@@ -295,11 +295,36 @@ def veste(nome_pano, nome, U, Q, e, mats, fora=0, dentro=None, borda=None, deslo
             g = o.vertex_groups.new(name="pano_%s_%d_%d" % (nome_pano, j // nc, j % nc))
             for v in q: g.add([int(v)], float(WW[v, j]), "REPLACE")
     o["solto"] = 1; o.parent = M.arm; o.modifiers.new("Arm", "ARMATURE").object = M.arm; p["malhas"].append(nome); return o
-def fios(nome, mechas, m, osso="head", linhas=5, prende=(1, .10, .030, .016, .011), bola_=None, vento=.8, peso=1., ponta=None, onda=0., cai=2.5, dobra=.6, bate=(), folga=.012, rosto=False):
+CABELO = ("cabelo", "cabelo_c", "cabelo_s", "barba", "crista", "penacho", "pluma")      # materiais que são cabelo: ganham mecha em feixe, tons e a física de cabelo do pano.py
+def eh_cabelo(m): return m is not None and m.name[len(M.id) + 1:] in CABELO
+def tons(m):
+    """o mesmo material em três tons: normal, sombra (#e) e brilho (#c). O pixelB_style.py lê o fim do nome e desce ou sobe uma faixa da rampa"""
+    L = [m]
+    for s, k in (("#e", .55), ("#c", 1.5)):
+        x = bpy.data.materials.get(m.name + s)
+        if x is None: x = m.copy(); x.name = m.name + s; b = [q for q in x.node_tree.nodes if q.type == "BSDF_PRINCIPLED"][0].inputs["Base Color"]; b.default_value = (*[min(1, c * k) for c in b.default_value[:3]], 1)
+        L.append(x)
+    return L
+def feixe(p, r, ns, ach, eixo, i=0, brilho=(.12, .60)):
+    """uma mecha de verdade: três fios grossos que nascem juntos, torcem de leve e se abrem na ponta, cada um com seu comprimento.
+    Devolve V, F, u (posição na curva) e o tom de cada face: de cada três mechas uma pega o brilho no trecho pedido, e de cada quatro uma fica na sombra: é o que separa uma da outra. i: número da mecha, para variar"""
+    p = np.asarray(p, float); n = max(len(p), 9); u = np.linspace(0, 1, n); P = np.stack([I(u, np.linspace(0, 1, len(p)), p[:, k]) for k in range(3)], 1); R = I(u, np.linspace(0, 1, len(r)), r); rm = R.max(); VV, FF, uu, tom = [], [], [], []
+    T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True) + 1e-9; a = eixo; A = []
+    for t in T: a = un(np.cross(t, [0, 0, 1] if abs(t[2]) < .9 else [1, 0, 0])) if a is None else un(np.asarray(a) - t * (np.asarray(a) @ t)); A.append(a)
+    A = np.array(A); B = np.cross(T, A); torce_ = (1 if i % 2 else -1) * (.9 + .25 * (i % 3)); luz_, esc = i % 3 == 0, i % 4 == 2      # o tom é da mecha inteira: na tela ela tem 2 ou 3 pixels
+    for k in range(3):
+        f = k * 2 * math.pi / 3 + i * 1.7 + torce_ * u; c = (1., .93, .86)[(k + i) % 3]; v = u * c; fora_ = R * .50 + rm * .42 * np.maximum(0, u - .45) ** 2 / .30; Q = P + A * (np.cos(f) * fora_)[:, None] + B * (np.sin(f) * fora_ * ach)[:, None]; Q = np.stack([I(v, u, Q[:, j]) for j in range(3)], 1)
+        X, F = tubo(Q, np.maximum(I(v, u, R) * .66 * np.clip((1 - u) / .34, .08, 1) ** .8, .0012), max(5, ns - 1), max(ach, .7), A[0]); m = len(VV); VV += list(X); FF += [tuple(a_ + m for a_ in q) for q in F]; ns_ = len(X) // n; uu += list(np.repeat(v, ns_))
+        for q in F: h_ = float(np.mean([v[g // ns_] for g in q])); tom.append(2 if brilho and luz_ and k < 2 and brilho[0] < h_ < brilho[1] else 1 if esc and k else 0)
+    return np.array(VV), FF, uu, tom
+def fios(nome, mechas, m, osso="head", linhas=5, prende=(1, .10, .030, .016, .011), bola_=None, vento=.8, peso=1., ponta=None, onda=0., cai=2.5, dobra=.6, bate=(), folga=.012, rosto=None, brilho=(.12, .60), solto=1., cabelo=None):
     """cabelo com física. mechas: lista de (pontos da curva, raios, lados do tubo, achatamento, eixo ou None),
     ou dicionário com malha própria (trança, dread): p, V, F, u e, se m for uma lista de materiais, o índice "m" de cada face.
     Cada mecha é um fio de partículas com a raiz presa; prende = força que devolve cada ponto ao penteado. bola_: (centro, raio) do crânio, para não entrar na cabeça.
-    ponta: (material, de onde ela começa, 0 a 1). onda: metros que a ponta ondula sozinha (tinta viva, fogo); cai: força do peso; dobra: rigidez (0 = corrente); bate: partes do corpo em que ele encosta; rosto: True não deixa a mecha que nasce atrás passar por cima do rosto (precisa da bola_)"""
+    ponta: (material, de onde ela começa, 0 a 1). onda: metros que a ponta ondula sozinha (tinta viva, fogo); cai: força do peso; dobra: rigidez (0 = corrente); bate: partes do corpo em que ele encosta; rosto: True não deixa a mecha que nasce atrás passar por cima do rosto (precisa da bola_).
+    Material de cabelo (CABELO) muda a mecha para feixe() e liga a física de cabelo; brilho: trecho da mecha que brilha; solto: quanto ele cede ao peso (1 = normal, menor = mais armado); cabelo: True ou False decide na mão; "fita" = pano preso no cabelo (só a física, sem virar mecha).
+    Argola, conta e laço na mesma curva de uma mecha não precisam de nada: o pano.py os prende nela"""
+    lista = m if isinstance(m, list) else [m]; cabelo = any(eh_cabelo(x) for x in lista) if cabelo is None else cabelo; rosto = bool(cabelo and bola_) if rosto is None else rosto
     G = np.zeros((linhas, len(mechas), 3)); VV, FF, dono, us, cor = [], [], [], [], []
     for i, mc in enumerate(mechas):
         if isinstance(mc, dict):      # mecha com malha própria (trança): p = curva guia, V, F e u (posição de cada vértice na curva)
@@ -307,10 +332,14 @@ def fios(nome, mechas, m, osso="head", linhas=5, prende=(1, .10, .030, .016, .01
             VV += [tuple(x) for x in mc["V"]]; FF += [tuple(a + n for a in f) for f in mc["F"]]; dono += [i] * len(mc["V"]); us += list(np.asarray(mc["u"]) * (linhas - 1)); cor += list(mc.get("m", [0] * len(mc["F"]))); continue
         p, r, ns, ach, eixo = mc
         p = np.asarray(p, float); u = np.linspace(0, 1, len(p)); G[:, i] = np.stack([I(np.linspace(0, 1, linhas), u, p[:, k]) for k in range(3)], 1)
-        P, F = tubo(p, r, ns, ach, eixo); n = len(VV); VV += [tuple(x) for x in P]; FF += [tuple(a + n for a in f) for f in F]; dono += [i] * len(P); us += list(np.repeat(u, ns) * (linhas - 1)); cor += [0] * len(F)
-    M.panos.append(dict(nome=nome, tipo="fio", nl=linhas, nc=len(mechas), fecha=False, G=np.round(G, 5).ravel().tolist(), pai=osso, ossos=[osso], W=[[1.]] * (linhas * len(mechas)), prende=list(prende), folga=folga, vento=vento, bate=list(bate), bola=[list(map(float, bola_[0])), bola_[1]] if bola_ else None, peso=peso, dobra=dobra, dentro=0., inercia=.35, onda=onda, cai=cai, malhas=[nome], **({"rosto": 1} if rosto else {})))
+        n = len(VV)
+        if cabelo and cabelo != "fita" and len(lista) == 1: P, F, u_, tm = feixe(p, r, ns, ach, eixo, i, brilho); us += list(np.array(u_) * (linhas - 1)); cor += tm
+        else: P, F = tubo(p, r, ns, ach, eixo); us += list(np.repeat(u, ns) * (linhas - 1)); cor += [0] * len(F)
+        VV += [tuple(x) for x in P]; FF += [tuple(a + n for a in f) for f in F]; dono += [i] * len(P)
+    if cabelo and cabelo != "fita" and len(lista) == 1: m = tons(m)
+    M.panos.append(dict(nome=nome, tipo="fio", nl=linhas, nc=len(mechas), fecha=False, G=np.round(G, 5).ravel().tolist(), pai=osso, ossos=[osso], W=[[1.]] * (linhas * len(mechas)), prende=list(prende), folga=folga, vento=vento, bate=list(bate), bola=[list(map(float, bola_[0])), bola_[1]] if bola_ else None, peso=peso, dobra=dobra, dentro=0., inercia=.35, onda=onda, cai=cai, malhas=[nome], **({"rosto": 1} if rosto else {}), **({"cabelo": solto} if cabelo else {})))
     me = bpy.data.meshes.new(nome); me.from_pydata(VV, [], FF); me.update(); o = D.new(nome, me); bpy.context.scene.collection.objects.link(o); [me.materials.append(x) for x in (m if isinstance(m, list) else [m])]; me.polygons.foreach_set("use_smooth", [True] * len(FF)); me.polygons.foreach_set("material_index", cor)
-    if ponta: me.materials.append(ponta[0]); me.polygons.foreach_set("material_index", [int(np.mean([us[v] for v in f]) > ponta[1] * (linhas - 1)) for f in FF])
+    if ponta: k = len(me.materials); me.materials.append(ponta[0]); me.polygons.foreach_set("material_index", [k if np.mean([us[v] for v in f]) > ponta[1] * (linhas - 1) else c for f, c in zip(FF, cor)])
     B = bases(linhas, us)
     for v in range(len(VV)):
         for j in np.where(B[v] > 1e-3)[0]: b = "pano_%s_%d_%d" % (nome, j, dono[v]); (o.vertex_groups.get(b) or o.vertex_groups.new(name=b)).add([v], float(B[v, j]), "REPLACE")

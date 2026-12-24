@@ -155,7 +155,7 @@ def shade_labels(raw, cfg):
     K = np.array(luz["key"], F32); K[2] += KEY_UP; K /= np.linalg.norm(K)
     V = np.array(luz["view"], F32)
     Hh = (K + V); Hh /= np.linalg.norm(Hh)
-    names = np.concatenate([[""], raw["matnames"].astype(str)])
+    names = np.concatenate([[""], raw["matnames"].astype(str)]); tom = np.array([-1 if n.endswith("#e") else 1 if n.endswith("#c") else 0 for n in names], np.int16); names = np.array([n.split("#")[0] for n in names])      # cabelo: mecha de sombra e de brilho (base.py, tons())
     mat = raw["mat"].astype(np.int32); mat[~A] = 0; mat = np.clip(mat, 0, len(names) - 1)
     cat = classify(cfg["id"], names[mat], alb, emi, cats)
     cat[~A] = -1
@@ -177,6 +177,7 @@ def shade_labels(raw, cfg):
         crev[m] = r < CREV_R                  # sulcos/gravuras: escurecem 1 faixa no pixel final (ver vote)
         if "_v" in cfg: cfg["_v"].setdefault(c["nome"], []).append(v)
         band[m] = np.digitize(v, c["thr"])
+    if tom.any(): t = tom[mat]; t = np.where((t > 0) & (nk < .12), 0, t); m = (t != 0) & (cat >= 0); band[m] = np.clip(band[m] + t[m], 0, np.array([c["nb"] for c in cats])[cat[m]] - 1)      # do lado escuro não tem brilho
     return cat, band, N, raw["z"].astype(F32), A, crev
 
 

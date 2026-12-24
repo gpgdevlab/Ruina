@@ -20,6 +20,9 @@ class Guia:
     def __init__(s, arq, rala=None):
         z = np.load(arq); s.z = z; s.pnomes = s.nomes = [str(n).split("_", 1)[-1] for n in z["nomes"]]; s.cor = [tuple(srgb(c)) for c in z["cores"]]; s.pecas = [str(p) for p in z["pecas"]]
         s.mat = z["mat"].copy(); s.peca = z["peca"]; s.alfa = z["mat"] > 0; s.luz = z["luz"]; s.ao = z["ao"]; s.prof = z["prof"]; s.nor = z["nor"]; s.xy = dict(zip(map(str, z["ossos"]), z["xy"]))
+        s.mechas = {n.split("#")[0] for n in s.pnomes if "#" in n}
+        for k, n in enumerate(s.pnomes):      # mecha de sombra e de brilho (base.py, tons()): é o mesmo cabelo, os três tons continuam em z["cor"]
+            if "#" in n and n.split("#")[0] in s.pnomes: s.mat[s.mat == k + 1] = s.pnomes.index(n.split("#")[0]) + 1
         s.rala = None; cor = z["cor"]
         if rala:      # barba por fazer não é uma peça: é pele com sombra por cima. Junta com a pele para a luz passar direto e não ter contorno em volta
             b, p = s.pnomes.index("barba") + 1, s.pnomes.index("pele") + 1; q = s.mat == b; s.mat[q] = p; cor = z["cor"].copy(); cor[q] = np.median(cor[(s.mat == p) & ~q], 0); I = Image.new("1", (W, H)); ImageDraw.Draw(I).polygon(rala, fill=1); s.rala = np.array(I)
@@ -49,10 +52,11 @@ class Guia:
         """troca a cor do modelo pela cor do sprite; material com 2 ou 3 tons usa degraus vizinhos da mesma rampa"""
         for k in range(len(s.pnomes)):
             q = [j for j in range(len(s.nomes)) if s.pai[j + 1] == k + 1 and s.nomes[j] != "brilho"]; q.sort(key=lambda j: sum(s.cor[j])); n = s.pnomes[k]
+            d = max(range(len(q)), key=lambda c: (s.sub == q[c] + 1).sum()) - 1 if n in s.mechas and q else 0      # cabelo: o tom que mais aparece é a cor dele; os outros são a mecha de sombra e a de brilho
             for c, j in enumerate(q):
                 u = nomes.get(n); m = u[min(len(u) - 1, c * len(u) // len(q))] if u else n
                 if m not in P: continue
-                r = P[m]; meio = min(2, len(r) - 1) if len(r) > 3 else len(r) // 2; s.cor[j] = tuple(map(float, r[meio if u or len(q) == 1 else max(0, min(len(r) - 1, meio + c - 1 + (len(q) == 2) * (c == 0) * 0))]))
+                r = P[m]; meio = min(2, len(r) - 1) if len(r) > 3 else len(r) // 2; s.cor[j] = tuple(map(float, r[meio if u or len(q) == 1 else max(0, min(len(r) - 1, meio + c - 1 - d))]))
     def roupa(s, V, base, nomes, luzes):
         """veste a skin: rampas novas nas peças e, no que acende sozinho, a cor da luz de mesmo tom da roupa normal. V, base = {material: rampa}"""
         s.paleta(V, {**{n: (n[:-2],) for n in s.pnomes if n not in V and n[:-2] in V}, **nomes})

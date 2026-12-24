@@ -184,7 +184,7 @@ func golpe(atacante, defensor, dano: float, defendeu: bool, x: float) -> void:
 	if especial and atacante != null: feito = esp(atacante, String(defensor.som_golpe) + "_acerta", 0.0, 0.03, x)
 	if not feito:
 		var como := "forte" if forte else "fraco"
-		if atacante == null or (not especial and atacante.golpe_nome in PES): tocar("golpes/chute_" + como, 0.0, 0.05, x)
+		if atacante == null or (not especial and (atacante.golpe_nome in PES or ArmaSolta.de_punho(atacante))): tocar("golpes/chute_" + como, 0.0, 0.05, x)
 		else: esp(atacante, como, 0.0, 0.03, x)
 	if CORPO.has(alvo): tocar("golpes/corpo_" + CORPO[alvo], -5.0 if forte else -9.0, 0.06, x)
 	if contra: tocar("golpes/contra", -2.0, 0.0, x)
