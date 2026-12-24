@@ -63,7 +63,8 @@ static func forja(l: Lutador, dt: float) -> int:
 	var op := l.oponente
 	match ef["fase"]:
 		"pega":
-			if l.boneco.t >= l.t_lancar:
+			if l.boneco.t < l.t_lancar: Especiais.avanca(l, dt, 0.1)
+			else:
 				var d := absf(op.position.x - l.position.x) if op else 999.0
 				var pode: bool = op != null and Especiais._op_ok(l) and d <= float(l.esp.get("alcance", 63.0)) and not op.oculto \
 					and op.position.y > -6.0 and op.estado in ["parado", "andando", "agachado", "golpe", "pouso", "defendendo", "atordoado", "preso", "especial"]

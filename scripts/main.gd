@@ -325,6 +325,9 @@ func _ao_aviso(quem: Lutador, texto: String) -> void:
 		particulas.brasas(quem.posicao_osso("spine_03"), 14, "frio", 18.0)
 		Som.tocar("golpes/guarda_quebrada", 0.0, 0.0, quem.position.x)
 		tremor = maxf(tremor, 0.2); tremor_forca = maxi(tremor_forca, 2)
+	elif texto == "REPELIR":
+		particulas.brasas(quem.posicao_osso("spine_03"), 8, "frio", 14.0)
+		Som.tocar("golpes/repelir", 0.0, 0.0, quem.position.x)
 
 func _ao_nocaute(quem: Lutador) -> void:
 	if estado == "ko" and quem == vencedor and Engine.get_physics_frames() == _quadro_fim:
@@ -554,6 +557,7 @@ func _ao_acertar(atacante: Lutador, defensor: Lutador, dano: float, ponto: Vecto
 	# cor do efeito: de quem bateu (na defesa, do escudo de quem defendeu), sob a luz do palco
 	var dono: Lutador = defensor if defendeu or atacante == null else atacante
 	var cor_fx := _cor_fx(dono)
+	if defendeu and defensor.foi_perfeita: _defesa_perfeita(defensor, ponto, dir, cor_fx); return
 	var fx_acerto := FX.tocar_tinta(efeitos, nome, ponto, -dir, 21, cor_fx, _luz_fx())
 	if fx_acerto and not defendeu:   # (18/12) faísca menor e translúcida: o golpe e a reação aparecem por baixo
 		fx_acerto.scale = Vector2.ONE * (0.75 if nome == "faisca_forte" else 0.65); fx_acerto.modulate.a = 0.8
@@ -570,6 +574,13 @@ func _ao_acertar(atacante: Lutador, defensor: Lutador, dano: float, ponto: Vecto
 		Som.tocar("golpes/parede", 0.0, 0.08, defensor.position.x); tremor = 0.28
 	if not defendeu and defensor.veio_especial: FxForca.impacto(efeitos, atacante, defensor, ponto, dano, dir)
 	if cenario: cenario.impacto(ponto, dano, defendeu)
+
+## defesa perfeita: som limpo, um aro que abre na frente da guarda e nada de tremor (é quem bateu que para)
+func _defesa_perfeita(quem: Lutador, ponto: Vector2, dir: int, cor: Color) -> void:
+	Som.tocar("golpes/defesa_perfeita", 0.0, 0.0, quem.position.x)
+	var onde := Vector2(quem.position.x - dir * 16.0, clampf(ponto.y, -86.0, -26.0))
+	FxEsp.tocar(efeitos, "defesa_perfeita", onde, -dir, 0.34, {"cor": cor}, 22)
+	if cenario: cenario.impacto(onde, 0.0, true)
 
 func _ao_arrancar(quem: Lutador, dir: int) -> void:
 	var pe := Vector2(quem.position.x - quem.olhando * dir * 12.0, 0)

@@ -55,6 +55,13 @@ const GOLPES := {
 	"chute_ar":   {"anim": "jump_kick", "ossos": ["foot_r", "foot_l"], "dano": 90.0, "atordoa": 0.48, "defesa": 0.28,
 				   "empurra": 200.0, "vel": 1.333, "recup": 0.0, "altura": "alto", "forca": "forte", "raio": 0.09, "ar": true},
 }
+# Repelir (→ + soco forte enquanto defende): o soco forte do lutador, mais curto, que afasta o rival e quase não tira vida.
+# Custa guarda e deixa aberto depois: quem esperar o repelir e defender (ou recuar) castiga.
+const REPELIR := {"dano": 25.0, "atordoa": 0.45, "defesa": 0.2, "empurra": 350.0, "recup": 0.4, "raio": 0.1, "forca": "forte",
+	"altura": "medio", "pega_agachado": true, "vantagem": [2, -16]}
+const REPELIR_CUSTO := 40.0      # da guarda (GUARDA_MAX = 100)
+const REPELIR_PREP := 8.0        # quadros até acertar
+const REPELIR_PASSO := 44.0      # px que ele avança, se o rival estiver longe do alcance
 const PREP_NORMAL := {"jab": 5, "soco_baixo": 5, "chute": 9, "direto": 12, "chute_alto": 15, "rasteira": 12}   # quadros até acertar
 const ALCANCE_LIVRE := 95.0
 const PX_POR_QUADRO := 7.0
@@ -105,6 +112,11 @@ const GUARDA_CUSTO := {"fraco": 12.0, "forte": 20.0, "especial": 26.0}
 const GUARDA_QUEBRA := 0.85      # s indefeso
 const SALTO_ALTURA := 30.0       # px do pulinho do golpe alto
 const AGACHADO_Y := 0.62       # encolhe os ossos quando o sprite agachado ainda não existe (substituto)
+# Rolar para trás ao levantar (segurar "trás" caído). Para tirar do jogo, basta pôr ROLAR = false.
+const ROLAR := true
+const ROLAR_PX := 104.0          # quanto o nó anda (o corpo anda uns 25 px a menos: ele cai atrás do nó)
+const ROLAR_VEL := 1.25          # ritmo da animação
+const ROLAR_INVENCIVEL := 7.0    # quadros da animação; daí até ficar em pé dá para ser castigado
 const ATRITO := 900.0          # desaceleração do empurrão no chão (px/s²)
 const TIPOS_CORPO := ["investida", "teleporte"]   # especiais sem projétil (o próprio lutador golpeia)
 const OSSOS_EXTREMOS := ["pelvis", "head", "foot_l", "foot_r"]   # pontas do corpo (_manter_corpo_na_arena)
@@ -129,7 +141,7 @@ var vida := 1000.0
 var vida_max := 1000.0
 ## estados possíveis: um nome errado (de qualquer script) avisa na hora em vez de virar um estado novo
 const ESTADOS := ["parado", "andando", "agachado", "arranque", "pouso", "pulo", "golpe", "especial", "agarrao", "agarrado", "atordoado",
-	"defendendo", "preso", "queda", "caido", "levantando", "nocaute", "vitoria"]
+	"defendendo", "preso", "queda", "caido", "levantando", "rolando", "nocaute", "vitoria"]
 var _gancho_ar: GDScript = null
 var estado := "parado":
 	set(v):
@@ -175,6 +187,9 @@ var _arr_espera := 0.0
 const PERFEITA := 0.1
 var _tras_desde := -9.0
 var _tras_fim := -9.0
+var foi_perfeita := false    # a última defesa foi perfeita (som e efeito próprios no main)
+var defesas := 0             # golpes defendidos no round (a CPU decide uma vez por golpe se repele)
+var _rolou := 0.0            # quanto da rolada já andou (0 a 1)
 var cpu_perfeita := false    # a CPU sorteia uma vez por ameaça (ela reage no quadro exato; sem isto apararia tudo)
 var tempo_estado := 0.0
 var duracao_estado := 0.0
@@ -283,7 +298,7 @@ func _ready() -> void:
 	var fo := Personagens.folha(personagem)
 	boneco = Sprites.Boneco.new(fo["caminho"])
 	Passinho.anexar(boneco.folha, fo["caminho"])   # easter egg de Recife (folha extra opcional)
-	Passinho.anexar(boneco.folha, fo["caminho"], "gancho")
+	for extra in ["gancho", "rola"]: Passinho.anexar(boneco.folha, fo["caminho"], extra)
 	ppm = boneco.ppm
 	add_child(boneco)
 	var tom: Color = fo["tom"]
@@ -360,6 +375,13 @@ func _preparar_golpes() -> void:
 		if VANTAGEM.has(g):
 			d["vantagem"] = d.get("vant", estilo.get("vant", {}).get(g, VANTAGEM[g]))
 		golpes[g] = d
+	# repelir: a mesma arma (ou o mesmo punho) do soco forte de cada um, que sai mais depressa
+	var rp: Dictionary = golpes["direto"].duplicate(true)
+	rp.merge(REPELIR, true); rp["nome"] = "repelir"
+	rp["acel"] = maxf(1.0, float(rp["ativo"][0]) / float(rp["vel"]) * 60.0 / REPELIR_PREP)
+	rp["volta"] = maxf(1.0, (float(rp["fim"]) - float(rp["ativo"][1])) / (float(rp["recup"]) * float(rp["vel"])))
+	rp["hitstop"] = HITSTOP["forte"]
+	golpes["repelir"] = rp
 	_preparar_especial()
 	queda = Sprites.medir_queda(boneco.anim_de("knockdown"), fps)
 	# Morrowen e Grael: no "knockdown" do JSON o corpo dá um mortal e deita de bruços com a cabeça PARA A FRENTE
@@ -583,10 +605,11 @@ func _registrar(e: Dictionary) -> void:
 ## de tempo: cada entrada visitada precisa ter acabado há no máximo "janela" s. Ordem de prioridade quando dois
 ## casam com o mesmo botão: meia-volta > shoryuken > meia-lua > baixo-baixo.
 const COMANDOS := {
-	"hcf": {"seq": [[6], [2, 1, 3], [4]], "janela": 0.55, "prio": 4},     # ← ↙ ↓ ↘ → (as diagonais são opcionais)
+	"hcf": {"seq": [[6], [2, 1, 3], [4]], "janela": 0.7, "prio": 4},     # ← ↙ ↓ ↘ → (as diagonais são opcionais)
 	"dp":  {"seq": [[3], [2, 1], [6]], "janela": 0.4, "prio": 3},         # → ↓ ↘
 	"qcf": {"seq": [[6], [3], [2]], "janela": 0.4, "prio": 2},            # ↓ ↘ →
 	"qcb": {"seq": [[4], [1], [2]], "janela": 0.4, "prio": 2},            # ↓ ↙ ←
+	"qcb_seco": {"seq": [[4], [2]], "janela": 0.2, "prio": 2},            # ↓ ← sem passar pela diagonal (só quem tem "sem_diagonal")
 	"dd":  {"seq": [[2], [4, 5, 6, 7, 8, 9], [1, 2, 3]], "janela": 0.34, "prio": 1},   # ↓ (solta) ↓
 }
 
@@ -628,7 +651,10 @@ func _especial_pedido(b: String, no_ar_ := false) -> int:
 		if no_ar_ and not e.get("no_ar", false): continue
 		var cm: String = e.get("comando", "qcf")
 		var pr := int(COMANDOS.get(cm, {}).get("prio", 0))
-		if pr > prio and _comando(cm): melhor = k; prio = pr
+		if pr > prio and (_comando(cm) or (e.get("sem_diagonal", false) and _comando(cm + "_seco"))): melhor = k; prio = pr
+		# comando antigo do agarrão (← ↙ ↓ ↘ →): só vale perto. De longe ele roubava a meia-lua para a frente de quem vinha recuando
+		elif e.has("comando_perto") and prio < 4 and oponente and absf(oponente.position.x - position.x) <= float(e["alcance"]) + float(e.get("passo", 0.0)) \
+				and _comando(e["comando_perto"]): melhor = k; prio = 4
 	if melhor >= 0:
 		forca_esp = "fraco" if b in ["jab", "chute"] else "forte"
 		var outro := "direto" if b == "jab" else ("jab" if b == "direto" else "")
@@ -723,6 +749,7 @@ func _passo(dt: float) -> void:
 			if boneco.t > golpe["ativo"][1]: boneco.vel = float(golpe["vel"]) * float(golpe["volta"])
 			elif boneco.t >= golpe["ativo"][0]: boneco.vel = golpe["vel"]
 			_checar_acerto()
+			if golpe_nome == "repelir": _repelindo(dt)
 			if not _emendar() and boneco.t >= golpe["fim"]:
 				_neutro(e, dt, true)
 		"especial":
@@ -750,7 +777,8 @@ func _passo(dt: float) -> void:
 				agarrado_por = null; boneco.t_max = -1.0
 				_neutro(e, dt, true)
 		"atordoado", "defendendo":
-			if tempo_estado >= duracao_estado:
+			if estado == "defendendo" and _pede_repelir(e): _repelir()
+			elif tempo_estado >= duracao_estado:
 				_neutro(e, dt, true)
 		"queda":
 			vel.y += GRAVIDADE * dt
@@ -768,10 +796,13 @@ func _passo(dt: float) -> void:
 				_deitou = true; _t_deitado_real = tempo_estado
 				caiu_no_chao.emit(self)
 			# levantar rápido: segurar cima ou apertar um botão ao tocar o chão
-			var pressa: bool = float(e.get("y", 0.0)) < -0.5 or e.get("rapido", false) or _botao() != ""
+			var pressa: bool = float(e.get("y", 0.0)) < -0.5 or e.get("rapido", false) or _botao() != "" or _pede_rolar(e)
 			if estado == "caido" and _deitou and tempo_estado - _t_deitado_real > (0.14 if pressa else 0.42):
 				_consumir()
-				_levantar()
+				if _pede_rolar(e): _rolar()
+				else: _levantar()
+		"rolando":
+			_rolando(e, dt)
 		"levantando":
 			if boneco.t >= boneco.duracao() or tempo_estado >= duracao_estado:
 				invencivel = false
@@ -803,7 +834,7 @@ func _passo(dt: float) -> void:
 ## Deitado/caindo/levantando o corpo pode ficar longe do nó (ver "levantando"); encostado na parede ele seria
 ## desenhado fora da arena. Desloca só o desenho (boneco) para dentro; em pé o desenho volta ao nó.
 func _manter_corpo_na_arena() -> void:
-	if estado not in ["queda", "caido", "nocaute", "levantando"]:
+	if estado not in ["queda", "caido", "nocaute", "levantando", "rolando"]:
 		if boneco.position.x != 0.0: boneco.position.x = 0.0
 		return
 	var mn := INF; var mx := -INF
@@ -830,9 +861,9 @@ func _vigiar(dt: float) -> void:
 		_soak_estado = estado; _soak_t = 0.0
 	_soak_t += dt
 	var lim := {"agarrao": 1.5, "agarrado": 1.5, "pulo": 2.0, "arranque": 0.6, "queda": 3.0, "golpe": 2.0, "especial": 3.0, "atordoado": 2.0, "defendendo": 2.0,
-		"caido": 4.0, "levantando": 3.0, "pouso": 1.0, "preso": 1.5}
+		"caido": 4.0, "levantando": 3.0, "rolando": 1.5, "pouso": 1.0, "preso": 1.5}
 	if lim.has(estado) and _soak_t > lim[estado]: _aviso("preso em '%s' %.1fs (congelado=%.2f t=%.2f anim=%s)" % [estado, _soak_t, congelado, boneco.t, boneco.nome])
-	if invencivel and estado in ["parado", "andando", "agachado", "golpe", "pulo", "pouso", "atordoado", "defendendo"]:
+	if invencivel and estado in ["parado", "andando", "agachado", "golpe", "pulo", "pouso", "atordoado", "defendendo"] and golpe_nome != "repelir":
 		_aviso("invencivel em '%s'" % estado)
 	if oculto and estado != "especial": _aviso("oculto em '%s'" % estado)
 	if not boneco.visible and estado != "especial": _aviso("invisivel em '%s'" % estado)
@@ -1373,6 +1404,52 @@ func _levantar() -> void:
 	tocar("getup", 1.2, true)
 	duracao_estado = boneco.duracao() / 1.2 if boneco.nome == "getup" else 0.25
 
+## caído e segurando "trás": sai rolando. Com "baixo" junto (↙) levanta no lugar, já pronto para defender embaixo.
+## Só rola quem caiu com os pés para o rival; se ele pulou para o outro lado, a rolada iria para cima dele.
+func _pede_rolar(e: Dictionary) -> bool:
+	if not ROLAR or queda_espelhada or not boneco.tem("rola") or float(e.get("y", 0.0)) > 0.5: return false
+	if oponente and (oponente.position.x - position.x) * boneco.olhando < 0.0: return false
+	return float(e.get("x", 0.0)) * boneco.olhando < -0.3
+
+func _rolar() -> void:
+	estado = "rolando"; tempo_estado = 0.0; invencivel = true; _rolou = 0.0; empurrao = 0.0
+	tocar("rola", ROLAR_VEL, true)
+	duracao_estado = boneco.duracao() / ROLAR_VEL
+	Som.tocar("golpes/arranque", -2.0, 0.1, position.x)
+	arrancou.emit(self, -1)
+
+## anda enquanto o corpo gira (freando no fim) e fica aberto nos últimos quadros, quando já está de pé
+func _rolando(e: Dictionary, dt: float) -> void:
+	var k := clampf(boneco.t * boneco.fps / (ROLAR_INVENCIVEL + 1.0), 0.0, 1.0)
+	k = k * (2.0 - k)
+	position.x -= boneco.olhando * (k - _rolou) * ROLAR_PX
+	_rolou = k
+	if invencivel and boneco.t * boneco.fps >= ROLAR_INVENCIVEL: invencivel = false
+	if tempo_estado >= duracao_estado:
+		invencivel = false
+		_neutro(e, dt, true)
+
+## defendendo: → + soco forte. Depois de uma defesa perfeita não sai: ali o golpe de verdade já entra
+func _pede_repelir(e: Dictionary) -> bool:
+	if guarda < REPELIR_CUSTO or foi_perfeita or not controle: return false
+	return _botao() == "direto" and float(e.get("x", 0.0)) * olhando > 0.3
+
+func _repelir() -> void:
+	_consumir(); _virar_pro_oponente()
+	guarda -= REPELIR_CUSTO; _t_sem_defender = 0.0
+	corrente = 0; _usados = []
+	_comecar_golpe("repelir")
+	invencivel = true
+	aviso_luta.emit(self, "REPELIR")
+
+## passo curto até o alcance; invencível só até o golpe sair
+func _repelindo(dt: float) -> void:
+	var t0 := float(golpe["ativo"][0])
+	if boneco.t < t0 and oponente:
+		var falta := absf(oponente.position.x - position.x) - oponente.frente_corpo() - float(golpe["alcance"]) + 8.0
+		if falta > 0.0: position.x += olhando * minf(falta, REPELIR_PASSO * 60.0 / REPELIR_PREP * dt)
+	if invencivel and (ja_acertou or boneco.t > float(golpe["ativo"][1])): invencivel = false
+
 ## posição do osso no mundo (pixels)
 func posicao_osso(osso: String) -> Vector2:
 	return boneco.osso_global(osso)
@@ -1570,6 +1647,8 @@ func receber(atacante: Lutador, g: Dictionary, ponto: Vector2, de_x: float) -> b
 		return true
 	var defendeu := _defende(g, de_x)
 	var perfeita := defendeu and _na_hora()
+	foi_perfeita = perfeita
+	if defendeu: defesas += 1
 	# multiplicadores: brilho roubado do Thallow (+30%) e a joia de gelo da Crysse que estilhaça (+40%)
 	var mult := 1.0
 	var estilhaca := estado == "preso" and preso_tipo == "gelo" and atacante != null and atacante == preso_por
@@ -1819,7 +1898,7 @@ func reiniciar(x: float) -> void:
 	golpe = {}; golpe_nome = ""; flash = 0.0; _quer_comemorar = false; _deitou = false
 	projetil = null; foi_contra = false; _pendente = []
 	sofridos = 0; corrente = 0; _usados = []; _levantou = false; _pede_arranque = 0; _arr_espera = 0.0; cpu_perfeita = false
-	guarda = GUARDA_MAX; agarrado_por = null
+	guarda = GUARDA_MAX; agarrado_por = null; foi_perfeita = false; defesas = 0
 	boneco.position.x = 0.0
 	_limpar_especial()
 	if armadilha and is_instance_valid(armadilha): armadilha.queue_free()

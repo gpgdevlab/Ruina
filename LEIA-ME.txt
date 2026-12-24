@@ -50,7 +50,7 @@ ESPECIAIS (cada lutador tem dois; os comandos valem olhando para a direita, do o
   Espelho do Braço (meia-lua trás + chute) aguenta um golpe e devolve.
 - Grael: Badalada do Silêncio (corte + soco) cúpula que empurra e cala os especiais | Sino Emborcado (baixo-baixo + chute) onda baixa em volta.
 - Vespera: Voo para a Chama (meia-lua frente + chute, também no ar) mergulho | Luz Falsa (meia-lua trás + soco) lanterna de mariposas.
-- Ogrum: Três Golpes de Forja (meia-volta + soco, colado) agarrão | Pele de Basalto (meia-lua trás + chute) armadura com revide.
+- Ogrum: Três Golpes de Forja (meia-lua trás + soco, de perto) agarrão | Pele de Basalto (meia-lua trás + chute) armadura com revide.
 - Crysse: Joia de Inverno (meia-lua frente + soco) floco lento que congela | Inverno Sem Fim (baixo-baixo + chute) gelo corre no chão.
 - Quillon: Saudação, Reverência, Golpe (meia-lua trás + soco, depois soco, soco) | Mola Real (baixo-baixo + soco) salto por cima.
 - Thallow: Passo do Ladrão (meia-lua frente + chute) surge nas costas e rouba força | Bolso Sem Fundo (meia-lua trás + soco) engole e devolve projéteis.
@@ -66,7 +66,7 @@ ESPECIAIS (cada lutador tem dois; os comandos valem olhando para a direita, do o
 - Nyra: Descarga (meia-lua frente + soco) soco de choque que paralisa | Chave de Perna (meia-lua frente + chute) derruba até quem defende.
 - Sael: Tiro de Cristal (meia-lua frente + soco) um tiro veloz | Rajada (meia-lua frente + chute) três tiros seguidos.
 - Cássio: Fora do Lugar (meia-lua frente + soco) tiro que teleporta o rival para o alto, e ele cai | Interrogatório (meia-lua frente + chute) cinco socos seguidos. Os botões de chute dele também são socos.
-- Thor: Mjolnir (meia-lua frente + soco) o martelo vai e volta | Queda do Trovão (de trás para a frente, por baixo + soco) agarra e crava com um raio, não se defende. O chute forte dele é um golpe de martelo por baixo.
+- Thor: Mjolnir (meia-lua frente + soco) o martelo vai e volta | Queda do Trovão (meia-lua trás + soco, de perto) agarra e crava com um raio, não se defende. O chute forte dele é um golpe de martelo por baixo.
 - Hexagor: Punho Aurilo (meia-lua frente + soco) o punho sai voando e morde | Lâmina dos Seis (meia-lua trás + soco) as seis feras viram uma espada gigante: lenta e muito forte. Na abertura da partida as seis feras-robô chegam e se transformam nele (qualquer botão pula). Roupa exclusiva: Modo Furtivo. As skins Fóssil, Enxame, Maré e Hidra trocam as seis feras por outras (os golpes são os mesmos).
 - Os comandos aparecem também na tela de escolha.
 

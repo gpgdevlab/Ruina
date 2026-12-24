@@ -2,11 +2,11 @@ extends Node
 ## Modo treino: vida volta sozinha, relógio parado, caixas de golpe e de corpo visíveis (F1 liga/desliga) e um
 ## painel com os números do último golpe (preparação, ativo, recuperação e vantagem em quadros de 60 fps).
 ## O boneco do outro lado muda de comportamento com TAB: parado, defende em pé, defende agachado, agachado,
-## pula ou luta (CPU). F4 põe os dois de volta no meio da arena.
+## pula, ataca sem parar (para treinar a defesa perfeita) ou luta (CPU). F4 põe os dois de volta no meio da arena.
 
-const MODOS := ["parado", "defende", "defende_baixo", "agachado", "pula", "cpu"]
+const MODOS := ["parado", "defende", "defende_baixo", "agachado", "pula", "ataca", "cpu"]
 const NOMES := {"parado": "PARADO", "defende": "DEFENDE EM PÉ", "defende_baixo": "DEFENDE AGACHADO",
-	"agachado": "AGACHADO", "pula": "PULA", "cpu": "LUTA (CPU)"}
+	"agachado": "AGACHADO", "pula": "PULA", "ataca": "ATACA", "cpu": "LUTA (CPU)"}
 
 var main: Node
 var modo := 0
@@ -58,6 +58,13 @@ func _texto() -> String:
 func _ao_acertar(atacante: Lutador, defensor: Lutador, dano: float, _p: Vector2, defendeu: bool) -> void:
 	_t_sem_apanhar[0 if defensor == main.p1 else 1] = 0.0
 	if not atacante: return
+	if defendeu and defensor == main.p1 and not defensor.ia:   # quando ele começou a segurar "trás", comparado com a janela
+		var antes := roundi((defensor._relogio - defensor._tras_desde) * 60.0)
+		var janela := roundi(float(defensor.estilo.get("perfeita", Lutador.PERFEITA)) * 60.0)
+		if defensor.foi_perfeita: ultimo = "DEFESA PERFEITA!   VOCÊ SEGUROU %d QUADROS ANTES DO GOLPE" % antes
+		elif antes <= janela: ultimo = "DEFESA NORMAL: SOLTE \"TRÁS\" POR UM INSTANTE ANTES DE TENTAR DE NOVO"
+		else: ultimo = "DEFESA NORMAL: CEDO DEMAIS, %s ANTES   (A PERFEITA PEDE ATÉ %d)" % ["%d QUADROS" % antes if antes < 60 else "MAIS DE 1 SEGUNDO", janela]
+		return
 	var g: Dictionary = atacante.golpe
 	var quem := "VOCÊ" if atacante == main.p1 else "BONECO"
 	if g.is_empty() or not g.has("ativo"):

@@ -94,8 +94,8 @@ const ESP_VESPERA := [
 	 "y": -74.0, "raio": 40.0, "saida_s": 0.4, "osso_lancar": "auto", "anula": true},
 ]
 const ESP_OGRUM := [
-	{"nome": "Três Golpes de Forja", "descricao": "AGARRÃO DE COMANDO", "comando": "hcf", "botao": "P",
-	 "tipo": "forja", "altura": "agarrao", "dano": 150.0, "alcance": 63.0, "saida_s": 0.1, "parado": 0.6},
+	{"nome": "Três Golpes de Forja", "descricao": "AGARRÃO DE COMANDO", "comando": "qcb", "comando_perto": "hcf", "sem_diagonal": true, "botao": "P",
+	 "tipo": "forja", "altura": "agarrao", "dano": 150.0, "alcance": 68.0, "passo": 22.0, "saida_s": 0.1, "parado": 0.6},
 	{"nome": "Pele de Basalto", "descricao": "ARMADURA COM REVIDE", "comando": "qcb", "botao": "K",
 	 "tipo": "armadura", "altura": "medio", "dano": 110.0, "janela": 1.0, "saida_s": 0.12},
 ]

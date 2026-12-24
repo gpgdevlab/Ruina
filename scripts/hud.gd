@@ -275,6 +275,8 @@ func _guarda_e_marcas(lado: int) -> void:
 	var w := int(round(L * g))
 	if lado == 0: _r(x, y, w, 3, cor)
 	else: _r(x + L - w, y, w, 3, cor)
+	var corte := roundi(L * 0.4)   # até aqui dá para repelir (Lutador.REPELIR_CUSTO)
+	_r(x + corte if lado == 0 else x + L - corte - 1, y, 1, 3, CZ.TINTA)
 	# indicadores do especial (frascos, bônus, bloqueio de especial)
 	var mx := x if lado == 0 else x + L
 	for m in marcas[lado]:

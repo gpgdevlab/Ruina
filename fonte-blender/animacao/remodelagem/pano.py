@@ -208,10 +208,11 @@ def vento(a, k, n):
     elif a in ("jump_kick", "jump_punch"): v[1] = 1.2; v[2] = f(.6, 1.7, 2.7)
     elif a in ("hit_high", "hit_low"): v[1] = f(-1.0, -3.4, -1.0, .4)
     elif a == "knockdown": v[1] = f(-3.5, -3.5, -.6, 0); v[2] = I(q, [0, .25, .5, .6, 1], [-.5, 1.6, 2.6, 0, 0])
+    elif a == "rola": v[1] = f(0, -3., -3., -2., .5, .9)
     elif a in ("intro", "victory", "special"): v[1] = 1.9
     if a in CFG.get("vento", {}): v = np.array([f(*c) if isinstance(c, list) else c for c in CFG["vento"][a]], float)
     return v
-DEITA = ("knockdown", "getup"); NO_AR = ("jump", "ascensao", "limiar_queda"); CAI = {p["nome"]: float(np.linalg.norm(np.diff(p["G"], axis=0), axis=-1).sum(0).mean()) for p in PANOS}      # comprimento de cada pano
+DEITA = ("knockdown", "getup", "rola"); NO_AR = ("jump", "ascensao", "limiar_queda"); CAI = {p["nome"]: float(np.linalg.norm(np.diff(p["G"], axis=0), axis=-1).sum(0).mean()) for p in PANOS}      # comprimento de cada pano
 def frente(p):
     """0 a 1 por coluna: quanto o pano da cintura fica bem na frente do corpo"""
     t = p["G"][0]; g = np.degrees(np.arctan2(np.abs(t[:, 0]), -t[:, 1])); u = np.clip((70 - g) / 40, 0, 1); return u * u * (3 - 2 * u)
@@ -265,7 +266,7 @@ def simula_(nome, L, T):
         for _ in range(2): colide(p, y, w, F, y, False); estica(y, w, *p["fios"])
         y[:, 2] = np.maximum(y[:, 2], .014); nv = (y - x) / dt; sp = np.linalg.norm(nv, axis=1, keepdims=True); return y, nv * np.minimum(1, 7. / np.maximum(sp, 1e-6))
     def passo(e, ea, ven, tt, veste=False):
-        dq = e["pelvis"][:3, 3] - ea["pelvis"][:3, 3]; F = CO.posa(CORPO, e, IP); deitado = nome == "knockdown" or nome == "getup" and (e["pelvis"] @ IP["pelvis"])[2, 2] < .7
+        dq = e["pelvis"][:3, 3] - ea["pelvis"][:3, 3]; F = CO.posa(CORPO, e, IP); deitado = nome == "knockdown" or nome in ("getup", "rola") and (e["pelvis"] @ IP["pelvis"])[2, 2] < .7
         for p in PANOS:
             x, v = EST[p["nome"]]; nl, nc = p["nl"], p["nc"]
             if p["fio"]: EST[p["nome"]] = mecha(p, e, x, v, dq, ven, tt, F); continue
@@ -299,7 +300,7 @@ def simula_(nome, L, T):
         passo_(e, ea, ven, tt, veste); NCAM[0] += 1; descola({n: v[0] for n, v in EST.items()}, 1, NCAM[0] % 4 == 0)
     tt = 0.; e0 = E[0]; pe = {b: e0["pelvis"] @ IP["pelvis"] @ rigido(R0[IX[b]]) for b in USO}; pe["_haste"] = e0["pelvis"] @ IP["pelvis"]; ant = pe      # veste com o corpo em pé e só depois vai para a pose
     for p in PANOS: x = corpo(p, pe); EST[p["nome"]] = (x, np.zeros_like(x))
-    chao = parado("knockdown", -1) if nome == "getup" and "knockdown" in POSE else None; sai_de = None if chao or nome.startswith(("jump", *NO_AR)) else neutra(E[0])[1]
+    chao = parado("knockdown", -1) if nome in ("getup", "rola") and "knockdown" in POSE else None; sai_de = None if chao or nome.startswith(("jump", *NO_AR)) else neutra(E[0])[1]
     if chao:      # quem levanta começa com o pano do jeito que ele ficou no chão
         for p in PANOS: x = chao[0][p["nome"]].copy(); EST[p["nome"]] = (x, np.zeros_like(x))
         ant = chao[1]

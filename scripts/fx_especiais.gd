@@ -183,6 +183,7 @@ static func desenhar(ci: CanvasItem, nome: String, t: float, p: Dictionary, vida
 		"brilho_abismo": _brilho_abismo(ci, t, p)
 		"maos_abismo": _maos_abismo(ci, k)
 		"ancora": _ancora(ci, t, p)
+		"defesa_perfeita": _defesa_perfeita(ci, p.get("cor", Color.WHITE), k)
 		"od_poca", "od_trilha", "od_maos", "od_impacto", "od_respingo", "od_ancora": _EspOdrane.desenhar(ci, nome, t, p, k)
 		"duna_onda": _duna_onda(ci, t, p)
 		"devorador": _devorador(ci, t, p)
@@ -1061,3 +1062,17 @@ static func _rastro_dourado(ci: CanvasItem, k: float) -> void:
 		var y := -20.0 - i * 12.0
 		r(ci, -24.0 + k * 10.0 - i * 2, y, 18 - i * 2, 1, Color(o[3] if i % 2 else o[2], 1.0 - k))
 	for i in 4: px(ci, -10 - i * 6, -30 - h(i) * 40.0, Color(o[4], 1.0 - k))
+
+# ================================================================ DEFESA PERFEITA
+## um aro que abre em pé na frente da guarda, com um brilho no meio e quatro riscos curtos: nada parecido com a faísca da defesa comum
+static func _defesa_perfeita(ci: CanvasItem, cor: Color, k: float) -> void:
+	var a := 1.0 - k * k
+	var abre := 1.0 - (1.0 - k) * (1.0 - k)
+	var clara := cor.lerp(Color.WHITE, 0.65)
+	anel(ci, Vector2.ZERO, 3.0 + abre * 9.0, 8.0 + abre * 24.0, 20, Color(0.05, 0.03, 0.09, a), 0.0, 4)
+	anel(ci, Vector2.ZERO, 3.0 + abre * 9.0, 8.0 + abre * 24.0, 20, Color(clara, a), 0.0, 2)
+	if k < 0.6: anel(ci, Vector2.ZERO, 1.0 + abre * 5.0, 4.0 + abre * 15.0, 16, Color(cor, a * 0.8), 0.0, 1)
+	for i in 4:
+		var d := Vector2(0.55 if i % 2 == 0 else -0.55, -1.0 if i < 2 else 1.0)
+		lin(ci, d * (10.0 + abre * 20.0), d * (14.0 + abre * 27.0), Color(clara, a), 2 if k < 0.35 else 1)
+	brilho(ci, Vector2.ZERO, int(9.0 * (1.0 - k)) + 1, cor, Color.WHITE)

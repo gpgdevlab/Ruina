@@ -182,7 +182,7 @@ static func vale(eu: Lutador, op: Lutador, dist: float, e: Dictionary, reage: St
 	if e.get("tipo", "") == "kessa_dardo":
 		if eu.projetil != null and is_instance_valid(eu.projetil): return 0.0
 		if reage == "projetil_longe": return 0.6
-		if reage != "" or op.estado in ["caido", "levantando"]: return 0.0
+		if reage != "" or op.estado in ["caido", "levantando", "rolando"]: return 0.0
 		return 0.5 if dist > 105.0 else 0.06
-	if reage != "" or op.no_ar() or op.estado in ["caido", "levantando", "queda"]: return 0.0
+	if reage != "" or op.no_ar() or op.estado in ["caido", "levantando", "rolando", "queda"]: return 0.0
 	return 0.34 if dist > 70.0 and dist < 185.0 else 0.0

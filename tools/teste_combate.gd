@@ -37,6 +37,7 @@ func _montar() -> void:
 		else: casos.append({"tipo": "levanta", "seq": cam})
 	casos.append({"tipo": "arranque", "dir": 1}); casos.append({"tipo": "arranque", "dir": -1})
 	casos.append({"tipo": "perfeita"}); casos.append({"tipo": "normal"}); casos.append({"tipo": "rapido"})
+	for r in ["repelir", "repelir_sem_guarda", "repelir_perfeita", "rolar", "rolar_baixo"]: casos.append({"tipo": r})
 
 func _caminho(cad: Dictionary, alvo: String, mini_: int) -> Array:
 	var fila := []
@@ -73,7 +74,7 @@ func _fim(ok: bool, txt := "") -> void:
 var _total := 0
 func _v() -> void:
 	_total += 1
-	if _total > 6000 or main.get("estado") == null:
+	if _total > 9000 or main.get("estado") == null:
 		print("COMBATE %s: PAROU no caso %d de %d" % [id, ic, casos.size()]); quit(); return
 	if main.estado != "luta": return
 	if casos.is_empty(): _montar(); _proximo(); return
@@ -117,6 +118,34 @@ func _v() -> void:
 			if c["tipo"] == "perfeita" and p2.estado == "golpe" and p2.boneco.t >= float(p2.golpe["ativo"][0]) - 0.045 * p2.boneco.vel: Input.action_press("p1_esq")
 			if p1.estado == "defendendo": c["def"] = true
 			if f == 90: _fim(c.get("def", false) and avisos.has("DEFESA PERFEITA") == (c["tipo"] == "perfeita"), "defesa %s: %s %s" % [c["tipo"], c.get("def", false), avisos])
+		"repelir", "repelir_sem_guarda", "repelir_perfeita":
+			var pf: bool = c["tipo"] == "repelir_perfeita"
+			if f == 5: main.p2.ia.roteiro = ["direto", "parado"]; main.p2.ia._passo = -1
+			if f == 5 and not pf: Input.action_press("p1_esq"); Input.action_press("p1_baixo")
+			if f == 6 and c["tipo"] == "repelir_sem_guarda": p1.guarda = 30.0
+			if pf and p2.estado == "golpe" and p2.boneco.t >= float(p2.golpe["ativo"][0]) - 0.045 * p2.boneco.vel: Input.action_press("p1_esq")
+			if p1.estado == "defendendo" and not c.has("t0"):
+				c["t0"] = f; c["g"] = p1.guarda; c["v"] = p2.vida; c["d"] = absf(p2.position.x - p1.position.x)
+				Input.action_release("p1_esq"); Input.action_release("p1_baixo"); Input.action_press("p1_dir")
+			if c.has("t0") and f == int(c["t0"]) + 3: Input.action_press("p1_direto"); solta.append([f + 2, "p1_direto"])
+			if c.has("t0"): c["longe"] = maxf(c.get("longe", 0.0), absf(p2.position.x - p1.position.x))
+			if p1.golpe_nome == "repelir" and p1.estado == "golpe": c["foi"] = true; Input.action_release("p1_dir")
+			if f == 90:
+				var tirou: float = float(c.get("v", 0.0)) - p2.vida
+				var txt := "%s: saiu=%s tirou=%.0f guarda %.0f>%.0f distância %.0f>%.0f" % [c["tipo"], c.get("foi", false), tirou, c.get("g", -1.0), p1.guarda, c.get("d", 0.0), c.get("longe", 0.0)]
+				if c["tipo"] == "repelir": print("  ", txt); _fim(c.get("foi", false) and tirou > 0.0 and tirou <= 32.0 and c["longe"] > c["d"] + 30.0, txt)
+				else: _fim(c.has("t0") and not c.get("foi", false), txt)
+		"rolar", "rolar_baixo":
+			if f == 5: main.p2.ia.roteiro = ["rasteira", "parado"]; main.p2.ia._passo = -1
+			if p1.estado == "caido" and not c.has("x"): c["x"] = p1.position.x; Input.action_press("p1_esq"); if c["tipo"] == "rolar_baixo": Input.action_press("p1_baixo")
+			if p1.estado == "rolando":
+				c["foi"] = true
+				if not p1.invencivel: c["aberto"] = int(c.get("aberto", 0)) + 1
+			if c.get("foi", false) and p1.estado != "rolando" and not c.has("fim"): c["fim"] = c["x"] - p1.position.x; Input.action_release("p1_esq")
+			if f == 170:
+				var tx := "%s: rolou=%s andou=%.0f aberto=%dq fim=%s" % [c["tipo"], c.get("foi", false), c.get("fim", 0.0), c.get("aberto", 0), p1.estado]
+				if c["tipo"] == "rolar": print("  ", tx); _fim(c.get("foi", false) and c.get("fim", 0.0) > 40.0 and int(c.get("aberto", 0)) >= 6, tx)
+				else: _fim(c.has("x") and not c.get("foi", false), tx)
 		"rapido":
 			if f == 5: main.p2.ia.roteiro = ["rasteira", "parado"]; main.p2.ia._passo = -1
 			if p1.estado == "caido" and p1._deitou: Input.action_press("p1_cima"); c["t0"] = c.get("t0", f)

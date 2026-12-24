@@ -3,7 +3,7 @@ class_name EspThor
 ## THOR, o deus do trovão. Grappler: lento e forte, com um especial de distância.
 ##   Mjolnir (thor_martelo): ↓ ↘ → + soco. Arremessa o martelo, que vai e volta para a mão. Acerta uma vez, na ida ou
 ##     na volta (pulou por cima? leva pelas costas). Fraco vai perto, forte vai longe. Sem martelo, sem novo arremesso.
-##   Queda do Trovão (thor_queda): ← ↙ ↓ ↘ → + soco. Agarra colado, ergue o rival e o crava no chão com um raio.
+##   Queda do Trovão (thor_queda): ↓ ↙ ← + soco. Dá um passo, agarra, ergue o rival e o crava no chão com um raio.
 ##     Não se defende; errou, fica aberto.
 ## O corpo é dele (fonte-blender/animacao/novos_20_12/thor.py). O martelo arremessado é o mesmo do modelo, girando em 8 poses.
 
@@ -177,8 +177,8 @@ static func iniciar(l: Lutador, vel: float) -> void:
 		Especiais._anim(l, "agarra", 1.6)
 
 ## 1 = acabou
-static func passo(l: Lutador, _dt: float) -> int:
-	return _martelo(l) if l.esp["tipo"] == "thor_martelo" else _queda(l)
+static func passo(l: Lutador, dt: float) -> int:
+	return _martelo(l) if l.esp["tipo"] == "thor_martelo" else _queda(l, dt)
 
 static func interceptar(_l: Lutador, _at: Lutador, _g: Dictionary, _ponto: Vector2, _de_x: float) -> int:
 	return 0
@@ -203,12 +203,12 @@ static func _martelo(l: Lutador) -> int:
 		l.main_ref.criar_objeto(l, e, l.posicao_osso(MAO) + Vector2(l.olhando * 8.0, 0.0))
 	return 1 if Especiais._anim_acabou(l) else 0
 
-static func _queda(l: Lutador) -> int:
+static func _queda(l: Lutador, dt: float) -> int:
 	var ef := l.ef
 	var op := l.oponente
 	match ef["fase"]:
 		"pega":
-			if l.tempo_estado < 0.1: return 0
+			if l.tempo_estado < 0.1: Especiais.avanca(l, dt, 0.1); return 0
 			var d := absf(op.position.x - l.position.x) if op else 999.0
 			var pode: bool = op != null and Especiais._op_ok(l) and d <= float(l.esp.get("alcance", 70.0)) and not op.oculto \
 				and op.position.y > -6.0 and op.estado in ["parado", "andando", "agachado", "golpe", "pouso", "defendendo", "atordoado", "preso", "especial"]
@@ -360,8 +360,8 @@ static func vale(eu: Lutador, op: Lutador, dist: float, e: Dictionary, reage: St
 	if e.get("tipo", "") == "thor_martelo":
 		if sem_martelo(eu): return 0.0
 		if reage == "projetil_longe": return 0.45
-		if reage != "" or op.estado in ["caido", "levantando"]: return 0.0
+		if reage != "" or op.estado in ["caido", "levantando", "rolando"]: return 0.0
 		return 0.3 if dist > 110.0 and dist < float(e.get("alcance_forte", 210.0)) + 40.0 else 0.04
 	# agarrão: só colado, com o rival no chão e sem estar reagindo a nada
-	if reage != "" or op.no_ar() or op.estado in ["caido", "levantando", "queda", "nocaute"]: return 0.0
+	if reage != "" or op.no_ar() or op.estado in ["caido", "levantando", "rolando", "queda", "nocaute"]: return 0.0
 	return 0.55 if dist <= float(e.get("alcance", 70.0)) - 6.0 else 0.0

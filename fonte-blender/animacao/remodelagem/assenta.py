@@ -77,11 +77,11 @@ for an in ACOES:
     baixo = np.array([q[0][:, 2].min() for q in Q]); fundo = np.zeros(n); quica = 11 if an == "knockdown" and n == 15 else -1
     for k, (C, H, J, A) in enumerate(Q):
         sobe = -baixo[k] + (min(3.5 * PX / ESC, max(0., baixo[k] - baixo[k - 1])) if k == quica else 0.)      # o corpo quica de leve ao bater no chão
-        if abs(baixo[k]) * ESC < 1.2 * PX and k != quica or an not in ["knockdown", "getup"] + PRESO and baixo[k] > 0 and baixo[max(0, k - 1):k + 2].max() * ESC > PULO * PX: sobe = 0.      # (a saída e a chegada do pulo também ficam)
+        if abs(baixo[k]) * ESC < 1.2 * PX and k != quica or an not in ["knockdown", "getup", "rola"] + PRESO and baixo[k] > 0 and baixo[max(0, k - 1):k + 2].max() * ESC > PULO * PX: sobe = 0.      # (a saída e a chegada do pulo também ficam)
         d = np.array([0, 0, sobe]); T[k] = T[k] + d; g_ = {}
         for s in ("_l", "_r"):
             X = H["hand" + s] + d; P = J["hand" + s][0] + d
-            if an not in ("knockdown", "getup") and len(X) and X[:, 2].min() * ESC > -3 * PX: X = X[:0]      # fora da queda, raspar no chão não incomoda
+            if an not in ("knockdown", "getup", "rola") and len(X) and X[:, 2].min() * ESC > -3 * PX: X = X[:0]      # fora da queda, raspar no chão não incomoda
             if EMP and s == "_" + EMP["l"]:      # a haste gira em volta da pegada e a mão vai atrás (pano.py, empunha)
                 M = A.copy(); M[:3, :3] /= np.linalg.norm(M[:3, 0]); M[:3, 3] += d; c = M[:3, :3] @ np.array(EMP["c"]) + M[:3, 3]; R, g, sob = deita(X, c, -.5 * PX / ESC); M[:3, :3] = R @ M[:3, :3]; M[:3, 3] = R @ (M[:3, 3] - c) + c + [0, 0, sob]; HS.append(M)
             else:
@@ -90,8 +90,8 @@ for an in ACOES:
                     (S, Bu), (E, Bl), (W, Bh) = (J[b + s] for b in ("upperarm", "lowerarm", "hand")); Ru, Rl = braco(S, E, W, W + [0, 0, sob]); m = lambda b, B, G: L[k, IX[b + s], :3, :3].__setitem__(slice(None), B.T @ G @ B @ L[k, IX[b + s], :3, :3])
                     m("upperarm", Bu, Ru); m("lowerarm", Bl, Ru.T @ Rl); m("hand", Bh, Rl.T @ R)
             if g or sob: g_[s] = (g, sob)
-        if an in ("knockdown", "getup"):      # deitado, a perna também desce até o chão: quem tem as costas grossas ficava com os pés no ar
-            w = max(0., min(1., (.44 - (J["thigh_l"][0][2] + sobe) * ESC) / .14))
+        if an in ("knockdown", "getup", "rola"):      # deitado, a perna também desce até o chão: quem tem as costas grossas ficava com os pés no ar
+            w = 0. if an == "rola" else max(0., min(1., (.44 - (J["thigh_l"][0][2] + sobe) * ESC) / .14))      # rolando, a perna fica encolhida
             for s in ("_l", "_r"):
                 Hq, B = J["thigh" + s]; X = H["pe" + s] - Hq; z0 = Hq[2] + sobe
                 if w <= 0 or (X[:, 2].min() + z0) * ESC < 1.5 * PX: continue

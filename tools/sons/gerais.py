@@ -27,6 +27,8 @@ G("contra", -14, lambda r: [(lamina(r, .6, 2600, .5, .3), .5), (K("booms-and-bas
 G("especial", -17, lambda r: [(portal(r, .7, 50, .3, .8), .7), (brilho(r, (0, 2, 4), .05, 74, 9, .8), .4)])
 G("explosao", -15, lambda r: [(K("booms-and-bass/boom-hit-strong", 2, d=.8), .8), (vidro(r, .5, .5), .4), (sombra(r, .5, .1, 700), .4)])
 G("guarda_quebrada", -12, lambda r: [(vidro(r, 1.0, 1), .8), (metal(r, 392, .5, .9), .5), (K("booms-and-bass/boom-hit-strong", 0, d=1.0), .7), (pedra(r, .6, .8, .6), .4)], eco=(.7, .14))
+G("defesa_perfeita", -13, lambda r: [(lamina(r, .55, 3100, .4, .35), .5), (tilinta(r, .6, 1318), .55), (tilinta(r, .5, 1975), .35, .045), (tapa(r, 2200, .03), .5), (baque(r, 190, 95, .08, .12), .5)], eco=(.6, .12))      # limpa e clara: quem ouve sabe que foi na hora
+G("repelir", -15, lambda r: [(vento(r, .3, 250, 1900, 500, peso=1), 1), (baque(r, 150, 55, .16, .25, 1.8), .8), (metal(r, 520, .3, .7), .35, .02)])
 G("escapou", -16, lambda r: [(tapa(r, 800, .06), .8), (metal(r, 640, .25, .8), .5), (vento(r, .25, 500, 2300, 900), .5, .02)])
 G("agarra", -19, lambda r: [(vento(r, .2, 350, 1500, 700), .8), (norma(grav("kit:foley/foley-fabric-slide", -2)), .5)])
 G("arremesso", -14, lambda r: [(norma(grav("kit:foley/foley-fabric-touch", -5)), .5), (vento(r, .35, 250, 1700, 500, peso=1), 1, .04), (tapa(r, 500, .07), .6)])

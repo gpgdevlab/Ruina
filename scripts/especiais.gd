@@ -58,6 +58,11 @@ static func _g(l: Lutador, extra: Dictionary = {}) -> Dictionary:
 	g.merge(extra, true)
 	return g
 
+## agarrão de comando: avança até "passo" px enquanto estica o braço, sem entrar no rival. "dura" = tempo até a mão fechar
+static func avanca(l: Lutador, dt: float, dura: float) -> void:
+	if not l.oponente or absf(l.oponente.position.x - l.position.x) < 46.0: return
+	l.position.x += l.olhando * float(l.esp.get("passo", 0.0)) * dt / maxf(dura, 0.02); l._limitar()
+
 static func _op_ok(l: Lutador) -> bool:
 	var o := l.oponente
 	return o != null and not o.invencivel and o.estado != "nocaute" and l.controle

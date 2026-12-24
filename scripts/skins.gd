@@ -151,8 +151,8 @@ static var _paginas := {}
 ## página da skin que substitui uma página da folha normal (<pasta>/<id>_N.png); outras texturas ficam iguais
 static func _trocar(tex: Texture2D, pasta: String, id: String, sid: String) -> Texture2D:
 	var rp := tex.resource_path
-	# folha extra do passinho e do gancho (extra/<id>_<ação>_N.png): a skin tem a sua em skins/<sid>/ (tools/skin_passinho.py)
-	if rp.get_base_dir() == pasta + "/extra" and (rp.get_file().begins_with(id + "_passinho_") or rp.get_file().begins_with(id + "_gancho_")):
+	# folha extra do passinho, do gancho e da rolada (extra/<id>_<ação>_N.png): a skin tem a sua em skins/<sid>/ (tools/skin_passinho.py)
+	if rp.get_base_dir() == pasta + "/extra" and (rp.get_file().begins_with(id + "_passinho_") or rp.get_file().begins_with(id + "_gancho_") or rp.get_file().begins_with(id + "_rola_")):
 		var pe := "%s/skins/%s/%s" % [pasta, sid, rp.get_file()]
 		if not _paginas.has(pe): _paginas[pe] = load(pe) if _existe(pe) else null
 		return _paginas[pe] if _paginas[pe] != null else tex
