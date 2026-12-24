@@ -50,6 +50,7 @@ var guarda := [1.0, 1.0]
 var _aviso_lado := [["", -9.0], ["", -9.0]]
 var _sequencia := [[0, "", -9.0], [0, "", -9.0]]   # [golpes, dano, quando]
 var marcas := [[], []]
+var recarga := [[], []]   # Lutador.recargas() de cada lado
 var treino := ""             # modo treino: texto do painel de números (vazio = desligado)
 
 func _ready() -> void:
@@ -275,8 +276,18 @@ func _guarda_e_marcas(lado: int) -> void:
 	var w := int(round(L * g))
 	if lado == 0: _r(x, y, w, 3, cor)
 	else: _r(x + L - w, y, w, 3, cor)
+	var corte := roundi(L * 0.4)   # até aqui dá para repelir (Lutador.REPELIR_CUSTO)
+	_r(x + corte if lado == 0 else x + L - corte - 1, y, 1, 3, CZ.TINTA)
 	# indicadores do especial (frascos, bônus, bloqueio de especial)
 	var mx := x if lado == 0 else x + L
+	# recarga: uma ficha por especial, na ordem da lista de golpes. Cheia = pronto; vermelha = pediu antes da hora
+	for r in recarga[lado]:
+		var rx := mx if lado == 0 else mx - 14
+		_r(rx, y + 5, 14, 5, CZ.TINTA); _r(rx + 1, y + 6, 12, 3, CZ.TINTA2)
+		var cheio := int(float(r[0]) * 12.0)
+		_r(rx + 1 if lado == 0 else rx + 13 - cheio, y + 6, cheio, 3, CZ.VERM if r[1] else (CZ.AMA if r[0] >= 1.0 else FIO))
+		mx += 15 * (1 if lado == 0 else -1)
+	if not recarga[lado].is_empty(): mx += 3 * (1 if lado == 0 else -1)
 	for m in marcas[lado]:
 		match m.get("tipo", ""):
 			"frascos":

@@ -17,9 +17,9 @@ const DADOS := {
 			"tipo": "thor_martelo", "slot": "projetil", "altura": "medio", "dano": 70.0,
 			"vel_fraco": 210.0, "vel_forte": 270.0, "alcance_fraco": 120.0, "alcance_forte": 210.0, "vel_volta": 340.0,
 			"atordoa": 0.58, "defesa": 0.26, "empurra": 160.0, "chip": 6.0, "hitstop": 0.12, "caixa": [-11, -11, 22, 22], "vel_anim": 0.83},
-		# agarrão de comando: não se defende, mas só pega colado e erra devagar
-		{"nome": "Queda do Trovão", "descricao": "AGARRA E CRAVA COM UM RAIO", "comando": "hcf", "botao": "P",
-			"tipo": "thor_queda", "altura": "agarrao", "dano": 170.0, "alcance": 70.0, "parado": 0.45},
+		# agarrão de comando: não se defende. Dá um passo à frente antes de pegar; se erra, volta devagar
+		{"nome": "Queda do Trovão", "descricao": "AGARRA E CRAVA COM UM RAIO", "comando": "qcb", "comando_perto": "hcf", "sem_diagonal": true, "botao": "P",
+			"tipo": "thor_queda", "altura": "agarrao", "dano": 170.0, "alcance": 72.0, "passo": 22.0, "parado": 0.45},
 	],
 	"golpes": {
 		# o martelo é que acerta (osso "arma" = cabeça do martelo, sai do modelo 3D junto com os sprites)

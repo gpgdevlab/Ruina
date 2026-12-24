@@ -170,64 +170,24 @@ const AZUL := [Color8(14, 26, 48), Color8(30, 70, 110), Color8(96, 156, 210), Co
 static func _c(c: Color, a: float) -> Color:
 	return Color(c, c.a * a)
 
-## cúpula oval de silêncio. p.raio, p.ry, p.dur, p.cabeca (onde a mão bateu)
+## cúpula do silêncio: um sino de luz com a silhueta, a coroa e o lábio em bronze (folha de efeitos).
+## p.dur, p.cabeca (onde a mão bateu). Quem protege é a conta de _dentro_cupula/ret_cupula, não o desenho
 static func desenhar_cupula(ci: CanvasItem, t: float, p: Dictionary) -> void:
-	var rx0 := float(p.get("raio", 76.0)); var ry0 := float(p.get("ry", roundf(rx0 * 0.8)))
 	var dur := float(p.get("dur", 0.5))
-	var abre := smoothstep(0.0, 0.09, t)
-	var rx := roundf(rx0 * lerpf(0.35, 1.0, abre)); var ry := roundf(ry0 * lerpf(0.35, 1.0, abre))
+	var abre := lerpf(0.35, 1.0, smoothstep(0.0, 0.09, t))
 	var eco := clampf((t - dur) / CUP_ECO, 0.0, 1.0)      # 0 protegendo, 1 sumiu
-	var A := 1.0 - eco * 0.6
-	var flash := clampf(1.0 - t / 0.12, 0.0, 1.0)
-	var cy := -ry
-	var dis := eco     # no eco a cúpula se desfaz em pixels (pontilhado), sem virar "tigela"
-	# malha pontilhada (rede de pontos a cada 3 px) dentro da elipse
-	var fase := int(t * 8.0) % 3
-	var y := -ry * 2 + 3
-	var linha := 0
-	while y < -2:
-		var dy := (y - cy) / ry
-		var w := rx * sqrt(maxf(0.0, 1.0 - dy * dy)) - 4.0
-		var forte := linha % 3 == 0
-		var x := -w + posmod(int(-w) + fase, 3)
-		var j := 0
-		while x < w:
-			if dis <= 0.0 or FxEsp.h(j * 31 + linha * 7) > dis:
-				ci.draw_rect(Rect2(roundf(x), y, 1, 1), _c(AZUL[3] if forte else AZUL[2], (0.7 if forte else 0.42) * A))
-			x += 3.0; j += 1
-		y += 3; linha += 1
+	var tam := Vector2(abre, abre); var luz := 1.0 + clampf(1.0 - t / 0.12, 0.0, 1.0) * 0.6
+	var q := int(t * 12.0)
+	if eco < 0.8: FolhaEsp.quadro(ci, "grael", "pele", q, Vector2.ZERO, Color(luz, luz, luz, 1.0 - eco * 1.25), -INF, INF, 0.0, tam)
 	# arcos de som (curvos, saindo do sino dele): ciano e dourado alternados
 	if eco < 1.0:
 		for i in 8:
 			var fr := fposmod(t * 1.6 + h_(i) * 0.6, 1.0)
-			var rad := lerpf(0.34, 0.8, fr)
+			var rad := lerpf(0.30, 0.72, fr) * abre
 			var cor: Color = AZUL[4] if i % 2 == 0 else OURO[4]
-			_arco(ci, Vector2(0, cy), rx * rad, ry * rad, _ang_arco(i), 0.36, _c(cor, (1.0 - fr * 0.5) * (1.0 - eco)))
-	# anel ciano por dentro do aro
-	_elipse(ci, Vector2(0, cy), rx - 3, ry - 3, _c(AZUL[3], 0.9 * A), 1, dis)
-	# aro dourado: contorno escuro, ouro, brilho em cima
-	_elipse(ci, Vector2(0, cy), rx, ry, _c(OURO[0], A), 4, dis)
-	_elipse(ci, Vector2(0, cy), rx, ry, _c(OURO[3].lerp(Color.WHITE, flash), A), 2, dis)
-	_elipse(ci, Vector2(0, cy), rx, ry, _c(OURO[4], A), 1, dis, true)
-	# contas douradas no aro
-	for i in 14:
-		if FxEsp.h(i + 90) < dis: continue
-		var a := TAU * i / 14.0 + 0.11
-		var q := Vector2(cos(a) * rx, cy + sin(a) * ry).round()
-		if q.y > -2: continue
-		ci.draw_rect(Rect2(q.x - 2, q.y - 2, 4, 4), _c(OURO[0], A))
-		ci.draw_rect(Rect2(q.x - 1, q.y - 1, 2, 2), _c(OURO[4] if i % 2 else AZUL[4], A))
-	# coroa de sino no alto (alça em laço sobre uma base)
-	if dis < 0.6:
-		_coroa(ci, Vector2(0, -ry * 2.0 - 1.0), A * (1.0 - dis / 0.6))
-	# elipse dourada no chão, com 3 marcos azuis
-	var gr := rx + 4.0
-	_elipse(ci, Vector2(0, 0), gr, 5, _c(OURO[0], A * 0.9), 3, dis)
-	_elipse(ci, Vector2(0, 0), gr, 5, _c(OURO[3], A), 1, dis)
-	for i in 3:
-		var mx := (-0.62 + i * 0.62) * gr
-		ci.draw_rect(Rect2(roundf(mx) - 1, 3, 3, 3), _c(OURO[0], A))
-		ci.draw_rect(Rect2(roundf(mx), 2, 1, 3), _c(AZUL[4], A))
+			_arco(ci, Vector2(0, -58), 66.0 * rad, 56.0 * rad, _ang_arco(i), 0.36, _c(cor, (1.0 - fr * 0.5) * (1.0 - eco)))
+	if eco <= 0.0: FolhaEsp.quadro(ci, "grael", "cupula", q, Vector2.ZERO, Color(luz, luz, luz), -INF, INF, 0.0, tam)
+	else: FolhaEsp.quadro(ci, "grael", "cupula_some", int(eco * 5.0), Vector2.ZERO)
 	# o dobre: lampejo e anéis curtos onde a mão bateu no sino (primeiros 0,25 s)
 	if t < 0.25:
 		var hp: Vector2 = p.get("cabeca", Vector2(0, -100))
@@ -252,35 +212,6 @@ static func _arco(ci: CanvasItem, c: Vector2, rx: float, ry: float, a0: float, l
 		if q.y > -2: continue
 		ci.draw_rect(Rect2(q.x, q.y + 1, 2, 1), Color(OURO[0], cor.a * 0.6))
 		ci.draw_rect(Rect2(q.x, q.y, 2, 1), cor)
-
-## elipse de pixels (sem antisserrilhado). larg = espessura; dis = fração de pixels que já sumiu; so_cima = brilho
-static func _elipse(ci: CanvasItem, c: Vector2, rx: float, ry: float, cor: Color, larg: int, dis: float, so_cima := false) -> void:
-	var n := int(maxf(24.0, (rx + ry) * 1.6))
-	var ant := Vector2(INF, INF)
-	var o := float(larg - 1) * 0.5
-	for i in n:
-		var a := TAU * i / n
-		if so_cima and sin(a) > -0.25: continue
-		if dis > 0.0 and FxEsp.h(i / 3 + 200) < dis: continue
-		var q := (c + Vector2(cos(a) * rx, sin(a) * ry)).round()
-		if q == ant: continue
-		ant = q
-		ci.draw_rect(Rect2(q.x - o, q.y - o, larg, larg), cor)
-
-## coroa de sino dourada: base e laço (alça) com contorno
-static func _coroa(ci: CanvasItem, b: Vector2, A: float) -> void:
-	var T := _c(OURO[0], A); var o := _c(OURO[3], A); var hi := _c(OURO[4], A)
-	ci.draw_rect(Rect2(b.x - 6, b.y - 3, 13, 4), T); ci.draw_rect(Rect2(b.x - 5, b.y - 2, 11, 2), o)
-	ci.draw_rect(Rect2(b.x - 4, b.y - 2, 3, 1), hi)
-	# laço
-	ci.draw_rect(Rect2(b.x - 5, b.y - 11, 11, 9), T)
-	ci.draw_rect(Rect2(b.x - 4, b.y - 10, 9, 7), o)
-	ci.draw_rect(Rect2(b.x - 2, b.y - 8, 5, 4), T)
-	ci.draw_rect(Rect2(b.x - 4, b.y - 10, 3, 1), hi); ci.draw_rect(Rect2(b.x - 4, b.y - 9, 1, 3), hi)
-	# pontas da coroa (laterais)
-	ci.draw_rect(Rect2(b.x - 9, b.y - 7, 4, 4), T); ci.draw_rect(Rect2(b.x - 8, b.y - 6, 2, 2), o)
-	ci.draw_rect(Rect2(b.x + 6, b.y - 7, 4, 4), T); ci.draw_rect(Rect2(b.x + 7, b.y - 6, 2, 2), o)
-	ci.draw_rect(Rect2(b.x, b.y - 13, 1, 2), hi)
 
 ## meia-largura do sino (px) na altura y (0 = boca, negativo para cima); 0 fora do corpo
 static func _largura_sino(y: float) -> float:
@@ -309,64 +240,17 @@ static func desenhar_sino(ci: CanvasItem, t: float, p: Dictionary) -> void:
 	var esm := 1.0
 	if ti >= 0.0 and ti < 0.07: esm = 0.94
 	if A <= 0.01: return
-	var cor := func(c: Color) -> Color: return Color(c.lerp(Color(1, 1, 1), claro), A)
-	var T: Color = cor.call(OURO[0])
 	var brilho_az := 0.65 + 0.35 * sin(t * 9.0)
-	# corpo, linha a linha
-	for yy in range(-88, 1):
-		var w := roundf(_largura_sino(float(yy)))
-		if w <= 0.0: continue
-		var y := roundf(yy * esm + oy)
-		# halo azul pontilhado (brilho em volta do sino)
-		var ph := (yy + int(t * 14.0)) & 1
-		ci.draw_rect(Rect2(-w - 2, y, 1, 1), Color(AZUL[3], A * 0.55 * brilho_az))
-		ci.draw_rect(Rect2(w + 1, y, 1, 1), Color(AZUL[3], A * 0.55 * brilho_az))
-		ci.draw_rect(Rect2(-w - 3 - ph, y, 1, 1), Color(AZUL[3 + ph], A * brilho_az))
-		ci.draw_rect(Rect2(w + 2 + ph, y, 1, 1), Color(AZUL[3 + ph], A * brilho_az))
-		ci.draw_rect(Rect2(-w - 1, y, w * 2 + 2, 1), T)
-		# faixas verticais: escuro, médio, brilho, base, médio, escuro
-		var x0 := -w; var lw := w * 2.0
-		ci.draw_rect(Rect2(x0, y, lw, 1), cor.call(OURO[3]))
-		ci.draw_rect(Rect2(x0, y, roundf(lw * 0.08), 1), cor.call(OURO[1]))
-		ci.draw_rect(Rect2(x0 + roundf(lw * 0.08), y, roundf(lw * 0.1), 1), cor.call(OURO[2]))
-		ci.draw_rect(Rect2(x0 + roundf(lw * 0.24), y, maxf(2.0, roundf(lw * 0.08)), 1), cor.call(OURO[4]))
-		ci.draw_rect(Rect2(x0 + roundf(lw * 0.66), y, roundf(lw * 0.18), 1), cor.call(OURO[2]))
-		ci.draw_rect(Rect2(x0 + roundf(lw * 0.84), y, lw - roundf(lw * 0.84), 1), cor.call(OURO[1]))
-		# pontilhado nas transições (pixel art, sem degradê liso)
-		var xd := x0 + roundf(lw * 0.58) + (yy & 1)
-		ci.draw_rect(Rect2(xd, y, 1, 1), cor.call(OURO[2])); ci.draw_rect(Rect2(xd + 2, y, 1, 1), cor.call(OURO[2]))
-		var xb := x0 + roundf(lw * 0.34) + (yy & 1)
-		ci.draw_rect(Rect2(xb, y, 1, 1), cor.call(OURO[4]))
-	# topo arredondado
-	ci.draw_rect(Rect2(-9, roundf(-89 * esm + oy), 18, 1), T)
-	# anéis em relevo (linha escura + linha clara embaixo)
-	for faixa in [[-74, 2], [-38, 3], [-15, 2], [-4, 2]]:
-		var fy: float = faixa[0]
-		var w2 := roundf(_largura_sino(fy))
-		var y2 := roundf(fy * esm + oy)
-		ci.draw_rect(Rect2(-w2, y2, w2 * 2, faixa[1]), cor.call(OURO[1]))
-		ci.draw_rect(Rect2(-w2, y2 + faixa[1], w2 * 2, 1), cor.call(OURO[4]))
-	# faixa de runas (claras, brilham em sequência)
-	var yr := roundf(-62 * esm + oy)
-	for i in 5:
-		var on := (i + int(t * 6.0)) % 5 == 0
-		FxEsp.runa(ci, -15 + i * 7, yr, i + 2, Color(AZUL[4] if on else Color8(244, 238, 222), A))
-		if on: ci.draw_rect(Rect2(-16 + i * 7, yr - 1, 5, 7), Color(AZUL[3], A * 0.35))
-	# boca: borda escura embaixo
 	var yb := roundf(oy)
-	ci.draw_rect(Rect2(-35, yb - 1, 70, 2), T)
-	ci.draw_rect(Rect2(-32, yb - 2, 64, 1), cor.call(OURO[2]))
-	# coroa (alça em laço)
-	var yc := roundf(-89 * esm + oy)
-	ci.draw_rect(Rect2(-6, yc - 8, 12, 8), T)
-	ci.draw_rect(Rect2(-5, yc - 7, 10, 7), cor.call(OURO[3]))
-	ci.draw_rect(Rect2(-2, yc - 5, 4, 3), T)
-	ci.draw_rect(Rect2(-5, yc - 7, 3, 1), cor.call(OURO[4]))
-	for xx in range(-9, 10, 2):   # halo no ombro e na alça
-		ci.draw_rect(Rect2(xx + ((int(t * 14.0)) & 1), yc - 10, 1, 1), Color(AZUL[4], A * brilho_az))
-		ci.draw_rect(Rect2(xx, yc - 2, 1, 1), Color(AZUL[3], A * brilho_az * 0.8))
+	for yy in range(-86, 0, 2):   # halo azul pontilhado em volta do sino
+		var w := roundf(_largura_sino(float(yy))) + 2.0 + float((yy / 2 + int(t * 14.0)) & 1)
+		ci.draw_rect(Rect2(-w - 1, roundf(yy * esm + oy) - 5, 1, 1), Color(AZUL[3], A * 0.8 * brilho_az))
+		ci.draw_rect(Rect2(w, roundf(yy * esm + oy) - 5, 1, 1), Color(AZUL[3], A * 0.8 * brilho_az))
+	# o sino modelado (fonte: animacao/especiais/grael.py): um quadro por runa acesa; solto no ar, balança um pouco
+	var giro := sin(t * 11.0) * 0.05 if imp < 0.0 and not p.has("sobe") else 0.0
+	FolhaEsp.quadro(ci, "grael", "sino", int(t * 6.0), Vector2(0, yb - 4), Color(1.0 + claro, 1.0 + claro, 1.0 + claro, A), -INF, INF, giro, Vector2(1.0, esm))
 	for xx in range(-36, 37, 3):  # brilho rente à boca
-		ci.draw_rect(Rect2(xx, yb + 1, 1, 1), Color(AZUL[3], A * brilho_az * 0.8))
+		ci.draw_rect(Rect2(xx, yb + 2, 1, 1), Color(AZUL[3], A * brilho_az * 0.8))
 	# impacto: duas estrelas brancas e azuis na boca e lascas (0,25 s), anel azul no chão
 	if ti >= 0.0 and ti < 0.3 and not p.has("sobe"):
 		var k := ti / 0.3

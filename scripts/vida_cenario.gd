@@ -40,6 +40,9 @@ const AMB := {
 	"planalto": {"n": 30, "tipo": "neve", "cores": [Color8(250, 252, 255), Color8(214, 220, 228), Color8(170, 178, 190)]},
 	"bosque": {"n": 44, "tipo": "petala", "sem_bando": true, "cores": [Color8(255, 236, 140), Color8(236, 182, 60), Color8(176, 124, 34)]},
 	"valmaris": {"n": 40, "tipo": "bolha", "sem_bando": true, "cores": [Color8(214, 240, 228), Color8(134, 198, 202), Color8(70, 154, 178)]},
+	"forja": {"n": 54, "tipo": "fagulha", "sem_bando": true, "cores": [Color8(255, 236, 150), Color8(248, 140, 40), Color8(168, 50, 18)]},
+	"feira": {"n": 30, "tipo": "polen", "sem_bando": true, "cores": [Color8(255, 240, 200), Color8(248, 200, 92), Color8(170, 122, 200)]},
+	"praia": {"n": 26, "tipo": "folha", "vento": 34.0, "sem_bando": true, "cores": [Color8(255, 240, 168), Color8(228, 184, 64), Color8(160, 108, 28)]},
 	"orbe": {"n": 34, "tipo": "polen", "sem_bando": true, "cores": [Color8(255, 246, 204), Color8(242, 204, 92), Color8(200, 144, 42)]},
 }
 ## relâmpago ao longe: cor do clarão por palco

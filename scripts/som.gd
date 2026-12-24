@@ -19,15 +19,15 @@ const PALCOS := {
 	"santuario": ["pedra", "ruina", 0.55, 0.5, 0.12], "jardins": ["mato", "ruina", 0.35, 0.7, 0.06], "coracao": ["cristal", "ruina", 0.75, 0.2, 0.2],
 	"campanario": ["pedra", "ruina", 0.6, 0.5, 0.14], "vidraria": ["pedra", "ruina", 0.5, 0.35, 0.14],
 	"dunas": ["areia", "", 0.2, 0.9, 0.04], "salao": ["areia", "", 0.85, 0.4, 0.22], "tempestade": ["pedra", "", 0.45, 0.7, 0.08],
-	"feixe": ["terra", "karvan", 0.4, 0.6, 0.08], "canion": ["terra", "karvan", 0.6, 0.5, 0.13], "hangar": ["metal", "karvan", 0.8, 0.25, 0.2],
+	"feixe": ["terra", "karvan", 0.4, 0.6, 0.08], "canion": ["terra", "karvan", 0.6, 0.5, 0.13], "hangar": ["metal", "karvan", 0.8, 0.25, 0.2], "forja": ["pedra", "karvan", 0.75, 0.35, 0.18],
 	"aurora": ["mato", "selvara", 0.25, 0.8, 0.05], "bosque": ["mato", "selvara", 0.45, 0.6, 0.1], "planalto": ["mato", "selvara", 0.3, 0.7, 0.06],
-	"valmaris": ["fundo", "selvara", 0.7, 0.8, 0.18],
+	"valmaris": ["fundo", "selvara", 0.7, 0.8, 0.18], "praia": ["areia", "selvara", 0.25, 0.85, 0.05],
 	"invertido": ["neve", "nocthera", 0.7, 0.3, 0.18], "cidadela": ["pedra", "nocthera", 0.7, 0.5, 0.18],
-	"orbe": ["pedra", "aureon", 0.75, 0.25, 0.18], "olimpo": ["pedra", "aureon", 0.6, 0.35, 0.14]}
+	"orbe": ["pedra", "aureon", 0.75, 0.25, 0.18], "olimpo": ["pedra", "aureon", 0.6, 0.35, 0.14], "feira": ["pedra", "aureon", 0.35, 0.55, 0.08]}
 ## do que é o corpo de quem apanha (sem nada aqui = gente) e com o que ele se defende (sem nada = a arma)
 const CORPO := {"ROMA": "metal", "HEXAGOR": "metal", "GRAEL": "metal", "QUILLON": "metal", "LIMIAR": "metal", "VARKO": "metal", "VAELOR": "metal",
 	"OGRUM": "pedra", "MORROWEN": "madeira", "SOLENNAR": "cristal", "CRYSSE": "cristal"}
-const GUARDA := {"MORROWEN": "madeira", "ISKRA": "madeira", "OGRUM": "pedra", "SOLENNAR": "cristal", "CALYX": "cristal", "CRYSSE": "cristal", "SAEL": "cristal", "TISNE": "corpo",
+const GUARDA := {"MORROWEN": "madeira", "ISKRA": "madeira", "KOBAR": "madeira", "OGRUM": "pedra", "SOLENNAR": "cristal", "CALYX": "cristal", "CRYSSE": "cristal", "SAEL": "cristal", "TISNE": "corpo",
 	"CASSIO": "corpo", "NYRA": "corpo", "VESPERA": "corpo", "KESSA": "corpo", "THALLOW": "corpo"}
 
 static var vol_musica := 0.7

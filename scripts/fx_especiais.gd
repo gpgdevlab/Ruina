@@ -183,6 +183,7 @@ static func desenhar(ci: CanvasItem, nome: String, t: float, p: Dictionary, vida
 		"brilho_abismo": _brilho_abismo(ci, t, p)
 		"maos_abismo": _maos_abismo(ci, k)
 		"ancora": _ancora(ci, t, p)
+		"defesa_perfeita": _defesa_perfeita(ci, p.get("cor", Color.WHITE), k)
 		"od_poca", "od_trilha", "od_maos", "od_impacto", "od_respingo", "od_ancora": _EspOdrane.desenhar(ci, nome, t, p, k)
 		"duna_onda": _duna_onda(ci, t, p)
 		"devorador": _devorador(ci, t, p)
@@ -607,59 +608,19 @@ static func _joia_gelo(ci: CanvasItem, t: float, p: Dictionary, _k: float) -> vo
 		_crysse_joia_cai(ci, t - float(p["fim"]), alt, w, g)
 		return
 	var hh := alt * sobe
-	var omb := maxf(0.0, hh - w * 0.95)       # onde começa a ponta
-	var cx := w * 0.12                          # ápice levemente fora do centro (prisma visto de lado)
-	var xl := -w; var xm1 := -w * 0.32; var xm2 := w * 0.42; var xr := w
-	var a_f := 0.66                             # quase opaco: o corpo aparece só como sombra
+	var omb := maxf(0.0, hh - w * 0.95)
+	# o cristal modelado (fonte: animacao/especiais/crysse.py) sai do chão até passar da cabeça; no fim do tempo, racha
+	var trinca := clampf((t - prende * 0.6) / (prende * 0.4), 0.0, 1.0)
 	if hh > 2.0:
-		# faces verticais
-		poli(ci, PackedVector2Array([Vector2(xl, 0), Vector2(xl, -omb), Vector2(xm1, -omb - 3), Vector2(xm1, 0)]), Color(g[2], a_f))
-		poli(ci, PackedVector2Array([Vector2(xm1, 0), Vector2(xm1, -omb - 3), Vector2(xm2, -omb - 2), Vector2(xm2, 0)]), Color(g[3], a_f * 0.9))
-		poli(ci, PackedVector2Array([Vector2(xm2, 0), Vector2(xm2, -omb - 2), Vector2(xr, -omb), Vector2(xr, 0)]), Color(g[1], a_f))
-		# ponta em pirâmide
-		var ap := Vector2(cx, -hh)
-		poli(ci, PackedVector2Array([Vector2(xl, -omb), ap, Vector2(xm1, -omb - 3)]), Color(g[3], a_f))
-		poli(ci, PackedVector2Array([Vector2(xm1, -omb - 3), ap, Vector2(xm2, -omb - 2)]), Color(g[4], a_f * 0.8))
-		poli(ci, PackedVector2Array([Vector2(xm2, -omb - 2), ap, Vector2(xr, -omb)]), Color(g[2], a_f))
-		# geada pontilhada dentro (textura de gelo)
-		pontilhado(ci, int(xm1) + 2, int(-omb * 0.9), int(xm2 - xm1) - 4, int(omb * 0.25), Color(g[4], 0.35), int(t * 8.0) % 2)
-		pontilhado(ci, int(xl) + 2, int(-omb * 0.35), int(xm1 - xl) - 3, int(omb * 0.3), Color(g[3], 0.3), 1)
-		# arestas: contorno escuro por fora, arestas claras por dentro
-		var sil := PackedVector2Array([Vector2(xl, 0), Vector2(xl, -omb), ap, Vector2(xr, -omb), Vector2(xr, 0)])
-		for i in sil.size() - 1:
-			lin(ci, sil[i], sil[i + 1], T)
-		lin(ci, Vector2(xl + 1, -1), Vector2(xl + 1, -omb), g[3])
-		lin(ci, Vector2(xm1, -2), Vector2(xm1, -omb - 3), g[4])
-		lin(ci, Vector2(xm2, -2), Vector2(xm2, -omb - 2), g[3])
-		lin(ci, Vector2(xl + 1, -omb), ap + Vector2(0, 1), g[4])
-		lin(ci, Vector2(xm1, -omb - 3), ap, g[4])
-		lin(ci, Vector2(xm2, -omb - 2), ap, g[3])
-		lin(ci, Vector2(xr - 1, -omb), Vector2(xr - 1, -2), g[2])
-		# reflexo diagonal na face clara
-		lin(ci, Vector2(xm1 + 3, -omb * 0.55), Vector2(xm1 + 9, -omb * 0.8), g[4], 2)
-		lin(ci, Vector2(xm1 + 4, -omb * 0.35), Vector2(xm1 + 8, -omb * 0.47), g[4])
+		var alt_d := float(FolhaEsp.medida("crysse", "joia")[5]); var esc := maxf(1.0, alt / alt_d)
+		FolhaEsp.quadro(ci, "crysse", "joia", ceili(trinca * 3.0), Vector2(0, maxf(0.0, alt_d * esc - hh)), Color.WHITE, -INF,
+			1.0 - maxf(0.0, alt_d * esc - hh), 0.0, Vector2(esc, esc))
 		# brilhos piscando
 		for i in 3:
 			if (int(t * 9.0) + i) % 3 == 0:
-				brilho(ci, Vector2(xl + 6 + i * 14, -omb * (0.3 + 0.22 * i)), 2, g[4], g[4])
-	# rachaduras crescendo no fim do tempo
-	var trinca := clampf((t - prende * 0.6) / (prende * 0.4), 0.0, 1.0)
-	if trinca > 0.0 and hh > 20.0:
-		var c0 := Vector2(-2, -alt * 0.5)
-		for i in 5:
-			var ang := -PI * 0.5 + (i - 2) * 0.9 + h(i + 31) * 0.4
-			var d := Vector2(cos(ang) * w * 0.9, sin(ang) * alt * 0.42) * trinca
-			var m := c0 + d * 0.5 + Vector2(h(i + 40) * 4.0 - 2.0, 0)
-			lin(ci, c0, m, T); lin(ci, m, c0 + d, T)
-			lin(ci, c0 + Vector2(1, 0), m + Vector2(1, 0), g[4]); lin(ci, m + Vector2(1, 0), c0 + d + Vector2(1, 0), g[4])
-	# cristais na base (nascem antes do prisma)
-	var cr := [[-w - 5.0, 30.0, -0.45, 5.0], [-w + 1.0, 20.0, -0.2, 4.0], [-w - 11.0, 14.0, -0.75, 3.5],
-		[w + 5.0, 36.0, 0.4, 5.0], [w - 1.0, 22.0, 0.15, 4.0], [w + 12.0, 17.0, 0.7, 3.5]]
-	for c in cr:
-		var comp: float = c[1] * base_k
-		if comp < 2.0: continue
-		var d := Vector2(sin(c[2]), -cos(c[2]))
-		_crysse_lasca(ci, Vector2(c[0], 0) + d * comp * 0.35, d, comp, c[3], g)
+				brilho(ci, Vector2(-w + 6 + i * 14, -omb * (0.3 + 0.22 * i)), 2, g[4], g[4])
+	# lascas em volta do pé (nascem antes do cristal)
+	FolhaEsp.quadro(ci, "crysse", "joia_base", 0, Vector2(0, 1.0 + 40.0 * (1.0 - base_k)), Color.WHITE, -INF, 3.0 - 40.0 * (1.0 - base_k))
 	# floco grande estampado no ponto do acerto (primeiro instante)
 	if t < 0.3:
 		var kf := t / 0.3
@@ -1061,3 +1022,17 @@ static func _rastro_dourado(ci: CanvasItem, k: float) -> void:
 		var y := -20.0 - i * 12.0
 		r(ci, -24.0 + k * 10.0 - i * 2, y, 18 - i * 2, 1, Color(o[3] if i % 2 else o[2], 1.0 - k))
 	for i in 4: px(ci, -10 - i * 6, -30 - h(i) * 40.0, Color(o[4], 1.0 - k))
+
+# ================================================================ DEFESA PERFEITA
+## um aro que abre em pé na frente da guarda, com um brilho no meio e quatro riscos curtos: nada parecido com a faísca da defesa comum
+static func _defesa_perfeita(ci: CanvasItem, cor: Color, k: float) -> void:
+	var a := 1.0 - k * k
+	var abre := 1.0 - (1.0 - k) * (1.0 - k)
+	var clara := cor.lerp(Color.WHITE, 0.65)
+	anel(ci, Vector2.ZERO, 3.0 + abre * 9.0, 8.0 + abre * 24.0, 20, Color(0.05, 0.03, 0.09, a), 0.0, 4)
+	anel(ci, Vector2.ZERO, 3.0 + abre * 9.0, 8.0 + abre * 24.0, 20, Color(clara, a), 0.0, 2)
+	if k < 0.6: anel(ci, Vector2.ZERO, 1.0 + abre * 5.0, 4.0 + abre * 15.0, 16, Color(cor, a * 0.8), 0.0, 1)
+	for i in 4:
+		var d := Vector2(0.55 if i % 2 == 0 else -0.55, -1.0 if i < 2 else 1.0)
+		lin(ci, d * (10.0 + abre * 20.0), d * (14.0 + abre * 27.0), Color(clara, a), 2 if k < 0.35 else 1)
+	brilho(ci, Vector2.ZERO, int(9.0 * (1.0 - k)) + 1, cor, Color.WHITE)

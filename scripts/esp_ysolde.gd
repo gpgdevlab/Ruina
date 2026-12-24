@@ -296,7 +296,7 @@ static func grade(ci: CanvasItem, t: float, p: Dictionary) -> void:
 		FxEsp.r(ci, -(GRADE_MEIA + 7.0) * (1.0 - q), anel_y, (GRADE_MEIA + 7.0) * 2.0 * (1.0 - q) + 1.0, 1, _a(c4, 1.0 - q))
 		_anel_runas(ci, anel_y, t, 1.0, 1.0 - q, 0.0)
 	var pouso := 1.0 - clampf(tf / 0.16, 0.0, 1.0) if fase == "pe" else 0.0   # clarão ao bater no chão
-	_portao(ci, oy, topo, t, maxf(fl, pouso * 0.75), al, fase)
+	_portao(ci, oy, t, maxf(fl, pouso * 0.75), al)
 	# pouso: runas correm pelo chão para os dois lados e uma linha acesa no pé do portão
 	if fase == "pe" and tf < 0.3:
 		var q2 := tf / 0.3
@@ -311,77 +311,15 @@ static func grade(ci: CanvasItem, t: float, p: Dictionary) -> void:
 			var bx := -15.0 + 6.0 * ((i * 2 + int(t * 7.0)) % 6)
 			var by := oy - 4.0 - fposmod(t * 80.0 + i * 23.0, alt - 26.0)
 			FxEsp.px(ci, bx, by, c[4])
-		if int(t * 6.0) % 4 == 0: FxEsp.brilho(ci, Vector2(0, topo + 10), 6, _a(c[3], 0.9), Color(1, 1, 1))
+		if int(t * 6.0) % 4 == 0: FxEsp.brilho(ci, Vector2(-1, oy - 78), 6, _a(c[3], 0.9), Color(1, 1, 1))
 	# segurou um projétil: o portão inteiro acende num contorno
 	if fl > 0.0 and fase != "desce":
 		FxEsp.anel(ci, Vector2(0, oy - alt * 0.5), GRADE_MEIA + 6.0 + fl * 6.0, alt * 0.56, 12, _a(c[4], fl))
 
-static func _portao(ci: CanvasItem, oy: float, topo: float, t: float, fl: float, al: float, fase: String) -> void:
-	var c: Array = FxEsp.PAL["runa"]
-	var T := _a(FxEsp.T, al)
-	var W := GRADE_MEIA
-	var claro: Color = _a(c[3].lerp(Color(1, 1, 1), fl), al)
-	var brilho: Color = _a(c[4].lerp(Color(1, 1, 1), fl), al)
-	var base: Color = _a(c[2].lerp(c[4], fl), al)
-	var fundo: Color = _a(Color8(52, 22, 108).lerp(c[2], fl * 0.6), al * 0.95)
-	var sombra: Color = _a(c[1], al)
-	var y_lint := topo + 18.0          # verga (onde o arco apoia)
-	var y_bx := oy - 3.0               # fim das barras (as pontas vão até o chão)
-	# miolo escuro (quase sólido) e luneta do arco
-	FxEsp.r(ci, -W + 5, y_lint, (W - 5) * 2.0, y_bx - y_lint, fundo)
-	for xi in range(-int(W) + 3, int(W) - 2):
-		var x := float(xi)
-		var yo := topo + 14.0 - 14.0 * sqrt(maxf(0.0, 1.0 - pow(x / (W - 2.0), 2.0)))
-		FxEsp.r(ci, x, yo + 3.0, 1, y_lint - yo - 3.0, fundo)
-	# barras com fileiras de contas e runas
-	var barras := [-15.0, -9.0, -3.0, 3.0, 9.0, 15.0]
-	for bi in barras.size():
-		var x: float = barras[bi]
-		FxEsp.r(ci, x - 1, y_lint + 2, 3, y_bx - y_lint - 2, base.lerp(claro, 0.45))
-		FxEsp.r(ci, x - 1, y_lint + 2, 1, y_bx - y_lint - 2, brilho)
-		FxEsp.r(ci, x + 2, y_lint + 2, 1, y_bx - y_lint - 2, T)
-		if fase != "some" or al > 0.4:   # pontas cravadas
-			FxEsp.poli(ci, PackedVector2Array([Vector2(x - 2, y_bx), Vector2(x + 2, y_bx), Vector2(x, y_bx + 5)]), claro, T)
-	for fy in [0.36, 0.68]:
-		var yr: float = topo + (oy - topo) * float(fy)
-		FxEsp.r(ci, -W + 5, yr - 1, (W - 5) * 2.0, 3, T)
-		FxEsp.r(ci, -W + 5, yr, (W - 5) * 2.0, 1, base)
-		for bi in barras.size():   # contas redondas nas barras
-			var x2: float = barras[bi]
-			FxEsp.r(ci, x2 - 2, yr - 3, 5, 7, T); FxEsp.r(ci, x2 - 3, yr - 2, 7, 5, T)
-			FxEsp.r(ci, x2 - 1, yr - 2, 3, 5, brilho); FxEsp.r(ci, x2 - 2, yr - 1, 5, 3, brilho)
-			FxEsp.px(ci, x2 + 1, yr + 1, claro); FxEsp.px(ci, x2, yr, _a(Color(1, 1, 1), al))
-	# colunas (pilares) com capitel e base
-	for lado in [-1.0, 1.0]:
-		var x0: float = -W if lado < 0.0 else W - 6.0
-		FxEsp.r(ci, x0, topo + 12.0, 6, oy - topo - 12.0, T)
-		FxEsp.r(ci, x0 + 1, topo + 13.0, 4, oy - topo - 14.0, base.lerp(claro, 0.35))
-		FxEsp.r(ci, x0 + 1, topo + 13.0, 1, oy - topo - 14.0, brilho)
-		FxEsp.r(ci, x0 + 4, topo + 13.0, 1, oy - topo - 14.0, sombra)
-		for j in 4:   # sulcos do pilar
-			FxEsp.r(ci, x0 + 2, topo + 26.0 + j * 16.0, 2, 1, sombra)
-		FxEsp.r(ci, x0 - 2, topo + 12.0, 10, 5, T)          # capitel
-		FxEsp.r(ci, x0 - 1, topo + 13.0, 8, 3, claro)
-		FxEsp.r(ci, x0 - 1, topo + 13.0, 8, 1, brilho)
-		FxEsp.r(ci, x0 - 2, oy - 5.0, 10, 5, T)             # base
-		FxEsp.r(ci, x0 - 1, oy - 4.0, 8, 3, claro)
-	# arco (aduelas) por cima de tudo
-	for xi2 in range(-int(W), int(W) + 1):
-		var x3 := float(xi2)
-		var yo2 := topo + 14.0 - 14.0 * sqrt(maxf(0.0, 1.0 - pow(x3 / W, 2.0)))
-		FxEsp.r(ci, x3, yo2 - 1.0, 1, 6, T)
-		FxEsp.r(ci, x3, yo2, 1, 4, claro)
-		FxEsp.px(ci, x3, yo2, brilho)
-		if xi2 % 6 == 0: FxEsp.px(ci, x3, yo2 + 3.0, T)    # juntas das aduelas
-	# verga
-	FxEsp.r(ci, -W + 4, y_lint - 1, (W - 4) * 2.0, 4, T)
-	FxEsp.r(ci, -W + 5, y_lint, (W - 5) * 2.0, 2, claro)
-	FxEsp.r(ci, -W + 5, y_lint, (W - 5) * 2.0, 1, brilho)
-	# orbe branco na luneta
-	_disco(ci, 0, topo + 9.0, 5.0, T)
-	_disco(ci, 0, topo + 9.0, 4.0, claro)
-	_disco(ci, -1, topo + 8.0, 3.0, _a(Color(1, 1, 1), al))
-	FxEsp.px(ci, 2, topo + 11.0, base)
+## o portão modelado (fonte: animacao/especiais/ysolde.py); por cima, a versão acesa quando bate no chão ou segura um golpe
+static func _portao(ci: CanvasItem, oy: float, t: float, fl: float, al: float) -> void:
+	FolhaEsp.quadro(ci, "ysolde", "portao", int(t * 8.0), Vector2(0, oy), Color(1, 1, 1, al))
+	if fl > 0.02: FolhaEsp.quadro(ci, "ysolde", "aceso", 0, Vector2(0, oy), Color(1, 1, 1, al * fl))
 
 ## o portão se desfaz: pó de runa subindo
 static func _grade_po(ci: CanvasItem, p: Dictionary, k: float) -> void:

@@ -167,6 +167,15 @@ def _(c, r):
     c.poe(nave(r, 7.0, 70), .75, 10, -.5, .35, 3.5); c.poe(nave(r, 6.0, 56), .6, 33, .6, .45, 3.5); c.poe(alerta(r), .2, 22, 0, .55, 4)
 
 # ================================================================ SELVARA
+@leito("forja", 30)
+def _(r, d):   # lava grossa, fornalha rugindo e a montanha roncando embaixo
+    b = soma((vazio(d), 1), *[(baixa(bolhas(r, r.uniform(.5, 1.2), int(r.integers(3, 8)), 60, 260), 900), r.uniform(.3, 1), r.uniform(0, d - 1.4)) for _ in range(int(d / 1.3))])
+    return soma((fogueira(r, d, 5), .8), (par(lambda: baixa(ruido(d, r, 1.6), 150) * lento(d, r, .3, .5, 1)), 1), (largo(b, r), .45), (motor(r, d, hz(26), .1), .25))
+@vida("forja", 48)
+def _(c, r):   # o martelo gigante, as correntes e o metal escorrendo no molde
+    for t, p in ((3, -.1), (12.6, .1), (22.2, -.1), (36.6, .1)): c.poe(soma((baque(r, 80, 30, .9, 1.0, 2), 1), (metal(r, 210, 2.6), .5, .01), (raio(r, .5, 95, .4), .12, .02)), .6, t, p, .5, 5)
+    c.espalha(5, lambda r: corrente(r, 1.4, 12, 900), (.15, .3), longe=(.3, .6)); c.espalha(4, lambda r: norma(banda(ruido(1.8, r), 900, 5200) * curva(1.8, (0, 0), (.08, 1), (.7, .5), (1.8, 0))), (.12, .25), longe=(.3, .6)); c.espalha(4, lambda r: metal(r, r.uniform(620, 900), .8), (.10, .2), longe=(.5, .8), t60=4); c.espalha(2, lambda r: soma((pancada_longe(r), 1), (geme(r, 2.0), .4)), (.4, .6), longe=(.7, .9), t60=5)
+
 @leito("aurora", 32)
 def _(r, d): return soma((grilos(r, d), .42), (brisa(r, d, 200, 900, 1.8, .7, .4, .2, .2, .2), .7), (acorde_vidro(r, d, (62, 69, 74, 77), (.6, .5, .4, .3)), .12))
 @vida("aurora", 45)
@@ -192,6 +201,22 @@ def _(r, d):
 def _(c, r):
     for t, f, p in ((4, 150, -.6), (20, 105, .5), (35, 190, -.1)): c.poe(baleia(r, 3.2, f), .55, t, p, .6, 6)
     c.espalha(5, lambda r: sonar(r, 1.6, r.uniform(700, 1200)), (.1, .2), longe=(.5, .7), t60=5); c.espalha(4, lambda r: bolhas(r, 1.6, 26, 140, 900), (.3, .5), longe=(.2, .5)); c.espalha(3, lambda r: geme(r, 2.2), (.2, .35), longe=(.6, .8), t60=5); c.poe(toca([(0, 62, 2, 72), (1.8, 65, 1.4, 74), (3.1, 60, 1.4, 72), (4.4, 62, 3, 70)], 53, d=7.5, cauda=2), .16, 27, .3, .75, 6)          # alguém canta lá embaixo
+
+def onda_mar(r, d=5.0, forte=1.0):
+    """uma onda na areia: o corpo que vem, a quebra e a espuma chiando na volta"""
+    vem = baixa(ruido(d, r, 1.2), 420) * curva(d, (0, 0), (d * .26, 1), (d * .5, .35), (d, 0)); quebra = varre(ruido(d, r, .6), 1500 - 700 * np.linspace(0, 1, N(d)), .9) * curva(d, (0, 0), (d * .20, .25), (d * .30, 1), (d * .55, .4), (d, 0)); chia = banda(ruido(d, r), 3200, 9500) * curva(d, (0, 0), (d * .30, .2), (d * .48, .6), (d * .8, .25), (d, 0))
+    return norma(soma((vem, .9 * forte), (quebra, .7), (chia, .22)))
+@leito("praia", 32)
+def _(r, d):   # ondas pequenas, uma atrás da outra; nada de vento
+    x = np.zeros((N(d), 2))
+    for i in range(8):
+        o = np.stack([onda_mar(r, 5.6, .7), onda_mar(r, 5.6, .7)], 1) * r.uniform(.55, 1); k = (N(i * d / 8 + r.uniform(-.4, .4)) + np.arange(len(o))) % N(d); np.add.at(x, k, lado(o.mean(1), r.uniform(-.5, .5)) * .6 + o * .5)
+    return soma((norma(x), 1), (par(lambda: baixa(ruido(d, r, 1.5), 300) * lento(d, r, .2, .5, 1)), .25), (cachoeira(r, d, .2), .12))
+@vida("praia", 47)
+def _(c, r):   # conchas batendo, madeira de barco, um búzio soprado ao longe e o reino lá embaixo
+    c.poe(toca([(0, 45, 2.6, 78), (2.8, 52, 3.2, 74)], 60, d=7, cauda=2), .3, 8, -.6, .8, 5); c.poe(baleia(r, 3.4, 130), .3, 30, .6, .85, 6)
+    c.espalha(6, lambda r: soma(*[(estalo(r, .03, r.uniform(1400, 2600)), r.uniform(.4, 1), i * r.uniform(.07, .16)) for i in range(int(r.integers(3, 7)))]), (.10, .2), longe=(.1, .4)); c.espalha(4, lambda r: rangido(r, 1.2, 34, .3), (.12, .22), longe=(.2, .5)); c.espalha(4, lambda r: bolhas(r, 1.0, 12, 300, 1200), (.12, .22), longe=(.1, .3))
+for _i in (1, 2, 3): junta(f"palcos/onda_{_i}", -20, lambda r: onda_mar(r, 5.4, 1.2))        # a que chega nos pés dos lutadores
 
 # ================================================================ NOCTHERA
 @leito("invertido", 32)
@@ -222,3 +247,10 @@ def _(r, d): return soma((brisa(r, d, 150, 1000), .9), (fogueira(r, d, 7), .6))
 def _(c, r):
     for t, L, p in ((5, (50, 57, 62, 64, 65, 69), -.4), (27, (69, 65, 64, 62, 57), .4)): c.poe(toca([(i * .3, n, 1.4, 82) for i, n in enumerate(L)], 46, d=4.0, cauda=2), .35, t, p, .55, 3.6)                   # lira
     c.poe(toca([(0, 50, 4, 74), (0, 57, 4, 74), (0, 62, 4, 72), (0, 65, 4, 66)], 52, d=5.2, cauda=2), .28, 16, 0, .7, 5); c.poe(trovao(r, 4.0, .25), .5, 37, .6, .85, 4); c.espalha(3, lambda r: norma(canto(r, 2)), (.15, .28), longe=(.6, .75), t60=3); c.espalha(4, lambda r: vento(r, 3.0, 300, 1300, 380, 1.1, .5, .22, .3), (.35, .6)); c.espalha(3, pano, (.2, .3), longe=(.2, .5))
+@leito("feira", 32)
+def _(r, d):   # gente conversando longe, sem palavra nenhuma, e a água da fonte. Nada de vento
+    g = soma((vazio(d), 1), *[(norma(sussurro(r, r.uniform(.8, 1.6))), r.uniform(.3, 1), r.uniform(0, d - 1.8)) for _ in range(int(d * 2.2))]); return soma((largo(baixa(g, 1700), r), 1), (cachoeira(r, d, .3), .14), (tigela(r, d, 57), .06))
+@vida("feira", 47)
+def _(c, r):   # sininhos das barracas, cerâmica, moedas e pano
+    c.espalha(6, lambda r: soma(*[(norma(modos(1.6, [(hz(n) * k, v, t) for k, v, t in ((1, 1, 1.6), (2.76, .4, .9), (5.4, .2, .5))], r, .003)), 1 - i * .2, i * .16) for i, n in enumerate(r.choice((74, 78, 81, 86), 3, replace=False))]), (.08, .16), longe=(.2, .5), t60=2.5)
+    c.espalha(6, lambda r: soma(*[(estalo(r, .05, r.uniform(700, 1300)), r.uniform(.4, 1), i * r.uniform(.12, .3)) for i in range(int(r.integers(2, 5)))]), (.10, .2), longe=(.1, .4)); c.espalha(5, lambda r: soma(*[(metal(r, r.uniform(2400, 3400), .35), r.uniform(.4, 1), i * r.uniform(.05, .12)) for i in range(int(r.integers(3, 6)))]), (.06, .12), longe=(.2, .5)); c.espalha(4, pano, (.18, .3), longe=(.1, .4))

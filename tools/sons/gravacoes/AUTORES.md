@@ -8,6 +8,7 @@ o que toca no jogo é uma versão modificada. Licenças: [CC0](https://creativec
 |---|---|---|---|---|
 | **alba/** `fem3_attack_1.wav`, `fem3_attack_2.wav`, `fem3_attack_3.wav`, `fem3_attack_4.wav`, `fem3_attack_5.wav`, `fem3_cry_1.wav`, `fem3_hurt_1.wav`, `fem3_hurt_3.wav`, `fem3_hurt_4.wav`, `fem3_ko_1.wav` | Alba_Mac (Alba MacKenna) | CC BY 4.0 | https://opengameart.org/content/voice-pack%E2%94%82universal-spurts | Calyx |
 | **auravoice/** `fem_hurt_1.wav`, `fem_hurt_2.wav`, `fem_hurt_3.wav`, `fem_hurt_4.wav`, `fem_ko_1.wav`, `fem_ko_2.wav` | AuraVoice (OGA user Nocturnal_Vanguard) | CC0 | https://opengameart.org/content/female-hurt-grunts-groans | Sael e Crysse (dor) |
+| **beyer/** `male4_attack_1.wav`, `male4_attack_2.wav`, `male4_attack_3.wav`, `male4_attack_6.wav`, `male4_cry_1.wav`, `male4_cry_2.wav`, `male4_hurt_1.wav`, `male4_hurt_2.wav`, `male4_hurt_3.wav`, `male4_ko_1.wav` | beyercreative (Beyer Creative) | CC BY 4.0 | https://freesound.org/people/beyercreative/sounds/812324/ | Kobar |
 | **ccsounds/** `female_anguish_heavy_breathing_1.ogg`, `female_anguish_heavy_breathing_2.ogg` | dmoran87 | CC0 | https://freesound.org/people/dmoran87/sounds/128772/ | Vespera |
 | **ccsounds/** `female_mad_whisper_1.ogg`, `female_mad_whisper_2.ogg` | carmsie | CC0 | https://freesound.org/people/carmsie/sounds/271633/ | Vespera |
 | **ccsounds/** `male_heavy_breathing_1.ogg` | Teebee_Deael | CC0 | https://freesound.org/people/Teebee_Deael/sounds/620932/ | Vaelor |

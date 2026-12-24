@@ -13,6 +13,7 @@ dano dos golpes não mudam. Quem luta com arma acerta com ela (osso `arma`), nã
 | `assenta.py` | assenta o corpo no chão em cada quadro e não deixa a arma entrar no piso |
 | `novas.py` | animações que saem das que já existem: apanhar agachado e, para quem não tem, a corrida |
 | `gancho.py` | a animação do gancho, a partir do direto e do agachamento |
+| `rola.py` | a rolada para trás ao levantar, a partir da queda, do agachamento e da guarda |
 | `ponta_da_haste.py` | grava a ponta e o cabo da arma de haste (Iskra), para o jogo saber onde ela acerta |
 | `poses/<id>.npz` | as poses prontas de cada lutador, já corrigidas: é daqui que o `pano.py` parte (o lobo do Varko tem as dele: `varko_lobo.npz`) |
 | `<id>.py` | o modelo novo de cada lutador (todos, menos o Hexagor, que já nasceu neste padrão e não tem pano) |
@@ -21,8 +22,13 @@ dano dos golpes não mudam. Quem luta com arma acerta com ela (osso `arma`), nã
 | `maos.py` | confere se a mão está proporcional à cabeça e ao pulso |
 | `natural.py` | confere, em todos os quadros, pano que atravessa o corpo, volume que não existe, pano que sobe ou treme e olho saltado |
 | `thor_martelo.py` | Thor sem o martelo e o martelo girando sozinho |
+| `kobar_lanca.py` | Kobar sem a lança e a lança sozinha (voando e cravada) |
+| `lanca_poses.py` | as poses do Kobar: a guarda e os golpes com as duas mãos na haste; empurra a haste para o lado até ela sair do corpo |
+| `haste.py` | confere se a haste passa por dentro do corpo em algum quadro |
+| `kobar_skins.py` | as skins do Kobar com roupa, cabelo e lança próprios (Futurista, Arpoador, Manto do Reino, Travessia no Gelo) |
+| `atlas_novo.py` | o `atlas.py` de quem não tem folha antiga para comparar: monta tudo do zero (Kobar) |
 | `atlas.py` | pinta as roupas, monta as folhas do jogo e confere que os ossos não saíram do lugar |
-| `retrato.py` | retratos de 24, 32, 64 e 96 |
+| `retrato.py` | retratos de 24, 32, 64 e 96 (depois dele rode `../../desenho/gera_miniatura.sh`, que refaz os de 24 e 32 da maioria) |
 | `retrato_skins.py` | os mesmos retratos com as skins, sem renderizar de novo (`assets/retratos/<id>_<skin>_<n>.png`); rodar sempre que o retrato mudar |
 
 ## Ordem

@@ -94,8 +94,8 @@ const ESP_VESPERA := [
 	 "y": -74.0, "raio": 40.0, "saida_s": 0.4, "osso_lancar": "auto", "anula": true},
 ]
 const ESP_OGRUM := [
-	{"nome": "Três Golpes de Forja", "descricao": "AGARRÃO DE COMANDO", "comando": "hcf", "botao": "P",
-	 "tipo": "forja", "altura": "agarrao", "dano": 150.0, "alcance": 63.0, "saida_s": 0.1, "parado": 0.6},
+	{"nome": "Três Golpes de Forja", "descricao": "AGARRÃO DE COMANDO", "comando": "qcb", "comando_perto": "hcf", "sem_diagonal": true, "botao": "P",
+	 "tipo": "forja", "altura": "agarrao", "dano": 150.0, "alcance": 68.0, "passo": 22.0, "saida_s": 0.1, "parado": 0.6},
 	{"nome": "Pele de Basalto", "descricao": "ARMADURA COM REVIDE", "comando": "qcb", "botao": "K",
 	 "tipo": "armadura", "altura": "medio", "dano": 110.0, "janela": 1.0, "saida_s": 0.12},
 ]
@@ -154,6 +154,7 @@ const _D_NYRA := preload("res://scripts/dados_nyra.gd")
 const _D_SAEL := preload("res://scripts/dados_sael.gd")
 const _D_CASSIO := preload("res://scripts/dados_cassio.gd")
 const _D_THOR := preload("res://scripts/dados_thor.gd")
+const _D_KOBAR := preload("res://scripts/dados_kobar.gd")
 const _D_HEXAGOR := preload("res://scripts/dados_hexagor.gd")
 const _D_VARKO := preload("res://scripts/dados_varko.gd")
 const _D_TISNE := preload("res://scripts/dados_tisne.gd")
@@ -322,6 +323,7 @@ const DADOS := {
 	"CASSIO": _D_CASSIO.DADOS,
 	"THOR": _D_THOR.DADOS,
 	"HEXAGOR": _D_HEXAGOR.DADOS,
+	"KOBAR": _D_KOBAR.DADOS,
 	"VARKO": _D_VARKO.DADOS,
 	"TISNE": _D_TISNE.DADOS,
 	"ROMA": _D_ROMA.DADOS,
@@ -357,7 +359,7 @@ const DADOS := {
 	},
 }
 
-const ORDEM := ["YSOLDE", "MORROWEN", "CALYX", "GRAEL", "VESPERA", "OGRUM", "CRYSSE", "QUILLON", "THALLOW", "ODRANE", "VESSRA", "ISKRA", "VARKO", "TISNE", "ROMA", "LIMIAR", "VAELOR", "KESSA", "NYRA", "SAEL", "CASSIO", "THOR", "HEXAGOR"]
+const ORDEM := ["YSOLDE", "MORROWEN", "CALYX", "GRAEL", "VESPERA", "OGRUM", "CRYSSE", "QUILLON", "THALLOW", "ODRANE", "VESSRA", "ISKRA", "VARKO", "TISNE", "ROMA", "LIMIAR", "VAELOR", "KESSA", "NYRA", "SAEL", "CASSIO", "THOR", "HEXAGOR", "KOBAR"]
 
 static func dados(id: String) -> Dictionary:
 	return DADOS.get(id, DADOS[ORDEM[0]])

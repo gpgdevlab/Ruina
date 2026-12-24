@@ -13,7 +13,7 @@
     Michael Cowgill (licença MIT, texto em `assets/som/LICENCA-musescore-general-MIT.txt`)
 - Vozes: gravações livres de gente de verdade, cortadas e modificadas para este jogo. Obrigado a:
   - Volonda, martian, AuraVoice, carmsie, dmoran87, Teebee_Deael, Tac_333, ckvoiceover e jawbutch (CC0)
-  - Alba MacKenna, "Universal Spurts", e F.M.Audio (CC BY 4.0)
+  - Alba MacKenna, "Universal Spurts", F.M.Audio e Beyer Creative, "Henchman #1 Fight Vocalizations" (CC BY 4.0)
   - Equipes do Glest e do MegaGlest, megaglest.org (CC BY-SA 3.0)
   - Wildfire Games, do 0 A.D., www.wildfiregames.com (CC BY-SA 3.0)
   - ala, do OpenClonk, openclonk.org (CC BY 3.0)

@@ -208,10 +208,11 @@ def vento(a, k, n):
     elif a in ("jump_kick", "jump_punch"): v[1] = 1.2; v[2] = f(.6, 1.7, 2.7)
     elif a in ("hit_high", "hit_low"): v[1] = f(-1.0, -3.4, -1.0, .4)
     elif a == "knockdown": v[1] = f(-3.5, -3.5, -.6, 0); v[2] = I(q, [0, .25, .5, .6, 1], [-.5, 1.6, 2.6, 0, 0])
+    elif a == "rola": v[1] = f(0, -3., -3., -2., .5, .9)
     elif a in ("intro", "victory", "special"): v[1] = 1.9
     if a in CFG.get("vento", {}): v = np.array([f(*c) if isinstance(c, list) else c for c in CFG["vento"][a]], float)
     return v
-DEITA = ("knockdown", "getup"); NO_AR = ("jump", "ascensao", "limiar_queda"); CAI = {p["nome"]: float(np.linalg.norm(np.diff(p["G"], axis=0), axis=-1).sum(0).mean()) for p in PANOS}      # comprimento de cada pano
+DEITA = ("knockdown", "getup", "rola"); NO_AR = ("jump", "ascensao", "limiar_queda"); CAI = {p["nome"]: float(np.linalg.norm(np.diff(p["G"], axis=0), axis=-1).sum(0).mean()) for p in PANOS}      # comprimento de cada pano
 def frente(p):
     """0 a 1 por coluna: quanto o pano da cintura fica bem na frente do corpo"""
     t = p["G"][0]; g = np.degrees(np.arctan2(np.abs(t[:, 0]), -t[:, 1])); u = np.clip((70 - g) / 40, 0, 1); return u * u * (3 - 2 * u)
@@ -265,7 +266,7 @@ def simula_(nome, L, T):
         for _ in range(2): colide(p, y, w, F, y, False); estica(y, w, *p["fios"])
         y[:, 2] = np.maximum(y[:, 2], .014); nv = (y - x) / dt; sp = np.linalg.norm(nv, axis=1, keepdims=True); return y, nv * np.minimum(1, 7. / np.maximum(sp, 1e-6))
     def passo(e, ea, ven, tt, veste=False):
-        dq = e["pelvis"][:3, 3] - ea["pelvis"][:3, 3]; F = CO.posa(CORPO, e, IP); deitado = nome == "knockdown" or nome == "getup" and (e["pelvis"] @ IP["pelvis"])[2, 2] < .7
+        dq = e["pelvis"][:3, 3] - ea["pelvis"][:3, 3]; F = CO.posa(CORPO, e, IP); deitado = nome == "knockdown" or nome in ("getup", "rola") and (e["pelvis"] @ IP["pelvis"])[2, 2] < .7
         for p in PANOS:
             x, v = EST[p["nome"]]; nl, nc = p["nl"], p["nc"]
             if p["fio"]: EST[p["nome"]] = mecha(p, e, x, v, dq, ven, tt, F); continue
@@ -299,7 +300,7 @@ def simula_(nome, L, T):
         passo_(e, ea, ven, tt, veste); NCAM[0] += 1; descola({n: v[0] for n, v in EST.items()}, 1, NCAM[0] % 4 == 0)
     tt = 0.; e0 = E[0]; pe = {b: e0["pelvis"] @ IP["pelvis"] @ rigido(R0[IX[b]]) for b in USO}; pe["_haste"] = e0["pelvis"] @ IP["pelvis"]; ant = pe      # veste com o corpo em pé e só depois vai para a pose
     for p in PANOS: x = corpo(p, pe); EST[p["nome"]] = (x, np.zeros_like(x))
-    chao = parado("knockdown", -1) if nome == "getup" and "knockdown" in POSE else None; sai_de = None if chao or nome.startswith(("jump", *NO_AR)) else neutra(E[0])[1]
+    chao = parado("knockdown", -1) if nome in ("getup", "rola") and "knockdown" in POSE else None; sai_de = None if chao or nome.startswith(("jump", *NO_AR)) else neutra(E[0])[1]
     if chao:      # quem levanta começa com o pano do jeito que ele ficou no chão
         for p in PANOS: x = chao[0][p["nome"]].copy(); EST[p["nome"]] = (x, np.zeros_like(x))
         ant = chao[1]
@@ -362,6 +363,7 @@ def quadro_fio(P, G, Rh):
     T, T0 = np.gradient(P, axis=0), np.gradient(G, axis=0) @ Rh.T; T /= np.linalg.norm(T, axis=-1, keepdims=True) + 1e-9; T0 /= np.linalg.norm(T0, axis=-1, keepdims=True) + 1e-9
     return np.array([[gira(T0[j, i], T[j, i]) @ Rh for i in range(P.shape[1])] for j in range(P.shape[0])])
 REST = {b: np.array(BS[b].matrix_local) for b in NOVOS}; arm.animation_data_create()
+def visto(nome, n, so, menos): return np.where([(nome in so and so[nome][0] <= k <= so[nome][1]) if so is not None else not (nome in menos and menos[nome][0] <= k <= menos[nome][1]) for k in range(n)], 1., 1e-4)
 def grava(nome, L, T, R):
     GF = [fk(L[k], T[k]) for k in range(len(L))]; a = bpy.data.actions[nome] if SOMA else bpy.data.actions.new(nome); a.use_fake_user = True; sl = a.slots[0] if SOMA else a.slots.new("OBJECT", "Armature"); cb = action_ensure_channelbag_for_slot(a, sl); n = len(L); fr = 1 + 2 * np.arange(n)
     for k, v in PROPS.get(nome, {}).items(): a[k] = v
@@ -394,9 +396,10 @@ def grava(nome, L, T, R):
         fx = np.array(FIXO_EM[nome][OSSOS[i]]) if OSSOS[i] in FIXO_EM.get(nome, {}) else FIXO.get(OSSOS[i])
         if fx is not None: X[:, :3, :3] = fx
         if OSSOS[i] in ESC: X[:, :3, :3] *= ESC[OSSOS[i]]
+        if OSSOS[i] in CFG.get("aparece", {}): X[:, :3, :3] *= visto(nome, n, *CFG["aparece"][OSSOS[i]])[:, None, None]      # a lança do Kobar: tem pose própria e some quando é arremessada
         matriz(OSSOS[i], X)
     for b, (so, menos) in CFG.get("aparece", {}).items():      # arma que surge do nada: escala quase zero fora da hora dela
-        v = np.array([(nome in so and so[nome][0] <= k <= so[nome][1]) if so is not None else not (nome in menos and menos[nome][0] <= k <= menos[nome][1]) for k in range(n)]); X = np.tile(np.eye(4), (n, 1, 1)); X[:, :3, :3] *= np.where(v, ESC.get(b, 1.), 1e-4)[:, None, None]; matriz(b, X)
+        if b not in IX: X = np.tile(np.eye(4), (n, 1, 1)); X[:, :3, :3] *= (visto(nome, n, so, menos) * ESC.get(b, 1.))[:, None, None]; matriz(b, X)
     if nome in HASTE:      # a haste não acompanha a mão: continua no lugar em que o golpe acerta
         b = CFG["empunha"]["osso"]; m = IX["hand_" + CFG["empunha"]["l"]]; rb = np.array(BS[b].matrix_local); e = np.diag([ESC.get(OSSOS[m], 1.)] * 3 + [1.]); matriz(b, np.array([np.linalg.inv(GF[k][m] @ e @ np.linalg.inv(R0[m]) @ rb) @ HASTE[nome][k] @ rb for k in range(n)]))
     for p in PANOS:

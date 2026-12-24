@@ -13,12 +13,13 @@ Para Windows 64 bits, sem instalar nada:
    **Executar assim mesmo**: o aviso aparece porque o arquivo não tem assinatura digital.
 
 ## O que tem no jogo
-- **23 lutadores**, cada um com dois golpes especiais próprios, e um chefe final
-- **10 estilos de luta**, do boxe à capoeira e à esgrima, cada um com as suas sequências e a sua vantagem
-- **Pelo menos três roupas por lutador.** No Varko e no Hexagor, algumas trocam até o bicho ou o robô inteiro, e a luta continua igual
-- **19 cenários** animados, escolhidos num mapa com 6 planetas
+- **24 lutadores**, cada um com dois golpes especiais próprios, e um chefe final
+- **11 estilos de luta**, do boxe à capoeira e à lança, cada um com as suas sequências e a sua vantagem
+- **Pelo menos três roupas por lutador.** No Varko e no Hexagor, algumas trocam até o bicho ou o robô inteiro; no Kobar, a roupa, o cabelo e a lança. A luta continua igual
+- **22 cenários** animados, escolhidos num mapa com 6 planetas
+- **Especial com recarga curta:** o mesmo golpe leva 2 segundos para voltar, e o outro continua livre. As fichas embaixo da barra de defesa mostram quando
 - **Luz própria:** olhos, runas, lava e armas brilham em cenário escuro, e os especiais iluminam o chão e quem está perto
-- **Sons próprios:** golpes e especiais diferentes para cada lutador, voz gravada por pessoas em 15 deles, um ambiente para cada
+- **Sons próprios:** golpes e especiais diferentes para cada lutador, voz gravada por pessoas em 16 deles, um ambiente para cada
   cenário e uma música para cada planeta, menos Ossara, onde só se ouve o deserto
 - Modos **versus** (contra a CPU, com três dificuldades, ou outra pessoa no mesmo computador), **treino** e **história**
 - **Treino com números:** preparação, tempo ativo, recuperação e vantagem de cada golpe, com as áreas de acerto na tela
@@ -31,10 +32,16 @@ Para Windows 64 bits, sem instalar nada:
 | ![A arma de raio do Cássio acerta Thallow no Bosque de Ouro e Prata, com o Ollo ao lado](docs/bosque.png) | ![Vaelor ergue a espada de fogo contra a defesa da Kessa na Cidadela da Chama Verde](docs/cidadela.png) |
 | ![Thor levanta Roma com o gancho no Monte Olimpo](docs/olimpo.png) | ![Nyra dá uma descarga em Sael no Hangar da Nave-Fortaleza](docs/hangar.png) |
 | ![O Eclipse do Tisne explode em cima do Limiar no Feixe Caído](docs/feixe.png) | ![O rinoceronte de sucata do Varko morde o Hexagor Hidra em Valmaris, a cidade afogada](docs/valmaris.png) |
+| ![Thor acerta o Ogrum de mármore em Brasume, a forja do vulcão](docs/forja.png) | ![Vaelor ataca Sael em Nimbara, a feira nas nuvens](docs/feira.png) |
+| ![A onda chega nos pés de Kessa e Iskra em Salmara, a praia das conchas](docs/praia.png) | |
 
 As seis versões do Hexagor: normal, furtivo, Fóssil, Enxame, Maré e Hidra.
 
 ![As seis versões do Hexagor lado a lado](docs/skins.png)
+
+As cinco versões do Kobar: normal, Futurista, Arpoador, Manto do Reino e Travessia no Gelo.
+
+![As cinco versões do Kobar lado a lado](docs/skins_kobar.png)
 
 ## Comandos
 | Ação | Jogador 1 | Jogador 2 |
@@ -44,6 +51,9 @@ As seis versões do Hexagor: normal, furtivo, Fóssil, Enxame, Maré e Hidra.
 | Chute fraco e forte | `U` `I` | `Num 4` `Num 5` |
 | Gancho (levanta o rival e tira do ar quem pula) | `S` + `K` | `Baixo` + `Num 2` |
 | Defender | Segurar para trás | Segurar para trás |
+| Defesa perfeita (não gasta guarda e deixa você bater primeiro) | Começar a segurar para trás bem na hora do golpe | Igual |
+| Repelir (defendendo: afasta o rival, custa guarda) | `D` + `K` | `Esquerda` + `Num 2` |
+| Rolar para trás ao levantar | Caído, segurar para trás | Igual |
 | Agarrar (perto do rival) | Frente + `K` | Frente + `Num 2` |
 | Trocar a roupa (na escolha) | `K` | `Num 2` |
 
@@ -51,7 +61,7 @@ Para emendar uma sequência, aperte o próximo golpe enquanto o anterior ainda e
 cheia. Teclas, volume e modo de tela mudam em **Opções**. Os especiais de cada lutador aparecem na tela de escolha, e a lista
 completa está no [LEIA-ME.txt](LEIA-ME.txt).
 
-No treino, `TAB` muda o que o boneco faz, `F1` mostra ou esconde as áreas de acerto e `F4` volta às posições.
+No treino, `TAB` muda o que o boneco faz (no modo ATACA, a faixa de baixo mostra por quantos quadros você errou a defesa perfeita), `F1` mostra ou esconde as áreas de acerto e `F4` volta às posições.
 
 ![Modo treino, com os números do golpe na faixa de baixo](docs/treino.png)
 

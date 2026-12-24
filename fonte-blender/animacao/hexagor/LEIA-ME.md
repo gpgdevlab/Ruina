@@ -13,7 +13,8 @@ Parte das poses de base (apanhar, defender, pular, cair) vem de `../novos_20_12/
 | `brilho.py` | Faixa de luz que varre a armadura no fim da transformação (`formas_folhas.py` já aplica). |
 | `punho.py` | O punho que voa no Punho Aurilo. |
 | `furtivo.py` | Skin MODO FURTIVO: pinta de novo os mesmos quadros, com outra paleta. Refazer sempre que o atlas mudar. |
-| `formas_folhas.py` | Pinta e empacota: `normal` grava a folha, o gancho e o MODO FURTIVO; com o nome de uma skin que muda o robô, grava folha, punho e retratos dela. |
+| `rola.py` | A rolada para trás ao levantar, a partir das poses que já estão no modelo. Serve para a normal e para cada forma. |
+| `formas_folhas.py` | Pinta e empacota: `normal` grava a folha, o gancho, a rolada e o MODO FURTIVO; com o nome de uma skin que muda o robô, grava folha, punho e retratos dela. |
 | `cores_formas.py` | As cores dessas skins para quem roda fora do Blender. |
 | `retrato.py` | Retratos da escolha, do placar e da tela VS. |
 

@@ -292,7 +292,7 @@ static func desenhar(ci: CanvasItem, nome: String, t: float, p: Dictionary, k: f
 
 # ================================================================ CPU
 static func vale(eu: Lutador, op: Lutador, dist: float, e: Dictionary, reage: String) -> float:
-	if op.estado in ["caido", "levantando"]: return 0.0
+	if op.estado in ["caido", "levantando", "rolando"]: return 0.0
 	if e.get("tipo", "") == "hexagor_punho":
 		if eu.projetil != null and is_instance_valid(eu.projetil): return 0.0
 		if reage == "projetil_longe": return 0.45

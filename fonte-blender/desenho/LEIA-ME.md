@@ -9,6 +9,7 @@ O modelo 3D entra apenas como **guia de pose e proporção** (o que é cada part
 - `estilo.py`: as regras do desenho. `contraluz` é a tela de VS, `poente` é a tela de fim.
 - `desenha.py`: junta tudo e grava os PNG. As cores vêm da paleta do sprite (`../modelagem/pxchar_*.py`).
 - `gera.sh`: faz tudo de uma vez.
+- `miniatura.py` e `gera_miniatura.sh`: os retratos pequenos (veja abaixo).
 
 O modelo precisa estar com a física de roupa e cabelo pronta: rode antes `../animacao/remodelagem/pano.py` no `.blend` de `../modelos`.
 
@@ -19,11 +20,21 @@ O modelo precisa estar com a física de roupa e cabelo pronta: rode antes `../an
 | `<id>_fim.png` | tela de fim da história, já na posição |
 | `<id>_<skin>_sol.png`, `_noite`, `_fim` | o mesmo, com a skin escolhida |
 
+## Retratos pequenos
+
+`assets/retratos/<id>[_<skin>]_32.png` (escolha de lutador) e `_24.png` (barra de vida e história) são desenhados direto no tamanho final. Reduzir o desenho grande ou o sprite dava ruído, mão na frente da cara e cabeça de tamanhos diferentes.
+
+A guia deles é `guia.py ... rosto`: câmera no rosto, braços soltos e nada tapando a cara. Para mudar um, mexa em `QUADRO` (enquadramento) e `OLHO` em `miniatura.py`. `gera_miniatura.sh <python com bpy> <modelos> <guias do rosto> thor:todas` refaz os do Thor.
+
+Nyra, Sael, Cassio, Thor e Kobar (`PERFIL`) olham de lado, no ângulo e na luz do desenho grande.
+
+Morrowen, Hexagor, Quillon e Ogrum ainda usam os de `../animacao/remodelagem/retrato.py`, que já eram limpos.
+
 ## Skins
 
 A skin troca só a cor, então usa a mesma guia da roupa normal: `python desenha.py <guias> ../../assets/desenhos cassio:todas` refaz as do Cassio. As rampas são as do sprite (`VISUAIS` em `pxchar_<id>.py`; a do Hexagor está em `../animacao/hexagor/furtivo.py`).
 
-Exceção: `fossil`, `enxame`, `mare` e `hidra` do Hexagor são outros robôs. Cada um precisa do seu modelo (`hexagor_<forma>.blend`) e ganha a sua guia; o `gera.sh` já separa.
+Exceção: as skins com modelo próprio (`PROPRIA` em `desenha.py`: `fossil`, `enxame`, `mare` e `hidra` do Hexagor e as quatro do Kobar). Cada uma precisa do seu modelo (`<id>_<skin>.blend`) e ganha a sua guia; o `gera.sh` já separa.
 
 Na tela de fim o lutador fica da cor do céu e a skin sumiria. Por isso cada uma tem o seu detalhe-chave em `lutadores.py`: `ALMA_SKIN` guarda a cor de algumas peças, e `BANHO` mistura a cor da skin com a do céu em quem é feito de um material só.
 

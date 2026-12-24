@@ -307,7 +307,7 @@ static func desenhar(ci: CanvasItem, nome: String, t: float, p: Dictionary, k: f
 
 ## CPU: quanto vale usar agora (0..1)
 static func vale(_eu: Lutador, op: Lutador, dist: float, e: Dictionary, reage: String) -> float:
-	if reage != "" or op.no_ar() or op.position.y < -10.0 or op.estado in ["caido", "levantando", "queda"]: return 0.0
+	if reage != "" or op.no_ar() or op.position.y < -10.0 or op.estado in ["caido", "levantando", "rolando", "queda"]: return 0.0
 	if e.get("tipo", "") == "varko_bocarra": return 0.5 if dist > 55.0 and dist < 150.0 else 0.05
 	if dist > 190.0: return 0.0
 	return 0.5 if op.estado in ["golpe", "pouso", "especial"] else (0.4 if dist > 60.0 else 0.2)

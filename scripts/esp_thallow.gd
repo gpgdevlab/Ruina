@@ -86,50 +86,18 @@ static func brilho_roubo(ci: CanvasItem, _t: float, p: Dictionary, k: float) -> 
 	FxEsp.r(ci, q.x - 1, q.y - 1, 3, 3, PAL_O[4])
 
 # ---------------------------------------------------------------- Bolso Sem Fundo
-## a boca de sombra: disco preto sólido, espiral roxa de dois braços, borda de ouro grossa costurada e faíscas.
+## a boca de sombra: aro de cordão de ouro costurado no pano franzido e o redemoinho que afunda (folha de efeitos).
 ## p.k abertura (0..1), p.incha (0..1, antes de cuspir)
 static func bolso(ci: CanvasItem, t: float, p: Dictionary) -> void:
 	var k := float(p.get("k", 1.0))
 	var incha := float(p.get("incha", 0.0))
 	var abre := 1.0 - pow(1.0 - k, 3.0)
-	var treme := sin(t * 40.0) * incha * 1.5
-	var rx := (13.0 + incha * 4.0 + treme) * abre
+	if abre < 0.1: return
+	var rx := (13.0 + incha * 4.0) * abre
 	var ry := (25.0 + incha * 6.0) * (0.35 + 0.65 * abre)
-	if rx < 1.5: return
-	var ryi := int(ceilf(ry)) + 3
-	# anéis por linha: contorno escuro (+3), ouro (+2..+1), interior preto
-	for y in range(-ryi, ryi + 1):
-		var fy := float(y)
-		var wo := _meia(rx + 3.0, ry + 3.0, fy)
-		if wo < 0.0: continue
-		FxEsp.r(ci, -wo, y, wo * 2.0 + 1.0, 1, T)
-		var wg := _meia(rx + 2.0, ry + 2.0, fy)
-		if wg >= 0.0:
-			var cg: Color = PAL_O[3] if fy < -ry * 0.35 else (PAL_O[2] if fy < ry * 0.45 else PAL_O[1])
-			if incha > 0.5 and int(t * 20.0) % 2 == 0: cg = PAL_O[4]
-			FxEsp.r(ci, -wg, y, wg * 2.0 + 1.0, 1, cg)
-		var wi := _meia(rx, ry, fy)
-		if wi >= 0.0:
-			FxEsp.r(ci, -wi, y, wi * 2.0 + 1.0, 1, PAL_S[0])
-			# luz de borda do lado de cima/esquerda do ouro
-			if wg >= 0.0 and fy < 0.0: FxEsp.px(ci, -wg, y, PAL_O[4] if fy < -ry * 0.5 else PAL_O[3])
-	# espiral de dois braços girando (mais rápida quando incha)
-	var giro := t * (5.0 + incha * 14.0)
-	for braco in 2:
-		var ant := Vector2.ZERO
-		for s in 18:
-			var u := float(s + 1) / 18.0
-			var a := giro + braco * PI + u * 5.2
-			var q := Vector2(cos(a) * rx * 0.84 * u, sin(a) * ry * 0.86 * u)
-			var c: Color = ROXO[3] if u < 0.3 else (ROXO[2] if u < 0.7 else ROXO[1])
-			FxEsp.lin(ci, ant, q, c, 2 if u > 0.15 and rx > 6.0 else 1)
-			ant = q
-	FxEsp.r(ci, -1, -1, 3, 3, PAL_S[0]); FxEsp.px(ci, 0, 0, ROXO[0])   # olho do redemoinho
-	# costura: pontos brilhantes regulares sobre o ouro
-	for i in 14:
-		var a2 := TAU * i / 14.0 + 0.2
-		var q2 := Vector2(cos(a2) * (rx + 1.5), sin(a2) * (ry + 1.5)).round()
-		FxEsp.px(ci, q2.x, q2.y, T if i % 2 else PAL_O[4])
+	if abre < 0.97: FolhaEsp.quadro(ci, "thallow", "abre", int(abre * 5.0), Vector2.ZERO)
+	elif incha > 0.15: FolhaEsp.quadro(ci, "thallow", "incha", int(t * 24.0), Vector2(sin(t * 40.0) * incha * 1.5, 0))
+	else: FolhaEsp.quadro(ci, "thallow", "gira", int(t * 14.0), Vector2.ZERO)
 	# faíscas espetando para fora da borda (piscam)
 	for i in 9:
 		var a3 := TAU * i / 9.0 + t * 0.8
@@ -137,11 +105,6 @@ static func bolso(ci: CanvasItem, t: float, p: Dictionary) -> void:
 		var n := Vector2(cos(a3), sin(a3))
 		var base := Vector2(n.x * (rx + 4.0), n.y * (ry + 4.0))
 		FxEsp.lin(ci, base, base + n * (2.0 + incha * 3.0), PAL_O[3])
-
-## meia largura da elipse (rx, ry) na linha y; -1 = fora
-static func _meia(rx: float, ry: float, y: float) -> float:
-	if absf(y) > ry: return -1.0
-	return roundf(rx * sqrt(maxf(0.0, 1.0 - (y * y) / (ry * ry))))
 
 ## o projétil devolvido: rastro de sombra atrás, o desenho original (tingido de ouro pelo material) e a ponta branca
 static func devolvido(ci: CanvasItem, t: float, p: Dictionary) -> void:

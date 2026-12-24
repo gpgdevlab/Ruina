@@ -214,43 +214,14 @@ static func fantasma(l: Lutador) -> void:
 	tw.tween_method(func(v: float) -> void: m.set_shader_parameter("alfa", v), 1.0, 0.0, 0.32).set_delay(0.06)
 	tw.tween_callback(g.queue_free)
 
-## eclipse: disco escuro (~1/3 da altura do corpo) com coroa branca, raios rosa e halo pontilhado
+## eclipse: astro escuro com coroa de línguas de luz rosa (folha de efeitos); nasce no impacto, arde e vira poeira
 static func _eclipse(ci: CanvasItem, t: float, k: float) -> void:
-	var cresce := minf(1.0, t / 0.06)
-	var some := clampf((k - 0.72) / 0.28, 0.0, 1.0)
-	var R := 15.0 * (0.5 + 0.5 * cresce) * (1.0 - 0.45 * some)
-	var o := Vector2.ZERO
-	var piscar := int(t * 20.0)
-	# halo rosa pontilhado (some primeiro)
-	if some < 0.6:
-		_halo(ci, o, R + 3.0, R + 10.0 - some * 6.0, Color(ROSA[3], 0.75), piscar % 2)
-	# raios rosa (12, comprimentos que piscam), mais grossos na base
-	var giro := t * 1.2
-	for i in 12:
-		var ang := giro + TAU * i / 12.0 + (FxEsp.h(i) - 0.5) * 0.25
-		var d := Vector2(cos(ang), sin(ang))
-		var L := (6.0 + FxEsp.h(i * 7 + piscar) * 11.0) * (1.0 - some)
-		if i % 3 == 0: L += 4.0 * (1.0 - some)
-		if L < 1.0: continue
-		var a0 := o + d * (R + 2.0)
-		_lin(ci, a0, a0 + d * L * 0.5, ROSA[3], 2)
-		_lin(ci, a0, a0 + d * L, ROSA[2])
-		_px(ci, a0.x + d.x * L * 0.25, a0.y + d.y * L * 0.25, ROSA[4])
-	# disco escuro: linhas cheias, anel interno pontilhado e duas estrelinhas
-	var ri := int(R)
-	for y in range(-ri, ri + 1):
-		var w := roundf(sqrt(maxf(0.0, R * R - y * y)))
-		_r(ci, -w, y, w * 2.0 + 1.0, 1, ECL[0])
-	_halo(ci, o, R * 0.42, R * 0.72, ECL[2], 0)
-	_halo(ci, o, R * 0.72, R * 0.86, ECL[1], 1)
-	_px(ci, -R * 0.25, -R * 0.35, ROSA[4]); _px(ci, R * 0.1, R * 0.05, ECL[3])
-	# coroa: tinta por dentro e borda branca/rosa por fora (lê sobre fundo claro e escuro)
-	_elipse(ci, o, R, R, T, 1, 20)
-	_elipse(ci, o, R + 1.0, R + 1.0, ROSA[4], 1, 20)
-	if some < 0.5: _elipse(ci, o, R + 2.0, R + 2.0, ROSA[3], 1, 20)
+	if t < 0.06: FolhaEsp.quadro(ci, "vespera", "nasce", int(t * 50.0), Vector2.ZERO)
+	elif k < 0.72: FolhaEsp.quadro(ci, "vespera", "arde", int(t * 16.0), Vector2.ZERO)
+	else: FolhaEsp.quadro(ci, "vespera", "some", int((k - 0.72) / 0.28 * 6.0), Vector2.ZERO)
 	# clarão do impacto
 	if t < 0.06:
-		FxEsp.brilho(ci, Vector2(0, 0), int(R + 12.0), ROSA[4], ROSA[4])
+		FxEsp.brilho(ci, Vector2.ZERO, 27, ROSA[4], ROSA[4])
 
 ## espiral de pó de mariposa em volta dela na volta no ar (prata e rosa)
 static func _espiral(ci: CanvasItem, t: float, k: float) -> void:

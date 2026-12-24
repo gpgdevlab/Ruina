@@ -128,7 +128,7 @@ static func _raio(ci: CanvasItem, a: Vector2, b: Vector2, s: int, larg: int) -> 
 
 # ================================================================ CPU
 static func vale(_eu: Lutador, op: Lutador, dist: float, e: Dictionary, reage: String) -> float:
-	if reage != "" or op.no_ar() or op.estado in ["caido", "levantando", "queda"]: return 0.0
+	if reage != "" or op.no_ar() or op.estado in ["caido", "levantando", "rolando", "queda"]: return 0.0
 	if e.get("tipo", "") == "nyra_choque":
 		if op.estado == "defendendo" or op.estado == "preso": return 0.0
 		return 0.3 if dist > 48.0 and dist < 92.0 else 0.02

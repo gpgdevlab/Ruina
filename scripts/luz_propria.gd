@@ -44,6 +44,11 @@ static func mapa(folha: Texture2D) -> Texture2D:
 			if ResourceLoader.exists(c): _mapas[p] = load(c); break
 	return _mapas[p]
 
+## lê antes da luta os mapas de todas as páginas do lutador: a leitura no primeiro uso travava um quadro no meio do golpe
+static func preparar(b: Sprites.Boneco) -> void:
+	for a in b.folha["anims"].values():
+		for q in a["quadros"]: mapa(q["tex"].atlas)
+
 ## a energia da arma que o lutador tem na mão agora: {"tipo", "cores"}, ou {} se a arma dele não é de energia
 static func arma_viva(b: Sprites.Boneco) -> Dictionary:
 	return _arma(b.pagina) if b.pagina != null else {}

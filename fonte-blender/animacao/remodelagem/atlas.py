@@ -1,10 +1,10 @@
 """Junta os quadros renderizados nos atlas do jogo e pinta as roupas extras a partir dos mesmos dados brutos.
 Os ossos de cada quadro continuam os do jogo (são eles que acertam o golpe), a não ser com ossos=novos.
 uso: python atlas.py <id> <render> <pasta pixel do jogo> <saida> [ossos=novos] [mais=ação,ação] [sem=<render sem a arma>] [solto=<render>:<nome>:<ação>:<altura do centro em metros>]
-Refaz a folha principal e, se o jogo tiver, as extras do passinho e do gancho. O render precisa ter todas as ações das três.
+Refaz a folha principal e, se o jogo tiver, as extras do passinho, do gancho e da rolada. O render precisa ter todas as ações delas.
 ossos=novos: a pose mudou de propósito (juntas.py, assenta.py); grava os ossos do render e mostra quanto cada ação andou.
 mais=ação,ação: entram na folha principal ações que o jogo ainda não tem.
-novo=ação: só uma animação que o jogo ainda não tem (gancho); vira uma folha extra <id>_<ação>, sem comparar com nada.
+novo=ação: só uma animação que o jogo ainda não tem (gancho, rola); vira uma folha extra <id>_<ação>, sem comparar com nada.
 muda=osso,osso: grava a posição nova desses ossos (só para os que não acertam golpe).
 livre=ação,ação: a arma mudou de lugar de propósito nessas ações; não trava quando um osso anda muito.
 sem: folha com o MESMO encaixe da normal, só sem a arma. solto: objeto que voa sozinho, com a origem no próprio centro."""
@@ -49,7 +49,7 @@ if __name__ == "__main__":
             t, js_ = empacota(ren, sai + "/q", nome, [OP["novo"]], v); assert ref is None or ref == js_, "layout mudou entre roupas"; ref = js_
             guarda(t, nome, pasta(v, *(["extra"] if v == "normal" else [])), js_ if v == "normal" else None)
         print(nome, len(ref["animacoes"][OP["novo"]]["quadros"]), "quadros\nATLAS OK"); sys.exit()
-    for nome, js in [(cid, f"{jogo}/{cid}.json")] + [(f"{cid}_{x}", f"{jogo}/extra/{cid}_{x}.json") for x in ("passinho", "gancho")]:
+    for nome, js in [(cid, f"{jogo}/{cid}.json")] + [(f"{cid}_{x}", f"{jogo}/extra/{cid}_{x}.json") for x in ("passinho", "gancho", "rola")]:
         if not os.path.exists(js): continue
         old = json.load(open(js)); acoes = list(old["animacoes"]); acoes += [a for a in MAIS if nome == cid and a not in acoes]; ref = None; andou = {}
         for v in VIS:

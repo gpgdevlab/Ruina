@@ -60,7 +60,7 @@ class Gancho extends Projetil:
 	func apos_acerto(alvo: Node2D) -> void:
 		pegou = 2 if alvo.estado == "defendendo" else 1
 		if pegou == 1: preso = alvo
-		FxEsp.tocar(get_parent(), "kessa_prende" if pegou == 1 else "kessa_quebra", position, dir, 0.3, {})
+		FxEsp.tocar(get_parent(), "kessa_prende" if pegou == 1 else "kessa_quebra", alvo.posicao_osso("spine_03") if pegou == 1 else position, dir, 0.3, {})
 		super.apos_acerto(alvo)
 	## prendeu: o gancho vem cravado no adversário até ele chegar perto
 	func _fisga(dt: float) -> void:
@@ -82,23 +82,10 @@ class Gancho extends Projetil:
 			for i in n + 1:
 				var f := float(i) / n
 				var q := ate.lerp(de, f) + Vector2(0, sin(f * PI) * folga + sin(f * 14.0 - tempo * 40.0) * (1.2 if folga > 0.0 else 0.0))
-				if i % 2 == 0:
-					FxEsp.r(self, q.x - 4, q.y - 3, 8, 6, T); FxEsp.r(self, q.x - 3, q.y - 2, 6, 4, ACO[1]); FxEsp.r(self, q.x - 3, q.y - 2, 6, 1, ACO[3])
-					FxEsp.r(self, q.x - 1, q.y - 1, 2, 2, AZUL[4] if fmod(tempo * 12.0 + i * 0.5, 3.0) < 1.0 else AZUL[2])
-				else:
-					FxEsp.r(self, q.x - 4, q.y - 1, 8, 3, T); FxEsp.r(self, q.x - 4, q.y, 8, 1, ACO[2])
-		# garra de cobre: cabo e três dentes curvos
+				var luz := Color(1.35, 1.35, 1.35) if fmod(tempo * 12.0 + i * 0.5, 3.0) < 1.0 else Color.WHITE      # a runa acesa corre pela corrente
+				FolhaEsp.quadro(self, "kessa", "elo", i % 2, q, luz)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(dir, 1))
-		FxEsp.r(self, -6, -3, 8, 7, T); FxEsp.r(self, -5, -2, 6, 5, COBRE[1]); FxEsp.r(self, -5, -2, 6, 1, COBRE[2])
-		var abre := 3 if fase == "voo" else 1
-		for s in [-1, 1]:
-			for j in 6:
-				var x := 1 + j * 2; var y: int = s * (2 + (abre if j in [1, 2, 3] else (abre / 2 if j != 5 else 0)))
-				FxEsp.r(self, x - 1, y - 1, 4, 4, T)
-			for j in 6:
-				var x := 1 + j * 2; var y: int = s * (2 + (abre if j in [1, 2, 3] else (abre / 2 if j != 5 else 0)))
-				FxEsp.r(self, x, y, 2, 2, COBRE[2] if s < 0 else COBRE[1])
-		FxEsp.r(self, 1, 0, 4, 1, AZUL[3])
+		FolhaEsp.quadro(self, "kessa", "garra", 0 if fase == "voo" else 1, Vector2.ZERO)      # garra de cobre: aberta indo, fechada voltando
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 # ================================================================ entrada
@@ -170,19 +157,15 @@ static func desenhar(ci: CanvasItem, nome: String, _t: float, _p: Dictionary, k:
 				var s := 3 if k < 0.4 and i % 3 == 0 else 2
 				FxEsp.r(ci, cos(a2) * d, sin(a2) * d, s, s if k < 0.7 else 1, AZUL[clampi(4 - int(k * 4.0), 1, 4)])
 			if k < 0.3: FxEsp.r(ci, -5, -5, 10, 10, AZUL[3]); FxEsp.r(ci, -3, -3, 6, 6, AZUL[4])
-		"kessa_prende":                      # a runa da captura: losango que fecha em volta do alvo
-			var l0 := 24.0 * (1.0 - minf(1.0, k * 2.2)) + 9.0
-			for i in 4:
-				var a3 := Vector2(l0, 0).rotated(PI * 0.5 * i); var b := Vector2(l0, 0).rotated(PI * 0.5 * (i + 1))
-				FxEsp.lin(ci, a3, b, AZUL[1], 3); FxEsp.lin(ci, a3, b, AZUL[4] if k < 0.6 else AZUL[2], 1)
-				FxEsp.r(ci, a3.x - 2, a3.y - 2, 4, 4, AZUL[3])
+		"kessa_prende":                      # o grilhão de runas fecha em volta do alvo, acende e se quebra
+			FolhaEsp.quadro(ci, "kessa", "prende", int(k * 10.0), Vector2.ZERO)
 
 # ================================================================ CPU
 static func vale(eu: Lutador, op: Lutador, dist: float, e: Dictionary, reage: String) -> float:
 	if e.get("tipo", "") == "kessa_dardo":
 		if eu.projetil != null and is_instance_valid(eu.projetil): return 0.0
 		if reage == "projetil_longe": return 0.6
-		if reage != "" or op.estado in ["caido", "levantando"]: return 0.0
+		if reage != "" or op.estado in ["caido", "levantando", "rolando"]: return 0.0
 		return 0.5 if dist > 105.0 else 0.06
-	if reage != "" or op.no_ar() or op.estado in ["caido", "levantando", "queda"]: return 0.0
+	if reage != "" or op.no_ar() or op.estado in ["caido", "levantando", "rolando", "queda"]: return 0.0
 	return 0.34 if dist > 70.0 and dist < 185.0 else 0.0

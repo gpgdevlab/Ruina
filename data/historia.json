@@ -260,6 +260,45 @@
      ]
     }
    }
+  },
+  "KOBAR": {
+   "motivo": "Kobar levava recados de um mundo ao outro a pé: dobrava o caminho, dava um passo e já estava do outro lado. Na noite em que o cristal rachou, a estrada de casa parou de dobrar. Há um estilhaço preso bem no vinco, e ele luta para soltá-lo e bater na própria porta.",
+   "final": [
+    "Kobar encosta a ponta da lança no cristal, e a ruína se dobra como um pano. No vinco aparece uma porta azul, um degrau gasto e uma panela que ainda está no fogo.",
+    "Ele entra, janta e volta. Crava uma lança em cada ilha, de borda a borda, para ninguém mais se perder: daqui até qualquer mundo, agora, é um passo."
+   ],
+   "provocacao": "Correr de mim só deixa o caminho mais curto.",
+   "resposta_ao_rei": "Você quebrou o céu para mandar nele. Eu só dobro, e devolvo inteiro.",
+   "skins": {
+    "futurista": {
+     "motivo": "Kobar é guia de rota: dobra o espaço entre duas estações e as naves passam no vinco. Na noite em que o cristal rachou, um comboio inteiro entrou na dobra e não saiu do outro lado. O sinal ainda responde, vindo das ruínas, e ele vai buscar cada nave.",
+     "final": [
+      "Kobar crava a lança no cristal e abre todas as rotas de uma vez. Uma por uma, as naves perdidas saem do vinco com as luzes acesas, como se tivessem partido há um minuto.",
+      "Ele fica até a última passar. Depois deixa a lança ali, piscando no escuro: quem se perder agora tem um farol para seguir."
+     ]
+    },
+    "pescador": {
+     "motivo": "Kobar pesca onde ninguém alcança: dobra o mar, joga o arpão e o peixe já está no barco. Na noite em que o cristal rachou, a maré foi embora e não voltou. A corda do arpão ainda puxa para o lado das ruínas, então é para lá que ele rema.",
+     "final": [
+      "Kobar amarra a corda no cristal, firma o pé e puxa. Primeiro vem um fio de água, depois uma onda, e por fim a maré inteira volta para casa.",
+      "No cais, dividem o peixe em partes iguais. Ele guarda uma a mais, porque agora qualquer um, de qualquer ilha, chega em um passo para jantar."
+     ]
+    },
+    "manto": {
+     "motivo": "O reino de Kobar eram sete cidades em sete mundos, e era ele quem dobrava o caminho para que fossem vizinhas. Na noite em que o cristal rachou, cada uma ficou sozinha do seu lado. Ele vestiu o manto da coroação e saiu a pé, para juntar todas outra vez.",
+     "final": [
+      "Kobar pousa a lança no cristal, e sete portões se abrem em volta das ruínas. De cada um sai gente com tambor, comida e notícia atrasada.",
+      "Oferecem a ele o trono vazio do Rei. Ele manda serrar em sete bancos, um para cada praça, e senta no chão com os outros para ouvir as notícias."
+     ]
+    },
+    "gelo": {
+     "motivo": "Kobar guiava famílias pela geleira: dobrava a nevasca e todos passavam pelo meio dela, no seco. Na noite em que o cristal rachou, o passo congelou fechado com uma caravana lá dentro. Ele amarrou o capuz e foi atrás do estilhaço que prendeu a passagem.",
+     "final": [
+      "Kobar bate a lança no cristal como quem quebra o gelo de um lago. A nevasca racha ao meio, e pelo corredor vêm os trenós, os cães e uma menina reclamando de fome.",
+      "Ele conta as cabeças duas vezes. Estão todos. Só então tira o capuz, senta na neve e deixa a fogueira dos outros esquentar as suas mãos."
+     ]
+    }
+   }
   }
  },
  "rivalidades": [
@@ -430,6 +469,24 @@
    "b": "ROMA",
    "fala_a": "Uma legião inteira numa armadura só. Conhecemos a sensação.",
    "fala_b": "A minha marcha em fila. A sua ainda morde."
+  },
+  {
+   "a": "KOBAR",
+   "b": "LIMIAR",
+   "fala_a": "Você abre portas. Eu nunca precisei bater em nenhuma.",
+   "fala_b": "Quem passa sem porta também deixa o caminho aberto. Vim ver quem entrou atrás de você."
+  },
+  {
+   "a": "CASSIO",
+   "b": "KOBAR",
+   "fala_a": "Alguém atravessou a minha rua inteira num passo só. Tem testemunha.",
+   "fala_b": "Cortei caminho. A sua rua é bonita, mas é comprida."
+  },
+  {
+   "a": "KOBAR",
+   "b": "YSOLDE",
+   "fala_a": "Belo portão. Passei por trás dele três vezes hoje.",
+   "fala_b": "Então a quarta vai ser pela frente, lança contra lança."
   }
  ],
  "solennar": {
@@ -450,7 +507,8 @@
    "CRYSSE": "Gelo não para o tempo, senhora. Só o faz esperar por mim.",
    "QUILLON": "Brinquedo de corda. O seu coração é um pedaço meu, e eu o quero de volta.",
    "THALLOW": "Eu vi você naquela noite, ladrão. Escondido, tremendo. Achou que eu não tinha visto?",
-   "ODRANE": "Mergulhador. As vozes do abismo gritam o meu nome. Venha ouvi-las de perto."
+   "ODRANE": "Mergulhador. As vozes do abismo gritam o meu nome. Venha ouvi-las de perto.",
+   "KOBAR": "Andarilho. Toda estrada que você dobrou passava por dentro de mim."
   },
   "derrota": "A coroa... nunca fechou. Nem quando o cristal ainda era inteiro."
  },

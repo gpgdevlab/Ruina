@@ -14,10 +14,10 @@ const MapaPalcos := preload("res://scripts/mapa_palcos.gd")
 const ORDEM := Personagens.ORDEM
 const W := 480
 const H := 270
-const COLUNAS := 12
+const COLUNAS := 13
 const CEL := Vector2i(34, 34)     # casa da grade: retrato de 32 + 1 de borda
-const PASSO := Vector2i(37, 36)
-const GRADE := Vector2i(20, 188)
+const PASSO := Vector2i(35, 36)
+const GRADE := Vector2i(13, 188)
 const BASE := 184                 # até onde vai a parte colorida da escolha
 const FITA := 138                 # topo da fita de tinta com nome e golpes (os pés pisam nela)
 const CORTE := [268, 212]         # diagonal entre os lados: x no topo e x em y = BASE
@@ -298,14 +298,23 @@ func _process(dt: float) -> void:
 	if _cmd.visible and chave != _chave_cmd:
 		_chave_cmd = chave; _cmd.queue_redraw()
 
-## Lê as folhas de sprite (15–38 ms cada na 1ª vez) e a biblioteca de FX aos poucos, uma por quadro, depois que o
-## logotipo já entrou: assim andar pela grade não engasga ao chegar num lutador novo e a luta começa com tudo pronto.
-var _pre := 0
+## Lê em segundo plano as folhas de quem está perto de cada cursor e a biblioteca de FX, depois que o logotipo já entrou:
+## andar pela grade não engasga ao chegar num lutador novo. Passou de GUARDA folhas (cada roupa conta), esquece quem ficou longe.
+const GUARDA := 16
+func _exit_tree() -> void: Memoria.esperar_leitura()
+var _fx_lido := false
 func _pre_carregar() -> void:
-	if t < 0.6 or _pre > ORDEM.size(): return
-	if _pre < ORDEM.size(): Sprites.carregar(Personagens.folha(ORDEM[_pre])["caminho"])
-	else: FX.biblioteca()
-	_pre += 1
+	if t < 0.6: return
+	if not _fx_lido: _fx_lido = true; FX.biblioteca(); return
+	if Engine.get_process_frames() % 6 != 0: return
+	var perto := []
+	for lado in 2:
+		for d in [0, 1, -1, 2, -2, COLUNAS, -COLUNAS]:
+			var k: int = posmod(cursor[lado] + d, ORDEM.size() + 1)
+			if k < ORDEM.size() and ORDEM[k] not in perto: perto.append(ORDEM[k])
+	if Memoria.guardadas() > GUARDA: Memoria.manter_so(perto, [_id(0), _id(1)])
+	for id in perto:
+		if not Memoria.adiantar(id, folha_pixel(id)): return   # um de cada vez
 
 func _mover(lado: int, d: int) -> void:
 	var igual_antes: bool = cursor[0] == cursor[1]

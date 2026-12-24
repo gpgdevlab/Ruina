@@ -15,7 +15,7 @@ def lutador(cid):
         if js.endswith("skin.json"): continue
         nome = os.path.basename(js)[:-5]; quadros = [q for a in json.load(open(js))["animacoes"].values() for q in a["quadros"]]
         for p in sorted(glob.glob(f"{js[:-5]}_[0-9].png")):
-            n = int(p[-5]); base = alfa(p); irmas = [i for d in ("", "/skins/*") for s in ("", "/sem", "/extra") for i in glob.glob(f"{px}{d}{s}/{nome}_{n}.png") if os.path.abspath(i) != os.path.abspath(p) and not os.path.exists(f"{os.path.dirname(i)}/{nome}.json")]      # com json próprio, o encaixe é dela mesma
+            n = int(p[-5]); base = alfa(p); irmas = [i for d in ([f"/skins/{js.split('/')[-2]}"] if "/skins/" in js else ["", "/skins/*"]) for s in ("", "/sem", "/extra") for i in glob.glob(f"{px}{d}{s}/{nome}_{n}.png") if os.path.abspath(i) != os.path.abspath(p) and not os.path.exists(f"{os.path.dirname(i)}/{nome}.json")]      # com json próprio, o encaixe é dela mesma
             for i in irmas:
                 vistos += 1; b = alfa(i); curto = os.path.relpath(i, ASSETS)
                 if b.shape != base.shape: falhas.append(f"{curto}: tamanho {b.shape[::-1]}, a normal tem {base.shape[::-1]}"); continue

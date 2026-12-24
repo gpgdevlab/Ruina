@@ -70,8 +70,10 @@ static func iniciar(l: Lutador, vel: float) -> void:
 static func passo(l: Lutador, dt: float) -> int:
 	return _corte(l) if l.esp["tipo"] == "vaelor_corte" else _ascensao(l, dt)
 
-static func interceptar(_l: Lutador, _at: Lutador, _g: Dictionary, _ponto: Vector2, _de_x: float) -> int:
-	return 0
+## a Ascensão existe para derrubar quem pula: do começo até a espada fechar a primeira volta, golpe dado do ar não o pega
+static func interceptar(l: Lutador, _at: Lutador, g: Dictionary, _ponto: Vector2, _de_x: float) -> int:
+	if l.esp.get("tipo", "") != "vaelor_ascensao" or not g.get("ar", false): return 0
+	return 2 if l.ef.get("fase", "") == "agacha" or (l.ef.get("fase", "") == "sobe" and l.tempo_estado - float(l.ef["t_s"]) < 0.2) else 0
 
 static func limpar(l: Lutador) -> void:
 	l.boneco.vel = 1.0
@@ -97,16 +99,19 @@ static func _ascensao(l: Lutador, dt: float) -> int:
 		"agacha":
 			if l.boneco.t * l.boneco.fps >= 2.0:
 				ef["fase"] = "sobe"; ef["t_s"] = l.tempo_estado
-				l.vel = Vector2(l.olhando * (50.0 if fraco else 85.0), -(sqrt(2.0 * Lutador.GRAVIDADE * (34.0 if fraco else 60.0))))
+				l.vel = Vector2(l.olhando * (60.0 if fraco else 100.0), -(sqrt(2.0 * Lutador.GRAVIDADE * (34.0 if fraco else 60.0))))
 				l.position.y = -1.0
 				l.ja_acertou = false
 				Especiais._seguir(l, "vaelor_giro", l, "spine_03", 0.42, {"r": 46.0, "c": _cores(l)})
 				Especiais._fx(l, "vaelor_salto", Vector2(l.position.x, 0.0), 0.4, {"c": _cores(l)})
 		"sobe":
 			var ts := l.tempo_estado - float(ef["t_s"])
-			if ts < 0.34 and Especiais._op_ok(l) and not l.ja_acertou:
+			if ts < 0.38 and Especiais._op_ok(l) and not l.ja_acertou:
 				var mao := l.posicao_osso("hand_r"); var peito := l.posicao_osso("spine_03")
-				l._acertar_com(Especiais._g(l), [[mao, 17.0], [mao.lerp(peito, 0.5) + Vector2(l.olhando * 12.0, 0.0), 16.0], [peito + Vector2(l.olhando * 22.0, -8.0), 14.0]])
+				var ponta := l.posicao_osso("arma")      # a lâmina inteira corta, e a volta que ela desenha em torno dele também
+				var corta := [[mao.lerp(ponta, 0.5), 15.0], [ponta, 13.0]] if ts < 0.27 else []      # só subindo: na queda ela vem deitada para a frente
+				l._acertar_com(Especiais._g(l), corta + [[mao, 17.0], [mao.lerp(peito, 0.5) + Vector2(l.olhando * 12.0, 0.0), 16.0],
+					[peito + Vector2(l.olhando * 25.0, -4.0), 18.0], [peito + Vector2(l.olhando * -22.0, -10.0), 14.0]])
 				if l.ja_acertou:
 					FxEsp.tocar(Especiais._pai(l), "vaelor_talho", l.oponente.posicao_osso("spine_03"), l.olhando, 0.28, {"sobe": true, "c": _cores(l)})
 			if Especiais._fisica_ar(l, dt):
@@ -182,7 +187,7 @@ static func _salto(ci: CanvasItem, k: float, c: Array) -> void:
 
 # ================================================================ CPU
 static func vale(_eu: Lutador, op: Lutador, dist: float, e: Dictionary, reage: String) -> float:
-	if op.estado in ["caido", "levantando"]: return 0.0
+	if op.estado in ["caido", "levantando", "rolando"]: return 0.0
 	if e.get("tipo", "") == "vaelor_corte":
 		if _eu.projetil != null and is_instance_valid(_eu.projetil): return 0.0
 		if reage == "projetil_longe": return 0.5

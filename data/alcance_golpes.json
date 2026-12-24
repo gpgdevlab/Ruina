@@ -286,5 +286,18 @@
 		"soco_ar": 0.016,
 		"salto_alto": 0.27,
 		"chute_ar": 0.27
+	},
+	"KOBAR": {
+		"jab": 0.111,
+		"direto": 0.111,
+		"chute": 0.19,
+		"chute_alto": 0.143,
+		"soco_baixo": 0.111,
+		"rasteira": 0.111,
+		"gancho": 0.111,
+		"soco_ar": 0.111,
+		"salto_alto": 0.175,
+		"chute_ar": 0.175,
+		"repelir": 0.111
 	}
 }

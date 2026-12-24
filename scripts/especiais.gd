@@ -16,7 +16,7 @@ const CORPO := ["espelho", "armadura", "cupula", "sino", "voo", "forja", "duelo"
 	"mergulho", "nado", "geracoes", "muralha"]
 
 ## (20/12) lutadores novos: tipo "<id>_<golpe>" -> scripts/esp_<id>.gd (iniciar, passo, interceptar, limpar, desenhar, vale)
-const NOVOS := ["varko", "tisne", "roma", "limiar", "vaelor", "kessa", "nyra", "sael", "cassio", "thor", "hexagor"]
+const NOVOS := ["varko", "tisne", "roma", "limiar", "vaelor", "kessa", "nyra", "sael", "cassio", "thor", "hexagor", "kobar"]
 static var _esp_novos := {}
 
 static func novo(t: String) -> GDScript:
@@ -57,6 +57,11 @@ static func _g(l: Lutador, extra: Dictionary = {}) -> Dictionary:
 	g["hitstop"] = float(l.esp.get("hitstop", 0.16))
 	g.merge(extra, true)
 	return g
+
+## agarrão de comando: avança até "passo" px enquanto estica o braço, sem entrar no rival. "dura" = tempo até a mão fechar
+static func avanca(l: Lutador, dt: float, dura: float) -> void:
+	if not l.oponente or absf(l.oponente.position.x - l.position.x) < 46.0: return
+	l.position.x += l.olhando * float(l.esp.get("passo", 0.0)) * dt / maxf(dura, 0.02); l._limitar()
 
 static func _op_ok(l: Lutador) -> bool:
 	var o := l.oponente
@@ -220,7 +225,7 @@ static func _lancador(l: Lutador, dt: float) -> int:
 			var g := _g(l, {"dano": float(l.esp.get("dano_chute", 40.0)), "atordoa": 0.45, "empurra": 170.0, "projetil": false,
 				"derruba": bool(l.esp.get("chute_derruba", false))})
 			if _bater(l, g, ["foot_r", "foot_l"], 13.0):
-				_fx(l, "od_impacto", l.oponente.posicao_osso("spine_03"), 0.3, {})
+				_fx(l, "od_impacto", l.oponente.posicao_osso("spine_03"), 0.36, _EspOdrane.da_roupa(l))
 		if tc >= 0.5 or _anim_acabou(l):
 			_fim(l, 0.05)
 		return 0

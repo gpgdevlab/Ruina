@@ -16,7 +16,7 @@ const DADOS := {
 			"vel_fraco": 215.0, "vel_forte": 310.0, "atordoa": 0.42, "defesa": 0.28, "empurra": 150.0, "chip": 9.0, "hitstop": 0.12,
 			"caixa": [-14, -24, 24, 52], "vel_anim": 1.15},
 		# antiaéreo: sobe girando a espada. No vento ou na defesa cai devagar (punível)
-		{"nome": "Ascensão Rubra", "descricao": "SOBE GIRANDO: DERRUBA QUEM PULA", "comando": "qcb", "botao": "P",
+		{"nome": "Ascensão Rubra", "descricao": "SOBE GIRANDO: DERRUBA QUEM PULA", "comando": "qcb", "sem_diagonal": true, "botao": "P",
 			"tipo": "vaelor_ascensao", "altura": "medio", "dano": 112.0, "atordoa": 0.6, "defesa": 0.3, "empurra": 120.0,
 			"chip": 12.0, "hitstop": 0.18, "derruba": true, "parado": 0.2},
 	],

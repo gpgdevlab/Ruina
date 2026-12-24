@@ -23,6 +23,10 @@ var _viu_erro := false      # já rolou o castigo deste golpe no vazio
 var _viu_contato := false   # já rolou a emenda deste golpe
 var _apertou := false       # o golpe do plano já saiu
 var _defesa_baixa := false
+var _defesas_vistas := 0       # já rolou a chance de repelir neste golpe defendido
+var _repele := false
+var _caiu := false
+var _quer_rolar := false       # decidido uma vez por queda
 var _tentou_escapar := false   # já rolou a chance de escapar deste agarrão
 var _op_defendeu := 0.0        # há quanto tempo o oponente defendeu (contra quem só defende: agarrão / golpe alto)
 
@@ -41,14 +45,14 @@ var _ocioso := 0
 var _parede := 0
 
 var roteiro: Array = []     # passos forçados (capturas)
-var modo_treino := ""       # modo treino: "parado", "defende", "defende_baixo", "agachado", "pula" ("" = luta normal)
+var modo_treino := ""       # modo treino: "parado", "defende", "defende_baixo", "agachado", "pula", "ataca" ("" = luta normal)
 var _passo := -1
 var _t_passo := 0.0
 
 const PASSOS := {   # duração de cada passo do roteiro (s)
 	"parado": 1.0, "andar": 1.0, "recuar": 0.8, "aproxima": 2.5, "pulo": 1.1, "pulo_parado": 1.0, "pulo_tras": 1.0,
 	"pulo_soco": 1.1, "agacha": 1.3, "defesa": 1.3, "defesa_baixa": 1.3, "soco": 0.6, "direto": 0.8, "chute": 0.9,
-	"chute_alto": 1.0, "soco_baixo": 0.7, "rasteira": 1.2, "gancho": 1.0, "especial": 1.6, "especial1": 1.6, "especial2": 1.6,
+	"chute_alto": 1.0, "soco_baixo": 0.7, "rasteira": 1.2, "gancho": 1.0, "repele": 1.3, "perfeita": 1.3, "rola": 3.0, "especial": 1.6, "especial1": 1.6, "especial2": 1.6,
 }
 
 var _esp_k := 0             # (18/12) qual dos dois especiais o plano "especial" solta
@@ -121,9 +125,21 @@ func decidir(eu: Lutador) -> Dictionary:
 		ultima = e
 		return e
 	_tentou_escapar = false
-	if eu.estado == "caido":   # às vezes levanta rápido, às vezes demora (senão o rival decora o tempo)
+	if eu.estado == "caido":   # às vezes levanta rápido, às vezes demora, às vezes rola para trás (senão o rival decora o tempo)
+		if not _caiu: _caiu = true; _quer_rolar = rng.randf() < (0.4 if dist < 110.0 else 0.15)
 		e["rapido"] = int(eu._relogio * 0.7 + eu.jogador) % 2 == 0
+		if _quer_rolar: e["x"] = -frente
 		ultima = e
+		return e
+	_caiu = false
+	# defendeu: às vezes repele, mais se está sendo encurralada ou com a guarda no fim
+	if eu.estado != "defendendo": _repele = false
+	elif eu.defesas != _defesas_vistas:
+		_defesas_vistas = eu.defesas
+		var aperto := 2.0 if absf(eu.position.x) > eu.limite_x - 60.0 or eu.guarda < 65.0 else 1.0
+		if eu.guarda >= Lutador.REPELIR_CUSTO and dist < 120.0 and op.estado == "golpe" and rng.randf() < reacao * 0.22 * aperto: _repele = true
+	if _repele:   # segura o comando até sair: no congelamento da defesa ele ainda não vale
+		e["x"] = frente; e["direto"] = true; ultima = e
 		return e
 	_op_defendeu = 0.0 if op.estado == "defendendo" else _op_defendeu + dt
 	# ----- reações (uma rolagem por ameaça) -----
@@ -398,7 +414,7 @@ func _vale_um(eu: Lutador, op: Lutador, dist: float, e: Dictionary, reage: Strin
 			if reage != "": return 0.0
 			return 0.4 if dist > 80.0 and dist < 210.0 else 0.05
 		"forja":
-			if reage != "" or not chao or op.estado in ["caido", "levantando", "queda"]: return 0.0
+			if reage != "" or not chao or op.estado in ["caido", "levantando", "rolando", "queda"]: return 0.0
 			if dist <= float(e.get("alcance", 72.0)) - 4.0: return 0.9 if op.estado == "defendendo" else 0.6
 			return 0.0
 		"armadura":
@@ -584,12 +600,20 @@ func _roteiro(eu: Lutador, op: Lutador, e: Dictionary, frente: float, dist: floa
 			e["y"] = 1.0
 			if not _apertou and livre and _t_passo > 0.1:
 				e[{"soco_baixo": "jab", "rasteira": "chute", "gancho": "direto"}[p]] = true; _apertou = true
+		"repele":   # defende e, no meio da defesa, → + soco forte
+			if op.atacando(): e["x"] = -frente
+			if eu.estado == "defendendo": e["x"] = frente; e["direto"] = true
+		"perfeita": e["x"] = -frente if op.atacando() else 0.0; eu.cpu_perfeita = true
+		"rola": e["x"] = -frente if eu.estado in ["caido", "queda"] else 0.0
 		"especial", "especial1":
 			if not _apertou and livre: e["especial"] = true; _apertou = true; e["forca"] = _forca_roteiro
 		"especial2":
 			if not _apertou and livre: e["especial2"] = true; _apertou = true; e["forca"] = _forca_roteiro
 	return e
 
+const ATAQUES_TREINO := ["direto", "jab", "direto", "chute"]
+var _t_ataque := 0.0
+var _n_ataque := 0
 ## boneco do modo treino: só defende quando vem golpe (segurar trás sem ameaça faria ele andar para longe)
 func _boneco_treino(eu: Lutador, op: Lutador, e: Dictionary, frente: float, dist: float) -> Dictionary:
 	var vem := _ameaca(eu, op, dist) != ""
@@ -602,4 +626,11 @@ func _boneco_treino(eu: Lutador, op: Lutador, e: Dictionary, frente: float, dist
 		"agachado": e["y"] = 1.0
 		"pula":
 			if eu.estado in ["parado", "andando", "agachado"]: e["y"] = -1.0
+		"ataca":   # para treinar a defesa perfeita: chega perto e bate sempre no mesmo ritmo, um golpe de cada vez
+			_t_ataque += eu.get_physics_process_delta_time()
+			if eu.estado in ["parado", "andando"]:
+				var g: String = ATAQUES_TREINO[_n_ataque % ATAQUES_TREINO.size()]
+				if op.estado in ["caido", "levantando", "rolando", "queda"]: _t_ataque = 0.4
+				elif not eu.golpe_alcanca(g, -6.0): e["x"] = frente
+				elif _t_ataque > 1.4: e[g] = true; _t_ataque = 0.0; _n_ataque += 1
 	return e

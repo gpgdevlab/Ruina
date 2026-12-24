@@ -10,10 +10,12 @@ def rampas(i, skin=None):
     if i == "hexagor" and skin in FORMAS: import cores_formas; return {**base, **cores_formas.rampas(skin)}
     if i == "hexagor": f = importlib.import_module("furtivo"); return {**base, **{n: f._r(h) for n, h in f.CORES.items()}}      # a dele é pintada por fora do VISUAIS
     return {c["nome"]: [tuple(p) for p in c["pal"]] for c in m.visual(skin)}
-FORMAS = ("fossil", "enxame", "mare", "hidra")      # skins do HEXAGOR que são outro robô: cada uma tem a sua guia, hexagor_<forma>.npz
+FORMAS = ("fossil", "enxame", "mare", "hidra")
+PROPRIA = {"hexagor": FORMAS, "kobar": ("futurista", "pescador", "manto", "gelo")}      # skins com modelo próprio: cada uma tem a sua guia, <id>_<skin>.npz
+def guia_de(i, skin): return f"{i}_{skin}" if skin in PROPRIA.get(i, ()) else i
 def skins(i): return ["furtivo", *FORMAS] if i == "hexagor" else list(importlib.import_module("pxchar_" + i).VISUAIS)
 def desenha(i, skin, G, O):
-    outro = i == "hexagor" and skin in FORMAS; g = E.Guia(f"{G}/{i}_{skin}.npz" if outro else f"{G}/{i}.npz", L.BARBA_RALA.get(i)); E.RET, E.QUEM, E.BANHO = L.RETOQUE, i, L.BANHO.get((i, skin), ()); corte, alma = L.CORTE.get(i, (116, 150, .07)), L.ALMA.get(i, ("iris",)); base = rampas(i)
+    g = E.Guia(f"{G}/{guia_de(i, skin)}.npz", L.BARBA_RALA.get(i)); E.RET, E.QUEM, E.BANHO = L.RETOQUE, i, L.BANHO.get((i, skin), ()); corte, alma = L.CORTE.get(i, (116, 150, .07)), L.ALMA.get(i, ("iris",)); base = rampas(i)
     if skin: luzes = [c["nome"] for c in importlib.import_module("pxchar_" + i).CATS if c.get("glow")]; g.roupa(rampas(i, skin), base, {**L.COR_ANTIGA.get(i, {}), **L.COR.get(i, {})}, luzes)
     else: g.paleta(base, L.COR.get(i, {}))
     for nome, f, noite, fim in (("sol", E.contraluz, False, False), ("noite", E.contraluz, True, False), ("fim", E.poente, False, True)):

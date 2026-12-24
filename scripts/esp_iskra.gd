@@ -792,36 +792,8 @@ static func _op_b(ci: CanvasItem, t: float, p: Dictionary, vida: float, frente: 
 		_po(ci, cx, 64.0, 0.0, 40.0, 12, t, a * 0.8, 5)
 
 # ---------------------------------------------------------------- (c) CORO DAS TRÊS GERAÇÕES
-const C_ANC_VESTE := [Vector2(-8, -66), Vector2(8, -68), Vector2(14, -60), Vector2(14, -46), Vector2(13, -34),
-	Vector2(16, -20), Vector2(20, -6), Vector2(23, 0), Vector2(18, -2), Vector2(13, 0), Vector2(7, -2), Vector2(1, 0),
-	Vector2(-5, -2), Vector2(-10, 0), Vector2(-16, 0), Vector2(-15, -14), Vector2(-15, -32), Vector2(-13, -50), Vector2(-11, -60)]
-const C_ANC_VEU := [Vector2(-2, -88), Vector2(6, -91), Vector2(14, -89), Vector2(20, -84), Vector2(24, -76),
-	Vector2(20, -73), Vector2(18, -66), Vector2(12, -62), Vector2(4, -60), Vector2(-4, -59), Vector2(-10, -56),
-	Vector2(-12, -46), Vector2(-14, -34), Vector2(-16, -24), Vector2(-22, -18), Vector2(-21, -30), Vector2(-19, -42),
-	Vector2(-16, -56), Vector2(-13, -68), Vector2(-10, -78), Vector2(-6, -85)]
-const C_ANC_ROSTO := [Vector2(14, -82), Vector2(19, -81), Vector2(20, -78), Vector2(22, -76), Vector2(20, -74),
-	Vector2(20, -71), Vector2(16, -69), Vector2(13, -74)]
-const C_GUE_CAPA := [Vector2(-10, -86), Vector2(-20, -62), Vector2(-27, -26), Vector2(-22, -28), Vector2(-18, -20),
-	Vector2(-14, -30), Vector2(-11, -60)]
-const C_GUE_PERNA_T := [Vector2(-6, -48), Vector2(0, -46), Vector2(-4, -24), Vector2(-6, -4), Vector2(-12, 0),
-	Vector2(-13, -3), Vector2(-10, -6), Vector2(-10, -24)]
-const C_GUE_PERNA_F := [Vector2(2, -46), Vector2(8, -48), Vector2(14, -26), Vector2(16, -4), Vector2(21, -2),
-	Vector2(21, 0), Vector2(10, 0), Vector2(9, -24)]
-const C_GUE_TRONCO := [Vector2(-13, -86), Vector2(-4, -90), Vector2(7, -90), Vector2(14, -86), Vector2(16, -80),
-	Vector2(13, -70), Vector2(9, -56), Vector2(10, -48), Vector2(-8, -48), Vector2(-9, -58), Vector2(-12, -70), Vector2(-15, -80)]
-const C_GUE_SAIOTE := [Vector2(-9, -50), Vector2(11, -50), Vector2(13, -30), Vector2(7, -34), Vector2(2, -29),
-	Vector2(-3, -34), Vector2(-9, -30)]
 const C_GUE_ELMO := [Vector2(-6, -89), Vector2(-8, -97), Vector2(-5, -104), Vector2(2, -107), Vector2(8, -105),
 	Vector2(12, -100), Vector2(15, -95), Vector2(11, -93), Vector2(10, -89), Vector2(4, -88)]
-const C_GUE_CRISTA := [Vector2(-2, -106), Vector2(-2, -113), Vector2(-7, -110), Vector2(-9, -118), Vector2(-14, -112),
-	Vector2(-18, -119), Vector2(-21, -112), Vector2(-28, -115), Vector2(-26, -108), Vector2(-16, -107), Vector2(-6, -104)]
-const C_CRI_PERNA_T := [Vector2(-6, -20), Vector2(-1, -20), Vector2(-2, -4), Vector2(-1, 0), Vector2(-8, 0), Vector2(-7, -6)]
-const C_CRI_PERNA_F := [Vector2(1, -20), Vector2(6, -20), Vector2(7, -5), Vector2(10, -2), Vector2(10, 0), Vector2(2, 0), Vector2(2, -6)]
-const C_CRI_CORPO := [Vector2(-7, -44), Vector2(7, -44), Vector2(9, -34), Vector2(12, -20), Vector2(10, -17),
-	Vector2(-10, -17), Vector2(-12, -20), Vector2(-9, -34)]
-const C_CRI_CAPUZ := [Vector2(-8, -43), Vector2(-11, -50), Vector2(-10, -58), Vector2(-15, -65), Vector2(-7, -62),
-	Vector2(-2, -65), Vector2(6, -64), Vector2(11, -59), Vector2(12, -51), Vector2(9, -44)]
-const C_CRI_ROSTO := [Vector2(4, -59), Vector2(10, -56), Vector2(10, -49), Vector2(5, -47), Vector2(3, -53)]
 
 # ---------------------------------------------------------------- (c) desenho com volume (19/12, v2)
 ## O dono escolheu a (c). Na v1 as três figuras se amontoavam em cima do alvo, eram chapadas e a anciã cobria o
@@ -834,13 +806,6 @@ const C_CRI_ROSTO := [Vector2(4, -59), Vector2(10, -56), Vector2(10, -49), Vecto
 ##   - véu/capa/crista/cachecol ondulam; rastro de pó enquanto giram; sobem do chão em espiral (revelando de baixo
 ##     para cima a partir de uma faixa de pó) e se desfazem em pó de cima para baixo no fim.
 ## Leve: polígonos (recorte Geometry2D só nas peças que cruzam a faixa), no máximo ~30 pontos de pó por quadro.
-const CV_OURO := [Color8(250, 174, 62), Color8(152, 86, 24), Color8(255, 214, 124), Color8(255, 248, 214)]
-const CV_OURO_E := [Color8(186, 114, 38), Color8(96, 54, 18), Color8(250, 174, 62), Color8(255, 206, 108)]
-const CV_OURO_C := [Color8(255, 202, 100), Color8(196, 128, 44), Color8(255, 230, 158), Color8(255, 250, 222)]
-const CV_VEU := [Color8(194, 190, 220), Color8(112, 104, 146), Color8(234, 232, 248), Color8(255, 255, 255)]
-const CV_VEU_E := [Color8(144, 136, 176), Color8(78, 70, 108), Color8(194, 190, 220), Color8(226, 224, 242)]
-const CV_BRONZE := [Color8(172, 110, 46), Color8(98, 56, 22), Color8(224, 162, 82), Color8(255, 226, 150)]
-const CV_ROSTO := [Color8(52, 34, 60), Color8(30, 18, 40), Color8(80, 60, 90), Color8(120, 100, 130)]
 
 # janela do sólido (y em px do nó): acima de _js0 e abaixo de _js1 não há corpo; entre _js1 e _jp1 é pó (trama);
 # _jtopo > 0 = faixa de pó acima de _js0 (a figura se desfazendo)
@@ -948,154 +913,36 @@ static func _ond(pts: Array, t: float, amp: float, y_raiz: float, alcance: float
 		r.append(w)
 	return r
 
-# formas novas da v2 (x para a frente da figura, y para cima negativo)
-const CV_ANC_CAJADO_TOPO := [Vector2(-19, -104), Vector2(-21, -110), Vector2(-19, -115), Vector2(-14, -117),
-	Vector2(-10, -114), Vector2(-10, -110), Vector2(-13, -108), Vector2(-14, -111), Vector2(-16, -111), Vector2(-17, -108),
-	Vector2(-16, -104)]
-const CV_ANC_CAUDA := [Vector2(-15, -14), Vector2(-26, -10), Vector2(-36, -4), Vector2(-30, -2), Vector2(-20, -3),
-	Vector2(-8, -1)]
-const CV_GUE_ESCUDO_N := 12
-const CV_GUE_ELMO := [Vector2(-7, -90), Vector2(-9, -97), Vector2(-6, -104), Vector2(1, -107), Vector2(8, -105),
-	Vector2(13, -100), Vector2(15, -94), Vector2(15, -88), Vector2(12, -86), Vector2(8, -88), Vector2(-4, -88),
-	Vector2(-10, -85), Vector2(-13, -88)]
-const CV_GUE_VISEIRA := [Vector2(8, -99), Vector2(15, -99), Vector2(15, -91), Vector2(12, -89), Vector2(9, -92)]
-
-## uma figura do coro (v2). B = pé (no nó), dir = para onde olha, s = escala, m = onde a mão segura, alc 0..1,
-## fecha 0..1, vel = quanto está girando (0..1, ondula mais), camada "corpo" (corpo + braço até o cotovelo) ou
-## "mao" (antebraço e mão, na frente do alvo)
-static func _fig_v2(ci: CanvasItem, tipo: String, B: Vector2, dir: float, s: float, m: Vector2, alc: float,
-		fecha: float, a: float, t: float, camada: String, vel: float) -> void:
-	var o: Array = FxEsp.PAL["po_ouro"]
-	var lz := Vector2(0.6 * dir, -1.0)          # luz de cima e de dentro do cerco (o anel de runas do alvo)
-	var amp := 2.0 + vel * 6.0
-	var S: Vector2; var L: float; var w0: float; var w1: float; var tam: float
-	match tipo:
-		"anciã": S = _P(B, dir, s, s, Vector2(10, -70)); L = 58.0 * s; w0 = 6.0 * s; w1 = 5.0 * s; tam = 10.0 * s
-		"guerreiro": S = _P(B, dir, s, s, Vector2(8, -82)); L = 64.0 * s; w0 = 9.0 * s; w1 = 8.0 * s; tam = 11.0 * s
-		_: S = _P(B, dir, s, s, Vector2(4, -38)); L = 40.0 * s; w0 = 5.0 * s; w1 = 4.0 * s; tam = 7.0 * s
-	var repouso := S + Vector2(dir * L * 0.25, L * 0.55)
-	var H := repouso.lerp(m, alc)
-	var d := minf(S.distance_to(H), L * 0.98)
-	if S.distance_to(H) > L * 0.98: H = S + (H - S).normalized() * L * 0.98
-	var meio := S.lerp(H, 0.5)
+## uma figura do coro, modelada (fonte: animacao/especiais/iskra.py). B = pé (no nó), dir = para onde olha, m = onde a mão segura,
+## alc 0..1 (braço esticando), fecha 0..1 (mão), vel = quanto está girando (o pano ondula mais depressa),
+## camada "corpo" (corpo e braço até o cotovelo) ou "mao" (antebraço e mão, na frente do alvo)
+const FIGURAS := {"anciã": ["ancia", Vector2(5, -65), 26.7], "guerreiro": ["guerreiro", Vector2(6, -74), 29.4], "criança": ["crianca", Vector2(2, -35), 18.4]}   # folha, ombro da frente, comprimento de cada osso
+const ESC_FIG := 0.92
+static func _fig(ci: CanvasItem, tipo: String, B: Vector2, dir: float, m: Vector2, alc: float, fecha: float, a: float, t: float, camada: String, vel: float) -> void:
+	var f: Array = FIGURAS[tipo]; var L: float = f[2]; var cor := Color(1, 1, 1, a)
+	var S := B + Vector2((f[1] as Vector2).x * dir, (f[1] as Vector2).y)
+	var H := (S + Vector2(dir * L * 0.5, L * 1.1)).lerp(m, alc)
+	if S.distance_to(H) > L * 1.96: H = S + (H - S).normalized() * L * 1.96
 	var nrm := (H - S).normalized(); nrm = Vector2(-nrm.y, nrm.x)
 	if nrm.y < 0.0: nrm = -nrm
-	var E := meio + nrm * sqrt(maxf(0.0, L * L * 0.25 - d * d * 0.25))
-	var ang := (H - E).angle()
+	var E := S.lerp(H, 0.5) + nrm * sqrt(maxf(0.0, L * L - S.distance_squared_to(H) * 0.25))   # cotovelo para baixo
 	if camada == "corpo":
-		for passo in 2:
-			match tipo:
-				"anciã":
-					# cajado (atrás de tudo), véu, manto, rosto, manga do braço de trás
-					var c0 := _P(B, dir, s, s, Vector2(-16, -105)); var c1 := _P(B, dir, s, s, Vector2(-12, -6))
-					_pv(ci, _membro_pts([c0, c0.lerp(c1, 0.5) + Vector2(dir, 0), c1], 3.0, 2.0), CV_OURO_E, passo, a, lz)
-					_pv(ci, _T(CV_ANC_CAJADO_TOPO, B, dir, s, s), CV_OURO_C, passo, a, lz)
-					_pv(ci, _T(_ond(C_ANC_VEU, t, amp, -70.0, 50.0), B, dir, s, s), CV_VEU_E, passo, a, lz, 1)
-					_pv(ci, _T(_ond(CV_ANC_CAUDA, t, amp * 1.5, -16.0, 14.0, 2.0), B, dir, s, s), CV_OURO_E, passo, a, lz)
-					_pv(ci, _T(_ond(C_ANC_VESTE, t, amp * 0.5, -30.0, 30.0), B, dir, s, s), CV_OURO, passo, a, lz)
-					# capuz do véu por cima da cabeça (a parte da frente, mais clara)
-					_pv(ci, _T([Vector2(-2, -88), Vector2(6, -91), Vector2(14, -89), Vector2(20, -84), Vector2(16, -80),
-						Vector2(10, -84), Vector2(2, -80), Vector2(-4, -72), Vector2(-8, -76)], B, dir, s, s), CV_VEU, passo, a, lz)
-					_pv(ci, _T(C_ANC_ROSTO, B, dir, s, s), CV_OURO_C, passo, a, lz, 0, true)
-					var mt := _P(B, dir, s, s, Vector2(-14, -54))
-					_pv(ci, _membro_pts([_P(B, dir, s, s, Vector2(-4, -66)), _P(B, dir, s, s, Vector2(-9, -59)), mt], 7.0 * s, 6.0 * s), CV_VEU_E, passo, a, lz)
-					_pv(ci, _membro_pts([mt + Vector2(0, -3), mt + Vector2(0, 4)], 5.0 * s, 5.0 * s), CV_OURO_C, passo, a, lz)
-				"guerreiro":
-					_pv(ci, _T(_ond(C_GUE_CAPA, t, amp * 1.2, -80.0, 50.0), B, dir, s, s), CV_VEU_E, passo, a, lz, 1)
-					_pv(ci, _T(C_GUE_PERNA_T, B, dir, s, s), CV_OURO_E, passo, a, lz)
-					_pv(ci, _T(C_GUE_PERNA_F, B, dir, s, s), CV_OURO, passo, a, lz)
-					_pv(ci, _T(C_GUE_TRONCO, B, dir, s, s), CV_OURO, passo, a, lz)
-					_pv(ci, _T(_ond(C_GUE_SAIOTE, t, amp * 0.4, -46.0, 16.0), B, dir, s, s), CV_VEU, passo, a, lz)
-					_pv(ci, _T(CV_GUE_ELMO, B, dir, s, s), CV_OURO_C, passo, a, lz, 0, true)
-					if passo == 1:
-						_pv(ci, _T(CV_GUE_VISEIRA, B, dir, s, s), CV_ROSTO, 1, a, lz)
-						var ab := _T([Vector2(-8, -93), Vector2(14, -100), Vector2(14, -98), Vector2(-8, -91)], B, dir, s, s)
-						_pv(ci, ab, CV_BRONZE, 1, a, lz)   # faixa de bronze do elmo
-					_pv(ci, _T(_ond(C_GUE_CRISTA, t, amp * 0.8, -106.0, -14.0, 1.0), B, dir, s, s), CV_VEU, passo, a, lz)
-					# escudo redondo no braço de trás, virado para a câmera: aro, miolo e bossa
-					var ec := _P(B, dir, s, s, Vector2(-11, -62))
-					var esc := PackedVector2Array(); var mio := PackedVector2Array()
-					for i in CV_GUE_ESCUDO_N:
-						var u := TAU * i / CV_GUE_ESCUDO_N
-						esc.append((ec + Vector2(cos(u) * 11.0 * s, sin(u) * 14.0 * s)).round())
-						mio.append((ec + Vector2(cos(u) * 8.0 * s, sin(u) * 11.0 * s)).round())
-					_pv(ci, esc, CV_BRONZE, passo, a, lz, 0, true)
-					if passo == 1: _pv(ci, mio, CV_OURO_E, 1, a, lz)
-				_:
-					_pv(ci, _T(C_CRI_PERNA_T, B, dir, s, s), CV_OURO_E, passo, a, lz)
-					_pv(ci, _T(C_CRI_PERNA_F, B, dir, s, s), CV_OURO, passo, a, lz)
-					var c0 := _P(B, dir, s, s, Vector2(-6, -44))
-					var cc := []
-					for i in 6: cc.append(c0 + Vector2(-dir * i * 4.0 * s, i * 1.2 + sin(t * 12.0 + i) * (1.0 + vel * 2.0)))
-					_pv(ci, _membro_pts(cc, 4.0, 2.0), CV_VEU_E, passo, a, lz, 1)   # cachecol voando para trás
-					_pv(ci, _T(C_CRI_CORPO, B, dir, s, s), CV_OURO, passo, a, lz)
-					_pv(ci, _T(_ond(C_CRI_CAPUZ, t, amp * 0.6, -60.0, -8.0), B, dir, s, s), CV_VEU, passo, a, lz, 0, true)
-					if passo == 1: _pv(ci, _T(C_CRI_ROSTO, B, dir, s, s), CV_ROSTO, 1, a, lz)
-			# braço da frente até o cotovelo (manga de véu na anciã e na criança)
-			var mb: Array = CV_OURO if tipo == "guerreiro" else CV_VEU_E
-			_pv(ci, _membro_pts([S, S.lerp(E, 0.5), E], w0 + (1.0 if tipo == "guerreiro" else 4.0), w0 + (0.0 if tipo == "guerreiro" else 2.0)), mb, passo, a, lz)
-		# detalhes (só onde o sólido aparece)
-		match tipo:
-			"anciã":
-				var e0 := _P(B, dir, s, s, Vector2(17, -78)).round()
-				if _vis(e0.y):
-					_r(ci, e0.x, e0.y, 1, 1, Color(FxEsp.T, a))
-					_r(ci, e0.x - dir, e0.y - 1, 2, 1, Color(o[1], a))
-				var f0 := _P(B, dir, s, s, Vector2(-13, -46)); var f1 := _P(B, dir, s, s, Vector2(14, -46))
-				if _vis(f0.y):
-					FxEsp.lin(ci, f0, f1, Color(CV_BRONZE[1], a), 2)
-					_runa(ci, lerpf(f0.x, f1.x, 0.55) - 1, f0.y - 2, 3, o[4], a)
-				for j in 3:
-					var q := _P(B, dir, s, s, Vector2(-6 + j * 7, -38 + j * 3))
-					if _vis(q.y + 10): FxEsp.lin(ci, q, q + Vector2(dir * j, 12) * s, Color(CV_OURO[1], a * 0.8))
-				# runa acesa no gancho do cajado, com brilho que pulsa
-				var ct := _P(B, dir, s, s, Vector2(-15, -112))
-				if _vis(ct.y):
-					var pul := 0.6 + 0.4 * sin(t * 14.0)
-					FxEsp.anel(ci, ct, 5.0 * s, 5.0 * s, 8, Color(o[4], a * 0.5 * pul), t * 3.0, 1)
-					_runa(ci, ct.x - 1, ct.y - 2, 2, o[4], a)
-					FxEsp.px(ci, ct.x + dir * 4, ct.y - 4, Color(o[4], a * pul))
-			"guerreiro":
-				var e0 := _P(B, dir, s, s, Vector2(12, -96)).round()
-				if _vis(e0.y):
-					_r(ci, e0.x, e0.y, 2, 1, Color(o[4], a))                              # olho aceso na viseira
-					var na := _P(B, dir, s, s, Vector2(10, -99)).round()                 # nasal do elmo
-					_r(ci, na.x, na.y, 1, 7, Color(CV_OURO_C[1], a))
-				var ec := _P(B, dir, s, s, Vector2(-11, -62))
-				if _vis(ec.y):
-					_r(ci, ec.x - 2, ec.y - 2, 4, 4, Color(CV_BRONZE[1], a)); _r(ci, ec.x - 1, ec.y - 2, 2, 2, Color(CV_BRONZE[3], a))
-					_runa(ci, ec.x - 1, ec.y + 3, 4, o[4], a)
-					for i in 4:   # rebites no aro
-						var u := TAU * (i + 0.5) / 4.0
-						FxEsp.px(ci, ec.x + cos(u) * 9.0 * s, ec.y + sin(u) * 12.0 * s, Color(CV_BRONZE[3], a))
-				var cinto := _P(B, dir, s, s, Vector2(-8, -50)); var cinto2 := _P(B, dir, s, s, Vector2(11, -50))
-				if _vis(cinto.y): FxEsp.lin(ci, cinto, cinto2, Color(CV_BRONZE[1], a), 2)
-				var omb := _P(B, dir, s, s, Vector2(8, -84))
-				var omp := PackedVector2Array()
-				for i in 7: omp.append((omb + Vector2(cos(PI + PI * i / 6.0) * 8.0 * s, sin(PI + PI * i / 6.0) * 6.0 * s)).round())
-				_pv(ci, omp, CV_BRONZE, 1, a, lz, 0, true)
-			_:
-				var e0 := _P(B, dir, s, s, Vector2(6, -54)).round()
-				if _vis(e0.y):
-					_r(ci, e0.x - 1, e0.y, 1, 2, Color(o[4], a)); _r(ci, e0.x + dir * 2, e0.y, 1, 2, Color(o[4], a))
-				var cf := _P(B, dir, s, s, Vector2(-1, -30))
-				if _vis(cf.y): FxEsp.lin(ci, cf, cf + Vector2(dir * 8.0 * s, 0), Color(CV_VEU[2], a))   # faixa da túnica
-	else:
-		for passo in 2:
-			_pv(ci, _membro_pts([E, E.lerp(H, 0.5), H], w0, w1), CV_OURO, passo, a, lz)
-		if _vis(H.y):
-			for passo in 2:
-				_mao(ci, H, ang, tam, fecha, dir, CV_OURO_C[0], passo, a, 3 if tipo == "criança" else 4, tipo == "anciã", lz)
-		if tipo == "guerreiro":
-			var q := E.lerp(H, 0.65); var nn := (H - E).normalized(); nn = Vector2(-nn.y, nn.x)
-			if _vis(q.y):
-				FxEsp.lin(ci, (q + nn * 6.0).round(), (q - nn * 6.0).round(), Color(FxEsp.T, a * 0.8), 3)
-				FxEsp.lin(ci, (q + nn * 5.0).round(), (q - nn * 5.0).round(), Color(CV_BRONZE[0], a), 2)
-				FxEsp.px(ci, roundf(q.x), roundf(q.y), Color(CV_BRONZE[3], a))
-		elif tipo == "anciã" and _vis(E.y):
-			for j in 2:
-				var q := E.lerp(H, 0.3 + j * 0.3)
-				_runa(ci, q.x - 1, q.y - 2, j + 5, o[4], a * 0.8)
+		var q := int(t * (10.0 + vel * 10.0)); var esp := Vector2(dir, 1); var y0 := _js0 - B.y; var y1 := _js1 - B.y
+		FolhaEsp.quadro(ci, "iskra", f[0], q, B, cor, y0, y1, 0.0, esp)
+		FolhaEsp.quadro(ci, "iskra", f[0] + "_po", q + _jfase, B, cor, maxf(y1, y0), _jp1 - B.y, 0.0, esp)   # os pés já são pó
+		if _jtopo > 0.0: FolhaEsp.quadro(ci, "iskra", f[0] + "_po", q + _jfase, B, cor, y0 - _jtopo, y0, 0.0, esp)
+		if _vis(S.y) and _vis(E.y): _osso(ci, "braco_" + f[0], E, S, L, cor, dir)
+		if tipo == "anciã":   # a luz do cajado pulsa
+			var ct := B + Vector2(-9.8 * dir, -101.0)
+			if _vis(ct.y): FxEsp.anel(ci, ct, 6.0, 6.0, 8, Color(FxEsp.PAL["po_ouro"][4], a * (0.4 + 0.3 * sin(t * 14.0))), t * 3.0, 1)
+	elif _vis(H.y) and _vis(E.y):
+		_osso(ci, "ante_" + f[0], H, E, L, cor, dir)
+		FolhaEsp.quadro(ci, "iskra", "mao_" + f[0], 1 if fecha > 0.5 else 0, H, cor, -INF, INF, (H - E).angle(), Vector2(1, dir))
+
+## um pedaço do braço, da junta de baixo até a de cima
+static func _osso(ci: CanvasItem, nome: String, de: Vector2, ate: Vector2, L: float, cor: Color, dir: float) -> void:
+	var d := (ate - de).normalized() * 7.0
+	FolhaEsp.tira(ci, "iskra", nome, PackedVector2Array([de - d, ate + d]), PackedFloat32Array([-7.0, L + 7.0]), cor, 1.0, dir < 0.0)
 
 ## altura (local, antes da escala) de cada figura, para a janela de pó
 static func _alt_v2(tipo: String) -> float:
@@ -1121,12 +968,12 @@ static func _op_c(ci: CanvasItem, t: float, p: Dictionary, vida: float, frente: 
 	alc = 1.0 - pow(1.0 - alc, 2.0)
 	var fecha := clampf((t - ent * 0.85 - 0.06) / 0.06, 0.0, 1.0) * (1.0 - sai)
 	var vel := 1.0 - eg
-	# [tipo, ângulo final, raio final, flutua (px), escala, alvo da mão]
+	# [tipo, ângulo final, raio final, flutua (px), alvo da mão]
 	# anciã: atrás, do lado de lá (x < 0), flutuando; guerreiro: na frente, do lado da Iskra; criança: embaixo, atrás
 	var coro := [
-		["anciã", PI + 0.42, 51.0, 12.0, 0.95, Vector2(ox - 7, oy - 3)],
-		["guerreiro", 0.42, 54.0, 0.0, 0.9, Vector2(lerpf(hx, ox, 0.4) + 5, lerpf(-hk, oy, 0.45))],
-		["criança", PI - 0.62, 26.0, 0.0, 0.82, Vector2(cx - 9, -24)],
+		["anciã", PI + 0.42, 51.0, 12.0, Vector2(ox - 7, oy - 3)],
+		["guerreiro", 0.42, 54.0, 0.0, Vector2(lerpf(hx, ox, 0.4) + 5, lerpf(-hk, oy, 0.45))],
+		["criança", PI - 0.62, 26.0, 0.0, Vector2(cx - 9, -24)],
 	]
 	_anel_chao(ci, cx, lerpf(60.0, 40.0, eg), lerpf(8.0, 6.0, eg), a * eg * (1.0 - sai), t, frente)
 	var n_po := 0
@@ -1141,7 +988,7 @@ static func _op_c(ci: CanvasItem, t: float, p: Dictionary, vida: float, frente: 
 		var x := cx + cos(th) * rr
 		var na_frente := sin(th) > 0.0
 		var dir := -1.0 if x > cx else 1.0
-		var sk: float = s * float(f[4])
+		var sk := ESC_FIG
 		var Hf := _alt_v2(tipo) * sk
 		var sobe := clampf(ek / 0.8, 0.0, 1.0)
 		sobe = 1.0 - pow(1.0 - sobe, 2.0)
@@ -1159,7 +1006,7 @@ static func _op_c(ci: CanvasItem, t: float, p: Dictionary, vida: float, frente: 
 		_jfase = int(t * 12.0) % 2
 		var ff := a * (1.0 if na_frente or ek >= 1.0 else 0.85)
 		if na_frente == frente:
-			_fig_v2(ci, tipo, B, dir, sk, f[5], alc, fecha, ff, t, "corpo", vel)
+			_fig(ci, tipo, B, dir, f[4], alc, fecha, ff, t, "corpo", vel)
 			# rastro de pó enquanto gira (5 pontos para trás na espiral)
 			if ek < 1.0:
 				for i in 5:
@@ -1170,7 +1017,7 @@ static func _op_c(ci: CanvasItem, t: float, p: Dictionary, vida: float, frente: 
 						FxEsp.px(ci, cx + cos(th2) * r2, y2, Color(o[4] if i < 2 else o[3], ff * (1.0 - i * 0.17)))
 						n_po += 1
 		if frente and ek >= 1.0:
-			_fig_v2(ci, tipo, B, dir, sk, f[5], alc, fecha, ff, t, "mao", vel)
+			_fig(ci, tipo, B, dir, f[4], alc, fecha, ff, t, "mao", vel)
 		# pó que cai da barra do manto da anciã (flutuando) e pó que sobe de quem se desfaz
 		if frente != (tipo == "anciã"):
 			if tipo == "anciã" and sai <= 0.0 and ek >= 1.0:

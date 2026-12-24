@@ -47,7 +47,7 @@ func _par() -> void:
 	_round()
 
 func _vazio() -> Dictionary:
-	return {"usos": {}, "acertos": {}, "defendidos": {}, "dano": {}, "seqs": [], "avisos": {}, "oki": 0, "levantou": 0, "livre": 0, "preso": 0, "longe": 0}
+	return {"usos": {}, "acertos": {}, "defendidos": {}, "dano": {}, "seqs": [], "avisos": {}, "oki": 0, "levantou": 0, "rolou": 0, "livre": 0, "preso": 0, "longe": 0}
 
 func _round() -> void:
 	main.vitorias = [0, 0]; main.round_atual = 1; main.fim_de_partida = false; main._transformou = true
@@ -94,10 +94,12 @@ func _physics_process(dt: float) -> void:
 				if p.golpe_nome != "" and p.estado in ["golpe", "pulo", "especial", "agarrao"]:
 					var n: String = "esp%d" % (p.esp_i + 1) if p.estado == "especial" else p.golpe_nome
 					l["usos"][n] = l["usos"].get(n, 0) + 1
-				if ant[i].begins_with("levantando"): lev[i] = r["t"]; l["levantou"] += 1
+				if ant[i].begins_with("levantando") or ant[i].begins_with("rolando"):
+					lev[i] = r["t"]; l["levantou"] += 1
+					if ant[i].begins_with("rolando"): l["rolou"] += 1
 				ant[i] = ch
 			if p.estado in ["parado", "andando", "agachado", "arranque", "pouso"]: l["livre"] += 1
-			elif p.estado in ["atordoado", "defendendo", "preso", "queda", "caido", "levantando", "agarrado"]: l["preso"] += 1
+			elif p.estado in ["atordoado", "defendendo", "preso", "queda", "caido", "levantando", "rolando", "agarrado"]: l["preso"] += 1
 			if absf(ps[0].position.x - ps[1].position.x) > 150.0: l["longe"] += 1
 		var dif: float = main.p1.vida / main.p1.vida_max - main.p2.vida / main.p2.vida_max
 		if absf(dif) > 0.05 and int(signf(dif)) != r["lider"]:

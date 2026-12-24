@@ -7,9 +7,6 @@ extends RefCounted
 ## Os desenhos são pixel art feitos com retângulos e polígonos (contorno escuro, poucos tons), um nó por efeito.
 ## Grãos de areia soltos por especial: ~35 no pior quadro (o limite pedido é 40).
 
-const VERME := preload("res://assets/vessra/pixel/extra/verme_golpe.png")
-const VERME_TAM := Vector2(150, 196)
-const VERME_PE := Vector2(60, 180)
 const H_VERME := 168.0      # altura do Devorador em px de tela (a Vessra tem ~96 px)
 
 static func _a() -> Array: return FxEsp.PAL["areia"]
@@ -151,7 +148,7 @@ static func devorador(ci: CanvasItem, t: float, p: Dictionary) -> void:
 		_funil(ci, t, k)
 		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		return
-	# (22/12) o mesmo verme do mapa das dunas, no tamanho do golpe (fonte: m3/verme_golpe.py): 20 quadros
+	# o verme do mapa das dunas, no tamanho do golpe (fonte: animacao/especiais/vessra.py): 0-7 sobe, 8-11 fecha a boca, 12-19 volta
 	var ts := float(p.get("ts", 0.0)) if fase == "sobe" else 0.5
 	if fase == "sobe" or k < 0.75: _rajadas(ci, t, 1.0 if fase == "sobe" else 1.0 - k / 0.75)
 	var q := 0
@@ -159,7 +156,7 @@ static func devorador(ci: CanvasItem, t: float, p: Dictionary) -> void:
 		q = clampi(int(ts / 0.24 * 8.0), 0, 7) if ts < 0.24 else clampi(8 + int((ts - 0.24) / 0.18 * 4.0), 8, 11)
 		if p.get("boca", false) and q > 7: q = 7      # com o rival na boca, ela só fecha depois de soltar
 	else: q = clampi(12 + int(k * 8.0), 12, 19)
-	ci.draw_texture_rect_region(VERME, Rect2(-VERME_PE.x, -VERME_PE.y, VERME_TAM.x, VERME_TAM.y), Rect2(q * VERME_TAM.x, 0, VERME_TAM.x, VERME_TAM.y))
+	FolhaEsp.quadro(ci, "vessra", "verme", q, Vector2.ZERO)
 	if fase == "sobe" and ts < 0.42: _erupcao(ci, ts)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 

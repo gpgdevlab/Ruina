@@ -359,8 +359,8 @@ static func _bruma(ci: CanvasItem, t: float, p: Dictionary) -> void:
 static func vale(_eu: Lutador, op: Lutador, dist: float, e: Dictionary, reage: String) -> float:
 	if e.get("tipo", "") == "tisne_rajada":
 		if reage == "projetil_longe": return 0.5          # quatro manchas: anulam o projétil e ainda passam
-		if reage != "" or op.estado in ["caido", "levantando"]: return 0.0
+		if reage != "" or op.estado in ["caido", "levantando", "rolando"]: return 0.0
 		return 0.38 if dist > 85.0 and dist < 290.0 else 0.05
 	if reage == "ar" and dist < 85.0: return 0.6
-	if reage != "" or op.estado in ["caido", "levantando", "queda"]: return 0.0
+	if reage != "" or op.estado in ["caido", "levantando", "rolando", "queda"]: return 0.0
 	return 0.45 if dist < 78.0 else 0.0

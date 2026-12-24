@@ -536,6 +536,34 @@ def _(r): return [(K("cinematic-hits/cinematic-thunder-big", d=3.4), .9), (trova
 @e("thor/thor_queda_acerta", -13)
 def _(r): return [(soco(r, 1, .8), 1)]
 
+# KOBAR: madeira, aço e o espaço que se dobra como pano grosso (puxa, estala e fecha).
+def _pano(r, s=-4, d=.4): return dura(soma((norma(grav("kit:foley/foley-fabric-slide", s)), 1), (norma(grav("kit:foley/foley-fabric-touch", s - 4)), .6, .05)), d, .08)
+def _vinco(r, d=.3, s=0.0): return soma((puxa(r, d, s), .8), (_pano(r, s - 3, d), .7), (portal(r, d, 44 + int(s), .3, .5), .4))
+@e("kobar/kobar_lanca", -19)
+def _(r): return [(vento(r, .3, 300, 1100, 500, peso=.6), .8), (madeira(r, 260, 0, .15), .25)]
+@e("kobar/kobar_lanca_solta", -14)
+def _(r): return [(vento(r, .4, 700, 3400, 900, 1.3, .2, .16, .6), 1), (lamina(r, .4, 3100, .25), .25)]
+@e("kobar/kobar_lanca_acerta", -12.5)
+def _(r): return [(soco(r, .7, .9), .9), (lamina(r, .5, 2900, .35), .5), (madeira(r, 280, .4), .5), (boom(r, 3, .6), .3)]
+@e("kobar/kobar_lanca_crava", -13.5)
+def _(r): m = np.sin(2 * np.pi * 27 * T(.45)); x = madeira(r, 210, .1, .45); x = x[:N(.45)]; return [(pedra(r, .45, .5, .5), .7), (madeira(r, 230, .5), .8), (norma(x * (.6 + .4 * m[:len(x)])), .4, .04), (baque(r, 120, 55, .1, .2), .6)]      # finca e o cabo fica vibrando
+@e("kobar/kobar_lanca_volta", -18)
+def _(r): return [(_vinco(r, .25, 4), .8), (tapa(r, 640, .05), .7, .2)]
+@e("kobar/kobar_lanca_pega", -18)
+def _(r): return [(tapa(r, 560, .06), .9), (madeira(r, 330, .1), .5), (vento(r, .15, 500, 1700, 700), .4)]
+@e("kobar/kobar_lanca_some", -14.5)
+def _(r): return [(_vinco(r, .2, 2), 1), (tapa(r, 1500, .03), .6, .17)]
+@e("kobar/kobar_lanca_surge", -13)
+def _(r): return [(inverte(_vinco(r, .22, 0)), .8), (pedra(r, .4, .4, .4), .5, .04), (vento(r, .3, 400, 2600, 800, peso=.7), .8, .05), (lamina(r, .4, 3000, .3), .3, .06)]
+@e("kobar/kobar_dobra", -18)
+def _(r): return [(vento(r, .22, 260, 900, 300, peso=.8), .8), (_pano(r, -6, .25), .4)]
+@e("kobar/kobar_dobra_puxa", -12.5)
+def _(r): return [(madeira(r, 170, .5), .8), (baque(r, 90, 38, .3, .4), .7), (_pano(r, -9, .6), .9, .03), (pedra(r, .7, .6, .9), .45, .03), (puxa(r, .45, -5), .5), (portal(r, .5, 38, .2, .6), .4)]      # o chão inteiro anda
+@e("kobar/kobar_dobra_fura", -15)
+def _(r): return [(vento(r, .22, 600, 3600, 1000, 1.4, .3, .16, .6), 1), (lamina(r, .3, 3300, .2), .25)]
+@e("kobar/kobar_dobra_acerta", -11.5)
+def _(r): return [(soco(r, 1, .9), .9), (lamina(r, .6, 2700, .4), .5), (madeira(r, 240, .6), .5), (boom(r, 0, .8), .55)]
+
 # SOLENNAR: o rei no trono de cristal. Órgão e estilhaço.
 @e("solennar/pilar", -15)
 def _(r): return [(_acorde((26, 38, 45, 50, 53), 19, 1.1, 112).mean(1), .8), (sobe(r, .53, -4), .45), (gelo(r, .5, .6), .3)]

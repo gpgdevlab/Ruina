@@ -5,7 +5,7 @@ class_name Skins
 ##   res://assets/<id>/pixel/skins/<skin>/<id>_N.png   (rects, origens, ossos e eventos vêm do <id>.json normal)
 ## Por isso a skin não muda nada da luta (alcances, caixas, tempos) e só a página escolhida vai para a memória.
 ## Exceção: folhas próprias da skin, com os ossos e eventos copiados da normal (o golpe continua igual):
-##   skins/<skin>/<id>_bicho.json   troca só as ações que tiver (VARKO vira outro animal em cada skin; HEXAGOR troca o robô inteiro)
+##   skins/<skin>/<id>_bicho.json   troca só as ações que tiver (VARKO vira outro animal em cada skin; HEXAGOR troca o robô inteiro; KOBAR, a roupa, o cabelo e a lança)
 ##   skins/<skin>/<nome>.json       no lugar de extra/<nome>.json, para quem pedir por extra()
 ## Índice 0 = roupa normal. A escolha é feita na tela de seleção (P1: K; P2: Num 2) e fica em Skins.p1 / Skins.p2.
 ## Teste pela linha de comando: -- --skins=1,2  (P1, P2; índice ou id da skin, ex. --skins=futurista,vitral)
@@ -33,6 +33,7 @@ const LISTA := {
 	"SAEL": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "CREPUSCULO"]],
 	"CASSIO": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "CASO NOTURNO"]],
 	"THOR": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "INVERNO LONGO"]],
+	"KOBAR": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["pescador", "ARPOADOR"], ["manto", "MANTO DO REINO"], ["gelo", "TRAVESSIA NO GELO"]],
 	"HEXAGOR": [["normal", "NORMAL"], ["furtivo", "MODO FURTIVO"], ["fossil", "FÓSSIL"], ["enxame", "ENXAME"], ["mare", "MARÉ"], ["hidra", "HIDRA"]],
 }
 
@@ -151,8 +152,8 @@ static var _paginas := {}
 ## página da skin que substitui uma página da folha normal (<pasta>/<id>_N.png); outras texturas ficam iguais
 static func _trocar(tex: Texture2D, pasta: String, id: String, sid: String) -> Texture2D:
 	var rp := tex.resource_path
-	# folha extra do passinho e do gancho (extra/<id>_<ação>_N.png): a skin tem a sua em skins/<sid>/ (tools/skin_passinho.py)
-	if rp.get_base_dir() == pasta + "/extra" and (rp.get_file().begins_with(id + "_passinho_") or rp.get_file().begins_with(id + "_gancho_")):
+	# folha extra do passinho, do gancho e da rolada (extra/<id>_<ação>_N.png): a skin tem a sua em skins/<sid>/ (tools/skin_passinho.py)
+	if rp.get_base_dir() == pasta + "/extra" and (rp.get_file().begins_with(id + "_passinho_") or rp.get_file().begins_with(id + "_gancho_") or rp.get_file().begins_with(id + "_rola_")):
 		var pe := "%s/skins/%s/%s" % [pasta, sid, rp.get_file()]
 		if not _paginas.has(pe): _paginas[pe] = load(pe) if _existe(pe) else null
 		return _paginas[pe] if _paginas[pe] != null else tex
