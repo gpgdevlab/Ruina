@@ -26,7 +26,7 @@ Tem skins, modo história, palcos, teclas editáveis e controle de Xbox/PlayStat
 - Guarda: a barra fina embaixo do nome gasta a cada golpe defendido e volta sozinha. Se zerar, a guarda quebra e você fica tonto.
 - Defesa perfeita: comece a segurar para trás bem na hora em que o golpe chega (até 6 quadros antes; Sael tem mais tempo). Um anel branco e um
   som de sino avisam que saiu: não gasta guarda e você age antes do rival. Treine com o boneco no modo ATACA.
-- Arranque: dois toques para a frente ou para trás. O da frente leva 0,75 segundo para voltar, então escolha a hora de entrar.
+- Arranque: dois toques para a frente ou para trás. O da frente leva 1 segundo para voltar, então escolha a hora de entrar.
 - Repelir: defendendo, frente + soco forte (P1: D + K). Empurra o rival para longe e quase não tira vida. Custa 40% da guarda (a marca na barra)
   e, se o rival defender ou sair da frente, você fica aberto.
 - Rolar ao levantar: caído, segure para trás. Você sai rolando para longe, mas fica aberto no fim da rolada. Trás + baixo levanta no lugar.

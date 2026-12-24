@@ -179,7 +179,7 @@ var _dano_sofrido := 0.0
 const ARRANQUE := {1: [58.0, 0.2], -1: [50.0, 0.26]}   # [px, s]
 # Contra o abuso do arranque para a frente (tools/teste_arranque.gd mede): sem espera, arranque + golpe prendia o rival na
 # defesa até 95% do tempo, com 2 ou 3 quadros livres entre um golpe e outro.
-const ARRANQUE_ESPERA := {1: 0.75, -1: 0.55}   # s entre um arranque e o próximo para o mesmo lado, contados do começo
+const ARRANQUE_ESPERA := {1: 1.0, -1: 0.55}   # s entre um arranque e o próximo para o mesmo lado, contados do começo
 const DUPLO_TOQUE := 0.24
 var _buf_baixo := false      # o botão guardado foi apertado com "baixo" (soltar o direcional no congelamento não troca o golpe)
 var _pede_arranque := 0

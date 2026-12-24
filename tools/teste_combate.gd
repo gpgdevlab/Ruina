@@ -113,13 +113,13 @@ func _v() -> void:
 			if f in [15, 21]: Input.action_release(a)
 			if p1.estado == "arranque": c["foi"] = true
 			if f == 60: _fim(c.get("foi", false) and absf(p1.position.x - c["x"]) > 35.0, "arranque %d andou %.0f" % [c["dir"], p1.position.x - c["x"]])
-		"arranque_repete":      # dedo no tempo perfeito: em 3 s só cabem 4 arranques para a frente; para trás logo depois dele, pode
+		"arranque_repete":      # dedo no tempo perfeito: em 3 s só cabem 3 arranques para a frente; para trás logo depois dele, pode
 			if f == 1: p1.reiniciar(-180.0); p2.reiniciar(180.0)
 			if f >= 10 and f < 190: p1._pede_arranque = 1; p1._pede_t = p1._relogio
 			if f == 10 + 4 * 45: p1._pede_arranque = -1; p1._pede_t = p1._relogio
 			if p1.estado == "arranque" and c.get("ant", "") != "arranque": c["n%d" % p1._arr_dir] = int(c.get("n%d" % p1._arr_dir, 0)) + 1
 			c["ant"] = p1.estado
-			if f == 215: _fim(c.get("n1", 0) in [4, 5], "arranques em 3 s: %d" % c.get("n1", 0))
+			if f == 215: _fim(c.get("n1", 0) in [3, 4], "arranques em 3 s: %d" % c.get("n1", 0))
 		"botao_gancho", "botao_agarrao", "botao_agarrao_longe", "botao_fuga", "agarrao_antigo":
 			var tp: String = c["tipo"]
 			if f == 1: p1.reiniciar(-26.0 if tp != "botao_agarrao_longe" else -90.0); p2.reiniciar(26.0 if tp != "botao_agarrao_longe" else 90.0); c["v"] = p2.vida
