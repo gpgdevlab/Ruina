@@ -312,7 +312,9 @@ func _grade(dt: float) -> void:
 	p["fase"] = fase; p["flash"] = flash
 	EspYsolde.passo_grade(self, dt)
 
-## de pé, a grade empurra quem encosta e não deixa ninguém (nem a Ysolde) atravessar
+const SAI_DA_GRADE := 8.0   # px por quadro
+## de pé, a grade empurra quem encosta e não deixa ninguém (nem a Ysolde) atravessar. Quem já estava dentro quando ela
+## fechou, ou cai do pulo em cima dela, escorrega para fora em alguns quadros (antes ia parar 33 px ao lado de uma vez)
 func _empurrar_da_grade() -> void:
 	for l in [_alvo(), dono]:
 		if l == null or not is_instance_valid(l) or l.oculto or l.position.y < -70.0: continue
@@ -320,7 +322,8 @@ func _empurrar_da_grade() -> void:
 		var lado := signf(d)
 		if lado == 0.0: lado = -float(dir) if l == dono else float(dir)
 		if absf(d) < 33.0:   # meia largura do portão (24) + corpo
-			l.position.x = position.x + lado * 33.0
+			var falta := 33.0 - absf(d)
+			l.position.x += lado * (minf(falta, SAI_DA_GRADE) if t_fase < 0.12 or l.no_ar() else falta)
 			l._limitar()
 			if l == _alvo() and l.estado in ["parado", "andando", "agachado", "defendendo", "pouso"]: l.empurrao = lado * 140.0
 

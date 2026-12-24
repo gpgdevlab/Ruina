@@ -240,8 +240,8 @@ const DADOS := {
 		"especiais": ESP_CRYSSE,
 		"fx_vitoria": "geada_nevasca",
 		"golpes": {       # a lâmina da glaive é que corta: vai bem mais longe que a mão, então volta mais devagar. Na rasteira ela varre junto da mão
-			"direto": {"ossos": ["arma"], "raio": 0.05, "recup": 0.36}, "chute_alto": {"ossos": ["arma"], "raio": 0.05, "recup": 0.38, "prep_min": 14},
-			"soco_baixo": {"ossos": ["arma"], "raio": 0.05, "recup": 0.23}, "soco_ar": {"ossos": ["arma"], "raio": 0.05, "dano": 58.0},
+			"direto": {"ossos": ["arma"], "raio": 0.05, "dano": 68.0, "recup": 0.42, "prep_min": 17}, "chute_alto": {"ossos": ["arma"], "raio": 0.05, "dano": 90.0, "recup": 0.38, "prep_min": 14},
+			"soco_baixo": {"ossos": ["arma"], "raio": 0.05, "recup": 0.29, "prep_min": 8}, "soco_ar": {"ossos": ["arma"], "raio": 0.05, "dano": 58.0},
 			"rasteira": {"ossos": ["hand_r", "hand_l"]},
 		},
 	},
@@ -334,6 +334,7 @@ const DADOS := {
 		"jogavel": false,
 		"chefe": true,
 		"vida": 1350.0,
+		"sobe_rival": 1.1,   # muito mais alta: sem isto o soco no ar passava por cima de quem ela levantou
 		"sprites": "res://assets/solennar/pixel/solennar.json",
 		"fx": "res://assets/solennar/pixel/fx_solennar.json",
 		"cor": Color(0.68, 0.40, 1.0),        # violeta do Cristal-Mãe

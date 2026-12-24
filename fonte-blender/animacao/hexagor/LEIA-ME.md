@@ -25,7 +25,7 @@ A lâmina é comprida: golpe com ela esticada para a frente alcança quase o dob
 
 ## Skins que mudam o robô
 `../../modelagem/hexagor_formas.py` tem outras seis feras para o mesmo esqueleto: `fossil`, `enxame`, `mare` e `hidra`. Os ossos, as poses e o comprimento
-da espada são os de sempre, então o golpe não muda. O `vaelor.blend` de base tem de ser o de antes da remodelagem dele (no histórico do git),
+da espada são os de sempre, então o golpe não muda. O `vaelor.blend` de base tem de ser o de antes da remodelagem dele (`git show e570426:fonte-blender/modelos/vaelor.blend`),
 porque a espada foi medida por aquele.
 
 1. `hexagor_build.py <vaelor.blend> m.blend fossil` → `anima.py m.blend f.blend` → `transforma.py ../../modelagem/hexagor_build.py <vaelor.blend> f.blend t.blend fossil`.
@@ -35,8 +35,12 @@ porque a espada foi medida por aquele.
 
 No jogo: `scripts/skins.gd` (lista), `LUZES` em `scripts/esp_hexagor.gd` (cor dos golpes) e `"skins"` em `scripts/dados_hexagor.gd` e `data/historia.json` (textos).
 
-Mudou alguma pose? Refaça a normal antes: as skins copiam os ossos dela. `formas_folhas.py` desce o desenho até 3 px para casar com esses ossos e reprova se a
+Mudou alguma pose? Refaça a normal antes: as skins copiam os ossos dela e ganham sozinhas a ação nova. `formas_folhas.py` desce o desenho até 3 px para casar com esses ossos e reprova se a
 pose for outra ou se sobrar mais de 9,5 px de altura (só acontece caído, por causa do casco e das asas).
+
+## Chão e asas
+`no_chao()` acerta a altura de cada quadro pelo corpo: espada, asas e fitas não levantam ninguém, e a espada que furaria o piso gira no punho.
+Caindo de costas, as asas deitam (`ASAS`, ossos `asa_l` e `asa_r`); antes ele ficava em cima delas, no ar.
 
 ## Pés e bocas
 Os pés são cabeças de fera, mais compridas que um pé. `apoia()` gira o tornozelo até o focinho encostar no chão; sem isso ele fura o chão e o jogo levanta o corpo inteiro.

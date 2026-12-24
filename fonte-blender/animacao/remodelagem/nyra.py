@@ -49,7 +49,7 @@ for s, l in ((1, "l"), (-1, "r")):
     for i, x in enumerate((.17, .44, .66)): anel_perna("cano%d%s" % (i, l), ca, x, x + .055, .009, cob if i == 0 else pre, BT)
 # ---------------------------------------------------------------- bastões: a mão fecha no cabo e o punho aponta a arma para a frente
 for s, l in ((1, "l"), (-1, "r")):
-    pc, la, fr, pa = pega(l, ESC, (45, 125, 190)); torce("hand_" + l, np.cross(la, fr), 38); d = un(la * .97 + fr * .22); q = lambda x: pc + d * x; e1 = un(np.cross(d, pa)); oss = "hand_" + l; k_ = 1 / ESC; w = lambda r: r * k_
+    pc, la, fr, pa = pega(l, ESC, (45, 125, 190)); torce("hand_" + l, np.cross(la, fr), 38); d = un(la * .97 + fr * .22); l == "r" and ergue(l, d); q = lambda x: pc + d * x; e1 = un(np.cross(d, pa)); oss = "hand_" + l; k_ = 1 / ESC; w = lambda r: r * k_
     pt = [(*torno(pc, d, [(-.085 * k_, w(.010)), (-.078 * k_, w(.0125)), (.075 * k_, w(.0125)), (.082 * k_, w(.021)), (.094 * k_, w(.021)), (.100 * k_, w(.013)), (.395 * k_, w(.013)), (.405 * k_, w(.017))], 10), 0), (*torno(pc, d, [(-.104 * k_, w(.010)), (-.098 * k_, w(.019)), (-.084 * k_, w(.019)), (-.080 * k_, w(.010))], 10), 1)]
     for x in (.112, .150, .245, .340, .378): pt.append((*torno(q(x * k_), d, [(-w(.010), w(.013)), (-w(.007), w(.0215)), (w(.007), w(.0215)), (w(.010), w(.013))], 10), 1))
     for x in (.131, .359): pt.append((*torno(q(x * k_), d, [(-w(.013), w(.0125)), (-w(.010), w(.0175)), (w(.010), w(.0175)), (w(.013), w(.0125))], 8), 2))

@@ -1,5 +1,6 @@
 """Cria a animação do gancho (baixo + soco forte) de um lutador a partir das poses que ele já tem: agacha, desce o braço que bate e sobe
-esticando as pernas. O braço vem do direto (cotovelo, punho e pegada da arma ficam iguais) e só gira no ombro, então a arma aponta para cima sozinha.
+esticando as pernas. O braço vem do direto (punho e pegada da arma ficam iguais) e só gira no ombro, então a arma aponta para cima sozinha;
+quem dá o direto de braço esticado ganha o cotovelo dobrado, que é o que faz um gancho parecer gancho.
 uso: python gancho.py <modelo.blend> <poses.npz> <saida.npz> [l|r] [altura do golpe em graus] [quanto o punho vira para cima, para arma de haste]"""
 import bpy, sys, math
 import numpy as np
@@ -33,6 +34,19 @@ def braco(P, s, graus, fora=.10):
     """aponta o braço inteiro (ombro até a mão) para a frente e para cima: 0 = horizontal, 90 = reto para o alto"""
     G = fk(P); v = G[IX["hand_" + s]][:3, 3] - G[IX["upperarm_" + s]][:3, 3]; v /= np.linalg.norm(v); a = math.radians(graus); d = np.array([(fora if s == "l" else -fora), -math.cos(a), math.sin(a)]); d /= np.linalg.norm(d)
     x = np.cross(v, d); c = float(v @ d); K = np.array([[0, -x[2], x[1]], [x[2], 0, -x[0]], [-x[1], x[0], 0]]); return gira_osso(P, "upperarm_" + s, np.eye(3) + K + K @ K / max(1e-3, 1 + c))
+LOC = {}      # lado para onde o ombro e o antebraço dobram, no eixo de cada osso (pose de descanso)
+def un(v): return v / max(1e-9, np.linalg.norm(v))
+for s_ in "lr":
+    a_, b_ = "upperarm_" + s_, "lowerarm_" + s_; A_, B_ = R0[IX[a_]][:3, :3], R0[IX[b_]][:3, :3]; v = A_.T @ (B_[:, 1] - (B_[:, 1] @ A_[:, 1]) * A_[:, 1]); v[1] = 0; LOC[a_] = un(v)
+def dobra(P, s, alvo):
+    """cotovelo do gancho. O direto de alguns é de braço esticado, e o mesmo braço apontado para cima não é gancho nenhum: aqui o cotovelo dobra até 'alvo' graus,
+    embaixo e na frente, com o antebraço em pé. A mão continua no rumo em que estava, só um pouco mais perto do ombro"""
+    G = fk(P); S, E, H = (G[IX[b + s]][:3, 3] for b in ("upperarm_", "lowerarm_", "hand_")); a, b = np.linalg.norm(E - S), np.linalg.norm(H - E); u, f, d = un(E - S), un(H - E), un(H - S)
+    if math.degrees(math.acos(np.clip(u @ f, -1, 1))) >= min(alvo, 34): return P
+    F = math.radians(alvo); alfa = math.atan2(b * math.sin(F), a + b * math.cos(F)); baixo = un(np.array([0, -math.sin(math.asin(np.clip(d[2], -1, 1)) + .01), -math.cos(math.asin(np.clip(d[2], -1, 1)))])); baixo = un(baixo - (baixo @ d) * d)
+    u2 = math.cos(alfa) * d + math.sin(alfa) * baixo; f2 = un(d * math.sqrt(a * a + b * b + 2 * a * b * math.cos(F)) - a * u2); RU, RF = rigido(G[IX["upperarm_" + s]]), rigido(G[IX["lowerarm_" + s]])
+    base = lambda y, x: np.stack([y, x, np.cross(y, x)], -1); RU2 = base(u2, un(f2 - (f2 @ u2) * u2)) @ base(np.array([0, 1., 0]), LOC["upperarm_" + s]).T; leva = lambda x, y: rot(np.cross(x, y) + 1e-9, math.degrees(math.atan2(np.linalg.norm(np.cross(x, y)), x @ y)))
+    P = gira_osso(P, "upperarm_" + s, RU2 @ RU.T); g = rigido(fk(P)[IX["lowerarm_" + s]]); return gira_osso(P, "lowerarm_" + s, leva(g[:, 1], f2))
 def tronco(P, graus):
     """positivo curva para a frente, negativo joga o peito para trás; a cabeça compensa metade para continuar olhando o rival"""
     for b in ("spine_01", "spine_02", "spine_03"): P = gira_osso(P, b, rot((1, 0, 0), graus / 3))
@@ -45,12 +59,12 @@ CR, ID = q("crouch", 0), q("idle", 0); T0 = fk(CR)[IX["pelvis"]][2, 3], fk(ID)[I
 f0 = mistura(CR, D, .25, BR)
 f1 = braco(tronco(mistura(CR, D, .55, BR), 14), s, -72); f1 = (f1[0], f1[1].copy())
 f2 = braco(tronco(mistura(mistura(CR, D, .45), D, 1, BR), 6), s, -18)
-f3 = braco(tronco(mistura(mistura(CR, D, .85), D, 1, BR), -6), s, ALTO * .66)
-f4 = braco(tronco(mistura(mistura(D, ID, .45), D, 1, BR), -13), s, ALTO)
-f5 = braco(tronco(mistura(mistura(D, ID, .55), D, 1, BR), -11), s, ALTO + 3)
-f6 = braco(tronco(mistura(mistura(D, ID, .6), D, .8, BR), -5), s, ALTO * .7)
+f3 = dobra(braco(tronco(mistura(mistura(CR, D, .85), D, 1, BR), -6), s, ALTO * .66), s, 74)
+f4 = dobra(braco(tronco(mistura(mistura(D, ID, .45), D, 1, BR), -13), s, ALTO), s, 58)
+f5 = dobra(braco(tronco(mistura(mistura(D, ID, .55), D, 1, BR), -11), s, ALTO + 3), s, 54)
+f6 = dobra(braco(tronco(mistura(mistura(D, ID, .6), D, .8, BR), -5), s, ALTO * .7), s, 66)
 f7 = mistura(f6, ID, .5); f8 = mistura(f6, ID, .85)
 PUNHO = float(sys.argv[6]) if len(sys.argv) > 6 else 0.
 if PUNHO: f3, f4, f5, f6, f7 = [gira_osso(p, "hand_" + s, rot((1, 0, 0), -PUNHO * u)) for p, u in ((f3, .7), (f4, 1), (f5, 1.05), (f6, .8), (f7, .35))]
-Q = [f0, f1, f2, f3, f4, f5, f6, f7, f8, ID]; np.savez(sai, **{k: z[k] for k in z.files}, **{"gancho|L": np.array([p[0] for p in Q]), "gancho|T": np.array([p[1] for p in Q])})
+Q = [f0, f1, f2, f3, f4, f5, f6, f7, f8, ID]; np.savez(sai, **{k: z[k] for k in z.files if k[:7] != "gancho|"}, **{"gancho|L": np.array([p[0] for p in Q]), "gancho|T": np.array([p[1] for p in Q])})
 H = lambda P: fk(P)[IX["hand_" + s]][:3, 3]; print("GANCHO OK braço", s, "pico do direto", pico, "| mão (frente, altura):", " ".join("%.2f,%.2f" % (-H(p)[1], H(p)[2]) for p in Q), "| bacia %.2f -> %.2f" % T0)

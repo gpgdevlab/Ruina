@@ -50,7 +50,7 @@ def rasga(us, n, f0, f1, sem):
     return f
 coxas = lambda p: (lambda k, x: {PE: 1 - k, "thigh_l": k * x, "thigh_r": k * (1 - x)})(.40 * float(suave(.95, .55, p[2])), float(suave(-.10, .10, p[0])))
 for i, (nome, g0, larg, comp, NL, NC, abre_) in enumerate((("cota_f", -90, 25, .60, 10, 5, .060), ("cota_t", 90, 40, .74, 12, 7, .110), ("cota_r", 176, 32, .56, 10, 5, .080), ("cota_l", 4, 32, .56, 10, 5, .080))):
-    r0 = .012 if i < 2 else 0; G = [[elipse(g0 + larg * x, 1.040 - comp * q, .222 + r0 + abre_ * q, .176 + r0 + abre_ * 1.2 * q, -.020) for x in np.linspace(-1, 1, NC)] for q in np.linspace(0, 1, NL)]; pano(nome, G, PE, coxas, [1, .62, .20, .05, .012] + [0] * (NL - 5), folga=.050 + r0, vento=.85, bate=("tronco", "pernas"), peso=1.35, dobra=.10, dentro=.25); us = np.linspace(0, NC - 1, (NC - 1) * 16 + 1); f = rasga(us, 6, .03, .15, 21 + i)
+    r0 = .012 if i < 2 else 0; G = [[elipse(g0 + larg * x, 1.040 - comp * q, .222 + r0 + abre_ * q, .176 + r0 + abre_ * 1.2 * q, -.020) for x in np.linspace(-1, 1, NC)] for q in np.linspace(0, 1, NL)]; pano(nome, G, PE, coxas, [1, .62, .20, .05, .012] + [0] * (NL - 5), folga=.050 + r0, vento=.85, bate=("tronco", "pernas"), peso=1.35, dobra=.10, dentro=.25, macio=nome == "cota_f"); us = np.linspace(0, NC - 1, (NC - 1) * 16 + 1); f = rasga(us, 6, .03, .15, 21 + i)
     def cor(u, q, f=f, us=us, NC=NC, NL=NL, comp=comp, larg=larg, i=i):
         a, t_ = u / (NC - 1), q / (NL - 1); d = min(a, 1 - a) * larg * .0075 * 2
         if d < .016: return 1

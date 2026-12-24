@@ -80,22 +80,24 @@ static func carregar(caminho: String) -> Dictionary:
 			quadros.append(quadro)
 			i += 1
 		if quadros.is_empty(): continue
-		if not nome.begins_with("jump"): _assentar_ossos(quadros)
 		r["anims"][nome] = {"loop": bool(a.get("loop", false)), "quadros": quadros, "evento": evento,
 			"duracao": quadros.size() / r["fps"], "nome": nome}
+	_derivar(r)
 	_cache[caminho] = r
 	return r
 
-## Proteção: numa ação no chão, um pé sempre toca o chão. Se os ossos de um quadro vierem "flutuando"
-## (os dois pés bem acima da origem, ex.: agachado exportado sem descer a raiz), desce todos os ossos juntos.
-static func _assentar_ossos(quadros: Array) -> void:
-	for q in quadros:
-		var os_: Dictionary = q["ossos"]
-		if not (os_.has("foot_l") and os_.has("foot_r")): continue
-		var pe := minf((os_["foot_l"] as Vector2).y, (os_["foot_r"] as Vector2).y)
-		if pe > 0.22:
-			var d := Vector2(0, pe - 0.07)
-			for o in os_: os_[o] = (os_[o] as Vector2) - d
+## Animações que saem de outras, sem desenho novo: levantar do agachado (e amortecer a chegada do pulo) é o "crouch_down"
+## de trás para a frente, e o pulo que sai do agachado passa por esses mesmos quadros. Sem isto o corpo pulava de uma pose para a outra.
+static func _derivar(r: Dictionary) -> void:
+	var an: Dictionary = r["anims"]
+	var desce: Array = an.get("crouch_down", {}).get("quadros", [])
+	if desce.size() < 2: return
+	var sobe := [desce[1], desce[0]]
+	an["crouch_up"] = {"loop": false, "quadros": sobe, "evento": {}, "duracao": 2.0 / float(r["fps"]), "nome": "crouch_up"}
+	if an.has("jump") and an["jump"]["quadros"].size() > 4:
+		var pulo: Dictionary = an["jump"].duplicate()
+		pulo["quadros"] = sobe + pulo["quadros"].slice(2); pulo["nome"] = "jump_baixo"
+		an["jump_baixo"] = pulo
 
 static func _pagina(p: String) -> Texture2D:
 	if p.begins_with("res://") and ResourceLoader.exists(p):
@@ -201,6 +203,7 @@ class Boneco extends Node2D:
 	var pivo: Node2D
 	var sprite: Sprite2D
 	var _quadro := -1
+	var _piso := 0                # quadro mais adiantado já mostrado (ver adiantar)
 	var aceso := false            # veste o material dos lutadores (LuzPropria.vestir)
 	var copias: Array[ShaderMaterial] = []   # materiais que acompanham o dele (reflexo no chão)
 	var pagina: Texture2D = null  # folha do último quadro mostrado
@@ -248,9 +251,17 @@ class Boneco extends Node2D:
 			pedido = acao
 			return
 		pedido = acao
-		nome = real; t = 0.0; t_max = -1.0; _quadro = -1
+		nome = real; t = 0.0; t_max = -1.0; _quadro = -1; _piso = 0
 		_anim = folha["anims"].get(nome, folha["anims"].get("idle", {}))
 		_mostrar()
+
+	## vai para o tempo t e já mostra o quadro dele (o congelamento do acerto acontece antes do próximo avancar)
+	func ir(tempo: float) -> void:
+		t = tempo; _mostrar()
+
+	## só o desenho: adianta até o quadro i, sem mexer no tempo. O golpe congela no quadro em que encosta, não no anterior
+	func adiantar(i: int) -> void:
+		_piso = i; _mostrar()
 
 	func avancar(dt: float) -> void:
 		t += dt * vel
@@ -265,6 +276,7 @@ class Boneco extends Node2D:
 		var a := anim()
 		if a.is_empty(): return
 		var i := Sprites.indice(a, t, fps)
+		if _piso > i and not a["loop"]: i = mini(_piso, a["quadros"].size() - 1)
 		if i == _quadro: return
 		_quadro = i
 		var q: Dictionary = a["quadros"][i]

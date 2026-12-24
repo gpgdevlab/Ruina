@@ -22,6 +22,7 @@ def moves(h):
     # SOCO FORTE: talho de cima para baixo. A estocada reta do Vaelor com esta espada pegava a 2,8 m (a mediana do elenco é 1,5 m)
     # e ganhava a luta sozinha; na diagonal a ponta vai mais perto, e o desenho e a área de acerto continuam iguais
     M["cross"] = [(q, D(P, wr=(0, {4: 0, 5: 104, 6: 112, 7: 58}[q], 0)) if q in (4, 5, 6, 7) else P, *e) for q, P, *e in M["cross"]]
+    M["cross"] = [(q, D(P, er=(-.15, -1, .45)) if q == 2 else P, *e) for q, P, *e in M["cross"]]      # espada atrás da cabeça: o cotovelo abre para o lado, não para as costas
     # CHUTE FORTE "Coice de Brasa": o pé de trás chega embaixo do corpo e a perna do Brasenho sobe até o queixo
     q1 = D(G, pel=(.04, 0, .80), pr=(10, 14, 0), ch=(6, 12, 0), hd=(-8, -22, 0), fr=(-.18, -.20, .15), ftr=(20, 14, 0), tor=8.0, hr=(.16, -.42, .96))
     q2 = D(q1, pel=(.12, 0, .80), pr=(6, 8, 0), fr=(.04, -.19, .10), ftr=(16, 0, 0), tor=0.0, kr=(.9, -.4, .2), fl=(.40, .17, .20), ftl=(-6, 22, 0), kl=(1, .15, .5))
@@ -69,6 +70,20 @@ def moves(h):
     # VITÓRIA: a espada para o céu e o Aurilo ruge
     v1 = D(i3, pel=(0, 0, .91), hr=(.12, -.34, 1.94), hl=(.30, .36, 1.44), el=(-.4, .8, -.5), hd=(-14, 10, 0))
     M["victory"] = [(0, G), (4, D(mix(G, i3, .5), pel=(0, 0, .78)), "io"), (8, v1, "out"), (13, add(v1, ch=(0, -3, 0), hd=(0, 3, 0), pel=(0, 0, .006)), "io"), (18, v1, "io"), (22, add(v1, ch=(0, -2, 0)), "io")]
+    # APANHAR AGACHADO: o tronco vai para trás e as pernas ficam dobradas
+    hc = D(CR, pel=(CR["pel"][0] - .07, 0, CR["pel"][2] + .01), pr=(10, 2, 0), ch=(8, -12, 0), hd=(-6, -26, 0), hr=(-.02, -.42, .70), hl=(.20, .24, .86))
+    M["crouch_hit"] = [(0, CR), (1, mix(CR, hc, .6), "lin"), (2, hc, "out"), (3, mix(hc, CR, .32), "io"), (4, mix(hc, CR, .65), "io"), (5, mix(hc, CR, .9), "io"), (6, CR, "io")]
+    # CORRIDINHA: o corpo mergulha e o pé de trás empurra; para trás, é o da frente que empurra
+    f1 = D(G, pel=(.09, 0, .775), pr=(14, 22, 0), ch=(8, 16, 0), hd=(-10, -34, 0), fl=(.54, .17, .15), ftl=(-8, 16, 0), fr=(-.36, -.20, .17), ftr=(24, 40, 0), tor=36.0, hr=(.06, -.42, .88), hl=(.42, .14, 1.10))
+    f2 = D(f1, pel=(.13, 0, .765), fl=(.60, .17, .11), ftl=(-8, 4, 0), fr=(-.38, -.20, .21), ftr=(24, 52, 0), tor=44.0)
+    M["dash_fwd"] = [(0, f1), (1, f2, "out"), (2, add(f2, pel=(-.01, 0, .005)), "lin"), (3, mix(f2, G, .6), "io")]
+    t1 = D(G, pel=(-.10, 0, .785), pr=(12, 0, 0), ch=(6, 2, 0), hd=(-8, -4, 0), fl=(.26, .17, .16), ftl=(-8, 18, 0), fr=(-.46, -.20, .13), ftr=(24, 10, 0), tor=0.0, hr=(.24, -.40, .94), hl=(.40, .14, 1.16))
+    t2 = D(t1, pel=(-.14, 0, .775), fl=(.22, .17, .12), ftl=(-8, 8, 0), fr=(-.52, -.20, .12))
+    M["dash_back"] = [(0, t1), (1, t2, "out"), (2, add(t2, pel=(.01, 0, .005)), "lin"), (3, mix(t2, G, .6), "io")]
+    # CAIR E LEVANTAR: as mãos são cabeças de fera e o joelho é grosso; como estavam na pose do Vaelor, levantavam o corpo inteiro do chão
+    def deita(P):
+        z = P["pel"][2]; k = max(0.0, min(1.0, (.60 - z) / .30)); u = max(0.0, .50 - z) * max(0.0, min(1.0, (z - .24) / .08)); return add(P, pel=(0, 0, u), hl=(0, 0, .19 * k + u), hr=(0, 0, .13 * k + u))
+    for a in ("knockdown", "getup"): M[a] = [(q, deita(P), *e) for q, P, *e in M[a]]
     # agachado: a joelheira é mais grossa que o joelho do Vaelor e furava o chão; o quadril e as mãos sobem e os pés ficam
     for a in M:
         if a != "knockdown": M[a] = [(q, ergue(P), *e) for q, P, *e in M[a]]
@@ -86,6 +101,33 @@ BOCAS = {"gancho": {"boca_l": [(1, 0), (3, 36), (5, 30), (8, 0)]}, "jab": {"boca
 # entrada: osso -> (quadro em que encaixa, de onde vem: frente e cima, em metros)
 CHEGA = {"thigh_r": (4, -1.5, -.25), "thigh_l": (6, 1.6, -.2), "upperarm_l": (8, 1.7, .5), "upperarm_r": (10, -1.6, .8), "fita": (12, -1.4, .3)}
 VOO = 3               # quadros de voo de cada peça
+
+
+# asas: 0 = abertas para trás, 1 = deitadas nas costas. Sem isso ele caía em cima delas e o corpo ficava no ar
+ASAS = {"knockdown": [(0, 0), (3, .5), (7, 1)], "getup": [(0, 1), (2, .85), (5, .3), (8, 0)]}
+DEITADO = {"knockdown": (9, 14), "getup": (0, 1)}      # quadros em que a espada descansa no chão
+
+
+def no_chao(arm, nome, n):
+    """altura de cada quadro: quem encosta no chão é o corpo. A espada, as asas e as fitas não levantam ninguém; a espada que furaria o chão gira no punho"""
+    import bpy, numpy as np
+    from mathutils import Matrix, Vector
+    PB = arm.pose.bones; sc = bpy.context.scene; livre = nome.startswith("jump") or nome == "intro"; C, E = {}, []
+    for o in bpy.data.objects:
+        if o.type != "MESH" or o.name.startswith(("asa", "elitro", "cst_")): continue
+        b = o.vertex_groups[0].name; I = arm.data.bones[b].matrix_local.inverted() @ arm.matrix_world.inverted() @ o.matrix_world; v = np.array([I @ x.co for x in o.data.vertices]); E.append(v) if o.name.startswith("esp_") else C.setdefault(b, []).append(v)
+    C = {b: np.concatenate(v) for b, v in C.items()}; E = np.concatenate(E); alto = lambda b, v: v @ np.array(PB[b].matrix)[2, :3] + PB[b].matrix[2][3]
+    for g in range(n):
+        sc.frame_set(1 + 2 * g); dz = 0 if livre else -min(alto(b, v).min() for b, v in C.items())
+        PB["pelvis"].matrix = Matrix.Translation((0, 0, dz)) @ PB["pelvis"].matrix; PB["pelvis"].keyframe_insert("location", frame=1 + 2 * g, group="pelvis"); bpy.context.view_layer.update()
+        if livre: continue
+        m = PB["hand_r"]; X = E @ np.array(m.matrix)[:3, :3].T; z0 = m.head.z; d = PB["arma"].head - m.head; ex = np.cross(np.array(d), [0, 0, 1.]); ex /= np.linalg.norm(ex) + 1e-9; z = lambda a: z0 + (X @ np.array(Matrix.Rotation(math.radians(a), 3, Vector(ex))).T)[:, 2].min()
+        cai = nome in DEITADO and DEITADO[nome][0] <= g <= DEITADO[nome][1]
+        if z(0) >= .004 and not cai: continue
+        a = 0
+        if z(0) < .004: a = next((k for k in range(1, 80) if z(k) >= .004), 80)
+        else: a = -next((k for k in range(1, 60) if z(-k) < .004), 1) + 1
+        if a: c = Matrix.Translation(m.head); m.matrix = c @ Matrix.Rotation(math.radians(a), 4, Vector(ex)) @ c.inverted() @ m.matrix; m.keyframe_insert("rotation_quaternion", frame=1 + 2 * g, group="hand_r"); print("ESPADA %-12s quadro %2d gira %d graus" % (nome, g, a))
 
 
 def apoia(PB, pecas, osso):
@@ -124,6 +166,9 @@ def depois(arm, feitas):
         for g in range(n):
             sc.frame_set(1 + 2 * g)
             for b in ("foot_l", "foot_r") + (("hand_l",) if nome == "crouch_kick" else ()): apoia(PB, pecas, b); PB[b].keyframe_insert("rotation_quaternion", frame=1 + 2 * g, group=b)
+        for l, n_ in ((-1, "asa_l"), (1, "asa_r")):      # como as bocas: toda ação grava, para não herdar a pose da anterior
+            for g in range(n): PB[n_].rotation_mode = "QUATERNION"; PB[n_].rotation_quaternion = Quaternion((0, 1, 0), math.radians(78 * l * lerp(ASAS.get(nome, [(0, 0)]), g))); PB[n_].keyframe_insert("rotation_quaternion", frame=1 + 2 * g, group=n_)
+        act["chao"] = "livre"; no_chao(arm, nome, n)
         # onde está a base das fitas em cada quadro do jogo
         base = []
         for g in range(n): sc.frame_set(1 + 2 * g); m = PB["spine_01"].matrix; q = m.to_quaternion() @ RQ["spine_01"].inverted(); y = q @ Vector((0, 1, 0)); base.append((fitas[1][0].head.copy(), math.atan2(y.z, y.y)))

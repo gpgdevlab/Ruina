@@ -19,6 +19,7 @@ const CHAO_TELA_MAX := 263.0   # com alguém no chão, o chão não desce abaixo
 const CAM_Y_MIN := -141.0      # o quanto os palcos aguentam subir (testado nos 5 palcos)
 const INICIO_X := 70.0         # cada lutador começa a 70 px do centro
 const MEIA_LARGURA := 25.0     # meia largura do corpo para o empurrão entre os dois
+const EMPURRA_MAX := 16.0      # quanto os dois se afastam por quadro, no máximo, quando se sobrepõem (px)
 const ROUNDS_PRA_VENCER := 2
 const ROUNDS_MAX := 5           # empates seguidos (tempo igual / KO duplo) não deixam a partida durar para sempre
 const TEMPO_ROUND := 99.0
@@ -230,6 +231,7 @@ func _comecar_round() -> void:
 	var final: bool = vitorias[0] == ROUNDS_PRA_VENCER - 1 and vitorias[1] == ROUNDS_PRA_VENCER - 1
 	cam_x = 0.0; cam_y = CAM_Y
 	_atualizar_camera(0.0, true)
+	if _cortina: _cobrir(0.0, 0.22)
 	# palco com abertura própria (scripts/chegada.gd): só no 1º round de cada partida, fora do soak e do treino
 	if round_atual == 1 and vitorias == [0, 0] and soak == 0 and not Personagens.treino and not _sem_chegada \
 			and not cenario.dados_chegada().is_empty():
@@ -409,8 +411,22 @@ func _sequencia_fim() -> void:
 		if fim_de_partida and campeao: _mostrar("%s VENCE" % campeao.dados["nome"])
 		elif fim_de_partida: _mostrar("EMPATE")
 		elif vencedor: _mostrar("")
-	if t_estado > (7.0 if fim_de_partida else 4.6) and not Passinho.segurando(vencedor):
-		_proximo_round()
+	if t_estado > (7.0 if fim_de_partida else 4.6) and (_passos_fim == 3 or not Passinho.segurando(vencedor)):   # já apagando: a dança não segura
+		if soak > 0: _proximo_round(); return
+		if _passos_fim < 3: _passos_fim = 3; _cobrir(1.0, 0.14)
+		elif _cortina.color.a > 0.99: _proximo_round()
+
+var _cortina: ColorRect
+var _tw_cortina: Tween
+## apaga e acende o palco na troca de round (a barra de vida continua acesa). Sem isso quem estava caído aparecia de pé
+## no lugar inicial num quadro só
+func _cobrir(alvo: float, dur: float) -> void:
+	if _cortina == null:
+		var c := CanvasLayer.new(); c.layer = 9; add_child(c)
+		_cortina = ColorRect.new(); _cortina.size = Vector2(480, 270); _cortina.color = Color(0.03, 0.02, 0.06, 0.0)
+		_cortina.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.add_child(_cortina)
+	if _tw_cortina: _tw_cortina.kill()
+	_tw_cortina = create_tween(); _tw_cortina.tween_property(_cortina, "color:a", alvo, dur)
 
 func _proximo_round() -> void:
 	if soak > 0 and _soak_round_fim(): return
@@ -442,6 +458,8 @@ func _separar() -> void:
 	var a := 0.5; var b := 0.5
 	if p1.position.x - s * falta * 0.5 < -l or p1.position.x - s * falta * 0.5 > l: a = 0.0; b = 1.0
 	if p2.position.x + s * falta * 0.5 < -l or p2.position.x + s * falta * 0.5 > l: a = 1.0; b = 0.0
+	# quem cai em cima do outro escorrega para o lado em uns quadros; antes os dois pulavam até 25 px de uma vez
+	falta = minf(falta, EMPURRA_MAX if a == 0.5 else EMPURRA_MAX * 0.75)
 	p1.position.x = clampf(p1.position.x - s * falta * a, -l, l)
 	p2.position.x = clampf(p2.position.x + s * falta * b, -l, l)
 
