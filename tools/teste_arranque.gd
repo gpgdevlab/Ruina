@@ -27,14 +27,14 @@ func _limpa() -> void:
 		for t in ["esq", "dir", "cima", "baixo", "jab", "direto", "chute", "chute_alto"]: Input.action_release(j + t)
 	solta.clear()
 func _caso(rival: String, g: String) -> void:
-	_limpa(); main.tempo_round = 99.0; main.estado = "luta"
+	_limpa(); main.tempo = 99.0; main.estado = "luta"
 	var p1 = main.p1; var p2 = main.p2
 	p1.reiniciar(-70.0); p2.reiniciar(70.0)
 	for k in 20: await physics_frame
 	var v1: float = p1.vida; var v2: float = p2.vida; var livres := []; var solto := -1; var ant := ""; var arr := 0; var ant1 := ""
 	var golpes := 0; var preso := 0; var n := int(seg * 60.0); var ant_v1 := v1; var dado := 0.0; var levado := 0.0; var ultimo := -9
 	for q in n:
-		main.tempo_round = 99.0
+		main.tempo = 99.0
 		for s in solta.duplicate():
 			if q >= s[0]: Input.action_release(s[1]); solta.erase(s)
 		var fr: float = signf(p2.position.x - p1.position.x)

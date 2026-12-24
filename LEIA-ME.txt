@@ -19,6 +19,8 @@ Tem skins, modo história, palcos, teclas editáveis e controle de Xbox/PlayStat
 - Gancho: o botão de gancho (P1: O), ou baixo + soco forte (P1: S + K). Levanta o rival e tira do ar quem vem pulando. Se for defendido, você fica aberto.
 - Sequências: aperte o próximo golpe enquanto o anterior ainda está batendo. Fraco emenda em forte, forte pode levantar, e quem foi
   levantado ainda leva mais um golpe (segure para cima para subir atrás). Cada golpe seguido tira menos vida que o anterior.
+- Repetir não prende: se você recomeça a bater sem o rival ter tido um respiro (um terço de segundo), a terceira sequência é a última.
+  O golpe que acerta derruba, e o defendido empurra os dois para longe e tira a sua vez.
 - Especial tem recarga: depois de usar um, ele leva 2 segundos para voltar (o outro continua livre). As fichas embaixo da barra de
   defesa mostram: amarela = pronto, enchendo = recarregando, vermelha = você pediu antes da hora.
 - Golpe que acerta também emenda em especial. Alcance custa tempo: arma comprida bate de longe, mas demora mais para sair.
@@ -26,7 +28,7 @@ Tem skins, modo história, palcos, teclas editáveis e controle de Xbox/PlayStat
 - Guarda: a barra fina embaixo do nome gasta a cada golpe defendido e volta sozinha. Se zerar, a guarda quebra e você fica tonto.
 - Defesa perfeita: comece a segurar para trás bem na hora em que o golpe chega (até 6 quadros antes; Sael tem mais tempo). Um anel branco e um
   som de sino avisam que saiu: não gasta guarda e você age antes do rival. Treine com o boneco no modo ATACA.
-- Arranque: dois toques para a frente ou para trás. O da frente leva 1 segundo para voltar, então escolha a hora de entrar.
+- Arranque: dois toques para a frente ou para trás. O da frente vai longe, mas leva 1,4 segundo para voltar: escolha a hora de entrar.
 - Repelir: defendendo, frente + soco forte (P1: D + K). Empurra o rival para longe e quase não tira vida. Custa 40% da guarda (a marca na barra)
   e, se o rival defender ou sair da frente, você fica aberto.
 - Rolar ao levantar: caído, segure para trás. Você sai rolando para longe, mas fica aberto no fim da rolada. Trás + baixo levanta no lugar.
