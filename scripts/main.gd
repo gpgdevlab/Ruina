@@ -132,6 +132,7 @@ func _cenario() -> void:
 	_musica_da_luta()
 
 func _lutadores(roteiro1: Array, roteiro2: Array) -> void:
+	Memoria.manter_so([Personagens.p1, Personagens.p2])
 	p1 = Lutador_.new(); p1.jogador = 1; p1.name = "P1"; p1.personagem = Personagens.p1
 	p2 = Lutador_.new(); p2.jogador = 2; p2.name = "P2"; p2.personagem = Personagens.p2
 	# mesmo personagem E mesma roupa dos dois lados: P2 com outro tom
@@ -149,6 +150,7 @@ func _lutadores(roteiro1: Array, roteiro2: Array) -> void:
 		p.limite_x = ARENA - 16.0
 		p.distancia_max = 400.0
 		add_child(p)
+		LuzPropria.preparar(p.boneco)
 		p.acertou.connect(_ao_acertar)
 		p.nocauteado.connect(_ao_nocaute)
 		p.pousou.connect(_ao_pousar)

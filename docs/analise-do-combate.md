@@ -68,7 +68,7 @@ Mesmos 24 confrontos, 6 rounds cada, CPU contra CPU, antes e depois.
 |---|---|---|
 | Golpes defendidos | 28% | 26% |
 | Duração do round | 41,8 s | 41,7 s |
-| Repelir | não existia | 0,66 por round (94 acertos em 95) |
+| Repelir | não existia | 0,66 por round (94 acertos em 95 tentativas) |
 | Quem levanta e rola para longe | não existia | 373 de 1020 (37%) |
 | Quem apanha assim que levanta | 13% | 11% |
 
