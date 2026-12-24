@@ -11,9 +11,10 @@ const W := 480
 const H := 270
 const COL_X := [114, 200, 290, 376]     # P1 teclado, P1 controle, P2 teclado, P2 controle
 const COL_W := 84
-const LIN_Y := 78
-const LIN_H := 13
-const N_LIN := 13                        # 8 ações + MÚSICA + EFEITOS + TELA + PADRÃO + VOLTAR
+const LIN_Y := 76
+const LIN_H := 11
+const N_AC := 10                         # ações (CTRL.ACOES); depois vêm MÚSICA, EFEITOS, TELA, PADRÃO e VOLTAR
+const N_LIN := N_AC + 5
 
 var ui: Control
 var linha := 4
@@ -70,13 +71,13 @@ func _input(ev: InputEvent) -> void:
 		"cima": linha = posmod(linha - 1, N_LIN); Som.tela("mover")
 		"baixo": linha = posmod(linha + 1, N_LIN); Som.tela("mover")
 		"esq":
-			if linha < 8: coluna = posmod(coluna - 1, 4); Som.tela("mover")
-			elif linha < 10: _volume(-0.1)
-			elif linha == 10: _tela(-1)
+			if linha < N_AC: coluna = posmod(coluna - 1, 4); Som.tela("mover")
+			elif linha < N_AC + 2: _volume(-0.1)
+			elif linha == N_AC + 2: _tela(-1)
 		"dir":
-			if linha < 8: coluna = posmod(coluna + 1, 4); Som.tela("mover")
-			elif linha < 10: _volume(0.1)
-			elif linha == 10: _tela(1)
+			if linha < N_AC: coluna = posmod(coluna + 1, 4); Som.tela("mover")
+			elif linha < N_AC + 2: _volume(0.1)
+			elif linha == N_AC + 2: _tela(1)
 		"volta": Som.tela("voltar"); _sair()
 		"ok": _escolher()
 
@@ -100,28 +101,28 @@ func _navegacao(ev: InputEvent) -> String:
 			JOY_BUTTON_B, JOY_BUTTON_BACK: return "volta"
 	return ""
 
-## MÚSICA (linha 8) e EFEITOS (linha 9): esquerda/direita mudam de 10 em 10%
+## MÚSICA e EFEITOS: esquerda/direita mudam de 10 em 10%
 func _volume(d: float) -> void:
-	if linha == 8:
+	if linha == N_AC:
 		Som.definir_volume("musica", Som.vol_musica + d)
 	else:
 		Som.definir_volume("efeitos", Som.vol_efeitos + d)
-	Som.tocar("golpes/chute_fraco" if linha == 9 else "telas/mover", 0.0, 0.0)
+	Som.tocar("golpes/chute_fraco" if linha == N_AC + 1 else "telas/mover", 0.0, 0.0)
 
-## TELA (linha 10): janela, janela cheia (sem borda) ou tela cheia; vale na hora e fica salvo
+## TELA: janela, janela cheia (sem borda) ou tela cheia; vale na hora e fica salvo
 func _tela(d: int) -> void:
 	Tela.definir(Tela.modo + d)
 	Som.tela("mover")
 
 func _escolher() -> void:
-	if linha == 8 or linha == 9:
+	if linha == N_AC or linha == N_AC + 1:
 		Som.tela("nao"); _avisar("USE ESQUERDA E DIREITA PARA O VOLUME"); return
-	if linha == 10:
+	if linha == N_AC + 2:
 		_tela(1); return
 	Som.tela("ok")
-	if linha == 11:
+	if linha == N_AC + 3:
 		Controles.restaurar(); _avisar("TUDO VOLTOU AO PADRÃO"); return
-	if linha == 12:
+	if linha == N_AC + 4:
 		_sair(); return
 	if _e_controle():
 		if linha < 4:
@@ -220,10 +221,10 @@ func _desenhar() -> void:
 				CTRL.desenhar_botao(ui, CZ._f(CZ.P), ix, y - 1, j, b)
 				if iw == 11: _txt(ix + 15, y + 7, nome, cor)
 	# volume (barra de 10 gomos) e modo de tela
-	_r(12, LIN_Y + 8 * LIN_H, W - 24, 1, CZ.TINTA2)
+	_r(12, LIN_Y + N_AC * LIN_H, W - 24, 1, CZ.TINTA2)
 	for k in 3:
-		var y := LIN_Y + 8 * LIN_H + 4 + k * 12
-		var sel := linha == 8 + k
+		var y := LIN_Y + N_AC * LIN_H + 4 + k * 12
+		var sel := linha == N_AC + k
 		if sel: CZ.faixa(ui, 138, y - 1, 226, 12, CZ.AMA, 4)
 		var cor := CZ.TINTA if sel else CZ.OSSO
 		_txt(150, y + 7, ["MÚSICA", "EFEITOS", "TELA"][k], cor)
@@ -240,14 +241,14 @@ func _desenhar() -> void:
 	# PADRÃO e VOLTAR
 	for k in 2:
 		var s: String = ["RESTAURAR O PADRÃO", "VOLTAR"][k]
-		var y := LIN_Y + 8 * LIN_H + 41 + k * 15
-		var sel := linha == 11 + k
+		var y := LIN_Y + N_AC * LIN_H + 40 + k * 14
+		var sel := linha == N_AC + 3 + k
 		if sel: CZ.faixa(ui, W / 2 - CZ.larg(CZ.M, s) / 2 - 20, y, CZ.larg(CZ.M, s) + 34, 15, CZ.AMA, 6)
 		CZ.txt(ui, CZ.M, W / 2, y + 12, s, CZ.TINTA if sel else CZ.OSSO, 0)
 	# dica / aviso
 	var dica := "SETAS  ESCOLHEM    ENTER  TROCA    ESC  VOLTA"
-	if linha == 10: dica = "ESQUERDA E DIREITA  MUDAM A TELA    F11  TELA CHEIA    ESC  VOLTA"
-	elif linha in [8, 9]: dica = "ESQUERDA E DIREITA  MUDAM O VOLUME    ESC  VOLTA"
+	if linha == N_AC + 2: dica = "ESQUERDA E DIREITA  MUDAM A TELA    F11  TELA CHEIA    ESC  VOLTA"
+	elif linha in [N_AC, N_AC + 1]: dica = "ESQUERDA E DIREITA  MUDAM O VOLUME    ESC  VOLTA"
 	if esperando: dica = "APERTE UM BOTÃO OU GATILHO DO CONTROLE    ESC  CANCELA" if _e_controle() else "APERTE A NOVA TECLA    ESC  CANCELA"
 	CZ.dica(ui, aviso if t_aviso > 0.0 else dica, CZ.AMA if t_aviso > 0.0 else CZ.OSSO)
 

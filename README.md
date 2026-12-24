@@ -49,12 +49,13 @@ As cinco versões do Kobar: normal, Futurista, Arpoador, Manto do Reino e Traves
 | Andar, pular e agachar | `A` `D` `W` `S` | Setas |
 | Soco fraco e forte | `J` `K` | `Num 1` `Num 2` |
 | Chute fraco e forte | `U` `I` | `Num 4` `Num 5` |
-| Gancho (levanta o rival e tira do ar quem pula) | `S` + `K` | `Baixo` + `Num 2` |
+| Gancho (levanta o rival e tira do ar quem pula) | `O` (ou `S` + `K`) | `Num 6` (ou `Baixo` + `Num 2`) |
 | Defender | Segurar para trás | Segurar para trás |
 | Defesa perfeita (não gasta guarda e deixa você bater primeiro) | Começar a segurar para trás bem na hora do golpe | Igual |
 | Repelir (defendendo: afasta o rival, custa guarda) | `D` + `K` | `Esquerda` + `Num 2` |
 | Rolar para trás ao levantar | Caído, segurar para trás | Igual |
-| Agarrar (perto do rival) | Frente + `K` | Frente + `Num 2` |
+| Agarrar (perto do rival) | `L` (ou frente + `K`) | `Num 3` (ou frente + `Num 2`) |
+| Arranque | Dois toques para a frente ou para trás | Igual |
 | Trocar a roupa (na escolha) | `K` | `Num 2` |
 
 Para emendar uma sequência, aperte o próximo golpe enquanto o anterior ainda está batendo. `Esc` pausa e `F11` alterna a tela

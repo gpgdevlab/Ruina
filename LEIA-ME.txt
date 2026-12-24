@@ -7,14 +7,16 @@ Tem skins, modo história, palcos, teclas editáveis e controle de Xbox/PlayStat
 - OPÇÕES > CONTROLES: troque qualquer tecla do teclado e os botões de golpe do controle dos dois jogadores.
   Enter numa célula e aperte a nova tecla/botão (Esc cancela). Se a tecla já era usada, as duas trocam de lugar.
   "Restaurar o padrão" volta tudo ao original. Fica salvo sozinho.
-- Teclado (padrão) P1: A/D andam, W pula, S agacha, J/K socos, U/I chutes, segurar para trás defende.
-  P2: setas e Num 1/2/4/5. Especiais: veja ESPECIAIS abaixo. Esc pausa (continuar, recomeçar a luta ou sair para o menu), F5 reinicia, F11 tela cheia.
+- Teclado (padrão) P1: A/D andam, W pula, S agacha, J/K socos, U/I chutes, L agarrão, O gancho, segurar para trás defende.
+  P2: setas, Num 1/2 socos, Num 4/5 chutes, Num 3 agarrão, Num 6 gancho. Especiais: veja ESPECIAIS abaixo. Esc pausa (continuar, recomeçar a luta ou sair para o menu), F5 reinicia, F11 tela cheia.
 - Controle (Xbox, PS4/PS5 e genéricos): o 1º conectado é do P1, o 2º do P2. Direcional ou analógico andam;
-  padrão Xbox X/Y socos, A/B chutes (PlayStation: quadrado/triângulo socos, cruz/bola chutes). Start pausa.
+  padrão Xbox X/Y socos, A/B chutes, RB agarrão, RT gancho (PlayStation: quadrado/triângulo socos, cruz/bola chutes, R1 agarrão, R2 gancho).
+  Start pausa.
   Pode desconectar e reconectar no meio da luta: o controle volta para o mesmo jogador.
   Os nomes e ícones dos botões aparecem certos para Xbox ou PlayStation.
-- Agarrão: colado no outro, frente + soco forte (P1: D + K). Quem é agarrado escapa apertando soco forte logo em seguida.
-- Gancho: baixo + soco forte (P1: S + K). Levanta o rival e tira do ar quem vem pulando. Se for defendido, você fica aberto.
+- Agarrão: colado no outro, o botão de agarrão (P1: L), ou frente + soco forte (P1: D + K). Quem é agarrado escapa apertando agarrão ou soco
+  forte logo em seguida. O botão de longe agarra o vento e deixa você aberto.
+- Gancho: o botão de gancho (P1: O), ou baixo + soco forte (P1: S + K). Levanta o rival e tira do ar quem vem pulando. Se for defendido, você fica aberto.
 - Sequências: aperte o próximo golpe enquanto o anterior ainda está batendo. Fraco emenda em forte, forte pode levantar, e quem foi
   levantado ainda leva mais um golpe (segure para cima para subir atrás). Cada golpe seguido tira menos vida que o anterior.
 - Especial tem recarga: depois de usar um, ele leva 2 segundos para voltar (o outro continua livre). As fichas embaixo da barra de
@@ -24,6 +26,7 @@ Tem skins, modo história, palcos, teclas editáveis e controle de Xbox/PlayStat
 - Guarda: a barra fina embaixo do nome gasta a cada golpe defendido e volta sozinha. Se zerar, a guarda quebra e você fica tonto.
 - Defesa perfeita: comece a segurar para trás bem na hora em que o golpe chega (até 6 quadros antes; Sael tem mais tempo). Um anel branco e um
   som de sino avisam que saiu: não gasta guarda e você age antes do rival. Treine com o boneco no modo ATACA.
+- Arranque: dois toques para a frente ou para trás. O da frente leva 0,75 segundo para voltar, então escolha a hora de entrar.
 - Repelir: defendendo, frente + soco forte (P1: D + K). Empurra o rival para longe e quase não tira vida. Custa 40% da guarda (a marca na barra)
   e, se o rival defender ou sair da frente, você fica aberto.
 - Rolar ao levantar: caído, segure para trás. Você sai rolando para longe, mas fica aberto no fim da rolada. Trás + baixo levanta no lugar.

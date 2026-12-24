@@ -37,7 +37,8 @@ func _montar() -> void:
 		else: casos.append({"tipo": "levanta", "seq": cam})
 	casos.append({"tipo": "arranque", "dir": 1}); casos.append({"tipo": "arranque", "dir": -1})
 	casos.append({"tipo": "perfeita"}); casos.append({"tipo": "normal"}); casos.append({"tipo": "rapido"})
-	for r in ["repelir", "repelir_longe", "repelir_sem_guarda", "repelir_perfeita", "rolar", "rolar_baixo"]: casos.append({"tipo": r})
+	for r in ["repelir", "repelir_longe", "repelir_sem_guarda", "repelir_perfeita", "rolar", "rolar_baixo", "arranque_repete",
+			"botao_gancho", "botao_agarrao", "botao_agarrao_longe", "botao_fuga", "agarrao_antigo"]: casos.append({"tipo": r})
 
 func _caminho(cad: Dictionary, alvo: String, mini_: int) -> Array:
 	var fila := []
@@ -57,7 +58,7 @@ func _aperta(g: String) -> void:
 
 func _proximo() -> void:
 	ic += 1; f = 0; passo = 0; avisos.clear()
-	for a in ["p1_esq", "p1_dir", "p1_cima", "p1_baixo", "p1_jab", "p1_direto", "p1_chute", "p1_chute_alto"]: Input.action_release(a)
+	for a in ["p1_esq", "p1_dir", "p1_cima", "p1_baixo", "p1_jab", "p1_direto", "p1_chute", "p1_chute_alto", "p1_agarrao", "p1_gancho"]: Input.action_release(a)
 	solta.clear()
 	if ic >= casos.size():
 		print("COMBATE %s (%s): %d/%d ok %s" % [id, main.p1.estilo["nome"], n_ok, casos.size(), "" if ruins.is_empty() else "RUIM " + str(ruins)]); quit(); return
@@ -112,6 +113,26 @@ func _v() -> void:
 			if f in [15, 21]: Input.action_release(a)
 			if p1.estado == "arranque": c["foi"] = true
 			if f == 60: _fim(c.get("foi", false) and absf(p1.position.x - c["x"]) > 35.0, "arranque %d andou %.0f" % [c["dir"], p1.position.x - c["x"]])
+		"arranque_repete":      # dedo no tempo perfeito: em 3 s só cabem 4 arranques para a frente; para trás logo depois dele, pode
+			if f == 1: p1.reiniciar(-180.0); p2.reiniciar(180.0)
+			if f >= 10 and f < 190: p1._pede_arranque = 1; p1._pede_t = p1._relogio
+			if f == 10 + 4 * 45: p1._pede_arranque = -1; p1._pede_t = p1._relogio
+			if p1.estado == "arranque" and c.get("ant", "") != "arranque": c["n%d" % p1._arr_dir] = int(c.get("n%d" % p1._arr_dir, 0)) + 1
+			c["ant"] = p1.estado
+			if f == 215: _fim(c.get("n1", 0) in [4, 5], "arranques em 3 s: %d" % c.get("n1", 0))
+		"botao_gancho", "botao_agarrao", "botao_agarrao_longe", "botao_fuga", "agarrao_antigo":
+			var tp: String = c["tipo"]
+			if f == 1: p1.reiniciar(-26.0 if tp != "botao_agarrao_longe" else -90.0); p2.reiniciar(26.0 if tp != "botao_agarrao_longe" else 90.0); c["v"] = p2.vida
+			if f == 20:
+				if tp == "agarrao_antigo": Input.action_press("p1_dir"); solta.append([24, "p1_dir"])
+				var bt: String = {"botao_gancho": "p1_gancho", "agarrao_antigo": "p1_direto"}.get(tp, "p1_agarrao")
+				Input.action_press(bt); solta.append([22, bt])
+			if tp == "botao_fuga" and p2.estado == "agarrado" and not c.has("pediu"): c["pediu"] = true; p2._buf = "agarrao"; p2._buf_t = p2._relogio
+			if tp == "botao_gancho" and p1.golpe_nome == ("gancho" if p1.boneco.tem("gancho") else "soco_baixo"): c["foi"] = true
+			if p1.estado == "agarrao": c["foi"] = true
+			if f == 110:
+				var tirou: float = c["v"] - p2.vida; var bom: bool = c.get("foi", false) and (tirou > 0.0) == (tp not in ["botao_agarrao_longe", "botao_fuga"])
+				_fim(bom and p1.estado in ["parado", "andando", "agachado"], "%s saiu=%s tirou=%.0f fim=%s %s" % [tp, c.get("foi", false), tirou, p1.estado, avisos])
 		"perfeita", "normal":
 			if f == 5: main.p2.ia.roteiro = ["direto", "parado"]; main.p2.ia._passo = -1
 			if c["tipo"] == "normal" and f == 5: Input.action_press("p1_esq"); Input.action_press("p1_baixo")

@@ -1,22 +1,25 @@
 extends Node
 ## Controles do jogo, montados por código e salvos em user://controles.cfg (editáveis em OPÇÕES).
-## Teclado: P1 A/D/W/S + J K U I; P2 setas + Num 1 2 4 5 (padrão; tudo pode ser trocado).
+## Teclado: P1 A/D/W/S + J K L U I O; P2 setas + Num 1 2 3 4 5 6 (padrão; tudo pode ser trocado).
 ## Controle físico (Xbox, PlayStation e genéricos): direcional e analógico esquerdo andam; os 4 golpes vão nos
-## botões de face (padrão X/Y/A/B no Xbox = quadrado/triângulo/cruz/bola no PlayStation) e podem ser trocados.
+## botões de face (padrão X/Y/A/B no Xbox = quadrado/triângulo/cruz/bola no PlayStation), o agarrão no RB/R1 e o gancho no
+## RT/R2; todos podem ser trocados.
 ## Cada jogador tem o seu controle: o 1º conectado é do P1, o 2º do P2. Desconectar e reconectar no meio do
 ## jogo (hot-plug) devolve o controle ao mesmo jogador, sem trocar os lados.
 ## Segurar "para trás" defende; agachado + trás defende baixo. Especial: ↓ ↘ → + soco.
 
-const ACOES := ["cima", "baixo", "esq", "dir", "jab", "direto", "chute", "chute_alto"]
-const GOLPES := ["jab", "direto", "chute", "chute_alto"]
+const ACOES := ["cima", "baixo", "esq", "dir", "jab", "direto", "chute", "chute_alto", "agarrao", "gancho"]
+const GOLPES := ["jab", "direto", "chute", "chute_alto", "agarrao", "gancho"]
 const NOME_ACAO := {"cima": "PULAR", "baixo": "AGACHAR", "esq": "ESQUERDA", "dir": "DIREITA",
-	"jab": "SOCO FRACO", "direto": "SOCO FORTE", "chute": "CHUTE FRACO", "chute_alto": "CHUTE FORTE"}
+	"jab": "SOCO FRACO", "direto": "SOCO FORTE", "chute": "CHUTE FRACO", "chute_alto": "CHUTE FORTE",
+	"agarrao": "AGARRÃO", "gancho": "GANCHO"}
 const TECLAS_PADRAO := {
-	1: {"cima": KEY_W, "baixo": KEY_S, "esq": KEY_A, "dir": KEY_D, "jab": KEY_J, "direto": KEY_K, "chute": KEY_U, "chute_alto": KEY_I},
-	2: {"cima": KEY_UP, "baixo": KEY_DOWN, "esq": KEY_LEFT, "dir": KEY_RIGHT, "jab": KEY_KP_1, "direto": KEY_KP_2, "chute": KEY_KP_4, "chute_alto": KEY_KP_5},
+	1: {"cima": KEY_W, "baixo": KEY_S, "esq": KEY_A, "dir": KEY_D, "jab": KEY_J, "direto": KEY_K, "chute": KEY_U, "chute_alto": KEY_I, "agarrao": KEY_L, "gancho": KEY_O},
+	2: {"cima": KEY_UP, "baixo": KEY_DOWN, "esq": KEY_LEFT, "dir": KEY_RIGHT, "jab": KEY_KP_1, "direto": KEY_KP_2, "chute": KEY_KP_4, "chute_alto": KEY_KP_5, "agarrao": KEY_KP_3, "gancho": KEY_KP_6},
 }
 # botão do controle: inteiro >= 0 = JoyButton; -1 = gatilho esquerdo; -2 = gatilho direito (são eixos no Godot)
-const BOTOES_PADRAO := {"jab": JOY_BUTTON_X, "direto": JOY_BUTTON_Y, "chute": JOY_BUTTON_A, "chute_alto": JOY_BUTTON_B}
+const BOTOES_PADRAO := {"jab": JOY_BUTTON_X, "direto": JOY_BUTTON_Y, "chute": JOY_BUTTON_A, "chute_alto": JOY_BUTTON_B,
+	"agarrao": JOY_BUTTON_RIGHT_SHOULDER, "gancho": -2}
 const GATILHO_E := -1
 const GATILHO_D := -2
 const ZONA_MORTA := 0.45
@@ -144,7 +147,7 @@ func definir_tecla(j: int, acao: String, tecla: int) -> void:
 	teclas[j][acao] = tecla
 	aplicar(); salvar()
 
-## mesmo esquema pros botões (só os 4 golpes; cada jogador tem o seu controle, então troca dentro do jogador)
+## mesmo esquema pros botões (só os golpes; cada jogador tem o seu controle, então troca dentro do jogador)
 func definir_botao(j: int, acao: String, botao: int) -> void:
 	var antigo: int = botoes[j][acao]
 	for a in GOLPES:
@@ -174,6 +177,24 @@ func _carregar() -> void:
 	for j in [1, 2]:
 		for a in ACOES: teclas[j][a] = int(cfg.get_value("p%d_teclado" % j, a, teclas[j][a]))
 		for a in GOLPES: botoes[j][a] = int(cfg.get_value("p%d_controle" % j, a, botoes[j][a]))
+	# arquivo salvo antes de existirem o agarrão e o gancho: se a tecla padrão deles já está em uso, pega uma livre
+	for j in [1, 2]:
+		for a in ["agarrao", "gancho"]:
+			if not cfg.has_section_key("p%d_teclado" % j, a): teclas[j][a] = _livre(teclas[j][a], [KEY_L, KEY_O, KEY_P, KEY_H, KEY_Y, KEY_N, KEY_M, KEY_B], _usadas(j, a))
+			if not cfg.has_section_key("p%d_controle" % j, a):
+				botoes[j][a] = _livre(botoes[j][a], [JOY_BUTTON_RIGHT_SHOULDER, GATILHO_D, JOY_BUTTON_LEFT_SHOULDER, GATILHO_E, JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_A, JOY_BUTTON_B],
+						GOLPES.filter(func(o): return o != a).map(func(o): return botoes[j][o]))
+
+## teclas ocupadas por outras ações dos dois jogadores
+static func _usadas(j: int, acao: String) -> Array:
+	var l := []
+	for jj in [1, 2]:
+		for a in ACOES: if not (jj == j and a == acao): l.append(teclas[jj][a])
+	return l
+
+static func _livre(quer: int, outras: Array, usadas: Array) -> int:
+	for k in [quer] + outras: if k not in usadas: return k
+	return quer
 
 # ---------------------------------------------------------------- nomes pra tela
 static func nome_tecla(tecla: int) -> String:
@@ -257,11 +278,12 @@ static func ler(j: int) -> Dictionary:
 	x = signf(x) if absf(x) > 0.02 else 0.0
 	y = signf(y) if absf(y) > 0.02 else 0.0
 	return {"x": x, "y": y, "jab": Input.is_action_just_pressed(n[4]), "direto": Input.is_action_just_pressed(n[5]),
-		"chute": Input.is_action_just_pressed(n[6]), "chute_alto": Input.is_action_just_pressed(n[7])}
+		"chute": Input.is_action_just_pressed(n[6]), "chute_alto": Input.is_action_just_pressed(n[7]),
+		"agarrao": Input.is_action_just_pressed(n[8]), "gancho": Input.is_action_just_pressed(n[9])}
 
 const _NOMES := {
-	1: [&"p1_esq", &"p1_dir", &"p1_cima", &"p1_baixo", &"p1_jab", &"p1_direto", &"p1_chute", &"p1_chute_alto"],
-	2: [&"p2_esq", &"p2_dir", &"p2_cima", &"p2_baixo", &"p2_jab", &"p2_direto", &"p2_chute", &"p2_chute_alto"],
+	1: [&"p1_esq", &"p1_dir", &"p1_cima", &"p1_baixo", &"p1_jab", &"p1_direto", &"p1_chute", &"p1_chute_alto", &"p1_agarrao", &"p1_gancho"],
+	2: [&"p2_esq", &"p2_dir", &"p2_cima", &"p2_baixo", &"p2_jab", &"p2_direto", &"p2_chute", &"p2_chute_alto", &"p2_agarrao", &"p2_gancho"],
 }
 
 ## F11 alterna a tela cheia em qualquer tela do jogo. Exclusiva: no Windows evita a composição da área de trabalho
