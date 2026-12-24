@@ -22,7 +22,7 @@ dano dos golpes não mudam. Quem luta com arma acerta com ela (osso `arma`), nã
 | `natural.py` | confere, em todos os quadros, pano que atravessa o corpo, volume que não existe, pano que sobe ou treme e olho saltado |
 | `thor_martelo.py` | Thor sem o martelo e o martelo girando sozinho |
 | `atlas.py` | pinta as roupas, monta as folhas do jogo e confere que os ossos não saíram do lugar |
-| `retrato.py` | retratos de 24, 32, 64 e 96 |
+| `retrato.py` | retratos de 24, 32, 64 e 96 (depois dele rode `../../desenho/gera_miniatura.sh`, que refaz os de 24 e 32 da maioria) |
 | `retrato_skins.py` | os mesmos retratos com as skins, sem renderizar de novo (`assets/retratos/<id>_<skin>_<n>.png`); rodar sempre que o retrato mudar |
 
 ## Ordem

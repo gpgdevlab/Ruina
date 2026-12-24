@@ -1,23 +1,35 @@
 """Guia de desenho tirada do modelo: o que é cada parte (material e peça), para onde a superfície olha, profundidade e onde cada luz bate.
-uso: python guia.py <modelo.blend> <ação:quadro> <yaw> <pitch> <largura em m> <dx> <dy> <giro> <saida.npz> [osso:x,y,z;osso:...]  (giros extras em graus, no eixo do mundo visto da câmera)"""
+uso: python guia.py <modelo.blend> <ação:quadro> <yaw> <pitch> <largura em m> <dx> <dy> <giro> <saida.npz> [osso:x,y,z;osso:...] [rosto [sem=peça]]  (giros extras em graus, no eixo do mundo visto da câmera)
+rosto = guia do retrato pequeno: o giro passa a ser contado a partir da cara, a imagem é quadrada e sai com os braços soltos ao lado do corpo, para nenhuma mão ou arma tapar a cara"""
 import bpy, sys, math, os, zlib
 import numpy as np
 from mathutils import Vector, Matrix
-b, pose, yaw, pit, esc, dx, dy, rol, sai = sys.argv[1:10]; yaw, pit, esc, dx, dy, rol = map(float, (yaw, pit, esc, dx, dy, rol)); EX = sys.argv[10] if len(sys.argv) > 10 else ""
-W, H = 928, 712
-bpy.ops.wm.open_mainfile(filepath=b); sc = bpy.context.scene; arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+b, pose, yaw, pit, esc, dx, dy, rol, sai = sys.argv[1:10]; yaw, pit, esc, dx, dy, rol = map(float, (yaw, pit, esc, dx, dy, rol)); EX = sys.argv[10] if len(sys.argv) > 10 else ""; ROSTO = "rosto" in sys.argv[11:]
+W, H = (1000, 1000) if ROSTO else (928, 712)
+bpy.ops.wm.open_mainfile(filepath=b); sc = bpy.context.scene
+for a in sys.argv[11:]:
+    if a.startswith("sem="): bpy.data.objects.remove(bpy.data.objects[a[4:]])
+arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
 ac, q = pose.split(":"); act = bpy.data.actions[ac]; arm.animation_data_create(); arm.animation_data.action = act
 try: arm.animation_data.action_slot = act.slots[0]
 except Exception: pass
 sc.frame_set(int(q)); bpy.context.view_layer.update()
+if ROSTO:      # a câmera segue a cara: todo mundo no mesmo ângulo, com os dois olhos à vista
+    pb = arm.pose.bones["head"]; f = (pb.matrix.to_3x3() @ pb.bone.matrix_local.to_3x3().inverted()) @ Vector((0, -1, 0)); yaw = math.degrees(math.atan2(f.x, -f.y)) - yaw; pit = max(-12, min(8, math.degrees(math.asin(f.normalized().z)) * .5 + pit)); print("CARA", round(yaw), round(pit))
 y, t = math.radians(yaw), math.radians(pit); d = Vector((math.sin(y) * math.cos(t), -math.cos(y) * math.cos(t), math.sin(t)))
 m = d.to_track_quat("Z", "Y").to_matrix().to_4x4() @ Matrix.Rotation(math.radians(rol), 4, "Z"); r, u = m.col[0].xyz.copy(), m.col[1].xyz.copy()
-if EX:
+if EX or ROSTO:
     arm.animation_data.action = None      # solta a animação: a pose fica e dá para girar os ossos
-    for e in EX.split(";"):
+    for e in filter(None, EX.split(";")):
         o, v = e.split(":"); a = [math.radians(float(x)) for x in v.split(",")]; pb = arm.pose.bones[o]; M = arm.matrix_world @ pb.matrix; c = M.translation.copy()
         R = Matrix.Rotation(a[2], 4, d) @ Matrix.Rotation(a[1], 4, u) @ Matrix.Rotation(a[0], 4, r)
         pb.matrix = arm.matrix_world.inverted() @ (Matrix.Translation(c) @ R @ Matrix.Translation(-c) @ M); bpy.context.view_layer.update()
+if ROSTO:
+    A = arm.matrix_world; onde = lambda o: A @ arm.pose.bones[o].head; meio_ = (onde("upperarm_l") + onde("upperarm_r")) / 2
+    for s in "lr":
+        fora = onde("upperarm_" + s) - meio_; fora.z = 0; fora.normalize()
+        for o, f, a in (("upperarm_", "lowerarm_", .20), ("lowerarm_", "hand_", .06)):
+            pb = arm.pose.bones[o + s]; c = onde(o + s); q_ = (onde(f + s) - c).rotation_difference(fora * a - Vector((0, 0, 1))); pb.matrix = A.inverted() @ (Matrix.Translation(c) @ q_.to_matrix().to_4x4() @ Matrix.Translation(-c) @ A @ pb.matrix); bpy.context.view_layer.update()
 h = arm.matrix_world @ arm.pose.bones["head"].head; m.translation = h + d * 10 + r * dx + u * dy
 for o in list(bpy.data.objects):
     if o.type in ("LIGHT", "CAMERA"): bpy.data.objects.remove(o)

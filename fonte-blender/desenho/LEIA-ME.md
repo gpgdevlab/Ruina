@@ -9,6 +9,7 @@ O modelo 3D entra apenas como **guia de pose e proporção** (o que é cada part
 - `estilo.py`: as regras do desenho. `contraluz` é a tela de VS, `poente` é a tela de fim.
 - `desenha.py`: junta tudo e grava os PNG. As cores vêm da paleta do sprite (`../modelagem/pxchar_*.py`).
 - `gera.sh`: faz tudo de uma vez.
+- `miniatura.py` e `gera_miniatura.sh`: os retratos pequenos (veja abaixo).
 
 O modelo precisa estar com a física de roupa e cabelo pronta: rode antes `../animacao/remodelagem/pano.py` no `.blend` de `../modelos`.
 
@@ -18,6 +19,14 @@ O modelo precisa estar com a física de roupa e cabelo pronta: rode antes `../an
 | `<id>_noite.png` | VS, lado direito (o jogo espelha) |
 | `<id>_fim.png` | tela de fim da história, já na posição |
 | `<id>_<skin>_sol.png`, `_noite`, `_fim` | o mesmo, com a skin escolhida |
+
+## Retratos pequenos
+
+`assets/retratos/<id>[_<skin>]_32.png` (escolha de lutador) e `_24.png` (barra de vida e história) são desenhados direto no tamanho final. Reduzir o desenho grande ou o sprite dava ruído, mão na frente da cara e cabeça de tamanhos diferentes.
+
+A guia deles é `guia.py ... rosto`: câmera no rosto, braços soltos e nada tapando a cara. Para mudar um, mexa em `QUADRO` (enquadramento) e `OLHO` em `miniatura.py`. `gera_miniatura.sh <python com bpy> <modelos> <guias do rosto> thor:todas` refaz os do Thor.
+
+Morrowen, Hexagor, Quillon, Nyra, Sael e Cassio ainda usam os de `../animacao/remodelagem/retrato.py`, que já eram limpos.
 
 ## Skins
 
