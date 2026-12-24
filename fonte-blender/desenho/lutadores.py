@@ -27,7 +27,7 @@ POSE = {
     "vaelor":   ("idle:0", -38, -8, 1.00, .08, -.02, 0, ""),       # espada de fogo
     "vespera":  ("victory:43", -38, -4, 1.00, -.04, .05, 0, "upperarm_l:0,0,-62;lowerarm_l:0,0,30"),      # asa aberta atrás, a mão chamando
     "ysolde":   ("idle:0", -38, -6, .84, .03, .00, 0, ""),         # a runa do punho na frente: o juramento
-    "kobar":    ("idle:0", -40, -6, .96, .08, .02, 0, "lanca:0,0,12"),        # de lado, a lâmina com o vinco aceso apontada para a frente
+    "kobar":    ("kick_round:5", -40, -6, 1.02, .05, .055, 0, ""),        # as duas mãos na lança em pé, a lâmina com o vinco aceso ao lado do rosto
 }
 CORTE = {"cassio": (116, 150, .07), "thor": (116, 146, .07)}      # por onde o golpe do logo corta o desenho: (x, y, inclinação)
 # na tela de fim o lutador fica da cor do céu; só isto guarda a cor própria
@@ -49,6 +49,7 @@ ALMA_SKIN = {
     ("quillon", "futurista"): ("engrenagem", "engrenagem_n"), ("thallow", "futurista"): ("porcelana",), ("thallow", "tesouro"): ("porcelana",), ("odrane", "futurista"): ("coral", "alga"), ("odrane", "fossa"): ("coral", "alga"),
     ("vessra", "futurista"): ("lenco",), ("vessra", "noite_dunas"): ("lenco",), ("varko", "futurista"): ("pano", "forro"), ("varko", "propria"): ("pano", "forro"), ("sael", "futurista"): ("la",), ("sael", "propria"): ("agua",),
     ("cassio", "futurista"): ("gravata", "forro"), ("cassio", "propria"): ("gravata", "forro"), ("thor", "futurista"): ("barra",), ("thor", "propria"): ("cabelo", "barba", "sobrancelha"),
+    ("kobar", "futurista"): ("jaqueta_e",), ("kobar", "pescador"): ("corda",), ("kobar", "manto"): ("linha", "lamina"), ("kobar", "gelo"): ("lamina", "lente"),
 }
 # quem é feito de um material só não tem detalhe para guardar: a cor da skin entra misturada com a do céu
 BANHO = {

@@ -21,6 +21,7 @@ for n_, c_ in dict(futurista=dict(traje=(.05, .06, .07), painel=(.10, .11, .13),
     pescador=dict(jaqueta=(.70, .16, .10), madeira=(.42, .28, .16), couro=(.14, .16, .19), forro=(.16, .09, .06)), gelo=dict(traje=(.10, .13, .20), painel=(.18, .24, .34), jaqueta=(.30, .46, .62), jaqueta_e=(.15, .26, .40), linha=(.90, .88, .84), faixa=(.86, .84, .80), lamina=(.62, .88, .98), madeira=(.55, .50, .46), sola=(.16, .16, .18)))[SK].items(): mat(n_, c_)
 troca(TRAJE, ('peca("gola_t", fora_de(GG, V(0, -.03, 1.58)', 'GG = gola(.12, .97, .010); peca("gola_t", fora_de(GG, EIXO'))
 MAT_ = {m.name.split("_", 1)[1]: m for m in bpy.data.materials if m.name.startswith("kobar_") and "." not in m.name}
+if SK == "futurista": pinta("Corpo", [pele, tra, pai_], lambda c, d: 1 if d == "neck_01" else cor_corpo(c, d))      # gola fechada até o queixo
 if NU or SK == "gelo":
     def cor_da_pele(c, d):
         if d in ("head", "neck_01"): return 0
@@ -51,8 +52,8 @@ if SK == "futurista":      # lados raspados; os dreads de cima vão para um coqu
     cordas("dreads_c", H); H = []
     for i in range(16):
         f = i * 2 * math.pi / 16; r = V(math.cos(f), math.sin(f), 0); H.append(dread(cubica(no, no + r * .034 + V(0, .015, .050), no + r * .058 + V(0, .055, .015), no + r * .052 + V(0, .090, -.13 - .11 * rg.random()), 12), .0112 * rg.uniform(.9, 1.15), i % 2, rg.uniform(.6, .8) if i % 4 == 0 else None, claro=.86 if i % 3 == 0 else 1.3))
-    fios("dreads", H, [cab, cac, pon, dob], linhas=5, prende=(1, .45, .10, .045, .03), bola_=(V(0, -.072, 1.752), .100), vento=.6, peso=1.25, dobra=.4)
-    peca("anel_c", [torno(no + V(0, -.004, -.004), V(0, .35, 1), [(-.013, .036), (-.010, .043), (.010, .043), (.013, .036)], 16)], dob, "head", True)
+    fios("dreads", H, [cab, cac, pon, lin], linhas=5, prende=(1, .45, .10, .045, .03), bola_=(V(0, -.072, 1.752), .100), vento=.6, peso=1.25, dobra=.4)
+    peca("anel_c", [torno(no + V(0, -.004, -.004), V(0, .35, 1), [(-.013, .036), (-.010, .043), (.010, .043), (.013, .036)], 16)], lin, "head", True)
     peca("visor", placa(np.array([[testa(az, 1.802 + dz + .008 * math.cos(math.radians(az)), .012) for az in np.linspace(-84, 84, 27)] for dz in (.011, 0, -.011)]), .007), [dob], "head", True); peca("visor_b", placa(np.array([[testa(az, 1.802 + dz + .008 * math.cos(math.radians(az)), .009) for az in np.linspace(-88, 88, 27)] for dz in (.018, 0, -.018)]), .007), [pai_], "head", True)
 elif SK == "pescador":      # tranças rentes, da testa à nuca, com as pontas soltas atrás
     touca_(.003); H = []
@@ -197,4 +198,5 @@ if SK == "pescador":      # arpão: haste de ferro com farpas e a corda amarrada
 if SK == "gelo":      # cristal que cresceu na ponta, com lascas
     pt += [anel(x, .024, .022, FA) for x in (-.5, -.1, .14, .28, .62)] + [anel(.69, .036, .030, FA), lamina([.70, .76, .84, .90, .96, 1.05], [.016, .042, .032, .036, .021, .001], [.014, .024, .019, .019, .012, .001], LA_)]
     pt += [tira([(.72, s * .012), ((.72 + x1) / 2, s * a1 * .55), (x1, s * a1)], [.020, .015, .001], .013, LA_) for s, x1, a1 in ((1, .87, .085), (-1, .83, .070), (1, .79, .062))]
-exec(compile(x_[i1:], "fecha", "exec"), g)
+# a mão de trás descansa no quadril: se a saia ou o casaco batesse nela, enroscava na coxa a cada recuo
+exec(compile(x_[i1:].replace("M.cfg.update({", 'M.cfg.update({"solta_do_braco": ["saia", "casaco"], "solta_da_mao": ["saia", "casaco"], '), "fecha", "exec"), g)

@@ -76,7 +76,7 @@ ESPECIAIS (cada lutador tem dois; os comandos valem olhando para a direita, do o
 - Cássio: Fora do Lugar (meia-lua frente + soco) tiro que teleporta o rival para o alto, e ele cai | Interrogatório (meia-lua frente + chute) cinco socos seguidos. Os botões de chute dele também são socos.
 - Thor: Mjolnir (meia-lua frente + soco) o martelo vai e volta | Queda do Trovão (meia-lua trás + soco, de perto) agarra e crava com um raio, não se defende. O chute forte dele é um golpe de martelo por baixo.
 - Hexagor: Punho Aurilo (meia-lua frente + soco) o punho sai voando e morde | Lâmina dos Seis (meia-lua trás + soco) as seis feras viram uma espada gigante: lenta e muito forte. Na abertura da partida as seis feras-robô chegam e se transformam nele (qualquer botão pula). Roupa exclusiva: Modo Furtivo. As skins Fóssil, Enxame, Maré e Hidra trocam as seis feras por outras (os golpes são os mesmos).
-- Kobar: Lança-Âncora (meia-lua frente + soco) a lança voa e fica cravada no chão; repetir o comando leva Kobar até ela, já golpeando, sem esperar a recarga | Dobra (meia-lua trás + soco) dobra o chão e traz o rival para perto da ponta.
+- Kobar: Lança-Âncora (meia-lua frente + soco) a lança voa e fica cravada no chão; repetir o comando leva Kobar até ela, já golpeando, sem esperar a recarga | Dobra (meia-lua trás + soco) dobra o chão e traz o rival para perto da ponta. As skins Futurista, Arpoador, Manto do Reino e Travessia no Gelo trocam a roupa, o cabelo e a lança (os golpes são os mesmos).
 - Os comandos aparecem também na tela de escolha.
 
 PALCO NOVO: O FEIXE CAÍDO

@@ -15,7 +15,7 @@ Para Windows 64 bits, sem instalar nada:
 ## O que tem no jogo
 - **24 lutadores**, cada um com dois golpes especiais próprios, e um chefe final
 - **11 estilos de luta**, do boxe à capoeira e à lança, cada um com as suas sequências e a sua vantagem
-- **Pelo menos três roupas por lutador.** No Varko e no Hexagor, algumas trocam até o bicho ou o robô inteiro, e a luta continua igual
+- **Pelo menos três roupas por lutador.** No Varko e no Hexagor, algumas trocam até o bicho ou o robô inteiro; no Kobar, a roupa, o cabelo e a lança. A luta continua igual
 - **22 cenários** animados, escolhidos num mapa com 6 planetas
 - **Especial com recarga curta:** o mesmo golpe leva 2 segundos para voltar, e o outro continua livre. As fichas embaixo da barra de defesa mostram quando
 - **Luz própria:** olhos, runas, lava e armas brilham em cenário escuro, e os especiais iluminam o chão e quem está perto
@@ -38,6 +38,10 @@ Para Windows 64 bits, sem instalar nada:
 As seis versões do Hexagor: normal, furtivo, Fóssil, Enxame, Maré e Hidra.
 
 ![As seis versões do Hexagor lado a lado](docs/skins.png)
+
+As cinco versões do Kobar: normal, Futurista, Arpoador, Manto do Reino e Travessia no Gelo.
+
+![As cinco versões do Kobar lado a lado](docs/skins_kobar.png)
 
 ## Comandos
 | Ação | Jogador 1 | Jogador 2 |
