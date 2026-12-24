@@ -235,7 +235,11 @@ var forca_esp := "forte"       # "fraco" | "forte" | "ambos" (os dois socos junt
 var armadilha: Node2D = null   # objeto do especial que fica no mundo (grade, semente, lanterna...): um por vez
 var main_ref: Node = null      # main.gd (cria os objetos dos especiais)
 var sem_especial_t := 0.0      # Grael: cúpula do silêncio (dele e de quem estava dentro)
-var espera_uso := {}           # índice do especial -> s até poder usar de novo (Palavra das Gerações)
+var espera_uso := {}           # índice do especial -> s até poder usar de novo
+## recarga leve, contada desde o começo do especial e separada por golpe: repetir o mesmo não vale, alternar os dois vale.
+## Especial com "espera_uso" próprio maior que isto usa o dele
+const RECARGA := 2.0
+var _negado := {}              # índice -> quando pediu e ainda recarregava (o placar pisca)
 var lento_t := 0.0             # Joia de Inverno defendida: anda mais devagar
 var frascos := 0               # Calyx: amostras (0..3)
 var bonus_roubo := false       # Thallow: brilho roubado (+30% no próximo golpe)
@@ -657,6 +661,7 @@ func _especial_pedido(b: String, no_ar_ := false) -> int:
 		elif e.has("comando_perto") and prio < 4 and oponente and absf(oponente.position.x - position.x) <= float(e["alcance"]) + float(e.get("passo", 0.0)) \
 				and _comando(e["comando_perto"]): melhor = k; prio = 4
 	if melhor >= 0:
+		if float(espera_uso.get(melhor, 0.0)) > 0.0: _negado[melhor] = _relogio
 		forca_esp = "fraco" if b in ["jab", "chute"] else "forte"
 		var outro := "direto" if b == "jab" else ("jab" if b == "direto" else "")
 		if outro != "" and _relogio - float(_t_aperto.get(outro, -9.0)) <= 0.07: forca_esp = "ambos"
@@ -685,6 +690,15 @@ func pode_especial(k: int) -> bool:
 		slot = "projetil"   # especial antigo (chefe)
 	if slot == "projetil" and projetil != null and is_instance_valid(projetil): return false
 	return true
+
+func tempo_recarga(k: int) -> float: return maxf(RECARGA, float(especiais[k].get("espera_uso", 0.0)))
+
+## para o placar: de 0 (acabou de usar) a 1 (pronto) em cada especial, e se o jogador acabou de pedir antes da hora
+func recargas() -> Array:
+	var r := []
+	for k in especiais.size():
+		r.append([1.0 - clampf(float(espera_uso.get(k, 0.0)) / tempo_recarga(k), 0.0, 1.0), _relogio - float(_negado.get(k, -9.0)) < 0.3])
+	return r
 
 func _botao() -> String:
 	if _buf != "" and _relogio - _buf_t <= BUFFER_BOTAO:
@@ -1242,7 +1256,7 @@ func _comecar_especial(k := 0) -> void:
 	golpe = {}; golpe_nome = "especial"; lancado = false; ja_acertou = false
 	_inv_p = 0.0; _inv_ativa = false
 	ef = {"no_ar": no_alto}
-	if esp.has("espera_uso"): espera_uso[esp_i] = float(esp["espera_uso"])
+	espera_uso[esp_i] = tempo_recarga(esp_i)
 	if conta_esp:
 		var c: Dictionary = contagem_esp.get_or_add(esp.get("esp_id", "?"), {"usos": 0, "acertos": 0, "defendidos": 0})
 		c["usos"] += 1
@@ -1906,7 +1920,7 @@ func reiniciar(x: float) -> void:
 	boneco.position.x = 0.0
 	_limpar_especial()
 	if armadilha and is_instance_valid(armadilha): armadilha.queue_free()
-	armadilha = null; sem_especial_t = 0.0; espera_uso = {}; lento_t = 0.0; frascos = 0; bonus_roubo = false
+	armadilha = null; sem_especial_t = 0.0; espera_uso = {}; _negado = {}; lento_t = 0.0; frascos = 0; bonus_roubo = false
 	preso_por = null; ef = {}; esp = especiais[0] if not especiais.is_empty() else esp
 	_fim_preso_visual()
 	boneco.t_max = -1.0

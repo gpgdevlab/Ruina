@@ -36,9 +36,8 @@ def gira(P, eixo, graus):
 def ruido(x, y, s=0):
     """manchas macias de -1 a 1, sem repetir à vista"""
     return (np.sin(x * .31 + y * .17 + s) + np.sin(x * -.19 + y * .37 + s * 2.3) + np.sin(x * .53 - y * .29 + s * 4.1) + np.sin(x * .11 + y * .71 + s * 1.7)) / 4
-def desenha(cena, W, H, ox, oy, pal, traco, corte=(.16, .36, .60, .82), luz=(-.45, .72, .53), prof=40, passos=44, chao=None, xadrez=0.):
-    """cena(P) -> [(distância, material)]; pal: {material: 5 tons, do escuro ao claro}; ox, oy: onde fica o (0, 0) na imagem.
-    chao: some abaixo desta altura.  xadrez: px de pontilhado logo acima do chão (o corpo que se desfaz na água). Devolve RGBA"""
+def traca(cena, W, H, ox, oy, luz=(-.45, .72, .53), prof=40, passos=44, chao=None):
+    """segue os raios até a peça e devolve por pixel: (ok, luz 0..1, material, profundidade, nomes dos materiais, normal)"""
     w, h = W * SS, H * SS; x = (np.arange(w) + .5) / SS - ox; y = oy - (np.arange(h) + .5) / SS; X, Y = np.meshgrid(x, y); X, Y = X.astype(np.float32), Y.astype(np.float32); t = np.full((h, w), prof, np.float32); vivo = np.ones((h, w), bool)
     junta = lambda P: np.min([d for d, _ in cena(P)], 0)
     c = 4 * SS; gx, gy = X[c // 2::c, c // 2::c], Y[c // 2::c, c // 2::c]; gt = np.full(gx.shape, prof, np.float32); perto = np.full(gx.shape, 1e3, np.float32)      # passada grossa: raio que nunca chega perto de nada nem é calculado
@@ -54,9 +53,14 @@ def desenha(cena, W, H, ox, oy, pal, traco, corte=(.16, .36, .60, .82), luz=(-.4
     e = .35; gs = np.stack([junta(P + V(e, 0, 0)) - junta(P - V(e, 0, 0)), junta(P + V(0, e, 0)) - junta(P - V(0, e, 0)), junta(P + V(0, 0, e)) - junta(P - V(0, 0, e))], -1); g = np.zeros((h, w, 3), np.float32); g[sim] = gs / (np.linalg.norm(gs, axis=-1, keepdims=True) + 1e-6)
     L = V(*luz); L /= np.linalg.norm(L); lum = np.clip(g @ L, 0, 1) * .8 + .2 * np.clip(g[..., 1] * .5 + .5, 0, 1); br = np.clip(2 * (g @ L) * g[..., 2] - L[2], 0, 1) ** 12; lum = np.clip(lum + br * .35, 0, 1)
     B = lambda a: a.reshape(H, SS, W, SS).swapaxes(1, 2).reshape(H, W, SS * SS); cob = B(toca).sum(-1); ok = cob * 2 >= SS * SS; lu = (B(lum) * B(toca)).sum(-1) / np.maximum(cob, 1); z = np.where(B(toca), B(t), -99).max(-1)
-    votos = np.stack([(B(mat) == k).__and__(B(toca)).sum(-1) for k in range(len(D))], -1).argmax(-1); tom = np.digitize(lu, corte); zz = np.where(ok, z, -99); viz = np.max([np.roll(zz, s, a) for s, a in ((1, 0), (-1, 0), (1, 1), (-1, 1))], 0); tom = np.where(ok & (viz - zz > 3.2) & (viz > -90), np.minimum(tom, 1), tom)      # sombra onde uma peça passa na frente da outra
+    votos = np.stack([(B(mat) == k).__and__(B(toca)).sum(-1) for k in range(len(D))], -1).argmax(-1); return ok, lu, votos, np.where(ok, z, -99), [m for _, m in D], np.stack([(B(g[..., i]) * B(toca)).sum(-1) / np.maximum(cob, 1) for i in range(3)], -1)
+def desenha(cena, W, H, ox, oy, pal, traco, corte=(.16, .36, .60, .82), luz=(-.45, .72, .53), prof=40, passos=44, chao=None, xadrez=0.):
+    """cena(P) -> [(distância, material)]; pal: {material: 5 tons, do escuro ao claro}; ox, oy: onde fica o (0, 0) na imagem.
+    chao: some abaixo desta altura.  xadrez: px de pontilhado logo acima do chão (o corpo que se desfaz na água). Devolve RGBA"""
+    ok, lu, votos, zz, nomes, _ = traca(cena, W, H, ox, oy, luz, prof, passos, chao)
+    tom = np.digitize(lu, corte); viz = np.max([np.roll(zz, s, a) for s, a in ((1, 0), (-1, 0), (1, 1), (-1, 1))], 0); tom = np.where(ok & (viz - zz > 3.2) & (viz > -90), np.minimum(tom, 1), tom)      # sombra onde uma peça passa na frente da outra
     im = np.zeros((H, W, 4), np.uint8)
-    for k, (_, m) in enumerate(D): q = ok & (votos == k); im[q, :3] = np.array(pal[m], np.uint8)[tom[q]]; im[q, 3] = 255
+    for k, m in enumerate(nomes): q = ok & (votos == k); im[q, :3] = np.array(pal[m], np.uint8)[tom[q]]; im[q, 3] = 255
     if xadrez and chao is not None:
         yy, xx = np.mgrid[:H, :W]; alt = oy - yy - chao; some = ok & (alt < xadrez) & (((xx + yy) % 2 == 0) | (alt < xadrez * .35) & (xx % 2 == 0)); im[some] = 0; ok = im[..., 3] > 0
     return contorna(im, traco)

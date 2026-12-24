@@ -59,6 +59,7 @@ const POVO_ANDA := 0
 const POVO_PARA := 1
 const POVO_VE := 2
 const POVO_VIBRA := 3
+var mare: MarePalco = null    # água que sobe pela areia (chave opcional "mare")
 var _andam: Array = []        # {it, vx, x0, x1}: animados que andam (chave opcional "anda": [vx, x_min, x_max])
 
 func _ready() -> void:
@@ -153,6 +154,8 @@ func _montar() -> void:
 			_item(sc, _v2(c["pos"]), float(c["f"]), float(c.get("fy", 1.0)), int(c.get("z", 0)))
 			_registrar(c["tex"], sc)
 	_montar_chao()
+	if _lay.has("mare"):
+		mare = MarePalco.new(); add_child(mare); mare.preparar(_lay["mare"], int(_lay["chao"].get("z", -40)) + 1)
 	for a in _lay.get("animados", []):
 		var n := int(a["quadros"])
 		var s := _sprite(_tex(a["tex"]), n)
@@ -388,6 +391,7 @@ func _atualizar(dt: float) -> void:
 		var bx: float = (ia["base"] as Vector2).x
 		ia["extra"] = Vector2(roundf(fposmod(bx - float(an["x0"]) + _t_anim * float(an["vx"]), lar) + float(an["x0"]) - bx), 0)
 	if not _povo.is_empty(): _mover_povo(dt)
+	if mare: mare.atualizar(dt, off.x)
 	# paralaxe. Node2D.position não confere se o valor mudou (cada atribuição manda a transformação ao
 	# RenderingServer e avisa os filhos), então só reposiciona o que de fato mudou: com a câmera parada, só os
 	# itens que se mexem sozinhos (vagalumes, fragmentos, brilhos) e as faixas que rolam.

@@ -297,80 +297,23 @@ static func desenhar(ci: CanvasItem, nome: String, t: float, p: Dictionary, vida
 static func _pal(n: String) -> Array:
 	return _cores.get(n, FxEsp.PAL[n])
 
-## polígono cortado no chão (y <= 0): a bigorna sobe e afunda "de dentro" do piso
-static func _pc(ci: CanvasItem, pts: PackedVector2Array, oy: float, cor: Color, cont := Color(0, 0, 0, 0)) -> void:
-	var q := PackedVector2Array()
-	for v in pts: q.append(v + Vector2(0, oy))
-	var chao := PackedVector2Array([Vector2(-200, -400), Vector2(200, -400), Vector2(200, 0), Vector2(-200, 0)])
-	for parte in Geometry2D.intersect_polygons(q, chao):
-		FxEsp.poli(ci, parte, cor, cont)
-
+## a bigorna (folha de efeitos, uma por roupa): sobe e afunda cortada na linha do chão; a face vai da pedra ao amarelo com as marteladas
 static func _bigorna(ci: CanvasItem, t: float, p: Dictionary, vida: float) -> void:
 	var b := _pal("basalto"); var m := _pal("magma")
 	var T := FxEsp.T
-	var sobe := clampf(t / 0.12, 0.0, 1.0)
-	sobe = 1.0 - pow(1.0 - sobe, 3.0)
-	var afunda := 0.0
-	if vida > 0.0: afunda = clampf((t - (vida - 0.32)) / 0.32, 0.0, 1.0)
-	var oy := (1.0 - sobe) * (BIG_ALT + 4.0) + afunda * afunda * (BIG_ALT + 4.0)
-	var H := BIG_ALT
+	var sobe := 1.0 - pow(1.0 - clampf(t / 0.12, 0.0, 1.0), 3.0)
+	var afunda := clampf((t - (vida - 0.32)) / 0.32, 0.0, 1.0) if vida > 0.0 else 0.0
+	var oy := (1.0 - sobe + afunda * afunda) * (BIG_ALT + 6.0)
 	var calor := float(p.get("calor", 0.0))
 	var tb := t - float(p.get("t_bate", -9.0))
 	var bate := clampf(1.0 - tb / 0.18, 0.0, 1.0)
-	var temperada: bool = p.get("temperada", false)
-	# --- formas (desenho olhando para a direita: o chifre aponta para o lado do oponente)
-	var pe := PackedVector2Array([Vector2(-21, 0), Vector2(21, 0), Vector2(17, -5), Vector2(11, -9), Vector2(-11, -9), Vector2(-17, -5)])
-	var cintura := PackedVector2Array([Vector2(-12, -9), Vector2(12, -9), Vector2(7, -17), Vector2(6, -27), Vector2(10, -H + 15),
-		Vector2(-10, -H + 15), Vector2(-6, -27), Vector2(-7, -17)])
-	var corpo := PackedVector2Array([Vector2(-17, -H + 15), Vector2(17, -H + 15), Vector2(19, -H + 5), Vector2(-21, -H + 5), Vector2(-21, -H + 11)])
-	var chifre := PackedVector2Array([Vector2(17, -H + 6), Vector2(25, -H + 7), Vector2(36, -H + 3), Vector2(38, -H + 1), Vector2(19, -H)])
-	var topo := PackedVector2Array([Vector2(-23, -H), Vector2(20, -H), Vector2(20, -H + 5), Vector2(-21, -H + 5), Vector2(-23, -H + 3)])
-	var formas := [pe, cintura, corpo, chifre, topo]
-	# contorno de tinta por fora (1 px em volta), para ler sobre o cenário escuro ou alaranjado
-	for d in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
-		for f in formas:
-			var q := PackedVector2Array()
-			for v in f: q.append(v + d)
-			_pc(ci, q, oy, T)
-	# ferro escuro com a borda em brasa
-	var borda: Color = m[1] if int(t * 8.0) % 2 else m[2]
-	_pc(ci, pe, oy, b[2], borda)
-	_pc(ci, cintura, oy, b[1], borda)
-	_pc(ci, corpo, oy, b[2], borda)
-	_pc(ci, chifre, oy, b[3], borda)
-	# topo: esquenta a cada martelada (pedra -> brasa -> amarelo) e esfria devagar; a têmpera apaga
-	var aq := clampf(calor / 3.0, 0.0, 1.0) * (0.55 + 0.45 * bate)
-	if temperada: aq = clampf(1.0 - tb / 0.5, 0.0, 1.0)
-	var cor_topo: Color = b[4].lerp(m[2], aq) if aq < 0.6 else m[2].lerp(m[4], (aq - 0.6) / 0.4)
-	_pc(ci, topo, oy, cor_topo, m[3] if aq > 0.3 else borda)
-	if oy < H:
-		var y0 := -H + oy
-		# volume: luz do lado de cá (esquerda do desenho), sombra do outro lado e a marca de forja na face
-		var ch := func(x: float, y: float, w: float, hh: float, c: Color) -> void:
-			var ya := maxf(y + oy, -400.0); var yb := minf(y + oy + hh, 0.0)
-			if yb > ya: FxEsp.r(ci, x, ya, w, yb - ya, c)
-		ch.call(-16, -H + 6, 3, 9, b[3]); ch.call(13, -H + 6, 4, 9, b[1])
-		ch.call(-20, -H + 14, 37, 1, b[0])
-		ch.call(-5, -H + 16, 2, 17, b[2]); ch.call(4, -H + 17, 2, 16, b[0])
-		ch.call(-16, -8, 4, 7, b[3]); ch.call(12, -7, 5, 6, b[1])
-		ch.call(22, -H + 2, 12, 1, b[4])
-		ch.call(-18, -H + 1, 4, 3, b[0])           # furo quadrado da bigorna (perto do calcanhar)
-		var mk: Color = m[2] if (int(t * 5.0) % 2 == 0 or calor > 0.0) else m[1]
-		ch.call(-1, -H + 7, 2, 1, mk); ch.call(-3, -H + 8, 2, 2, mk); ch.call(1, -H + 8, 2, 2, mk)
-		ch.call(-5, -H + 10, 2, 2, mk); ch.call(3, -H + 10, 2, 2, mk)   # marca em "Λ" (martelo do ferreiro)
-		# luz no plano de cima e o fio de brasa embaixo do topo
-		FxEsp.r(ci, -21, y0 + 1, 40, 1, b[4].lerp(m[4], aq))
-		FxEsp.r(ci, -19, y0 + 5, 36, 1, m[2] if int(t * 10.0) % 2 else m[1])
-		# rachaduras de magma na cintura e no pé (pulsam)
-		var rc: Color = m[2] if int(t * 6.0) % 2 else m[3]
-		if -27 + oy < 0: FxEsp.lin(ci, Vector2(-2, -27 + oy), Vector2(1, -21 + oy), rc)
-		if -21 + oy < 0: FxEsp.lin(ci, Vector2(1, -21 + oy), Vector2(-1, -14 + oy), rc)
-		if -8 + oy < 0: FxEsp.lin(ci, Vector2(-14, -2 + oy), Vector2(-9, -8 + oy), rc)
-		if -5 + oy < 0: FxEsp.lin(ci, Vector2(10, -1 + oy), Vector2(14, -5 + oy), m[1])
-		# calor acima do topo (pontilhado tremendo) logo depois da martelada
-		if bate > 0.0 and not temperada:
-			for i in 5:
-				FxEsp.px(ci, -14 + i * 7 + int(t * 30.0 + i) % 3, y0 - 2 - int(bate * 5.0 * FxEsp.h(i)), m[3])
+	# esquenta a cada martelada e esfria devagar; a têmpera apaga
+	var aq := clampf(1.0 - tb / 0.5, 0.0, 1.0) if p.get("temperada", false) else clampf(calor / 3.0, 0.0, 1.0) * (0.55 + 0.45 * bate)
+	var nome := "bigorna_" + str(p.get("roupa", ""))
+	FolhaEsp.quadro(ci, "ogrum", nome if FolhaEsp.tem("ogrum", nome) else "bigorna", roundi(aq * 4.0), Vector2(0, oy), Color.WHITE, -INF, 0.0)
+	# calor acima da face logo depois da martelada
+	if bate > 0.0 and not p.get("temperada", false):
+		for i in 5: FxEsp.px(ci, -14 + i * 7 + int(t * 30.0 + i) % 3, -BIG_ALT + oy - 3 - int(bate * 5.0 * FxEsp.h(i)), m[3])
 	# subindo: terra e pedras que saltam e a rachadura no chão
 	if t < 0.45:
 		var k := t / 0.45
@@ -428,30 +371,6 @@ static func _faisca(ci: CanvasItem, t: float, p: Dictionary) -> void:
 		FxEsp.lin(ci, b, a, c)
 		if i % 4 == 0 and kk < 0.5: FxEsp.px(ci, a.x, a.y - 1, Color.WHITE)
 
-## nuvem de vapor em pixels: 4 caroços elípticos em 3 tons (sombra embaixo, luz em cima)
-static func _caroco(ci: CanvasItem, c: Vector2, rx: float, ry: float, cor: Color) -> void:
-	var n := int(ceilf(ry))
-	for yy in range(-n, n + 1):
-		var f := 1.0 - pow(float(yy) / maxf(ry, 1.0), 2.0)
-		if f <= 0.0: continue
-		var hw := roundf(rx * sqrt(f))
-		ci.draw_rect(Rect2(roundf(c.x - hw), roundf(c.y + yy), hw * 2.0 + 1.0, 1.0), cor)
-
-static func _nuvem(ci: CanvasItem, c: Vector2, r: float, a: float, sem: int) -> void:
-	var v := _pal("vapor")
-	var lum := [Vector2(-0.55, 0.12), Vector2(0.5, 0.15), Vector2(0.0, -0.3), Vector2(0.22, 0.32)]
-	var tam := [0.6, 0.58, 0.68, 0.5]
-	for camada in 3:
-		var cor: Color = [v[1], v[2], v[4]][camada]
-		cor.a = a
-		for i in 4:
-			var o: Vector2 = lum[i] * r + Vector2(FxEsp.h(sem * 7 + i) * 3.0 - 1.5, 0)
-			var rr: float = r * float(tam[i]) * (1.0 if camada < 2 else 0.55)
-			var dy := 2.0 if camada == 0 else (-1.0 if camada == 1 else -rr * 0.45)
-			var dx := 0.0 if camada < 2 else -rr * 0.25
-			_caroco(ci, c + o + Vector2(dx, dy), rr, rr * 0.7, cor)
-			if camada == 1: _caroco(ci, c + o + Vector2(-1, -2), rr * 0.8, rr * 0.5, Color(v[3], a))
-
 ## têmpera: clarão branco, jato de vapor para cima e para a frente e cinco nuvens grandes que sobem e somem
 static func _vapor(ci: CanvasItem, t: float) -> void:
 	var v := _pal("vapor"); var m := _pal("magma")
@@ -472,18 +391,7 @@ static func _vapor(ci: CanvasItem, t: float) -> void:
 			var a := d * (8.0 + t * 260.0 * (0.7 + FxEsp.h(i + 3) * 0.5))
 			var b := a - d * (14.0 + i * 2.0)
 			FxEsp.lin(ci, b, a, v[4] if i % 2 else v[3], 2)
-	# nuvens
-	for i in 5:
-		var t0 := i * 0.045
-		var tt := t - t0
-		if tt <= 0.0: continue
-		var dir := Vector2(0.55 + FxEsp.h(i) * 0.6, -1.0 - FxEsp.h(i + 4) * 0.4).normalized()
-		var dist := 70.0 * (1.0 - exp(-3.2 * tt)) * (0.7 + FxEsp.h(i + 8) * 0.6) + tt * 14.0
-		var c := dir * dist + Vector2(-6.0 + i * 3.0, -tt * 10.0)
-		var r := (6.0 + 18.0 * (1.0 - exp(-5.0 * tt))) * (0.8 + FxEsp.h(i + 2) * 0.45)
-		var a := clampf(1.0 - (tt - 0.55) / 0.5, 0.0, 1.0)
-		if a <= 0.0: continue
-		_nuvem(ci, c, r, a, i)
+	if t < 1.12: FolhaEsp.quadro(ci, "ogrum", "vapor", int(t / 1.15 * 14.0), Vector2.ZERO, Color(1, 1, 1, 0.82))      # a baforada (folha de efeitos)
 	# gotas de água quente que caem e brilham
 	for i in 6:
 		var tt := t - 0.05

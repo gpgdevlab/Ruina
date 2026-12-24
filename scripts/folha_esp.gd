@@ -14,6 +14,8 @@ static func _de(quem: String) -> Array:
 static func preparar(id: String) -> void:
 	if id != "ODRANE" and ResourceLoader.exists("res://assets/%s/pixel/efeitos.png" % id.to_lower()): _de(id.to_lower())
 
+static func tem(quem: String, nome: String) -> bool: return (_de(quem)[1] as Dictionary).has(nome)
+
 ## [x, y, largura, altura, origem x, origem y] do quadro; laço dá a volta, o resto para no último
 static func medida(quem: String, nome: String, i := 0) -> Array:
 	var an: Dictionary = _de(quem)[1][nome]; var qs: Array = an["quadros"]

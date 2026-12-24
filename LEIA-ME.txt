@@ -1,4 +1,4 @@
-RUINA (Windows 64 bits): 23 lutadores + o chefe Solennar, 19 cenários. Novos: Varko, Tisne, Roma, Limiar, Vaelor, Kessa, Nyra, Sael, Cássio, Thor e Hexagor.
+RUINA (Windows 64 bits): 23 lutadores + o chefe Solennar, 22 cenários. Novos: Varko, Tisne, Roma, Limiar, Vaelor, Kessa, Nyra, Sael, Cássio, Thor e Hexagor.
 Tem skins, modo história, palcos, teclas editáveis e controle de Xbox/PlayStation.
 - Dê dois cliques em Ruina.exe. Não precisa instalar nada.
 - Se o Windows mostrar "O Windows protegeu o computador", clique em "Mais informações" e depois em "Executar assim mesmo"
@@ -17,6 +17,8 @@ Tem skins, modo história, palcos, teclas editáveis e controle de Xbox/PlayStat
 - Gancho: baixo + soco forte (P1: S + K). Levanta o rival e tira do ar quem vem pulando. Se for defendido, você fica aberto.
 - Sequências: aperte o próximo golpe enquanto o anterior ainda está batendo. Fraco emenda em forte, forte pode levantar, e quem foi
   levantado ainda leva mais um golpe (segure para cima para subir atrás). Cada golpe seguido tira menos vida que o anterior.
+- Especial tem recarga: depois de usar um, ele leva 2 segundos para voltar (o outro continua livre). As fichas embaixo da barra de
+  defesa mostram: amarela = pronto, enchendo = recarregando, vermelha = você pediu antes da hora.
 - Golpe que acerta também emenda em especial. Alcance custa tempo: arma comprida bate de longe, mas demora mais para sair.
 - Golpe alto (pega quem defende agachado): frente + chute forte (P1: D + I). Rasteira e golpes agachados pegam quem defende em pé.
 - Guarda: a barra fina embaixo do nome gasta a cada golpe defendido e volta sozinha. Se zerar, a guarda quebra e você fica tonto.
@@ -120,3 +122,15 @@ SOM
   finais também têm a sua. O mesmo tema volta em todas.
 - Volume de MÚSICA e EFEITOS em OPÇÕES (esquerda e direita mudam de 10 em 10%). Fica salvo sozinho.
 - Os sons são montados por código (pasta tools/sons do projeto) com síntese e gravações livres. As fontes estão em CREDITOS.md.
+
+PALCO NOVO: BRASUME, A FORJA DO VULCÃO
+- Dentro da cratera, com lava descendo pelas paredes. Um martelo colossal preso em correntes sobe devagar e cai numa bigorna do
+  tamanho de uma casa. O selo do ferreiro e as juntas das pedras acendem quando os golpes acertam.
+
+PALCO NOVO: NIMBARA, A FEIRA NAS NUVENS
+- Mercado de mármore emendado com ouro, em ilhas soltas no céu de Aureon. Balões passam devagar, o povo anda pelas pontes (e às
+  vezes para e vê a luta) e o Orbe Remendado aparece no lugar da lua.
+
+PALCO NOVO: SALMARA, A PRAIA DAS CONCHAS
+- A costa do reino afogado, de dia, com casas feitas de conchas gigantes. De tempos em tempos uma onda mais forte passa pelos pés
+  dos lutadores e recua, deixando a areia molhada. É só visual: não empurra nem atrasa ninguém.

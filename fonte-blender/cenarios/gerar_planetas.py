@@ -111,6 +111,7 @@ def karvan(d, p, lon, lat, r):
     t = np.where(rel > 0.52, 1, 2); t[(rel > 0.60)] = 4; t[can > 0.845] = 3; t[can > 0.885] = 5; alt = alt - np.clip(can - 0.8, 0, 1) * 1.6
     t[np.abs(np.degrees(lat)) + (r.fbm(p + 6, 6) - 0.5) * 30 > 70] = 6
     s = dist(p, *onde(d, "feixe")); raios = r.valor(p * 26); t[(s < 14) & (raios * 14 > s)] = 5; t[s < 2.6] = 12; t[(s < 9) & (can > 0.80)] = 12
+    s = dist(p, *onde(d, "forja")) + (r.fbm(p + 14, 8) - 0.5) * 5; alt = np.where(s < 15, alt + np.clip(15 - np.abs(s - 7) * 2, 0, 9) * 0.06, alt); t[s < 13] = 5; t[(s < 21) & (r.crista(p + 11, 7, 3) > 0.87)] = 12; t[s < 5.4] = 12      # o vulcão da forja
     return t, alt, np.where(r.fbm(p * np.array([1, 3.2, 1])[:, None, None] + 50, 2.6) > 0.64, 1.0, 0.0)
 
 
@@ -123,6 +124,7 @@ def selvara(d, p, lon, lat, r):
     t[terra & (dist(p, *onde(d, "bosque")) + q < 17)] = 4; t[terra & (dist(p, *onde(d, "aurora")) + q < 21)] = 7
     serra = dist(p, *onde(d, "planalto")) + q; m = terra & ((serra < 15) | (rel > 0.70)); t[m] = 5; pico = m & (r.crista(p + 2, 6, 3) > 0.76); t[pico] = 6
     alt = np.where(m, alt + r.crista(p + 2, 6, 3) * 0.7, alt); t[terra & (np.abs(np.degrees(lat)) + q > 66)] = 6
+    s = dist(p, *onde(d, "praia")) + q * 0.5; t[s < 12] = 8; alt = np.where(s < 12, 1.05, alt)                                                      # a língua de areia da praia
     s = dist(p, *onde(d, "valmaris")); t[(s < 3.2) | ((s > 6) & (s < 7.4)) | ((s < 12) & (r.valor(p * 40) > 0.86))] = 12
     return t, alt, np.where(r.fbm((p + 30) * np.array([1, 2.1, 1])[:, None, None], 3.0) > 0.60, 1.0, 0.0)
 
@@ -141,6 +143,7 @@ def aureon(d, p, lon, lat, r):
     t[borda < 0.060] = 4; t[borda < 0.030] = 12                             # as emendas de ouro (kintsugi)
     o = dist(p, *onde(d, "olimpo")) + (r.fbm(p + 4, 7) - 0.5) * 14; t[o < 13] = 5; t[(o < 13) & (r.crista(p + 2, 7, 3) > 0.76)] = 6; alt = np.where(o < 13, alt + r.crista(p + 2, 7, 3), alt)
     s = dist(p, *onde(d, "orbe")); t[(s > 5) & (s < 6.6)] = 12; t[s < 2] = 12
+    f_ = dist(p, *onde(d, "feira")); t[(f_ < 13) & (r.valor(p * 40 + 5) > 0.80)] = 12; t[f_ < 2] = 12                                              # as lanternas da feira
     return t, alt, np.where((np.sin(lat * 9 + r.fbm(p + 2, 2.5) * 7) * 0.13 + r.fbm((p + 40) * np.array([1, 2.6, 1])[:, None, None], 3) > 0.605) & (o > 12) & (s > 8), 1.0, 0.0)
 
 
