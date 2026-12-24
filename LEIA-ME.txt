@@ -20,10 +20,15 @@ Tem skins, modo história, palcos, teclas editáveis e controle de Xbox/PlayStat
 - Golpe que acerta também emenda em especial. Alcance custa tempo: arma comprida bate de longe, mas demora mais para sair.
 - Golpe alto (pega quem defende agachado): frente + chute forte (P1: D + I). Rasteira e golpes agachados pegam quem defende em pé.
 - Guarda: a barra fina embaixo do nome gasta a cada golpe defendido e volta sozinha. Se zerar, a guarda quebra e você fica tonto.
+- Defesa perfeita: comece a segurar para trás bem na hora em que o golpe chega (até 6 quadros antes; Sael tem mais tempo). Um anel branco e um
+  som de sino avisam que saiu: não gasta guarda e você age antes do rival. Treine com o boneco no modo ATACA.
+- Repelir: defendendo, frente + soco forte (P1: D + K). Empurra o rival para longe e quase não tira vida. Custa 40% da guarda (a marca na barra)
+  e, se o rival defender ou sair da frente, você fica aberto.
+- Rolar ao levantar: caído, segure para trás. Você sai rolando para longe, mas fica aberto no fim da rolada. Trás + baixo levanta no lugar.
 - ESCOLHA DO PALCO: A/D anda entre os planetas, Enter entra em um, A/D escolhe o palco e Enter começa a luta.
   Esc sai do planeta. ALEATÓRIO sorteia um palco de qualquer mundo.
 - VERSUS contra a CPU: na tela do palco, W/S muda a dificuldade (FÁCIL, NORMAL ou DIFÍCIL). Fica salva sozinha.
-- TREINO: escolha você e o boneco. TAB troca o que o boneco faz (parado, defende, defende baixo, agachado, pula, CPU),
+- TREINO: escolha você e o boneco. TAB troca o que o boneco faz (parado, defende, defende baixo, agachado, pula, ataca, CPU),
   F1 mostra as áreas de acerto, F4 volta às posições. O painel embaixo mostra preparação, ativo, recuperação e vantagem do golpe.
 - Skins: na tela de escolha, o botão de soco forte (K / Num 2 / Y / triângulo) troca a roupa. A última casa da grade, "?", sorteia um lutador.
 - Segredo: logo depois de vencer, faça trás, frente, trás, frente + chute (P1: A D A D + U ou I) em até 5 segundos.

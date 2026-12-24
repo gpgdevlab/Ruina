@@ -44,6 +44,9 @@ As seis versões do Hexagor: normal, furtivo, Fóssil, Enxame, Maré e Hidra.
 | Chute fraco e forte | `U` `I` | `Num 4` `Num 5` |
 | Gancho (levanta o rival e tira do ar quem pula) | `S` + `K` | `Baixo` + `Num 2` |
 | Defender | Segurar para trás | Segurar para trás |
+| Defesa perfeita (não gasta guarda e deixa você bater primeiro) | Começar a segurar para trás bem na hora do golpe | Igual |
+| Repelir (defendendo: afasta o rival, custa guarda) | `D` + `K` | `Esquerda` + `Num 2` |
+| Rolar para trás ao levantar | Caído, segurar para trás | Igual |
 | Agarrar (perto do rival) | Frente + `K` | Frente + `Num 2` |
 | Trocar a roupa (na escolha) | `K` | `Num 2` |
 
@@ -51,7 +54,7 @@ Para emendar uma sequência, aperte o próximo golpe enquanto o anterior ainda e
 cheia. Teclas, volume e modo de tela mudam em **Opções**. Os especiais de cada lutador aparecem na tela de escolha, e a lista
 completa está no [LEIA-ME.txt](LEIA-ME.txt).
 
-No treino, `TAB` muda o que o boneco faz, `F1` mostra ou esconde as áreas de acerto e `F4` volta às posições.
+No treino, `TAB` muda o que o boneco faz (no modo ATACA, a faixa de baixo mostra por quantos quadros você errou a defesa perfeita), `F1` mostra ou esconde as áreas de acerto e `F4` volta às posições.
 
 ![Modo treino, com os números do golpe na faixa de baixo](docs/treino.png)
 

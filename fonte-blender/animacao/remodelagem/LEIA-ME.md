@@ -13,6 +13,7 @@ dano dos golpes não mudam. Quem luta com arma acerta com ela (osso `arma`), nã
 | `assenta.py` | assenta o corpo no chão em cada quadro e não deixa a arma entrar no piso |
 | `novas.py` | animações que saem das que já existem: apanhar agachado e, para quem não tem, a corrida |
 | `gancho.py` | a animação do gancho, a partir do direto e do agachamento |
+| `rola.py` | a rolada para trás ao levantar, a partir da queda, do agachamento e da guarda |
 | `ponta_da_haste.py` | grava a ponta e o cabo da arma de haste (Iskra), para o jogo saber onde ela acerta |
 | `poses/<id>.npz` | as poses prontas de cada lutador, já corrigidas: é daqui que o `pano.py` parte (o lobo do Varko tem as dele: `varko_lobo.npz`) |
 | `<id>.py` | o modelo novo de cada lutador (todos, menos o Hexagor, que já nasceu neste padrão e não tem pano) |

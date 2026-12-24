@@ -225,7 +225,7 @@ static func _lancador(l: Lutador, dt: float) -> int:
 			var g := _g(l, {"dano": float(l.esp.get("dano_chute", 40.0)), "atordoa": 0.45, "empurra": 170.0, "projetil": false,
 				"derruba": bool(l.esp.get("chute_derruba", false))})
 			if _bater(l, g, ["foot_r", "foot_l"], 13.0):
-				_fx(l, "od_impacto", l.oponente.posicao_osso("spine_03"), 0.3, {})
+				_fx(l, "od_impacto", l.oponente.posicao_osso("spine_03"), 0.36, _EspOdrane.da_roupa(l))
 		if tc >= 0.5 or _anim_acabou(l):
 			_fim(l, 0.05)
 		return 0

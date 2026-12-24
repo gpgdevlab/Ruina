@@ -601,7 +601,7 @@ func _roteiro(eu: Lutador, op: Lutador, e: Dictionary, frente: float, dist: floa
 			if not _apertou and livre and _t_passo > 0.1:
 				e[{"soco_baixo": "jab", "rasteira": "chute", "gancho": "direto"}[p]] = true; _apertou = true
 		"repele":   # defende e, no meio da defesa, → + soco forte
-			e["x"] = -frente
+			if op.atacando(): e["x"] = -frente
 			if eu.estado == "defendendo": e["x"] = frente; e["direto"] = true
 		"perfeita": e["x"] = -frente if op.atacando() else 0.0; eu.cpu_perfeita = true
 		"rola": e["x"] = -frente if eu.estado in ["caido", "queda"] else 0.0

@@ -37,7 +37,7 @@ func _montar() -> void:
 		else: casos.append({"tipo": "levanta", "seq": cam})
 	casos.append({"tipo": "arranque", "dir": 1}); casos.append({"tipo": "arranque", "dir": -1})
 	casos.append({"tipo": "perfeita"}); casos.append({"tipo": "normal"}); casos.append({"tipo": "rapido"})
-	for r in ["repelir", "repelir_sem_guarda", "repelir_perfeita", "rolar", "rolar_baixo"]: casos.append({"tipo": r})
+	for r in ["repelir", "repelir_longe", "repelir_sem_guarda", "repelir_perfeita", "rolar", "rolar_baixo"]: casos.append({"tipo": r})
 
 func _caminho(cad: Dictionary, alvo: String, mini_: int) -> Array:
 	var fila := []
@@ -118,7 +118,8 @@ func _v() -> void:
 			if c["tipo"] == "perfeita" and p2.estado == "golpe" and p2.boneco.t >= float(p2.golpe["ativo"][0]) - 0.045 * p2.boneco.vel: Input.action_press("p1_esq")
 			if p1.estado == "defendendo": c["def"] = true
 			if f == 90: _fim(c.get("def", false) and avisos.has("DEFESA PERFEITA") == (c["tipo"] == "perfeita"), "defesa %s: %s %s" % [c["tipo"], c.get("def", false), avisos])
-		"repelir", "repelir_sem_guarda", "repelir_perfeita":
+		"repelir", "repelir_longe", "repelir_sem_guarda", "repelir_perfeita":
+			if f == 1 and c["tipo"] == "repelir_longe": main.p1.reiniciar(-39.0); main.p2.reiniciar(39.0)   # rival acertando de longe: o passo tem que chegar
 			var pf: bool = c["tipo"] == "repelir_perfeita"
 			if f == 5: main.p2.ia.roteiro = ["direto", "parado"]; main.p2.ia._passo = -1
 			if f == 5 and not pf: Input.action_press("p1_esq"); Input.action_press("p1_baixo")
@@ -133,7 +134,7 @@ func _v() -> void:
 			if f == 90:
 				var tirou: float = float(c.get("v", 0.0)) - p2.vida
 				var txt := "%s: saiu=%s tirou=%.0f guarda %.0f>%.0f distância %.0f>%.0f" % [c["tipo"], c.get("foi", false), tirou, c.get("g", -1.0), p1.guarda, c.get("d", 0.0), c.get("longe", 0.0)]
-				if c["tipo"] == "repelir": print("  ", txt); _fim(c.get("foi", false) and tirou > 0.0 and tirou <= 32.0 and c["longe"] > c["d"] + 30.0, txt)
+				if c["tipo"] in ["repelir", "repelir_longe"]: print("  ", txt); _fim(c.get("foi", false) and tirou > 0.0 and tirou <= 32.0 and c["longe"] > c["d"] + 30.0, txt)
 				else: _fim(c.has("t0") and not c.get("foi", false), txt)
 		"rolar", "rolar_baixo":
 			if f == 5: main.p2.ia.roteiro = ["rasteira", "parado"]; main.p2.ia._passo = -1

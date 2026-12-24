@@ -61,6 +61,24 @@ próximos a olhar, de preferência depois de gente jogar com eles.
 | ↓+soco e depois ↓+soco forte saía como "↓↓", que é especial de alguns | Um ↓ que já serviu para um golpe não conta de novo no comando | `_comando` |
 | O cajado da Iskra era desenhado em um lugar e acertava em outro | Pose refeita a partir da ponta que o jogo usa | `haste_na_tela.py` |
 
+## Defesa: três respostas novas
+Mesmos 24 confrontos, 6 rounds cada, CPU contra CPU, antes e depois.
+
+| Medida | Antes | Depois |
+|---|---|---|
+| Golpes defendidos | 28% | 26% |
+| Duração do round | 41,8 s | 41,7 s |
+| Repelir | não existia | 0,66 por round (94 acertos em 95) |
+| Quem levanta e rola para longe | não existia | 373 de 1020 (37%) |
+| Quem apanha assim que levanta | 13% | 11% |
+
+- **Repelir** (`REPELIR`): defendendo, frente + soco forte. Tira pouco, afasta, custa 40 de guarda. O empurrão do golpe defendido anulava o passo dele:
+  57% passavam no vazio quando o rival batia de meia distância. Agora ele firma o pé e entra até encostar (`REPELIR_PASSO`).
+- **Defesa perfeita**: já existia e ninguém percebia. Ganhou som, efeito e, no treino, o boneco que ataca e os quadros de erro.
+- **Rolar para trás ao levantar** (`ROLAR`): 110 px e 13 quadros aberto no fim. Para tirar do jogo basta `ROLAR := false` em `scripts/lutador.gd`.
+
+A CPU quase nunca espera um repelir para castigar, então o torneio não diz se ele está forte demais: isso só gente jogando mostra.
+
 ## Estilos
 
 | Estilo | Quem usa | A regra só dele |

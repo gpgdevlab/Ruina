@@ -61,7 +61,7 @@ func _ao_acertar(atacante: Lutador, defensor: Lutador, dano: float, _p: Vector2,
 	if defendeu and defensor == main.p1 and not defensor.ia:   # quando ele começou a segurar "trás", comparado com a janela
 		var antes := roundi((defensor._relogio - defensor._tras_desde) * 60.0)
 		var janela := roundi(float(defensor.estilo.get("perfeita", Lutador.PERFEITA)) * 60.0)
-		if defensor.foi_perfeita: ultimo = "DEFESA PERFEITA!   VOCÊ SEGUROU %d QUADROS ANTES DO GOLPE" % antes
+		if defensor.foi_perfeita: ultimo = "DEFESA PERFEITA!   VOCÊ SEGUROU %d QUADRO%s ANTES DO GOLPE" % [antes, "" if antes == 1 else "S"]
 		elif antes <= janela: ultimo = "DEFESA NORMAL: SOLTE \"TRÁS\" POR UM INSTANTE ANTES DE TENTAR DE NOVO"
 		else: ultimo = "DEFESA NORMAL: CEDO DEMAIS, %s ANTES   (A PERFEITA PEDE ATÉ %d)" % ["%d QUADROS" % antes if antes < 60 else "MAIS DE 1 SEGUNDO", janela]
 		return

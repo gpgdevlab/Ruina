@@ -58,10 +58,11 @@ const GOLPES := {
 # Repelir (→ + soco forte enquanto defende): o soco forte do lutador, mais curto, que afasta o rival e quase não tira vida.
 # Custa guarda e deixa aberto depois: quem esperar o repelir e defender (ou recuar) castiga.
 const REPELIR := {"dano": 25.0, "atordoa": 0.45, "defesa": 0.2, "empurra": 350.0, "recup": 0.4, "raio": 0.1, "forca": "forte",
-	"altura": "medio", "pega_agachado": true, "vantagem": [2, -16]}
+	"altura": "medio", "pega_agachado": true, "desce": 0.35, "vantagem": [2, -16]}
 const REPELIR_CUSTO := 40.0      # da guarda (GUARDA_MAX = 100)
 const REPELIR_PREP := 8.0        # quadros até acertar
-const REPELIR_PASSO := 44.0      # px que ele avança, se o rival estiver longe do alcance
+const REPELIR_PASSO := 64.0      # px que ele avança, se o rival estiver longe do alcance
+const REPELIR_ENTRA := 48.0      # px para dentro do alcance: o golpe tem que encostar, não raspar
 const PREP_NORMAL := {"jab": 5, "soco_baixo": 5, "chute": 9, "direto": 12, "chute_alto": 15, "rasteira": 12}   # quadros até acertar
 const ALCANCE_LIVRE := 95.0
 const PX_POR_QUADRO := 7.0
@@ -1437,16 +1438,19 @@ func _pede_repelir(e: Dictionary) -> bool:
 func _repelir() -> void:
 	_consumir(); _virar_pro_oponente()
 	guarda -= REPELIR_CUSTO; _t_sem_defender = 0.0
+	empurrao = 0.0      # firma o pé: o empurrão do golpe defendido anulava o passo
 	corrente = 0; _usados = []
 	_comecar_golpe("repelir")
 	invencivel = true
 	aviso_luta.emit(self, "REPELIR")
 
-## passo curto até o alcance; invencível só até o golpe sair
+## passo curto até o golpe encostar; invencível só até ele sair
 func _repelindo(dt: float) -> void:
 	var t0 := float(golpe["ativo"][0])
-	if boneco.t < t0 and oponente:
-		var falta := absf(oponente.position.x - position.x) - oponente.frente_corpo() - float(golpe["alcance"]) + 8.0
+	if boneco.t <= float(golpe["ativo"][1]) and not ja_acertou and oponente:
+		var falta := absf(oponente.position.x - position.x) - oponente.frente_corpo() - float(golpe["alcance"]) + REPELIR_ENTRA
+		var colado := absf(oponente.position.x - position.x) - 52.0
+		falta = colado if boneco.t >= t0 else minf(falta, colado)   # já com o braço esticado e ainda não encostou: segue entrando
 		if falta > 0.0: position.x += olhando * minf(falta, REPELIR_PASSO * 60.0 / REPELIR_PREP * dt)
 	if invencivel and (ja_acertou or boneco.t > float(golpe["ativo"][1])): invencivel = false
 
