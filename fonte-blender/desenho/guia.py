@@ -1,6 +1,6 @@
 """Guia de desenho tirada do modelo: o que é cada parte (material e peça), para onde a superfície olha, profundidade e onde cada luz bate.
-uso: python guia.py <modelo.blend> <ação:quadro> <yaw> <pitch> <largura em m> <dx> <dy> <giro> <saida.npz> [osso:x,y,z;osso:...] [rosto [sem=peça]]  (giros extras em graus, no eixo do mundo visto da câmera)
-rosto = guia do retrato pequeno: o giro passa a ser contado a partir da cara, a imagem é quadrada e sai com os braços soltos ao lado do corpo, para nenhuma mão ou arma tapar a cara"""
+uso: python guia.py <modelo.blend> <ação:quadro> <yaw> <pitch> <largura em m> <dx> <dy> <giro> <saida.npz> [osso:x,y,z;osso:...] [rosto [perfil] [sem=peça]]  (giros extras em graus, no eixo do mundo visto da câmera)
+rosto = guia do retrato pequeno: o giro passa a ser contado a partir da cara (com `perfil` fica o da câmera), a imagem é quadrada e sai com os braços soltos ao lado do corpo, para nenhuma mão ou arma tapar a cara"""
 import bpy, sys, math, os, zlib
 import numpy as np
 from mathutils import Vector, Matrix
@@ -14,7 +14,7 @@ ac, q = pose.split(":"); act = bpy.data.actions[ac]; arm.animation_data_create()
 try: arm.animation_data.action_slot = act.slots[0]
 except Exception: pass
 sc.frame_set(int(q)); bpy.context.view_layer.update()
-if ROSTO:      # a câmera segue a cara: todo mundo no mesmo ângulo, com os dois olhos à vista
+if ROSTO and "perfil" not in sys.argv[11:]:      # a câmera segue a cara: todo mundo no mesmo ângulo, com os dois olhos à vista
     pb = arm.pose.bones["head"]; f = (pb.matrix.to_3x3() @ pb.bone.matrix_local.to_3x3().inverted()) @ Vector((0, -1, 0)); yaw = math.degrees(math.atan2(f.x, -f.y)) - yaw; pit = max(-12, min(8, math.degrees(math.asin(f.normalized().z)) * .5 + pit)); print("CARA", round(yaw), round(pit))
 y, t = math.radians(yaw), math.radians(pit); d = Vector((math.sin(y) * math.cos(t), -math.cos(y) * math.cos(t), math.sin(t)))
 m = d.to_track_quat("Z", "Y").to_matrix().to_4x4() @ Matrix.Rotation(math.radians(rol), 4, "Z"); r, u = m.col[0].xyz.copy(), m.col[1].xyz.copy()

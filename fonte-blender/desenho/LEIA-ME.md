@@ -26,7 +26,9 @@ O modelo precisa estar com a física de roupa e cabelo pronta: rode antes `../an
 
 A guia deles é `guia.py ... rosto`: câmera no rosto, braços soltos e nada tapando a cara. Para mudar um, mexa em `QUADRO` (enquadramento) e `OLHO` em `miniatura.py`. `gera_miniatura.sh <python com bpy> <modelos> <guias do rosto> thor:todas` refaz os do Thor.
 
-Morrowen, Hexagor, Quillon, Nyra, Sael e Cassio ainda usam os de `../animacao/remodelagem/retrato.py`, que já eram limpos.
+Nyra, Sael, Cassio e Thor (`PERFIL`) olham de lado, no ângulo e na luz do desenho grande.
+
+Morrowen, Hexagor, Quillon e Ogrum ainda usam os de `../animacao/remodelagem/retrato.py`, que já eram limpos.
 
 ## Skins
 
