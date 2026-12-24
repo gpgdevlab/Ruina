@@ -264,6 +264,8 @@ def simula_(nome, L, T):
                 M_ = e[p["pai"]] @ IP[p["pai"]]; b_, r_ = np.array(p["bola"][0]), p["bola"][1]; tapa = lambda P: (P[:, 1] < b_[1] - .1 * r_) & (P[:, 2] < b_[2] + .45 * r_) & (P[:, 2] > b_[2] - 1.9 * r_) & (np.abs(P[:, 0]) < 1.7 * r_)
                 m = tapa((y - M_[:3, 3]) @ M_[:3, :3]) & ~tapa(p["G"].reshape(-1, 3)) & ~fixo; y[m] += (alvo[m] - y[m]) * .4
         for _ in range(2): colide(p, y, w, F, y, False); estica(y, w, *p["fios"])
+        Y = y.reshape(nl, nc, 3); r0 = np.linalg.norm(np.diff(p["G"].reshape(nl, nc, 3), axis=0), axis=2) * 1.05      # fio não estica: numa arrancada a ponta ficava para trás, solta da cabeça
+        for l in range(1, nl): d = Y[l] - Y[l - 1]; c = np.linalg.norm(d, axis=1); Y[l] = np.where((fixo.reshape(nl, nc)[l] | (c <= r0[l - 1]))[:, None], Y[l], Y[l - 1] + d * (r0[l - 1] / np.maximum(c, 1e-9))[:, None])
         y[:, 2] = np.maximum(y[:, 2], .014); nv = (y - x) / dt; sp = np.linalg.norm(nv, axis=1, keepdims=True); return y, nv * np.minimum(1, 7. / np.maximum(sp, 1e-6))
     def passo(e, ea, ven, tt, veste=False):
         dq = e["pelvis"][:3, 3] - ea["pelvis"][:3, 3]; F = CO.posa(CORPO, e, IP); deitado = nome == "knockdown" or nome in ("getup", "rola") and (e["pelvis"] @ IP["pelvis"])[2, 2] < .7

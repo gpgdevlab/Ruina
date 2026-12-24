@@ -315,6 +315,7 @@ func _ready() -> void:
 	if dados.has("aura"): _criar_aura()
 	if dados.has("gancho_ar"): _gancho_ar = load(dados["gancho_ar"])
 	_preparar_golpes()
+	ArmaSolta.preparar(boneco)      # quem arremessa a arma já traz a folha de mãos vazias carregada
 	caixas = Node2D.new(); caixas.z_index = 40; add_child(caixas)
 	caixas.draw.connect(_desenhar_caixas)
 	tocar("idle")
@@ -330,10 +331,26 @@ func _chamar_parceiro() -> void:
 ## Mede no JSON as janelas de acerto de cada golpe (anima substituta incluída) e os tempos da queda.
 func _preparar_golpes() -> void:
 	estilo = Estilos.de(personagem)
+	golpes = _montar_golpes(dados.get("golpes", {}), _alcance_de(personagem))
+	_preparar_especial()
+	var fps := boneco.fps
+	queda = Sprites.medir_queda(boneco.anim_de("knockdown"), fps)
+	# Morrowen e Grael: no "knockdown" do JSON o corpo dá um mortal e deita de bruços com a cabeça PARA A FRENTE
+	# (+0,44 m), ou seja, cai por cima de quem bateu. Os outros deitam com a cabeça para trás. Sem refazer o
+	# sprite: nesses dois a queda e o levantar são desenhados espelhados (cabeça para longe do golpe); quando
+	# termina de levantar ele vira para o oponente, como em qualquer troca de lado.
+	var kd := boneco.anim_de("knockdown")
+	if kd.get("nome", "") == "knockdown":
+		var ult: Dictionary = kd["quadros"][-1]["ossos"]
+		queda_espelhada = (ult.get("head", Vector2.ZERO) as Vector2).x > (ult.get("pelvis", Vector2.ZERO) as Vector2).x + 0.1
+
+## a tabela de golpes na folha que o boneco está usando. proprios: o que muda na tabela GOLPES; passa: quanto o desenho passa do osso (m)
+func _montar_golpes(proprios: Dictionary, passa: Dictionary) -> Dictionary:
+	var golpes := {}
 	var fps := boneco.fps
 	for g in GOLPES:
 		var d: Dictionary = GOLPES[g].duplicate(true)
-		var proprio: Dictionary = dados.get("golpes", {}).get(g, {})
+		var proprio: Dictionary = proprios.get(g, {})
 		for k in proprio:   # chave escrita errado não passa calada
 			if not (d.has(k) or k in CHAVES_GOLPE): push_error("%s: chave desconhecida '%s' no golpe %s" % [personagem, k, g])
 		var do_estilo: Dictionary = estilo.get("golpes", {}).get(g, {}) if boneco.tem(estilo.get("golpes", {}).get(g, {}).get("anim", "")) else {}
@@ -350,7 +367,7 @@ func _preparar_golpes() -> void:
 		d["osso"] = m["osso"]
 		d["base"] = PAI_GOLPE.get(d["osso"], d["osso"])
 		var alem := float(ALEM_PADRAO["hand" if d["osso"].begins_with("hand") else "foot"])
-		alem = maxf(float(_alcance_de(personagem).get(g, alem)), 0.05)
+		alem = maxf(float(passa.get(g, alem)), 0.05)
 		d["alem"] = minf(alem, 1.1)
 		d["alcance"] = _alcance_px(a, m, d)
 		# (18/12) ativo só nos desenhos esticados: do primeiro ao último quadro medido, sem o meio quadro antes
@@ -387,16 +404,7 @@ func _preparar_golpes() -> void:
 	rp["volta"] = maxf(1.0, (float(rp["fim"]) - float(rp["ativo"][1])) / (float(rp["recup"]) * float(rp["vel"])))
 	rp["hitstop"] = HITSTOP["forte"]
 	golpes["repelir"] = rp
-	_preparar_especial()
-	queda = Sprites.medir_queda(boneco.anim_de("knockdown"), fps)
-	# Morrowen e Grael: no "knockdown" do JSON o corpo dá um mortal e deita de bruços com a cabeça PARA A FRENTE
-	# (+0,44 m), ou seja, cai por cima de quem bateu. Os outros deitam com a cabeça para trás. Sem refazer o
-	# sprite: nesses dois a queda e o levantar são desenhados espelhados (cabeça para longe do golpe); quando
-	# termina de levantar ele vira para o oponente, como em qualquer troca de lado.
-	var kd := boneco.anim_de("knockdown")
-	if kd.get("nome", "") == "knockdown":
-		var ult: Dictionary = kd["quadros"][-1]["ossos"]
-		queda_espelhada = (ult.get("head", Vector2.ZERO) as Vector2).x > (ult.get("pelvis", Vector2.ZERO) as Vector2).x + 0.1
+	return golpes
 
 ## data/tempos_golpes.json: {ID: {golpe: {prep_max, ativo_max (quadros de 60 fps), recup (s)}}}, medido por
 ## tools/medir_acerto.gd antes de as animações ganharem desenhos de passagem
@@ -1127,7 +1135,7 @@ func _emendar() -> bool:
 var som_golpe := ""   # tipo do último especial que me acertou
 var _fase_som := ""
 func _som_golpe(forte: bool) -> void:
-	if golpe_nome in Som.PES: Som.tocar("golpes/ar_chute_forte" if forte else "golpes/ar_chute", 0.0, 0.08, position.x)
+	if golpe_nome in Som.PES or ArmaSolta.de_punho(self): Som.tocar("golpes/ar_chute_forte" if forte else "golpes/ar_chute", 0.0, 0.08, position.x)
 	else: Som.esp(self, "ar_forte" if forte else "ar_fraco", 0.0, 0.06)
 	Som.voz(self, "voz", 0.45 if forte else 0.12)
 

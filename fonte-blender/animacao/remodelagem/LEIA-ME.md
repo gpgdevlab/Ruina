@@ -23,6 +23,7 @@ dano dos golpes não mudam. Quem luta com arma acerta com ela (osso `arma`), nã
 | `natural.py` | confere, em todos os quadros, pano que atravessa o corpo, volume que não existe, pano que sobe ou treme e olho saltado |
 | `thor_martelo.py` | Thor sem o martelo e o martelo girando sozinho |
 | `kobar_lanca.py` | Kobar sem a lança e a lança sozinha (voando e cravada) |
+| `punho_poses.py` | guarda e golpes de punho de quem arremessou a própria lança (`novos_20_12/golpes_kobar_punho.py`). Depois passa por `assenta.py`, `pano.py`, `kobar_lanca.py` (sem a lança) e `atlas_novo.py ... punho=1`, que grava `sem/<folha>_punho.json` |
 | `lanca_poses.py` | as poses do Kobar: a guarda e os golpes com as duas mãos na haste; empurra a haste para o lado até ela sair do corpo |
 | `haste.py` | confere se a haste passa por dentro do corpo em algum quadro |
 | `kobar_skins.py` | as skins do Kobar com roupa, cabelo e lança próprios (Futurista, Arpoador, Manto do Reino, Travessia no Gelo) |
