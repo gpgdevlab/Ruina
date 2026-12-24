@@ -19,6 +19,8 @@ Tem skins, modo história, palcos, teclas editáveis e controle de Xbox/PlayStat
 - Gancho: o botão de gancho (P1: O), ou baixo + soco forte (P1: S + K). Levanta o rival e tira do ar quem vem pulando. Se for defendido, você fica aberto.
 - Sequências: aperte o próximo golpe enquanto o anterior ainda está batendo. Fraco emenda em forte, forte pode levantar, e quem foi
   levantado ainda leva mais um golpe (segure para cima para subir atrás). Cada golpe seguido tira menos vida que o anterior.
+- Repetir não prende: se você recomeça a bater sem o rival ter tido um respiro (um terço de segundo), a terceira sequência é a última.
+  O golpe que acerta derruba, e o defendido empurra os dois para longe e tira a sua vez.
 - Especial tem recarga: depois de usar um, ele leva 2 segundos para voltar (o outro continua livre). As fichas embaixo da barra de
   defesa mostram: amarela = pronto, enchendo = recarregando, vermelha = você pediu antes da hora.
 - Golpe que acerta também emenda em especial. Alcance custa tempo: arma comprida bate de longe, mas demora mais para sair.
