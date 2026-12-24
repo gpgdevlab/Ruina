@@ -133,6 +133,7 @@ func _cenario() -> void:
 
 func _lutadores(roteiro1: Array, roteiro2: Array) -> void:
 	Memoria.manter_so([Personagens.p1, Personagens.p2])
+	for id: String in [Personagens.p1, Personagens.p2]: FolhaEsp.preparar(id)
 	p1 = Lutador_.new(); p1.jogador = 1; p1.name = "P1"; p1.personagem = Personagens.p1
 	p2 = Lutador_.new(); p2.jogador = 2; p2.name = "P2"; p2.personagem = Personagens.p2
 	# mesmo personagem E mesma roupa dos dois lados: P2 com outro tom

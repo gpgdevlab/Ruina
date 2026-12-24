@@ -8,7 +8,7 @@ static var _tarefas := {}   # id -> [tarefa, lista de texturas lidas] (leitura e
 ## esquece tudo que for de outros lutadores. ids = ["THOR", "NYRA"]. Quem ainda estiver na tela só some quando sair dela.
 ## vestidos: só destes ficam também as roupas (sem dizer = de todos os ids)
 static func manter_so(ids: Array, vestidos = null) -> void:
-	for guarda: Dictionary in [Sprites._cache, Skins._paginas, LuzPropria._mapas, LuzPropria._armas]:
+	for guarda: Dictionary in [Sprites._cache, Skins._paginas, LuzPropria._mapas, LuzPropria._armas, FolhaEsp._guarda]:
 		for k: String in guarda.keys():
 			var i := k.find("/assets/")
 			if i < 0: continue

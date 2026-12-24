@@ -309,64 +309,17 @@ static func desenhar_sino(ci: CanvasItem, t: float, p: Dictionary) -> void:
 	var esm := 1.0
 	if ti >= 0.0 and ti < 0.07: esm = 0.94
 	if A <= 0.01: return
-	var cor := func(c: Color) -> Color: return Color(c.lerp(Color(1, 1, 1), claro), A)
-	var T: Color = cor.call(OURO[0])
 	var brilho_az := 0.65 + 0.35 * sin(t * 9.0)
-	# corpo, linha a linha
-	for yy in range(-88, 1):
-		var w := roundf(_largura_sino(float(yy)))
-		if w <= 0.0: continue
-		var y := roundf(yy * esm + oy)
-		# halo azul pontilhado (brilho em volta do sino)
-		var ph := (yy + int(t * 14.0)) & 1
-		ci.draw_rect(Rect2(-w - 2, y, 1, 1), Color(AZUL[3], A * 0.55 * brilho_az))
-		ci.draw_rect(Rect2(w + 1, y, 1, 1), Color(AZUL[3], A * 0.55 * brilho_az))
-		ci.draw_rect(Rect2(-w - 3 - ph, y, 1, 1), Color(AZUL[3 + ph], A * brilho_az))
-		ci.draw_rect(Rect2(w + 2 + ph, y, 1, 1), Color(AZUL[3 + ph], A * brilho_az))
-		ci.draw_rect(Rect2(-w - 1, y, w * 2 + 2, 1), T)
-		# faixas verticais: escuro, médio, brilho, base, médio, escuro
-		var x0 := -w; var lw := w * 2.0
-		ci.draw_rect(Rect2(x0, y, lw, 1), cor.call(OURO[3]))
-		ci.draw_rect(Rect2(x0, y, roundf(lw * 0.08), 1), cor.call(OURO[1]))
-		ci.draw_rect(Rect2(x0 + roundf(lw * 0.08), y, roundf(lw * 0.1), 1), cor.call(OURO[2]))
-		ci.draw_rect(Rect2(x0 + roundf(lw * 0.24), y, maxf(2.0, roundf(lw * 0.08)), 1), cor.call(OURO[4]))
-		ci.draw_rect(Rect2(x0 + roundf(lw * 0.66), y, roundf(lw * 0.18), 1), cor.call(OURO[2]))
-		ci.draw_rect(Rect2(x0 + roundf(lw * 0.84), y, lw - roundf(lw * 0.84), 1), cor.call(OURO[1]))
-		# pontilhado nas transições (pixel art, sem degradê liso)
-		var xd := x0 + roundf(lw * 0.58) + (yy & 1)
-		ci.draw_rect(Rect2(xd, y, 1, 1), cor.call(OURO[2])); ci.draw_rect(Rect2(xd + 2, y, 1, 1), cor.call(OURO[2]))
-		var xb := x0 + roundf(lw * 0.34) + (yy & 1)
-		ci.draw_rect(Rect2(xb, y, 1, 1), cor.call(OURO[4]))
-	# topo arredondado
-	ci.draw_rect(Rect2(-9, roundf(-89 * esm + oy), 18, 1), T)
-	# anéis em relevo (linha escura + linha clara embaixo)
-	for faixa in [[-74, 2], [-38, 3], [-15, 2], [-4, 2]]:
-		var fy: float = faixa[0]
-		var w2 := roundf(_largura_sino(fy))
-		var y2 := roundf(fy * esm + oy)
-		ci.draw_rect(Rect2(-w2, y2, w2 * 2, faixa[1]), cor.call(OURO[1]))
-		ci.draw_rect(Rect2(-w2, y2 + faixa[1], w2 * 2, 1), cor.call(OURO[4]))
-	# faixa de runas (claras, brilham em sequência)
-	var yr := roundf(-62 * esm + oy)
-	for i in 5:
-		var on := (i + int(t * 6.0)) % 5 == 0
-		FxEsp.runa(ci, -15 + i * 7, yr, i + 2, Color(AZUL[4] if on else Color8(244, 238, 222), A))
-		if on: ci.draw_rect(Rect2(-16 + i * 7, yr - 1, 5, 7), Color(AZUL[3], A * 0.35))
-	# boca: borda escura embaixo
 	var yb := roundf(oy)
-	ci.draw_rect(Rect2(-35, yb - 1, 70, 2), T)
-	ci.draw_rect(Rect2(-32, yb - 2, 64, 1), cor.call(OURO[2]))
-	# coroa (alça em laço)
-	var yc := roundf(-89 * esm + oy)
-	ci.draw_rect(Rect2(-6, yc - 8, 12, 8), T)
-	ci.draw_rect(Rect2(-5, yc - 7, 10, 7), cor.call(OURO[3]))
-	ci.draw_rect(Rect2(-2, yc - 5, 4, 3), T)
-	ci.draw_rect(Rect2(-5, yc - 7, 3, 1), cor.call(OURO[4]))
-	for xx in range(-9, 10, 2):   # halo no ombro e na alça
-		ci.draw_rect(Rect2(xx + ((int(t * 14.0)) & 1), yc - 10, 1, 1), Color(AZUL[4], A * brilho_az))
-		ci.draw_rect(Rect2(xx, yc - 2, 1, 1), Color(AZUL[3], A * brilho_az * 0.8))
+	for yy in range(-86, 0, 2):   # halo azul pontilhado em volta do sino
+		var w := roundf(_largura_sino(float(yy))) + 2.0 + float((yy / 2 + int(t * 14.0)) & 1)
+		ci.draw_rect(Rect2(-w - 1, roundf(yy * esm + oy) - 5, 1, 1), Color(AZUL[3], A * 0.8 * brilho_az))
+		ci.draw_rect(Rect2(w, roundf(yy * esm + oy) - 5, 1, 1), Color(AZUL[3], A * 0.8 * brilho_az))
+	# o sino modelado (fonte: animacao/especiais/grael.py): um quadro por runa acesa; solto no ar, balança um pouco
+	var giro := sin(t * 11.0) * 0.05 if imp < 0.0 and not p.has("sobe") else 0.0
+	FolhaEsp.quadro(ci, "grael", "sino", int(t * 6.0), Vector2(0, yb - 4), Color(1.0 + claro, 1.0 + claro, 1.0 + claro, A), -INF, INF, giro, Vector2(1.0, esm))
 	for xx in range(-36, 37, 3):  # brilho rente à boca
-		ci.draw_rect(Rect2(xx, yb + 1, 1, 1), Color(AZUL[3], A * brilho_az * 0.8))
+		ci.draw_rect(Rect2(xx, yb + 2, 1, 1), Color(AZUL[3], A * brilho_az * 0.8))
 	# impacto: duas estrelas brancas e azuis na boca e lascas (0,25 s), anel azul no chão
 	if ti >= 0.0 and ti < 0.3 and not p.has("sobe"):
 		var k := ti / 0.3

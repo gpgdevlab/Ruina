@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://xjwflk0d1nii"
-path="res://.godot/imported/verme_golpe.png-e476d3a145a0a2c2fe7a3738b8578708.ctex"
+uid="uid://dahel3qbg1dhq"
+path="res://.godot/imported/efeitos.png-48ced9ec1a27d95bde8d785db4d0778a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/vessra/pixel/extra/verme_golpe.png"
-dest_files=["res://.godot/imported/verme_golpe.png-e476d3a145a0a2c2fe7a3738b8578708.ctex"]
+source_file="res://assets/crysse/pixel/efeitos.png"
+dest_files=["res://.godot/imported/efeitos.png-48ced9ec1a27d95bde8d785db4d0778a.ctex"]
 
 [params]
 

@@ -285,12 +285,6 @@ static func raizes_desenho(ci: CanvasItem, t: float, p: Dictionary) -> bool:
 		_enrolada(ci, tt, p)
 		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		return true
-	# chão rompido: placas tortas e torrões que saltam no começo
-	for i in 6:
-		var x := 6.0 + i * 10.0 + FxEsp.h(i) * 4.0
-		var hh := 2.0 + FxEsp.h(i + 9) * 3.0
-		FxEsp.poli(ci, PackedVector2Array([Vector2(x - 4, 1), Vector2(x - 1, -hh), Vector2(x + 2, -hh + 1), Vector2(x + 4, 1)]), b[1], T)
-		FxEsp.px(ci, x - 1, -hh + 1, b[3])
 	if tt < 0.3:
 		for i in 8:
 			var vx := (FxEsp.h(i + 20) - 0.3) * 60.0
@@ -302,24 +296,14 @@ static func raizes_desenho(ci: CanvasItem, t: float, p: Dictionary) -> bool:
 	for i in 5:
 		var kk := _kk(p, i)
 		if kk <= 0.01: continue
-		var n := int(RZ_ALT[i] * kk / 2.0) + 1
-		var pts := []; var ls := []
+		# o desenho sai do chão pela ponta e se dobra pela mesma curva da caixa de acerto
+		var n := maxi(2, int(RZ_ALT[i] * kk / 4.0)); var pts := PackedVector2Array(); var hs := PackedFloat32Array()
 		for j in n + 1:
-			var s := kk * float(j) / maxf(1.0, n)
-			var ponta := clampf((s - (kk - 0.14)) / 0.14, 0.0, 1.0)   # ponta afinada também enquanto cresce
-			pts.append(_rz_pt(p, i, s)); ls.append(lerpf(_rz_larg(i, s), 1.0, ponta * ponta))
-		_casca_traco(ci, pts, ls, i)
-		# ponta em gancho (só solta, sem presa)
-		if kk > 0.6 and float(p.get("pk", 0.0)) < 0.5:
-			var pt: Vector2 = pts[pts.size() - 1]
-			FxEsp.lin(ci, pt, pt + Vector2(-3, -2), T, 3); FxEsp.lin(ci, pt, pt + Vector2(-3, -2), b[3], 1)
-		# folhas grandes alternando os lados
-		for fj in 4:
-			var sf: float = [0.3, 0.48, 0.66, 0.84][fj]
-			if sf > kk: break
-			var lado := 1.0 if (fj + i) % 2 == 0 else -1.0
-			var q := _rz_pt(p, i, sf) + Vector2(lado * _rz_larg(i, sf) * 0.5, 0)
-			_folha(ci, q, lado, c, 1.2)
+			var s := kk * float(j) / n
+			pts.append(_rz_pt(p, i, s)); hs.append(RZ_ALT[i] * (1.0 - kk + s))
+		hs[n] += 3.0; pts[n] += (pts[n] - pts[n - 1]).normalized() * 3.0   # o contorno da ponta
+		FolhaEsp.tira(ci, "morrowen", "raiz%d" % i, pts, hs)
+		FolhaEsp.quadro(ci, "morrowen", "pe", i, Vector2(RZ_BASE[i], 1.0 + 10.0 * (1.0 - minf(1.0, kk * 2.0))), Color.WHITE, -INF, 2.0 - 10.0 * (1.0 - minf(1.0, kk * 2.0)))
 	# anel verde nas mãos (o chão "acorda")
 	if p.get("anel", false):
 		var m: Vector2 = p.get("maos", Vector2(14, 0))
@@ -368,24 +352,23 @@ static func _enrolada(ci: CanvasItem, t: float, p: Dictionary) -> void:
 	var ks := float(p.get("k_solta", 0.0))
 	var x0 := minf(hd.x, pe.x) - 4.0; var x1 := maxf(hd.x, pe.x) + 4.0
 	# raiz deitada ao longo do corpo
-	var pts := []; var ls := []
-	var n := int((x1 - x0) / 2.0)
+	var pts := PackedVector2Array(); var hs := PackedFloat32Array()
+	var n := maxi(2, int((x1 - x0) * ke / 4.0))
 	for j in n + 1:
-		var f := float(j) / maxf(1.0, n)
-		if f > ke: break
-		pts.append(Vector2(lerpf(x0, x1, f), -2.0 - sin(f * 9.0) * 1.0 + ks * 2.0)); ls.append(5.0 - ks * 2.0)
-	if ks < 0.9: _casca_traco(ci, pts, ls, 50)
+		var f := ke * float(j) / n
+		pts.append(Vector2(lerpf(x0, x1, f), -3.0 - sin(f * 9.0) * 2.0 + ks * 2.0)); hs.append(114.0 * (1.0 - ke + f))
+	if ks < 0.9: FolhaEsp.tira(ci, "morrowen", "raiz3", pts, hs, Color.WHITE, 0.6 - ks * 0.2)
 	# arcos por cima do corpo
 	for j in 4:
 		var f := 0.14 + j * 0.24
 		var x := lerpf(x0, x1, f)
 		var alt := (12.0 + FxEsp.h(j + 60) * 5.0) * ke * (1.0 - ks)
 		if alt < 1.0: continue
-		var ap := []; var al := []
+		var ap := PackedVector2Array(); var al := PackedFloat32Array()
 		for s in 9:
 			var u := float(s) / 8.0
-			ap.append(Vector2(x - 7.0 + u * 14.0, -sin(u * PI) * alt)); al.append(4.0)
-		_casca_traco(ci, ap, al, 60 + j)
+			ap.append(Vector2(x - 7.0 + u * 14.0, -sin(u * PI) * alt)); al.append(12.0 + j * 5.0 + u * 34.0)
+		FolhaEsp.tira(ci, "morrowen", "raiz%d" % j, ap, al, Color.WHITE, 0.42)
 		_x(ci, Vector2(x, -alt - 1), c)
 	# cama de folhas (secam e escorregam no fim)
 	for i in 9:

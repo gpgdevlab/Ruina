@@ -19,10 +19,10 @@ TRACO = (7, 16, 20)
 # ---------------------------------------------------------------- mãos: braço magro, tendões, juntas salientes, unhas; os dedos fecham para dentro
 def mao(P, bx, topo, lado, fecha, fase):
     """lado: -1 a da esquerda, 1 a da direita. topo: altura da ponta dos dedos abertos. Devolve [(distância, material)]"""
-    d = -lado; pul = V(bx + lado * 1.5 + d * 4.5 * fecha, topo - 25, 0); cot = V(bx + lado * 4.5, min(-6., topo - 58), -2); meio = (pul + cot) / 2 + V(lado * 2.2, 0, 0)
+    d = -lado; pul = V(bx + lado * 1.5 + d * 4.5 * fecha, topo - 25, 0); cot = V(bx + lado * (12.5 + 2 * fecha), topo - 47 - 3 * fecha, -3); omb = V(bx - lado * 1.5, min(-10., topo - 78), 1); meio = pul + (cot - pul) * .56 + V(lado * 1.6, 0, 0)      # cotovelo para fora: braço que faz força, não coluna
     a = math.radians(-lado * (10 - 16 * fecha)); Y = V(math.sin(a), math.cos(a), .10); Y /= np.linalg.norm(Y); g = math.radians(42); N = V(d * math.cos(g), 0, math.sin(g)); N -= (N @ Y) * Y; N /= np.linalg.norm(N); X = np.cross(Y, N)      # N: para onde a palma olha
     pal = pul + Y * 6.8
-    carne = [capsula(P, cot, meio, 6.2, 4.9), capsula(P, meio, pul, 4.9, 3.3), caixa(P, pal, X, Y, N, (6.6, 6.2, 2.7), 2.4), ovo(P, pul - N * .6, (3.8, 3.2, 3.4))]
+    carne = [capsula(P, omb, cot, 6.4, 4.7), ovo(P, (omb + cot) / 2 + V(lado * 1.4, 0, 1.5), (5.6, 9.5, 5.6)), capsula(P, cot, meio, 4.6, 5.0), ovo(P, cot + (pul - cot) * .36 + V(-lado * 1.2, 0, 1.6), (5.4, 9, 5.2)), bola(P, cot + V(lado * 1.8, -1.5, -1), 3.4), capsula(P, meio, pul, 4.8, 3.1), caixa(P, pal, X, Y, N, (6.6, 6.2, 2.7), 2.4), ovo(P, pul - N * .6, (3.8, 3.2, 3.4))]
     luz = []
     for i, (c, r) in enumerate(((11.5, 1.75), (14.0, 1.9), (13.2, 1.85), (10.0, 1.6))):
         u = i - 1.5; b = pal + Y * 5.2 + X * u * 3.5; ab = math.radians(u * (13 - 9 * fecha)); D = Y * math.cos(ab) + X * math.sin(ab); q = b; ang = math.radians(8 + 34 * fecha + 3 * math.sin(fase + i)); carne.append(bola(P, b, r + .55))
@@ -42,7 +42,7 @@ def maos(t, esq):
     """a mesma conta de tempo do jogo (esp_odrane.gd): sobem até 0,16 s, fecham até 0,24, jogam até 0,32 e afundam a partir de 0,5.
     Fecham só até virar garra: dois punhos erguidos dizem outra coisa"""
     sobe = liso(.03, .16, t); desce = min(1, max(0, (t - .5) / .28)) ** 2; fecha = .56 * liso(.12, .24, t) * (1 - .45 * liso(.34, .5, t)); joga = min(1, max(0, (t - .2) / .12)) * (1 - desce); alt = 58 * sobe * (1 - desce) + 7 * joga
-    def cena(P): L = mao(P, -14, alt, -1, fecha, t * 9) + mao(P + V(0, 0, 0), 14, alt - 3, 1, fecha, t * 9 + 2); return [(min_(L[0][0], L[2][0]), "agua"), (min_(L[1][0], L[3][0]), "luz")]
+    def cena(P): L = mao(P, -14, alt, -1, fecha, t * 9) + mao(P + V(0, 0, 3), 15, alt * (1 - .17 * sobe), 1, fecha * .8, t * 9 + 2); return [(min_(L[0][0], L[2][0]), "agua"), (min_(L[1][0], L[3][0]), "luz")]
     return cena, 88, 84, 44, 78, dict(chao=0., xadrez=7.)
 min_ = np.minimum
 

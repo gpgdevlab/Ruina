@@ -19,18 +19,39 @@ def funde(a, b, k):
     """junta duas peças com a emenda macia (carne, água)"""
     h = np.clip(.5 + .5 * (b - a) / k, 0, 1); return b * (1 - h) + a * h - k * h * (1 - h)
 def fundir(L, k): d = L[0]; [d := funde(d, x, k) for x in L[1:]]; return d
+def corda(P, pts, ondas=None):
+    """tubo por uma linha de pontos (y sobe): devolve (distância até a linha, posição 0..1 ao longo dela, vetor da linha até P)"""
+    pts = np.asarray(pts, np.float32); n = len(pts) - 1; D = np.full(P.shape[:-1], 1e9, np.float32); S = np.zeros_like(D); Q = np.zeros_like(P)
+    for i in range(n):
+        ab = pts[i + 1] - pts[i]; h = np.clip(((P - pts[i]) @ ab) / max(float(ab @ ab), 1e-6), 0, 1); q = P - pts[i] - h[..., None] * ab; d = np.einsum("...i,...i->...", q, q); m = d < D; D = np.where(m, d, D); S = np.where(m, (i + h) / n, S); Q = np.where(m[..., None], q, Q)
+    return np.sqrt(D), S, Q
+def poliedro(P, c, planos):
+    """cristal: interseção de faces planas. planos = [(normal, distância)]. Devolve (distância, quanto falta até a aresta mais próxima)"""
+    p = P - V(*c); N = np.array([n for n, _ in planos], np.float32); N /= np.linalg.norm(N, axis=1, keepdims=True); d = p @ N.T - np.array([k for _, k in planos], np.float32); o = np.partition(d, -2, axis=-1); return o[..., -1], o[..., -1] - o[..., -2]
+def pinta(d, onde): 
+    """a mesma superfície noutro material, só onde a máscara manda"""
+    return np.where(onde, d - .03, 60.)
+def gira(P, eixo, graus):
+    a = np.radians(graus); c, s = np.cos(a), np.sin(a); i, j = [(1, 2), (2, 0), (0, 1)][eixo]; q = P.copy(); q[..., i] = c * P[..., i] + s * P[..., j]; q[..., j] = c * P[..., j] - s * P[..., i]; return q
+def ruido(x, y, s=0):
+    """manchas macias de -1 a 1, sem repetir à vista"""
+    return (np.sin(x * .31 + y * .17 + s) + np.sin(x * -.19 + y * .37 + s * 2.3) + np.sin(x * .53 - y * .29 + s * 4.1) + np.sin(x * .11 + y * .71 + s * 1.7)) / 4
 def desenha(cena, W, H, ox, oy, pal, traco, corte=(.16, .36, .60, .82), luz=(-.45, .72, .53), prof=40, passos=44, chao=None, xadrez=0.):
     """cena(P) -> [(distância, material)]; pal: {material: 5 tons, do escuro ao claro}; ox, oy: onde fica o (0, 0) na imagem.
     chao: some abaixo desta altura.  xadrez: px de pontilhado logo acima do chão (o corpo que se desfaz na água). Devolve RGBA"""
     w, h = W * SS, H * SS; x = (np.arange(w) + .5) / SS - ox; y = oy - (np.arange(h) + .5) / SS; X, Y = np.meshgrid(x, y); X, Y = X.astype(np.float32), Y.astype(np.float32); t = np.full((h, w), prof, np.float32); vivo = np.ones((h, w), bool)
     junta = lambda P: np.min([d for d, _ in cena(P)], 0)
+    c = 4 * SS; gx, gy = X[c // 2::c, c // 2::c], Y[c // 2::c, c // 2::c]; gt = np.full(gx.shape, prof, np.float32); perto = np.full(gx.shape, 1e3, np.float32)      # passada grossa: raio que nunca chega perto de nada nem é calculado
+    for _ in range(passos + 20):
+        d = junta(np.stack([gx, gy, gt], -1)); perto = np.minimum(perto, np.where(gt > -prof, d, 1e3)); gt -= np.maximum(d, .6) * .9
+    vivo &= np.kron(perto < 9, np.ones((c, c), bool))[:h, :w] if h % c == 0 and w % c == 0 else np.pad(np.kron(perto < 9, np.ones((c, c), bool)), ((0, c), (0, c)), constant_values=True)[:h, :w]; t[~vivo] = -prof
     for _ in range(passos):
-        i = np.nonzero(vivo); 
+        i = np.nonzero(vivo)
         if not len(i[0]): break
         d = junta(np.stack([X[i], Y[i], t[i]], -1)); t[i] -= np.maximum(d, .05) * .9; vivo[i] = (d > .04) & (t[i] > -prof)
-    P = np.stack([X, Y, t], -1); D = cena(P); ds = np.stack([d for d, _ in D], -1); mat = ds.argmin(-1); toca = (ds.min(-1) < .25) & (t > -prof)
+    sim = t > -prof; P = np.stack([X[sim], Y[sim], t[sim]], -1); D = cena(P); ds = np.stack([d for d, _ in D], -1); mat = np.zeros((h, w), int); mat[sim] = ds.argmin(-1); toca = np.zeros((h, w), bool); toca[sim] = ds.min(-1) < .25
     if chao is not None: toca &= Y > chao
-    e = .35; g = np.stack([junta(P + V(e, 0, 0)) - junta(P - V(e, 0, 0)), junta(P + V(0, e, 0)) - junta(P - V(0, e, 0)), junta(P + V(0, 0, e)) - junta(P - V(0, 0, e))], -1); g /= np.linalg.norm(g, axis=-1, keepdims=True) + 1e-6
+    e = .35; gs = np.stack([junta(P + V(e, 0, 0)) - junta(P - V(e, 0, 0)), junta(P + V(0, e, 0)) - junta(P - V(0, e, 0)), junta(P + V(0, 0, e)) - junta(P - V(0, 0, e))], -1); g = np.zeros((h, w, 3), np.float32); g[sim] = gs / (np.linalg.norm(gs, axis=-1, keepdims=True) + 1e-6)
     L = V(*luz); L /= np.linalg.norm(L); lum = np.clip(g @ L, 0, 1) * .8 + .2 * np.clip(g[..., 1] * .5 + .5, 0, 1); br = np.clip(2 * (g @ L) * g[..., 2] - L[2], 0, 1) ** 12; lum = np.clip(lum + br * .35, 0, 1)
     B = lambda a: a.reshape(H, SS, W, SS).swapaxes(1, 2).reshape(H, W, SS * SS); cob = B(toca).sum(-1); ok = cob * 2 >= SS * SS; lu = (B(lum) * B(toca)).sum(-1) / np.maximum(cob, 1); z = np.where(B(toca), B(t), -99).max(-1)
     votos = np.stack([(B(mat) == k).__and__(B(toca)).sum(-1) for k in range(len(D))], -1).argmax(-1); tom = np.digitize(lu, corte); zz = np.where(ok, z, -99); viz = np.max([np.roll(zz, s, a) for s, a in ((1, 0), (-1, 0), (1, 1), (-1, 1))], 0); tom = np.where(ok & (viz - zz > 3.2) & (viz > -90), np.minimum(tom, 1), tom)      # sombra onde uma peça passa na frente da outra
@@ -53,3 +74,10 @@ def folha(anims, png, js, larg=1024):
         pos[n, k] = (x, y, w, h, ox, oy, im); x += w + 1; alt = max(alt, h)
     F = np.zeros((y + alt, larg, 4), np.uint8); [F.__setitem__((slice(b, b + h), slice(a, a + w)), im) for a, b, w, h, _, _, im in pos.values()]; Image.fromarray(F).save(png)
     json.dump({n: {"loop": laco, "quadros": [[int(v) for v in pos[n, k][:6]] for k in range(len(Q))]} for n, (Q, laco) in anims.items()}, open(js, "w"), separators=(",", ":")) if js else None; return F.shape
+
+def principal(quadro, LISTA, pal):
+    """uso comum: python <lutador>.py <pasta pixel do lutador> [só estas, vírgula] [prova.png]"""
+    import sys; from concurrent.futures import ProcessPoolExecutor
+    dst = sys.argv[1]; so = sys.argv[2].split(",") if len(sys.argv) > 2 and sys.argv[2] else list(LISTA); prova = sys.argv[3] if len(sys.argv) > 3 else None
+    with ProcessPoolExecutor(4) as ex: R = list(ex.map(quadro, [(n, k) for n in so for k in range(LISTA[n][0])]))
+    A = {n: ([(im, ox, oy) for m, _, im, ox, oy in R if m == n], LISTA[n][1]) for n in so}; print(folha(A, prova or f"{dst}/efeitos.png", None if prova else f"{dst}/efeitos.json"))
