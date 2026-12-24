@@ -1,0 +1,144 @@
+{
+  "_leia": "Poses refeitas à mão, usadas pelo juntas.py (gesto=<id>). Direções no quadro do peito: [para fora, para a frente, para cima]. pesos: [quadro, quanto da pose nova]. dedos: 0 aberto, 1 punho. Sem \"braco\", só os dedos mudam. guarda: 1 devolve ao braço a posição da guarda, presa no tronco da ação. olha: vira o rosto para uma direção do mundo [para o lado de cá, para a frente, para cima]. lados: só um dos braços (l ou r). Uma ação pode ter uma lista, com um gesto para cada braço.",
+  "morrowen": {
+    "_porque_corre": "Na arrancada o tronco deitava para a frente, os braços giravam para trás e uma mão parava na nuca ou em cima da cabeça. Agora os braços ficam na guarda.",
+    "dash_fwd": {"pesos": [[0, 1], [3, 1]], "guarda": 1},
+    "_porque": "O braço esticado na diagonal, com a palma para baixo, podia ser lido como uma saudação que não tem nada a ver com a personagem. Agora os dois braços sobem dobrados, como galhos.",
+    "victory": {"pesos": [[3, 0], [4, 0.25], [5, 0.7], [6, 1]], "braco": [0.8, 0.22, 0.42], "ante": [0.1, 0.2, 0.97], "mao": [0.22, -0.1, 0.96], "palma": [-0.55, 0.8, 0.1], "dedos": 0.08},
+    "intro": {"pesos": [[4, 0], [5, 0.45], [6, 1], [10, 1], [11, 0.65], [12, 0.25], [13, 0]], "braco": [0.8, 0.22, 0.42], "ante": [0.1, 0.2, 0.97], "mao": [0.22, -0.1, 0.96], "palma": [-0.55, 0.8, 0.1], "dedos": 0.08}
+  },
+  "crysse": {
+    "_porque": "O braço livre ficava esticado para o alto enquanto a glaive girava embaixo. Agora ele dobra na guarda.",
+    "kick_round": {"lados": "l", "pesos": [[4, 0], [5, 0.5], [6, 1], [10, 1], [11, 0.6], [12, 0]], "braco": [0.42, 0.74, -0.1], "ante": [-0.22, 0.3, 0.93], "mao": [-0.1, 0.18, 0.98], "palma": [-0.95, 0.15, 0.05], "dedos": 1.0}
+  },
+  "calyx": {
+    "_porque": "Depois do arremesso o braço congelava esticado para cima. Agora o cotovelo dobra e a mão fica aberta, virada para o rosto: é quem acabou de lançar por baixo.",
+    "special": {"lados": "r", "pesos": [[9, 0], [10, 0.25], [11, 1], [14, 1], [15, 0.6], [16, 0]], "braco": [0.12, 0.96, -0.08], "ante": [-0.05, 0.42, 0.9], "mao": [-0.05, 0.66, 0.75], "palma": [0.05, -0.75, 0.66], "dedos": 0.3},
+    "_porque2": "Na comemoração o antebraço tapava o rosto. Agora ele fecha o punho de vidro na altura do peito, como quem comemora baixinho, com a outra mão na cintura.",
+    "victory": [
+      {"lados": "r", "pesos": [[10, 0], [11, 0.35], [12, 0.8], [13, 1]], "braco": [0.36, 0.2, -0.91], "ante": [-0.08, 0.8, 0.6], "mao": [-0.08, 0.74, 0.67], "palma": [-0.42, -0.62, 0.66], "dedos": 1.0},
+      {"lados": "l", "pesos": [[10, 0], [11, 0.35], [12, 0.8], [13, 1]], "braco": [0.62, -0.22, -0.75], "ante": [-0.7, 0.42, -0.58], "mao": [-0.72, 0.3, -0.62], "palma": [-0.35, -0.6, -0.7], "dedos": 0.7}
+    ]
+  },
+  "limiar": {
+    "_porque": "Na comemoração a mão direita tapava o rosto e a esquerda parecia um braço só, esticado para o alto. Agora as duas mãos ficam na altura do peito, palmas para cima, como quem segura uma esfera que não se vê. Nada de braço esticado para a frente: vira saudação.",
+    "victory": [
+      {"lados": "r", "pesos": [[7, 0], [8, 0.4], [9, 0.85], [10, 1], [17, 1], [18, 0.75], [19, 0.35], [20, 0]], "braco": [0.3, 0.12, -0.95], "ante": [-0.2, 0.97, 0.02], "mao": [-0.2, 0.93, -0.12], "palma": [-0.3, 0.05, 0.95], "dedos": 0.3},
+      {"lados": "l", "pesos": [[7, 0], [8, 0.4], [9, 0.85], [10, 1], [17, 1], [18, 0.75], [19, 0.35], [20, 0]], "braco": [0.3, 0.32, -0.9], "ante": [-0.22, 0.9, 0.36], "mao": [-0.22, 0.95, 0.1], "palma": [-0.3, -0.12, 0.94], "dedos": 0.3}
+    ],
+    "_porque2": "Na joelhada aérea o braço direito ficava reto para a frente, com a mão chapada. Agora o cotovelo dobra e a palma fica na guarda, virada para a frente, igual à pose parada.",
+    "jump_kick": {"lados": "r", "pesos": [[0, 0], [1, 0.5], [2, 1], [7, 1]], "braco": [0.25, 0.62, -0.74], "ante": [-0.12, 0.92, 0.36], "mao": [-0.05, 0.42, 0.9], "palma": [0.0, 0.9, -0.42], "dedos": 0.2}
+  },
+  "vespera": {
+    "_porque_corre": "Na arrancada o tronco deitava para a frente, os braços giravam para trás e uma mão parava na nuca ou em cima da cabeça. Agora os braços ficam na guarda.",
+    "dash_fwd": {"pesos": [[0, 1], [3, 1]], "guarda": 1},
+    "_porque": "No especial os braços iam retos para a frente, um pouco para cima, com a mão chapada: de lado parecia saudação. Agora ela empurra o pó com a palma, dedos para cima.",
+    "special": [
+      {"lados": "r", "pesos": [[5, 0], [6, 0.6], [7, 1], [11, 1], [12, 0.5], [13, 0]], "braco": [0.12, 0.95, -0.28], "ante": [-0.05, 0.99, -0.1], "mao": [0.0, 0.42, 0.9], "palma": [0.0, 0.9, -0.42], "dedos": 0.12},
+      {"lados": "l", "pesos": [[5, 0], [6, 0.6], [7, 1], [11, 1], [12, 0.5], [13, 0]], "braco": [0.12, 0.98, 0.1], "ante": [-0.05, 0.99, 0.08], "mao": [0.0, 0.42, 0.9], "palma": [0.0, 0.9, -0.42], "dedos": 0.12}
+    ],
+    "_porque2": "O direto era de mão chapada com o braço reto, e a comemoração parava com um braço na diagonal para o alto. No direto agora é a palma que bate, dedos para cima; na comemoração ela junta as mãos em concha na altura do peito, com o pó que vai soprar.",
+    "cross": {"lados": "l", "pesos": [[3, 0], [4, 0.35], [5, 0.9], [6, 1], [8, 1], [9, 0.6], [10, 0.2], [11, 0]], "braco": [0.8, 0.58, 0.05], "ante": [0.46, 0.86, 0.2], "mao": [0.13, 0.07, 0.99], "palma": [0.54, 0.83, -0.13], "dedos": 0.12},
+    "victory": [
+      {"lados": "r", "pesos": [[4, 0], [5, 0.3], [6, 0.7], [7, 1]], "braco": [0.18, 0.32, -0.93], "ante": [-0.38, 0.8, 0.47], "mao": [-0.32, 0.93, 0.16], "palma": [0.09, -0.13, 0.99], "dedos": 0.3},
+      {"lados": "l", "pesos": [[4, 0], [5, 0.3], [6, 0.7], [7, 1]], "braco": [0.39, 0.35, -0.85], "ante": [-0.1, 0.79, 0.61], "mao": [0.06, 0.95, 0.31], "palma": [-0.17, -0.28, 0.94], "dedos": 0.3}
+    ],
+    "_porque3": "Os socos de perto, o soco no ar e a esquiva para trás saíam com a mão chapada na ponta de um braço reto. O braço é o mesmo, só que agora a mão fecha.",
+    "jab": {"pesos": [[0, 0], [1, 1], [5, 1], [6, 0]], "dedos": 1.0},
+    "crouch_punch": {"pesos": [[0, 0], [1, 1], [5, 1], [6, 0]], "dedos": 1.0},
+    "jump_punch": {"pesos": [[0, 0], [1, 1], [7, 1]], "dedos": 1.0},
+    "dash_back": {"pesos": [[0, 1], [3, 1]], "dedos": 1.0}
+  },
+  "tisne": {
+    "_porque": "Punho erguido, de braço esticado, é símbolo político em meio mundo, e a outra mão parava na frente do quadril. Agora uma mão se fecha em volta de uma luz que não está ali, como no eclipse, e a outra desce aberta ao lado do corpo.",
+    "victory": [
+      {"lados": "l", "pesos": [[7, 0], [8, 0.35], [9, 0.8], [10, 1]], "braco": [0.48, 0.53, -0.7], "ante": [0.07, 0.5, 0.86], "mao": [0.26, 0.87, 0.42], "palma": [-0.22, -0.37, 0.9], "dedos": -0.45},
+      {"lados": "r", "pesos": [[2, 0], [3, 0.5], [4, 1]], "braco": [0.52, -0.38, -0.77], "ante": [0.0, 0.11, -0.99], "mao": [-0.08, 0.13, -0.99], "palma": [-0.77, 0.61, 0.17], "dedos": 0.3}
+    ]
+  },
+  "nyra": {
+    "_porque": "Na descida do pulo a mão parava na altura do quadril e o bastão saía dali na horizontal: a silhueta lia como outra coisa. Agora o braço fica como no alto do pulo, com o bastão para cima.",
+    "jump": {"lados": "r", "pesos": [[9, 0], [10, 0.35], [11, 0.8], [12, 1], [14, 1]], "braco": [0.68, 0.18, -0.71], "ante": [-0.38, 0.92, 0.1], "mao": [-0.56, 0.83, -0.05], "palma": [-0.51, -0.39, -0.77], "dedos": 1.0}
+  },
+  "ysolde": {
+    "_porque": "O direto e o especial acertavam com a mão chapada na ponta de um braço reto: num quadro parado parecia saudação. O braço vai pelo mesmo caminho, só que de punho fechado.",
+    "cross": {"lados": "l", "pesos": [[2, 0], [4, 1], [9, 1], [11, 0]], "dedos": 1.0},
+    "special": {"lados": "l", "pesos": [[0, 0], [2, 1], [15, 1], [17, 0]], "dedos": 1.0}
+  },
+  "iskra": {
+    "_porque": "Na comemoração a mão esquerda batia continência atrás do cajado e a fita saía dela na diagonal; no especial o braço ia reto para a frente com a mão chapada. Em quem usa manto e capuz brancos isso lembra gesto de ódio. Agora ela apoia as duas mãos no cajado e, no especial, empurra as runas com a palma, cotovelo dobrado.",
+    "victory": {"lados": "l", "pesos": [[10, 0], [11, 0.2], [12, 0.55], [13, 0.85], [14, 1]], "braco": [0.27, 0.36, -0.89], "ante": [-0.45, 0.82, 0.34], "mao": [-0.64, 0.76, -0.12], "palma": [-0.77, -0.63, 0.12], "dedos": 1.0},
+    "special": {"lados": "l", "pesos": [[6, 0], [7, 0.6], [8, 1], [12, 1], [13, 0.6], [14, 0]], "braco": [0.25, 0.72, -0.64], "ante": [-0.05, 0.86, 0.5], "mao": [0.0, 0.26, 0.96], "palma": [0.0, 0.96, -0.26], "dedos": 0.12}
+  },
+  "vaelor": {
+    "_porque": "A espada ficava deitada na altura da cintura, apontada para a frente, com o corpo parado: a silhueta lia como outra coisa. Na entrada e na descida do pulo ela agora aponta para o chão; na preparação do especial e nos chutes ela sobe para o ombro, e a perna que chuta aparece.",
+    "intro": {"lados": "r", "pesos": [[0, 1], [8, 1], [9, 0.8], [10, 0.35], [11, 0]], "braco": [0.2, 0.35, -0.92], "ante": [0.0, 0.35, -0.94], "mao": [-0.13, -0.01, -0.99], "palma": [-0.55, -0.83, 0.08], "dedos": 1.0},
+    "victory": {"lados": "r", "pesos": [[0, 0], [1, 0.5], [2, 1], [4, 1], [5, 0.7], [6, 0.3], [7, 0]], "braco": [0.2, 0.3, -0.93], "ante": [0.0, 0.35, -0.94], "mao": [-0.05, -0.16, -0.99], "palma": [-0.53, -0.83, 0.16], "dedos": 1.0},
+    "jump": {"lados": "r", "pesos": [[9, 0], [10, 0.35], [11, 0.8], [12, 1], [14, 1]], "braco": [0.2, 0.35, -0.92], "ante": [0.0, 0.45, -0.89], "mao": [-0.06, -0.06, -1.0], "palma": [-0.57, -0.82, 0.08], "dedos": 1.0},
+    "kick_round": {"lados": "r", "pesos": [[0, 0], [1, 0.5], [2, 1], [4, 1], [5, 0.35], [6, 0]], "braco": [0.6, -0.1, -0.8], "ante": [0.15, 0.5, -0.85], "mao": [0.05, 0.34, -0.94], "palma": [-0.25, -0.91, -0.34], "dedos": 1.0},
+    "special": {"lados": "r", "pesos": [[0, 0], [1, 0.75], [2, 1], [3, 1], [4, 0]], "braco": [0.72, -0.1, -0.68], "ante": [-0.25, 0.45, 0.86], "mao": [-0.42, 0.33, 0.85], "palma": [-0.9, -0.27, -0.34], "dedos": 1.0},
+    "jump_kick": {"lados": "r", "pesos": [[0, 0], [1, 0.35], [2, 0.85], [3, 1], [7, 1]], "braco": [0.65, -0.6, -0.45], "ante": [-0.05, 0.2, 0.98], "mao": [-0.28, 0.6, 0.75], "palma": [-0.76, 0.34, -0.56], "dedos": 1.0},
+    "kick_front": {"lados": "r", "pesos": [[3, 0], [4, 1], [6, 1], [7, 0.8], [8, 0]], "braco": [0.65, -0.6, -0.45], "ante": [-0.05, 0.2, 0.98], "mao": [-0.31, 0.34, 0.89], "palma": [-0.86, 0.31, -0.42], "dedos": 1.0}
+  },
+  "cassio": {
+    "_porque_corre": "Na arrancada o tronco deitava para a frente, os braços giravam para trás e uma mão parava na nuca ou em cima da cabeça. Agora os braços ficam na guarda.",
+    "dash_fwd": {"pesos": [[0, 1], [3, 1]], "guarda": 1},
+    "_porque": "Na comemoração ele parava com as duas mãos juntas na frente do quadril, e de lado isso lia como outra coisa. Agora ele ajeita o nó da gravata, com o outro braço solto.",
+    "victory": [
+      {"lados": "r", "pesos": [[5, 0], [6, 0.3], [7, 0.75], [8, 1]], "braco": [0.35, 0.35, -0.87], "ante": [-0.71, 0.24, 0.66], "mao": [-0.74, 0.02, 0.67], "palma": [-0.1, -0.99, -0.08], "dedos": 0.6},
+      {"lados": "l", "pesos": [[4, 0], [5, 0.5], [6, 1]], "braco": [0.2, 0.02, -0.98], "ante": [0.06, 0.22, -0.97], "mao": [0.0, 0.2, -0.98], "palma": [-0.96, -0.25, -0.05], "dedos": 0.45}
+    ],
+    "_porque2": "O gancho que fecha o contragolpe terminava com o braço reto na diagonal por quatro quadros. Com o cotovelo dobrado ele lê como gancho.",
+    "inter": {"lados": "r", "pesos": [[10, 0], [11, 0.85], [12, 1], [14, 1], [15, 0.4], [16, 0]], "braco": [0.15, 0.93, 0.33], "ante": [-0.05, 0.42, 0.9], "mao": [-0.05, 0.44, 0.9], "palma": [-0.05, -0.9, 0.44], "dedos": 1.0}
+  },
+  "roma": {
+    "_porque": "O cruzado nunca ia para a frente: no quadro do acerto a mão estava 1 cm à frente do ombro e só o cotovelo aparecia. Agora a manopla chega no adversário.",
+    "cross": {"lados": "r", "pesos": [[4, 0], [5, 0.8], [6, 1], [8, 1], [9, 0.6], [10, 0.15], [11, 0]], "braco": [0.82, 0.56, -0.05], "ante": [0.66, 0.6, 0.44], "mao": [0.66, 0.6, 0.44], "palma": [0.0, 0.37, -0.93], "dedos": 1.0},
+    "_porque2": "Legionária com o braço erguido para o lado podia lembrar uma saudação. Agora é punho fechado com o cotovelo dobrado, no braço de trás (o da frente tapava o rosto), e a outra mão na cintura.",
+    "victory": [
+      {"lados": "l", "pesos": [[16, 0], [17, 0.25], [18, 0.6], [19, 0.9], [20, 1]], "braco": [0.1, 0.94, -0.32], "ante": [-0.1, 0.32, 0.94], "mao": [-0.1, 0.32, 0.94], "palma": [-0.35, -0.87, 0.26], "dedos": 1.0},
+      {"lados": "r", "pesos": [[16, 0], [17, 0.25], [18, 0.6], [19, 0.9], [20, 1]], "braco": [0.5, -0.58, -0.64], "ante": [-0.5, 0.36, -0.79], "mao": [-0.5, 0.36, -0.79], "palma": [-0.8, -0.38, 0.33], "dedos": 1.0}
+    ]
+  },
+  "solennar": {
+    "_porque": "Na comemoração o braço direito passava na frente da máscara. Agora a garra sobe por trás da coroa, e o rosto aparece.",
+    "victory": {"lados": "r", "pesos": [[1, 0], [3, 0.35], [5, 0.8], [7, 1]], "braco": [0.6, -0.42, 0.5], "ante": [-0.05, -0.12, 0.99], "mao": [-0.1, 0.5, 0.86], "palma": [-0.1, 0.84, -0.5], "dedos": 0.35},
+    "_porque2": "No chute os dois braços iam retos para a frente, como sonâmbulo. Agora um fica na guarda e o outro vai para trás, que é o que equilibra um chute.",
+    "kick_front": [
+      {"lados": "r", "pesos": [[0, 0], [2, 0.5], [3, 0.9], [4, 1], [8, 1], [9, 0.7], [10, 0.3], [11, 0]], "braco": [0.51, -0.55, -0.66], "ante": [0.08, -0.26, -0.96], "mao": [-0.05, -0.1, -0.99], "palma": [-0.98, -0.16, 0.1], "dedos": 0.35},
+      {"lados": "l", "pesos": [[0, 0], [2, 0.5], [3, 0.9], [4, 1], [8, 1], [9, 0.7], [10, 0.3], [11, 0]], "braco": [0.5, 0.0, -0.87], "ante": [0.08, 0.88, 0.47], "mao": [0.04, 0.75, 0.66], "palma": [-0.25, 0.74, -0.61], "dedos": 0.35}
+    ]
+  },
+  "thor": {
+    "_porque_corre": "Na arrancada o tronco deitava para a frente, os braços giravam para trás e uma mão parava na nuca ou em cima da cabeça. Agora os braços ficam na guarda.",
+    "dash_fwd": {"pesos": [[0, 1], [3, 1]], "guarda": 1}
+  },
+  "ogrum": {
+    "_porque_corre": "Na arrancada o tronco deitava para a frente, os braços giravam para trás e uma mão parava na nuca ou em cima da cabeça. Agora os braços ficam na guarda.",
+    "dash_fwd": {"pesos": [[0, 1], [3, 1]], "guarda": 1}
+  },
+  "odrane": {
+    "_porque_corre": "Na arrancada o tronco deitava para a frente, os braços giravam para trás e uma mão parava na nuca ou em cima da cabeça. Agora os braços ficam na guarda.",
+    "dash_fwd": {"pesos": [[0, 1], [3, 1]], "guarda": 1}
+  },
+  "thallow": {
+    "_porque_corre": "Na arrancada o tronco deitava para a frente, os braços giravam para trás e uma mão parava na nuca ou em cima da cabeça. Agora os braços ficam na guarda.",
+    "dash_fwd": {"pesos": [[0, 1], [3, 1]], "guarda": 1},
+    "_porque": "As mãos iam para trás da cabeça com as adagas, e as lâminas pareciam chifres. Ele agora afunda na sombra em guarda.",
+    "special": {"pesos": [[0, 1], [5, 1], [6, 0.5], [7, 0]], "guarda": 1}
+  },
+  "sael": {
+    "_porque": "No preparo do direto a mão subia até a orelha e a faca passava na frente dos olhos. Ela agora recua junto com o ombro, na altura do peito, e sai reta para a frente.",
+    "cross": {"lados": "r", "pesos": [[0, 1], [2, 1], [3, 0.5], [4, 0]], "guarda": 1}
+  },
+  "kessa": {
+    "_porque": "Na pose final da vitória a garra parava na frente do quadril. Agora o braço descansa do lado da coxa.",
+    "victory": {"lados": "r", "pesos": [[8, 0], [10, 0.4], [12, 0.9], [13, 1]], "braco": [0.5, -0.02, -0.87], "ante": [0.24, 0.3, -0.92], "mao": [0.16, 0.2, -0.97], "palma": [-0.95, 0.3, -0.1]}
+  },
+  "varko": {
+    "_porque": "No passo para trás o rosto virava para o céu e para o lado de lá, e só o cabelo aparecia: quem recua continua olhando para o adversário. No passinho, a mão que desce parava em cima da virilha e passou para o lado do quadril.",
+    "dash_back": {"pesos": [[0, 1], [2, 1], [3, 0.4]], "olha": [0.18, 0.98, 0.05]},
+    "passinho": {"lados": "l", "braco": [0.62, 0.0, -0.78], "ante": [0.42, 0.22, -0.88], "mao": [0.3, 0.24, -0.92], "palma": [-0.94, 0.2, -0.26],
+      "pesos": [[9, 0], [11, 1], [17, 1], [18.5, 0], [23, 0], [25, 1], [26, 1], [27.5, 0], [36, 0], [38, 1], [44, 1], [45.5, 0], [54, 0], [56, 1], [58, 1], [59.5, 0], [63, 0], [65, 1], [71, 1]]}
+  }
+}

@@ -1,7 +1,7 @@
 extends Node
 # Checagem das animações de luta: acha os "trancos" que o olho vê no jogo, direto do JSON dos sprites.
 # Feita para rodar depois de cada render no Blender (por gente ou por IA) e reprovar antes de chegar ao jogo.
-# Guia de correção: docs/correcao-da-luta.md
+# Correção dos membros e do chão: fonte-blender/animacao/remodelagem (juntas.py e assenta.py)
 #
 # Uso: godot --headless --path . res://tools/checar_anim.tscn [-- OGRUM,NYRA] [--so-falhas] [--json=arquivo.json]
 #      (cena, e não -s, para os autoloads existirem). Sai com código 1 se houver FALHA.
@@ -104,8 +104,9 @@ func _checar(id: String) -> void:
 		var qs: Array = a["quadros"]
 		var base: Dictionary = agachado if d.get("agachado", false) else idle0
 		var nome_base := "agachado" if d.get("agachado", false) else "idle"
-		var e := _dif(base, qs[0]["ossos"])
-		_anotar(id, g, "entrada", _nivel(e, LIM_ENTRADA), e, "%s -> quadro 0 de %s" % [nome_base, a["nome"]])
+		var do_chao: bool = g == "gancho"   # sai agachado e termina em pé
+		var e := _dif(agachado if do_chao else base, qs[0]["ossos"])
+		_anotar(id, g, "entrada", _nivel(e, LIM_ENTRADA), e, "%s -> quadro 0 de %s" % ["agachado" if do_chao else nome_base, a["nome"]])
 		var i_fim := Sprites.indice(a, d["fim"], fps)
 		var s := _dif(qs[i_fim]["ossos"], base)
 		_anotar(id, g, "saida", _nivel(s, LIM_SAIDA), s,

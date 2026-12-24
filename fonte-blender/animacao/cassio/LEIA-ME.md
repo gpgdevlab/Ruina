@@ -1,6 +1,6 @@
 # Cassio: rosto novo, sobretudo de uma peça só com física e arma nova
 
-O `cassio.blend` antigo estava atrás do jogo (faltavam `jab`, `kick_front`, `dash_*`, `passinho`...), então as poses foram recuperadas do próprio atlas. Os ossos gravados no `cassio.json` **não mudam**: são eles que acertam o golpe, então alcance, tempo e dano continuam iguais. O que muda é só o desenho.
+O `cassio.blend` antigo estava atrás do jogo (faltavam `jab`, `kick_front`, `dash_*`, `passinho`...), então as poses foram recuperadas do próprio atlas. Tempo e dano dos golpes não mudaram. As poses recuperadas passaram depois pelo conserto de juntas e de chão (`../remodelagem/juntas.py` e `assenta.py`); as prontas estão em `../remodelagem/poses/cassio.npz`.
 
 | Ordem | Arquivo | O que faz |
 |---|---|---|
@@ -45,7 +45,15 @@ python ../remodelagem/atlas.py cassio render ../../../assets/cassio/pixel saida
 python retrato.py cassio.blend tmp ../../../assets/retratos
 ```
 
-O `cassio_antigo.blend` é a primeira versão de `fonte-blender/modelos/cassio.blend` (está no histórico do git). O `modelos/cassio_casaco.blend` é o resultado do `tecido.py`: as 27 animações com o casaco já simulado, antes da calça e da gravata novas.
+**Mudou só a pose?** Não precisa voltar ao modelo antigo: o `modelos/cassio_casaco.blend` já tem os ossos do pano, e o `tecido.py` só simula de novo.
+
+```
+python tecido.py ../../modelos/cassio_casaco.blend ../remodelagem/poses/cassio.npz cassio_casaco.blend "" pasta_sim
+```
+
+Com a pasta, cada ação fica guardada em um arquivo: apague o da ação que mudou e rode de novo, o resto é reaproveitado. Depois siga do `roupa.py` em diante.
+
+O `cassio_antigo.blend` é a primeira versão de `fonte-blender/modelos/cassio.blend` (está no histórico do git). O `modelos/cassio_casaco.blend` é o resultado do `tecido.py`: todas as animações com o casaco já simulado, antes da calça e da gravata novas.
 
 ## Calça
 

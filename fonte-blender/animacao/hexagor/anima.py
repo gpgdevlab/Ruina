@@ -7,7 +7,7 @@ import posekit as K, golpes_hexagor as PZ
 bpy.ops.wm.open_mainfile(filepath=ENT); arm = [o for o in bpy.data.objects if o.type == "ARMATURE"][0]
 for a in list(bpy.data.actions): bpy.data.actions.remove(a)
 for pb in arm.pose.bones: pb.matrix_basis.identity(); pb.rotation_mode = "QUATERNION"
-rig = K.Rig(arm); rig.order = [b for b in rig.order if not b.startswith(("boca_", "fita", "arma"))]; M = PZ.moves(K.Helper(rig)); LOOP = {"idle", "walk_fwd", "walk_back", "crouch"}; feitas = []
+rig = K.Rig(arm); rig.order = [b for b in rig.order if not b.startswith(("boca_", "fita", "arma", "asa_"))]; M = PZ.moves(K.Helper(rig)); LOOP = {"idle", "walk_fwd", "walk_back", "crouch"}; feitas = []
 for nome, keys in M.items():
     if SO and nome not in SO: continue
     act = K.make_action(rig, nome, [(int(round(2 * g + 1)), P, *e) for g, P, *e in keys], extra=PZ.EXTRA.get(nome), trim=1 if nome in LOOP else 0)

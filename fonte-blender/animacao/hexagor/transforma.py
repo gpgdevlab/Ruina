@@ -99,7 +99,7 @@ asa("ext_caua_", Eixo(EB_.p(.12, .06), EB_.f, EB_.u), [(.12, .0), (.20, .22), (.
 bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode="EDIT"); EB = arm.data.edit_bones
 for b in EB: b.use_connect = False
 for b in EB: b.parent = None
-for n, e in EXT.items(): b = EB.new(n); b.head = e.o; b.tail = e.o + e.f * .08; b.align_roll(e.u)
+for n, e in EXT.items(): b = EB.get(n) or EB.new(n); b.head = e.o; b.tail = e.o + e.f * .08; b.align_roll(e.u)
 bpy.ops.object.mode_set(mode="OBJECT"); REST = {b.name: b.matrix_local.copy() for b in arm.data.bones}; PB = arm.pose.bones
 for pb in PB: pb.rotation_mode = "QUATERNION"
 if arm.animation_data: arm.animation_data.action = None

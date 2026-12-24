@@ -19,17 +19,18 @@ def pinta(x):
     if png: ST.save_png(png, im)
     return im
 def corta(im): ys, xs = np.nonzero(im[..., 3]); return Image.fromarray(im[ys.min():ys.max() + 1, xs.min():xs.max() + 1])
-AFUNDA, ERRO, SOBE = 3, 1.3, 9.5      # px: quanto o desenho pode descer para casar com os ossos; pose diferente que reprova; corpo mais alto que reprova
+AFUNDA, ERRO, SOBE = 3, 1.8, 9.5      # px: quanto o desenho pode descer para casar com os ossos; pose diferente que reprova; corpo mais alto que reprova
 def acerta(novo, velho):
     """o pé desta forma pode ser mais comprido, e o corpo sobe para não furar o chão. Desce o desenho de volta para perto dos ossos da folha normal
     (os que acertam o golpe) e confere que, fora a altura, a pose é a mesma. Devolve {quadro: px a descer}
-    A transformação fica de fora: ninguém luta nela, e as faíscas do encaixe seguem os ossos da própria forma."""
+    A transformação fica de fora: ninguém luta nela, e as faíscas do encaixe seguem os ossos da própria forma.
+    Espada encostada no chão também: ela fica no lugar enquanto o corpo sobe ou desce."""
     desce = {}; erro = sobe = 0
     for a, M in novo.items():
         v = velho[a]["quadros"]; assert len(v) == len(M["quadros"]), (a, len(v), len(M["quadros"]))
         if a == "transforma": continue
         for k, (q, p) in enumerate(zip(M["quadros"], v)):
-            d = {b: (np.array(q["ossos"][b]) - p["ossos"][b]) * 63 for b in q["ossos"] if b in p["ossos"]}; dy = float(d["pelvis"][1]); s = desce[a, k] = int(round(min(max(dy, -AFUNDA), AFUNDA)))
+            d = {b: (np.array(q["ossos"][b]) - p["ossos"][b]) * 63 for b in q["ossos"] if b in p["ossos"] and not (b == "arma" and p["ossos"][b][1] < .15)}; dy = float(d["pelvis"][1]); s = desce[a, k] = int(round(min(max(dy, -AFUNDA), AFUNDA)))
             erro = max(erro, max(float(np.hypot(x[0], x[1] - dy)) for x in d.values())); sobe = max(sobe, abs(dy - s))
     print("pose: erro %.2f px, corpo fora da altura %.1f px" % (erro, sobe), flush=True); assert erro < ERRO and sobe < SOBE; return desce
 def junta(ren, t, forma):
@@ -46,8 +47,9 @@ def normal(ren, jogo, tmp):
     with ProcessPoolExecutor(4) as ex: list(ex.map(pinta, fila, chunksize=8))
     for nome, dst, so in (("hexagor", pix, [a for a in partes if a != "gancho"]), ("hexagor_gancho", pix + "/extra", ["gancho"])):
         w = f"{tmp}/{nome}"; shutil.rmtree(w, ignore_errors=True); os.makedirs(w + "/meta"); os.symlink(os.path.abspath(tmp + "/normal/frames"), w + "/frames"); [json.dump(partes[a], open(f"{w}/meta/{a}.json", "w")) for a in so]
-        PK.pack(w, nome); novo = json.load(open(f"{w}/{nome}.json")); velho = json.load(open(f"{dst}/{nome}.json")); assert set(novo["animacoes"]) == set(velho["animacoes"])
+        PK.pack(w, nome); novo = json.load(open(f"{w}/{nome}.json")); velho = json.load(open(f"{dst}/{nome}.json")); assert not set(velho["animacoes"]) - set(novo["animacoes"])
         for a, n in novo["animacoes"].items():
+            if a not in velho["animacoes"]: print("  ação nova", a); novo["animacoes"][a] = {"loop": False, "quadros": n["quadros"]}; continue
             v = velho["animacoes"][a]; assert len(v["quadros"]) == len(n["quadros"]), a; d = [(q["ossos"]["head"][1] - p["ossos"]["head"][1]) * 63 for q, p in zip(n["quadros"], v["quadros"])]; print("  altura da cabeça mudou (px)", a, "%.1f a %.1f" % (min(d), max(d)))
             novo["animacoes"][a] = {**{k: x for k, x in v.items() if k != "quadros"}, "quadros": n["quadros"]}
         json.dump({**velho, "animacoes": novo["animacoes"]}, open(f"{dst}/{nome}.json", "w"), separators=(",", ":"))

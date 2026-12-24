@@ -67,7 +67,7 @@ const VANTAGEM := {"jab": [4, -1], "soco_baixo": [3, -2], "chute": [4, -3], "dir
 const HITSTOP := {"fraco": 0.1, "forte": 0.15, "especial": 0.2}
 # A área que acerta ("hitbox") é uma cápsula no membro inteiro: do cotovelo (ou joelho) até além da mão (ou do
 # pé). "alem" (m) = quanto o desenho do punho, da arma ou do pé passa do osso, medido nos sprites por
-# tools/alcance_px.py e guardado em data/alcance_golpes.json (lança da Crysse, cajado da Iskra...).
+# tools/alcance_px.gd e guardado em data/alcance_golpes.json. Mede sempre a partir do osso que acerta ("ossos").
 const PAI_GOLPE := {"hand_l": "lowerarm_l", "hand_r": "lowerarm_r", "foot_l": "calf_l", "foot_r": "calf_r", "arma": "hand_r", "arma_b": "hand_r", "arma_l": "hand_l"}   # arma: cabeça do martelo, ponta do cajado...; arma_b: a outra ponta; arma_l: a arma da mão esquerda
 const RAIZ_GOLPE := {"hand_l": "upperarm_l", "hand_r": "upperarm_r", "foot_l": "thigh_l", "foot_r": "thigh_r", "arma": "upperarm_r", "arma_b": "upperarm_r", "arma_l": "upperarm_l"}
 const ALEM_PADRAO := {"hand": 0.09, "foot": 0.1}
@@ -117,6 +117,7 @@ static var soak := "--soak" in OS.get_cmdline_user_args()
 var _soak_t := 0.0
 var _soak_estado := ""
 var _soak_quadro := 0
+var _soak_junto := 0      # quadros seguidos com um dentro do outro
 var _soak_avisos := {}
 
 @export var jogador := 1
@@ -840,7 +841,8 @@ func _vigiar(dt: float) -> void:
 	if absf(pel) > 480.0: _aviso("corpo fora da arena pelvis_x=%.1f no=%.1f estado=%s anim=%s t=%.2f" % [pel, position.x, estado, boneco.nome, boneco.t])
 	if oponente and jogador == 1 and not oculto and not oponente.oculto and absf(position.y - oponente.position.y) < 30.0:
 		var d := absf(position.x - oponente.position.x)
-		if d < 30.0: _aviso("sobrepostos d=%.1f (%s x %s)" % [d, estado, oponente.estado])
+		_soak_junto = _soak_junto + 1 if d < 30.0 else 0
+		if _soak_junto > 6: _aviso("sobrepostos d=%.1f (%s x %s)" % [d, estado, oponente.estado])
 
 func _aviso(txt: String) -> void:
 	var chave := txt.substr(0, 18) + estado
@@ -907,22 +909,24 @@ func _neutro(e: Dictionary, dt: float, voltando := false) -> void:
 		if defende: tocar("crouch_block")
 		elif boneco.pedido != "crouch_down" or not boneco.tocando(): tocar("crouch")
 		return
+	if agachado and boneco.tem("crouch_up"): tocar("crouch_up", 1.5, true)   # estica as pernas antes da guarda (só o desenho: já pode agir)
 	agachado = false
 	if defende:
 		estado = "parado"; tocar("block")
 		return
+	var subindo := boneco.nome == "crouch_up" and boneco.tocando()
 	if absf(fx) > 0.3:
 		estado = "andando"
 		var frente := fx > 0.0
 		var px_s := (VEL_FRENTE if frente else VEL_TRAS) * float(dados.get("vel_andar", 1.0)) * (0.5 if lento_t > 0.0 else 1.0)
 		position.x += olhando * (1.0 if frente else -1.0) * px_s * dt
 		var acao := "walk_fwd" if frente else "walk_back"
-		tocar(acao, _vel_passo(acao, px_s))
+		if not subindo: tocar(acao, _vel_passo(acao, px_s))
 	else:
 		estado = "parado"
 		# "entrada" nos dados: deixa a "intro" tocar até o fim antes do round (sem isto a guarda entra por cima no 1º quadro)
 		if not controle and boneco.nome == "intro" and dados.get("entrada", false): return
-		tocar("idle")
+		if not subindo: tocar("idle")
 
 ## qual golpe sai com "baixo" + botão
 func _agachado(b: String) -> String:
@@ -959,6 +963,7 @@ func _arranque(e: Dictionary, dt: float) -> void:
 		_neutro(e, dt, true)
 
 func _pular(dir: int) -> void:
+	var do_chao := agachado and boneco.tem("jump_baixo")   # as pernas esticam já subindo
 	estado = "pulo"; agachado = false; tempo_estado = 0.0
 	golpe = {}; golpe_nome = ""; ataque_ar_usado = false
 	Som.tocar("golpes/pulo", 0.0, 0.08, position.x)
@@ -969,7 +974,7 @@ func _pular(dir: int) -> void:
 	var a := boneco.anim_de("jump")
 	var v := 1.0
 	if a.get("nome", "") == "jump": v = a["duracao"] / PULO_TEMPO
-	tocar("jump", v, true)
+	tocar("jump_baixo" if do_chao else "jump", v, true)
 
 func _no_ar(e: Dictionary, dt: float) -> void:
 	if _gancho_ar: _gancho_ar.no_ar(self, e, dt)   # (20/12) ex.: planar (esp_tisne.gd: func no_ar(l, e, dt))
@@ -995,7 +1000,10 @@ func _no_ar(e: Dictionary, dt: float) -> void:
 		estado = "pouso"; tempo_estado = 0.0
 		duracao_estado = 0.1 if bateu else 0.05
 		if salto: duracao_estado = 0.12 if ja_acertou else 0.22
-		tocar("idle", 1.0, true)
+		if boneco.tem("crouch_up"):   # os joelhos amortecem a chegada (mais fundo depois de um golpe)
+			tocar("crouch_up", 1.4, true)
+			if not bateu: boneco.ir(1.0 / boneco.fps)
+		else: tocar("idle", 1.0, true)
 		pousou.emit(self)
 		_virar_pro_oponente()
 
@@ -1101,7 +1109,7 @@ func _comecar_golpe(nome: String) -> void:
 ## pulinho do golpe alto: sobe pouco, para a frente, e já sai chutando para acertar na descida
 func _salto_alto() -> void:
 	estado = "pulo"; agachado = false; tempo_estado = 0.0
-	ataque_ar_usado = true; ja_acertou = false
+	ataque_ar_usado = true; ja_acertou = false; contato_golpe = ""; _aguentou = false; _n_golpe += 1
 	golpe = golpes["salto_alto"]; golpe_nome = "salto_alto"
 	var v0 := sqrt(2.0 * GRAVIDADE * SALTO_ALTURA)
 	vel = Vector2(olhando * 75.0, -v0)
@@ -1403,7 +1411,13 @@ func _checar_acerto() -> void:
 		print("[%s %s] t=%.2f p=%s folga=%.1fpx op=%s ag=%s" % [name, golpe_nome, t, sg[1] - global_position, c["folga"], oponente.estado, oponente.agachado])
 	if c["folga"] < (10.0 if golpe.get("ar", false) and oponente.estado == "queda" else 0.0):   # quem foi levantado: folga para acertar no ar
 		ja_acertou = true
+		_congela_no_impacto()
 		oponente.levar(self, golpe, c["ponto_golpe"].lerp(c["ponto"], 0.5), position.x)
+
+## o acerto usa os ossos entre dois desenhos; o congelamento mostra o desenho mais esticado, senão a mão para antes do corpo
+func _congela_no_impacto() -> void:
+	var q := boneco.t * boneco.fps
+	if q - floorf(q) > 0.25 and (golpe.get("ar", false) or (floorf(q) + 1.0) / boneco.fps < float(golpe["ativo"][1]) - 0.001): boneco.adiantar(int(q) + 1)
 
 ## Testa a cápsula do golpe g contra o corpo de op. Regras de quem está agachado (decididas golpe a golpe):
 ## "so_em_pe" passa por cima de quem agacha; "pega_agachado" desce a área até 0,2 m quando op está agachado
@@ -1652,12 +1666,11 @@ func receber(atacante: Lutador, g: Dictionary, ponto: Vector2, de_x: float) -> b
 			if bateu_parede and _golpes_levados <= 2: duracao_estado += 0.1   # bate as costas na parede: fica aberto um pouco mais
 			agachado = agach
 			empurrao = lado * _empurra(atacante, g)
-			if agachado:
-				tocar("crouch", 1.0, true)
-			else:
-				var alto: bool = (global_position.y - ponto.y) > 1.2 * ppm
-				tocar("hit_high" if alto else "hit_low", 1.0, true)
-				boneco.t = 0.05
+			var alto: bool = (global_position.y - ponto.y) > 1.2 * ppm
+			tocar(("crouch_hit" if boneco.tem("crouch_hit") else "crouch") if agachado else ("hit_high" if alto else "hit_low"), 1.0, true)
+			if boneco.nome != "crouch":   # já congela torcido (o quadro 0 é a guarda) e volta à guarda junto com o fim do atordoamento
+				boneco.ir((2.0 if g.get("forca", "") == "forte" else 1.0) / boneco.fps)
+				boneco.vel = clampf((boneco.duracao() - boneco.t) / maxf(duracao_estado, 0.05), 0.6, 1.5)
 	# encostado na parede (ou no limite de distância): quem bateu é que recua
 	if atacante and not g.get("projetil", false) and not atacante.no_ar():
 		var na_parede := absf(position.x) >= limite_x - 2.0
@@ -1685,13 +1698,13 @@ func _cair(lado: float, ko: bool) -> void:
 		estado = "queda"; tempo_estado = 0.0
 		vel = Vector2(lado * 95.0, -170.0)
 		tocar("knockdown", vk, true)
-		boneco.t = queda["t_cai"]
+		boneco.ir(queda["t_cai"])
 		boneco.t_max = maxf(queda["t_cai"], queda["t_deitado"] - 0.2)
 	else:
 		estado = "nocaute" if ko else "caido"; tempo_estado = 0.0
 		empurrao = lado * (150.0 if ko else 90.0)
 		tocar("knockdown", 1.0 if ko else vk, true)
-		if not ko: boneco.t = queda["t_cai"]
+		if not ko: boneco.ir(queda["t_cai"])
 	if ko: invencivel = true
 	if kd.is_empty(): _deitou = true
 	if soak and ko: print("[soak] f=%d KO %s(%s)" % [Engine.get_physics_frames(), personagem, name])
@@ -1739,7 +1752,7 @@ func _prender(t: float, pose: String, por: Lutador) -> void:
 	agachado = pose == "ajoelhado"
 	match pose:
 		"ajoelhado":   # (18/12) curvado com os braços na cabeça: último quadro do crouch_block (até ter animação própria)
-			tocar("crouch_block", 1.0, true); boneco.t = maxf(0.0, boneco.duracao() - 0.01); boneco.t_max = boneco.t
+			tocar("crouch_block", 1.0, true); boneco.ir(maxf(0.0, boneco.duracao() - 0.01)); boneco.t_max = boneco.t
 		"gelo": tocar("hit_high", 1.0, true); boneco.t_max = 0.12
 		"gelo_pes": tocar("hit_low", 1.0, true); boneco.t_max = 0.1   # (18/12) curvado, preso pelos pés (Inverno Sem Fim)
 		"raiz_ar": tocar("hit_high", 1.0, true); boneco.t_max = 0.1; vel = Vector2.ZERO
@@ -1816,7 +1829,7 @@ func reiniciar(x: float) -> void:
 	boneco.t_max = -1.0
 	_virar_pro_oponente()
 	boneco.olhando = olhando
-	if boneco.tem("intro"): tocar("intro", 1.0, true, "idle")   # pose de entrada antes do round
+	if boneco.tem("intro") and dados.get("entrada", false): tocar("intro", 1.0, true, "idle")   # pose de entrada antes do round (nos outros ela piscava por um quadro)
 	else: tocar("idle", 1.0, true)
 
 # ---------------- visual ----------------

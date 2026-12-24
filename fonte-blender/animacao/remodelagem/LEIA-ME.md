@@ -1,13 +1,20 @@
 # Remodelagem dos lutadores
 
-Troca o desenho (malha, roupa, cabelo, olhos). As poses continuam as mesmas. A única mudança de jogo é quem luta com arma: o acerto
-passa a sair da arma (osso `arma`), não mais da mão.
+Troca o desenho (malha, roupa, cabelo, olhos) e corrige as poses que vieram do jogo antigo (braço, perna, pé e altura do chão). O tempo e o
+dano dos golpes não mudam. Quem luta com arma acerta com ela (osso `arma`), não mais com a mão.
 
 | Arquivo | O que faz |
 |---|---|
 | `base.py` | abre o modelo, cria peças, roupa justa, olhos colados no rosto, panos e cabelo com física |
 | `pano.py` | simula panos e mechas (dinâmica por posições) em todas as animações e grava em ossos |
 | `corpo.py` | o corpo medido em cápsulas com a forma da malha: é nele que pano, arma e braço batem |
+| `juntas.py` | acerta braços, mãos, pernas e pés: cada junta dobra para o lado certo, sem a mão e o pé saírem do lugar na tela |
+| `gestos.json` | os gestos refeitos à mão, com o motivo de cada um |
+| `assenta.py` | assenta o corpo no chão em cada quadro e não deixa a arma entrar no piso |
+| `novas.py` | animações que saem das que já existem: apanhar agachado e, para quem não tem, a corrida |
+| `gancho.py` | a animação do gancho, a partir do direto e do agachamento |
+| `ponta_da_haste.py` | grava a ponta e o cabo da arma de haste (Iskra), para o jogo saber onde ela acerta |
+| `poses/<id>.npz` | as poses prontas de cada lutador, já corrigidas: é daqui que o `pano.py` parte (o lobo do Varko tem as dele: `varko_lobo.npz`) |
 | `<id>.py` | o modelo novo de cada lutador (todos, menos o Hexagor, que já nasceu neste padrão e não tem pano) |
 | `irmas.py` | o corpo que Nyra, Sael e Varko têm em comum |
 | `varko_poses.py` | poses da forma de lobo do Varko, com as ferramentas na palma da mão |
@@ -19,19 +26,46 @@ passa a sair da arma (osso `arma`), não mais da mão.
 | `retrato_skins.py` | os mesmos retratos com as skins, sem renderizar de novo (`assets/retratos/<id>_<skin>_<n>.png`); rodar sempre que o retrato mudar |
 
 ## Ordem
-1. `../cassio/poses.py <id>.blend <id>.json <id>_passinho.json poses.npz`: recupera a pose 3D de cada quadro do jogo.
+1. As poses estão em `poses/<id>.npz`. Só refaça se mudar alguma (veja "Poses").
 2. `<id>.py <modelo antigo>.blend modelo.blend` (o modelo antigo é o que estava em `modelos/` antes da remodelagem, no histórico do git).
-3. `pano.py modelo.blend poses.npz pronto.blend`. Com uma pasta no fim dá para simular em vários processos. O `numba` deixa bem mais rápido.
+3. `pano.py modelo.blend poses/<id>.npz pronto.blend`. Com uma pasta no fim dá para simular em vários processos. O `numba` deixa bem mais rápido.
+   `knockdown` e `getup` vão sempre juntos: o levantar começa com o pano do jeito que a queda deixou.
+   Todo golpe começa e termina com o pano da guarda (`idle` ou `crouch`). Se ele parou virado do avesso, o fim é simulado de trás para a frente a
+   partir da guarda e as duas metades se juntam no quadro em que estão mais perto. Sem isso o pano pulava ao voltar para a guarda.
 4. `../../pipeline/pixel_render.py -- --id <id> --blend pronto.blend --out render --nopack 1`
 5. `atlas.py <id> render <pasta pixel do jogo> saida` e `retrato.py <id> pronto.blend tmp saida`
    (THOR leva também `sem=<render sem o martelo>`: a folha dele de mãos vazias tem que ser montada junto, senão ele aparece picotado no arremesso)
+   Mudou a pose? Use `ossos=novos`, senão o golpe continua acertando onde o braço estava. Ação que o jogo ainda não tem entra com `mais=ação`.
+   Se um osso mudou de lugar de propósito, `livre=ação,ação` desliga a trava que compara com a folha antiga (`kick_front` da Crysse).
+   Mudou a folha ou o osso que acerta? Rode também `tools/alcance_px.tscn` no jogo: ele mede até onde o desenho vai e grava `data/alcance_golpes.json`.
    Depois rode `../../pipeline/luz.py <id>` (mapa de luz) e `../../pipeline/confere_folhas.py <id>`, que acusa folha desatualizada.
 
 `modelos/<id>.blend` guarda o modelo do passo 2 (o do passo 3 passa de 30 MB e sai igual rodando de novo).
 
+## Poses
+O jogo só guarda onde cada osso cai na tela. De lado, um braço que vem para a câmera e um que foge dela dão o mesmo desenho, e a pose recuperada
+às vezes ficava com a leitura errada: joelho dobrado para trás, bacia virada ao contrário do peito, pé apontando para o lado oposto.
+1. `../cassio/poses.py <id>.blend <id>.json <id>_passinho.json cru.npz`: recupera a pose 3D de cada quadro do jogo.
+2. `juntas.py modelo.blend cru.npz a.npz arma=hand_r gesto=<id>`: escolhe a leitura que um corpo de verdade faria, sem pular de um quadro para o outro.
+   `arma=` diz que mão segura arma (o punho dela não pode mudar).
+3. `pano.py modelo.blend a.npz seco.blend "" "" seco` e `assenta.py seco.blend a.npz b.npz`: `seco` não simula pano, só veste a pose para medir o chão.
+4. `novas.py modelo.blend b.npz b.npz` e `gancho.py modelo.blend b.npz c.npz`; depois `seco` e `assenta.py` só nessas ações.
+   O braço do gancho é o do direto: mudou o `cross`, refaça o gancho. O cotovelo dobra sozinho em quem dá o direto de braço esticado.
+   Quatro lutadores pedem lado e altura: Kessa `r`, Iskra `r 62 62`, Thallow `l 48`, Vespera `l 60`. No `novas.py`, Vessra usa `braco=l:0.2` e Thallow
+   `braco=l:direto,r:direto` (a mão deles fica colada no rosto e o tranco a jogava para dentro da cabeça).
+
+**Chão:** antes, quem encostava no piso era o ponto mais baixo do desenho inteiro. Se fosse a arma ou a capa, o corpo caído ficava no ar. Agora é o corpo.
+A chave nas costas do Quillon entra nelas enquanto ele está deitado (`AFUNDA`, no `assenta.py`); senão ela o deixava suspenso. O Odrane ficava
+equilibrado em cima do tanque, com os pés no ar: `tomba()` o vira até eles apoiarem. Quadro com o corpo mais de 14 px acima do piso conta como pulo;
+quem não pula naquela ação entra em `chao=ação` (Vaelor: `chao=special,kick_round`).
+
+**Gesto:** braço esticado para a frente ou para o alto com a mão aberta parece saudação política, e punho erguido também tem dono. Ao criar pose, olhe
+a silhueta parada antes de aprovar, também com a mão parada na frente da virilha e arma ou pano saindo reto do quadril. O que foi trocado por isso está em
+`gestos.json`, com o motivo. Uma ação pode ter um gesto por braço (`lados`), só mexer nos dedos, voltar o braço para a guarda (`guarda`) ou virar o rosto (`olha`).
+
 ## Varko (duas formas, uma folha)
-`varko.py` monta o humano e, com `lobo` no fim, o lobo. Cada forma tem seu passo 3 e 4 (o lobo usa as poses de `varko_poses.py` e só as
-ações `lobo_*`); os dois renders vão com `--id varko` para a mesma pasta e o `atlas.py` junta tudo em `varko.json`.
+`varko.py` monta o humano e, com `lobo` no fim, o lobo. Cada forma tem seu passo 3 e 4 (o lobo usa `poses/varko_lobo.npz`, feitas pelo `varko_poses.py`,
+com só as ações `lobo_*`); os dois renders vão com `--id varko` para a mesma pasta e o `atlas.py` junta tudo em `varko.json`.
 
 Cada skin é outro animal, com as mesmas poses, armas e golpes: **FUTURISTA** é rinoceronte e **FERRO-VELHO** é crocodilo.
 1. `varko.py <varko_lobo antigo>.blend modelo.blend rinoceronte` (ou `crocodilo`); as peças de cada um estão em `varko_bichos.py`. Depois, passos 3 e 4 só com as ações `lobo_*`.
@@ -41,13 +75,15 @@ Cada skin é outro animal, com as mesmas poses, armas e golpes: **FUTURISTA** é
 ## Tisne e Limiar (mesmo corpo)
 `gigantes.py` guarda o que os dois dividem: olho em fenda colado na órbita, faixa colada na pele e grade alisada.
 - **Tisne** é todo escuro; só o olho e o contorno acendem. O cabelo é a tinta das manchas que ele atira: `tinta()` faz uma língua que se parte em
-  pingos, e `fios(..., onda=, cai=)` a mantém ondulando sozinha. `dentro` na paleta dá outra cor à linha interna do sprite.
+  pingos, e `fios(..., onda=, cai=)` a mantém ondulando sozinha. `dentro` na paleta dá outra cor à linha interna do sprite. `mancha(..., tam=)` encolhe
+  a língua: a do cotovelo, no tamanho cheio, parecia um segundo braço.
 - **Limiar** é todo dourado, em três ouros (polido, velho e tecido). `vira_palma()` mostra a palma para o adversário quando a mão está aberta e
   erguida. `punho_limiar.py` refaz o punho gigante do Golpe Distante, um por roupa.
 
 ## Cabelo
 Cada mecha é um fio de partículas com a raiz presa no couro cabeludo. `prende` é a força que devolve cada ponto ao penteado:
 maior = cabelo duro, menor = solto. O crânio é uma esfera de colisão. `ponta` pinta o fim da mecha de outra cor.
+`rosto=True` impede a mecha que nasce atrás de passar na frente do rosto (Varko: no meio do golpe só se via cabelo).
 
 ## Pano que não atravessa
 O pano bate na forma do corpo, na arma e nos outros panos. Quando uma parte não combina com a regra geral, o fim do `<id>.py` ajusta em `M.cfg`:
@@ -58,6 +94,13 @@ O pano bate na forma do corpo, na arma e nos outros panos. Quando uma parte não
 | `solta_do_braco` | saia ou avental: ignora o braço (Thor) |
 | `solta_da_mao` | manto longo: bate só no braço de cima, e a mão passa na frente (Thallow, Solennar) |
 | `mao_encosta_em` | exceção da linha de cima: ações em que a mão volta a bater, como agachado |
+| `braco_solto_em` | só nestas ações o pano ignora o braço, que subia por baixo dele e o jogava para cima (Solennar no arranque, passinho do Varko) |
+| `cauda` | nestas ações a sobra da capa corre pelo chão, atrás do corpo, em vez de embolar embaixo dele (rasteira do Thallow) |
+
+No próprio `pano()`: `macio=True` dobra o pano por cima do joelho de quem caiu, e `dentro` acima de 1 é saia armada, que na queda baixa até as coxas (Thor).
+
+A tira da frente da cintura acompanha as coxas e não voa para a frente delas, e no chão todo pano termina deitado em cima do corpo: pano em pé no
+quadril de quem caiu parecia outra coisa.
 
 Manto que cobre o braço passa por trás dele e sai pelas costas; antes subia no cotovelo. `natural.py` mostra o que sobrou, em cm² por quadro.
 Uns 70 cm² de pano encostado no ombro são normais e não aparecem no sprite.
@@ -70,10 +113,13 @@ A roupa `marmore` do Ogrum usa as cores da esfera do palco O Orbe Remendado, e `
 É 27% maior: o `prep()` da paleta aplica a escala no render. Para recuperar as poses, abra o modelo com a armadura já em 1,27.
 
 ## Arma na mão
-- `pega()` fecha os dedos em volta do cabo em todos os quadros (ou só nas ações de `so_em`); `solta()` põe a arma num osso próprio, para ela não crescer junto com a mão.
+- `pega()` fecha os dedos em volta do cabo em todos os quadros (ou só nas ações de `so_em`: a mão da Ysolde só abre na vitória); `solta()` põe a arma num osso próprio, para ela não crescer junto com a mão.
+- `ergue()` tira o bastão curto da horizontal na altura da cintura (Nyra). Mão vazia que ficava aberta na guarda se fecha pelo `gestos.json` (`dedos`).
 - `osso_arma()` marca a parte que bate (cabeça do martelo, ponta do bastão, lâmina). O `atlas.py` grava esse osso no `.json`, e em
-  `dados_<id>.gd` o golpe usa `"ossos": ["arma"]` (ou `"arma_l"`, mão esquerda). O alcance de verdade sai de `tools/medir_acerto.tscn`.
+  `dados_<id>.gd` o golpe usa `"ossos": ["arma"]` (ou `"arma_l"`, mão esquerda). `tools/alcance_px.tscn` mede a ponta desenhada a partir desse
+  osso (já foi a partir da mão, e a glaive da Crysse acertava quase 1 m além da lâmina); `tools/medir_acerto.tscn` mostra o alcance de verdade.
 - `torce()` gira o pulso sempre; `torce_em()` só numa animação, para a arma ir para a frente no golpe.
+- Quem gira a haste em volta do corpo (Crysse) tem quadros em que a mão não alcança o cabo: `passa` leva a arma direto de um quadro bom ao outro.
 - `aparece()` faz a arma existir só em alguns quadros. É assim que a pistola de Sael surge no especial e some no fim.
 
 ## Rosto de perfil

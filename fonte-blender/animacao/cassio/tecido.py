@@ -4,6 +4,7 @@ O alto é preso no peito; daí para baixo o corpo vai soltando o pano aos poucos
 o pano resiste a dobrar, pesa, pega vento e bate no tronco, nas pernas e no chão.
 Também cria uma ação para cada animação do jogo, com as poses recuperadas pelo poses.py.
 uso: python tecido.py <modelo.blend> <poses1.npz,poses2.npz,...> <saida.blend> [ações] [pasta com simulações prontas]
+O modelo pode ser o ../../modelos/cassio_casaco.blend, que já passou por aqui: aí só refaz a simulação com as poses novas.
 Com a pasta, cada ação simulada fica guardada: dá para simular em vários processos e juntar tudo num .blend só."""
 import bpy, sys, os, math
 import numpy as np
@@ -19,6 +20,7 @@ for f in pz.split(","):
 IX = {b: i for i, b in enumerate(OSSOS)}; NC, NL = (int(x) for x in arm["grade_dim"]); PR = 2
 PROPS = {a.name: {k: (v.to_dict() if hasattr(v := a[k], "to_dict") else v) for k in a.keys()} for a in bpy.data.actions}
 for b in list(bpy.data.actions): bpy.data.actions.remove(b)
+REFAZ = "pano_0_0" in arm.data.bones      # modelo que já passou por aqui (modelos/cassio_casaco.blend): ossos e pesos do pano prontos, só simula de novo com as poses dadas
 bpy.context.view_layer.objects.active = arm; arm.hide_set(False); bpy.ops.object.mode_set(mode="EDIT")
 for b in [b for b in arm.data.edit_bones if b.name.startswith("solto_")]: arm.data.edit_bones.remove(b)
 GC = np.array(arm["grade_casaco"]).reshape(NL, NC, 3); ZL = GC[:, 0, 2]; TOR = arm["grade_ossos"].split(","); WT = np.array(arm["grade_pesos"]).reshape(NL * NC, len(TOR))
@@ -26,6 +28,7 @@ PRENDE = np.repeat(I(ZL, [1.0, 1.07, 1.14, 1.21, 1.28, 1.33], [0, .012, .05, .16
 og = bpy.data.objects["gravata"]; Pg = np.array([v.co for v in og.data.vertices]); ZG = np.linspace(Pg[:, 2].max(), Pg[:, 2].min(), 7); CG = np.array([[0, Pg[np.argsort(np.abs(Pg[:, 2] - z))[:4], 1].mean(), z] for z in ZG])
 NOVOS = []
 def osso(n, p, pai):
+    if REFAZ: NOVOS.append(n); return
     b = arm.data.edit_bones.new(n); b.head = p; b.tail = p + np.array([0, 0, -.03]); b.parent = arm.data.edit_bones[pai]; b.use_connect = False; NOVOS.append(n)
 for j in range(NL):
     for i in range(NC): osso("pano_%d_%d" % (j, i), GC[j, i], "pelvis")
@@ -48,9 +51,9 @@ def normais(G):
 SINAL = np.sign((normais(GC)[NL // 2, NC // 2] * (GC[NL // 2, NC // 2] * [1, 1, 0])).sum()); ALTO = np.repeat(ZL > .97, NC)
 ob = bpy.data.objects["sobretudo"]; me = ob.data; nv = len(me.vertices); le = lambda a: (lambda z: (me.attributes[a].data.foreach_get("value", z), z)[1])(np.zeros(nv, np.float32))
 WU, WV, PW = bases(NC, le("pano_u")), bases(NL, le("pano_v")), le("pano_w")
-for v in np.where(PW > 1e-3)[0]:      # o que era do corpo passa para o pano, na medida de "pano_w"
+for v in [] if REFAZ else np.where(PW > 1e-3)[0]:      # o que era do corpo passa para o pano, na medida de "pano_w"
     for g in me.vertices[v].groups: g.weight *= 1 - PW[v]
-for j in range(NL):
+for j in range(0 if REFAZ else NL):
     for i in range(NC):
         w = WV[:, j] * WU[:, i] * PW; g = ob.vertex_groups.new(name="pano_%d_%d" % (j, i))
         for v in np.where(w > 1e-4)[0]: g.add([int(v)], float(w[v]), "REPLACE")

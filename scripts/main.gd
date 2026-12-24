@@ -19,6 +19,7 @@ const CHAO_TELA_MAX := 263.0   # com alguém no chão, o chão não desce abaixo
 const CAM_Y_MIN := -141.0      # o quanto os palcos aguentam subir (testado nos 5 palcos)
 const INICIO_X := 70.0         # cada lutador começa a 70 px do centro
 const MEIA_LARGURA := 25.0     # meia largura do corpo para o empurrão entre os dois
+const EMPURRA_MAX := 16.0      # quanto os dois se afastam por quadro, no máximo, quando se sobrepõem (px)
 const ROUNDS_PRA_VENCER := 2
 const ROUNDS_MAX := 5           # empates seguidos (tempo igual / KO duplo) não deixam a partida durar para sempre
 const TEMPO_ROUND := 99.0
@@ -442,6 +443,8 @@ func _separar() -> void:
 	var a := 0.5; var b := 0.5
 	if p1.position.x - s * falta * 0.5 < -l or p1.position.x - s * falta * 0.5 > l: a = 0.0; b = 1.0
 	if p2.position.x + s * falta * 0.5 < -l or p2.position.x + s * falta * 0.5 > l: a = 1.0; b = 0.0
+	# quem cai em cima do outro escorrega para o lado em uns quadros; antes os dois pulavam até 25 px de uma vez
+	falta = minf(falta, EMPURRA_MAX if a == 0.5 else EMPURRA_MAX * 0.75)
 	p1.position.x = clampf(p1.position.x - s * falta * a, -l, l)
 	p2.position.x = clampf(p2.position.x + s * falta * b, -l, l)
 

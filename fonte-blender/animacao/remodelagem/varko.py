@@ -106,7 +106,7 @@ if not LOBO:
     for s in (1, -1): a, d = cranio(s * 52, 56, 0.); H.append((cubica(a - d * .006, a + d * .045 + V(0, 0, .012), a + d * .052 + V(s * .012, .020, .070), a + V(s * .040, .050, .150), 10), [.024, .036, .034, .020, .002], 6, .55, V(0, 1, 0)))
     for az, el, fx, fz, r in ((26, 40, .012, -.046, .015), (12, 40, .000, -.058, .016), (-2, 41, -.012, -.052, .016), (-16, 41, -.016, -.034, .014), (68, 12, .006, -.080, .013), (-70, 8, -.006, -.078, .012)):
         a, d = cranio(az, el, .004); H.append((cubica(a - d * .006, a + d * .034 + V(fx * .3, 0, .012), a + d * .034 + V(fx * .8, -.004, fz * .45), a + d * .012 + V(fx, -.010, fz), 8), [r * .7, r, r * .8, .002], 5, .6, None))
-    fios("cabelo", H, pre, prende=(1, .17, .060, .034, .022), bola_=CRANIO, vento=.55, ponta=(cin, .70))
+    fios("cabelo", H, pre, prende=(1, .30, .15, .10, .07), bola_=CRANIO, vento=.40, ponta=(cin, .70), rosto=True)
 q = pts("Corpo"); LOBO and apaga("Corpo", (q[:, 2] > 1.462) & (np.abs(q[:, 0]) < .14))
 if BICHO == "lobo":
     cr = loft([(.085, 1.595, .070, .060, .070), (.050, 1.605, .096, .082, .085), (-.020, 1.612, .108, .092, .085), (-.085, 1.612, .108, .086, .070), (-.140, 1.600, .092, .066, .048), (-.170, 1.588, .070, .048, .036)])
@@ -175,4 +175,4 @@ if not LOBO:
         pano(nome, G, "spine_03", lambda p: {"spine_03": 1.}, [1, .55, .10, .015] + [0] * 7, folga=.020, vento=1.0, bate=("tronco", "bracos"), peso=1.6, dobra=.12, dentro=.2)
         us = np.linspace(0, NC - 1, 13); fim = 1 - .10 * np.abs(np.sin(us * 1.9 + x0 * 9)); veste(nome, nome, np.tile(us, (28, 1)), np.linspace(0, 1, 28)[:, None] * fim * (NL - 1), .009, [pano_, forro], 0, 0, 0, pinta_=lambda u, q: 1 if 8.4 < q < 9.0 else 0)
     peca("lenco_n", [tubo([gol(g_, -.004, .030 + .010 * math.sin(math.radians(g_))) for g_ in np.linspace(-60, 240, 25)], [.010, .020, .024, .020, .010], 8, .8, Z_), bola((-.010, .108, 1.440), (.034, .022, .028), 10, 7)], pano_, PG, True)
-M.cfg.update({"raios": {"quadril": (.112, .110) if not LOBO else (.145, .145), "barriga": (.122, .124) if not LOBO else (.135, .145), "peito": (.150, .115), "thigh_": (.108, .092), "calf_": (.092, .080), "foot_": (.070, .058), "upperarm_": (.074, .066), "lowerarm_": (.076, .072)}}); None if LOBO else perfil(.012); salva(sai)
+M.cfg.update({"braco_solto_em": {"aba": ["passinho"]}, "raios": {"quadril": (.112, .110) if not LOBO else (.145, .145), "barriga": (.122, .124) if not LOBO else (.135, .145), "peito": (.150, .115), "thigh_": (.108, .092), "calf_": (.092, .080), "foot_": (.070, .058), "upperarm_": (.074, .066), "lowerarm_": (.076, .072)}}); None if LOBO else perfil(.012); salva(sai)

@@ -322,7 +322,7 @@ def main():
             elif chao == "bacia":
                 pz = (arm.matrix_world @ arm.pose.bones["pelvis"].head).z
                 arm.location.z = pel_z0 - pz; sc.frame_set(f)
-            pts = pr.px4(S.mesh_points(meshes))
+            pts = pr.px4(_mesh_points(meshes))      # a malha inteira: pxchar_*.py troca S.mesh_points para a capa não contar como pé, e com ela o recorte cortava a capa no ar
             m4 = MARGIN * ss
             x0 = ox4 + ss * math.floor((pts[:, 0].min() - m4 - ox4) / ss)
             y0 = oy4 + ss * math.floor((pts[:, 1].min() - m4 - oy4) / ss)

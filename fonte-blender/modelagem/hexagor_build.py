@@ -7,7 +7,7 @@ opção = A, B, C ou nomes do CATALOGO: braço direito, braço esquerdo, perna d
 o que vai nas costas (hoje só o caudalume). O HEXAGOR do jogo é: pantera,aurilo,abissal,brasenho,caudalume
 ou o nome de uma skin de hexagor_formas.py (outras seis feras no mesmo esqueleto)
 """
-import bpy, bmesh, sys, math, os
+import bpy, bmesh, sys, math, os, re
 import numpy as np
 from mathutils import Vector, Matrix
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -336,6 +336,7 @@ for i, c, _ in FITAS:
     ant = EB["spine_01"]
     for j in range(N_FITA):
         a, z = c[round(10 * j / N_FITA)], c[round(10 * (j + 1) / N_FITA)]; b = EB.new("fita%d_%d" % (i, j)); b.head = a; b.tail = z; b.align_roll(V(1, 0, 0).cross((z - a).normalized())); b.parent = ant; b.use_connect = False; ant = b
+for l, n in ((1, "asa_l"), (-1, "asa_r")): b = EB.new(n); b.head = tr.p(-.20, .10, l * .10); b.tail = b.head + V(0, 0, .08); b.align_roll(V(0, 1, 0)); b.parent = EB[b3]      # dobradiça: caído de costas, elas se abrem no chão
 bpy.ops.object.mode_set(mode="OBJECT")
 def prende(nome, pesos):
     """troca o osso da peça; pesos(vértice) -> {osso: peso}"""
@@ -350,6 +351,8 @@ for i, c, comp in FITAS:
         x = min(max((co.y - y0) / comp * N_FITA - .5, 0), N_FITA - 1); j = min(int(x), N_FITA - 2); k = x - j; return {"fita%d_%d" % (i, j): 1 - k, "fita%d_%d" % (i, j + 1): k}
     for o in [o.name for o in bpy.data.objects if o.name.startswith("cst_fita%d" % i)]: prende(o, pesos)
     for o in [o.name for o in bpy.data.objects if o.name.startswith("cst_ponta%d" % i)]: prende(o, lambda co, i=i: {"fita%d_%d" % (i, N_FITA - 1): 1.0})
+for l, n in ((1, "asa_l"), (-1, "asa_r")):
+    for o in [o.name for o in bpy.data.objects if re.fullmatch(r"(asa[a-z]?|asa_no|elitro|elitro_f)%d(_\d+)?" % l, o.name)]: prende(o, lambda co, n=n: {n: 1.0})
 arm.scale = (1.06, 1.06, 1.06)      # um colosso: maior que os outros
 arm.name = "Hexagor"
 bpy.ops.wm.save_as_mainfile(filepath=SAIDA, compress=True); print("OK", SAIDA, len([o for o in bpy.data.objects if o.type == "MESH"]), "pecas")
