@@ -184,16 +184,18 @@ var bateu_parede := false     # o último golpe forte me jogou contra a parede
 var sofridos := 0            # golpes seguidos que estou levando sem conseguir agir
 var _dano_sofrido := 0.0
 # arranque: → → avança, ← ← recua
-const ARRANQUE := {1: [58.0, 0.2], -1: [50.0, 0.26]}   # [px, s]
+const ARRANQUE := {1: [88.0, 0.24], -1: [50.0, 0.26]}   # [px, s]. O da frente é longo porque demora a voltar (ARRANQUE_ESPERA)
+const ARRANQUE_PASSO := {1: [58.0, 0.15], -1: [50.0, 0.195]}   # emendado num golpe: o rival já está perto
 # Contra o abuso do arranque para a frente (tools/teste_arranque.gd mede): sem espera, arranque + golpe prendia o rival na
 # defesa até 95% do tempo, com 2 ou 3 quadros livres entre um golpe e outro.
-const ARRANQUE_ESPERA := {1: 1.0, -1: 0.55}   # s entre um arranque e o próximo para o mesmo lado, contados do começo
+const ARRANQUE_ESPERA := {1: 1.4, -1: 0.55}   # s entre um arranque e o próximo para o mesmo lado, contados do começo
 const DUPLO_TOQUE := 0.24
 var _buf_baixo := false      # o botão guardado foi apertado com "baixo" (soltar o direcional no congelamento não troca o golpe)
 var _pede_arranque := 0
 var _sobe_t := -9.0          # último toque para cima (vale como buffer para pular atrás de quem foi levantado)
 var _pede_t := -9.0
 var _arr_dir := 1
+var _arr_dist := 0.0          # px do arranque atual
 var _livre_t := 9.0          # s desde que pude agir de novo (ver RESPIRO)
 var _repete := -1            # quantas sequências seguidas levei sem respirar, menos uma
 var _arr_ant := 0.0
@@ -1014,7 +1016,8 @@ func _arrancar(dir: int, emendado := false) -> void:
 	estado = "arranque"; agachado = false; tempo_estado = 0.0
 	golpe = {}; golpe_nome = ""
 	_arr_dir = dir; _arr_ant = 0.0
-	duracao_estado = float(ARRANQUE[dir][1]) * (0.75 if emendado else 1.0)
+	var a: Array = (ARRANQUE_PASSO if emendado else ARRANQUE)[dir]
+	_arr_dist = float(a[0]) * float(estilo.get("arranque", 1.0)); duracao_estado = a[1]
 	_arr_espera[dir] = ARRANQUE_ESPERA[dir]
 	invencivel = dir < 0 and float(estilo.get("esquiva", 0.0)) > 0.0
 	var acao := "dash_fwd" if dir > 0 else "dash_back"
@@ -1026,7 +1029,7 @@ func _arrancar(dir: int, emendado := false) -> void:
 func _arranque(e: Dictionary, dt: float) -> void:
 	var k := clampf(tempo_estado / duracao_estado, 0.0, 1.0)
 	var anda := 1.0 - (1.0 - k) * (1.0 - k)
-	position.x += olhando * _arr_dir * (anda - _arr_ant) * float(ARRANQUE[_arr_dir][0]) * float(estilo.get("arranque", 1.0))
+	position.x += olhando * _arr_dir * (anda - _arr_ant) * _arr_dist
 	_arr_ant = anda
 	if invencivel and tempo_estado >= float(estilo.get("esquiva", 0.0)): invencivel = false
 	if k >= 1.0 or (_arr_dir > 0 and tempo_estado > 0.09 and _botao() != ""):
