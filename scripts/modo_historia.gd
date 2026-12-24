@@ -1,7 +1,7 @@
 extends RefCounted
 ## Modo HISTÓRIA (arcade): estado que atravessa as cenas título → historia → main → historia ...
-## O jogador escolhe um lutador e enfrenta 6 rivais sorteados sem repetir (a CPU fica mais forte a cada luta) e,
-## no fim, SOLENNAR, o Rei Sem Coroa (não jogável). Perdeu: tela de CONTINUAR? e revanche na mesma luta.
+## O jogador escolhe um lutador e enfrenta 6 rivais sorteados sem repetir, um em cada planeta (a CPU fica mais forte a
+## cada luta), e, no fim, SOLENNAR, o Rei Sem Coroa (não jogável). Perdeu: tela de CONTINUAR? e revanche na mesma luta.
 ## Os textos (prólogo, motivos, falas, finais) vêm de res://data/historia.json.
 ##
 ## Uso pelos arquivos existentes (diffs pequenos; carregado com preload, sem class_name):
@@ -18,10 +18,13 @@ const N_RIVAIS := 6
 const CENA := "res://scenes/historia.tscn"
 const ARQ_TEXTO := "res://data/historia.json"
 const VIDA_CHEFE := 1400.0
+const ULTIMO_MUNDO := "ruina"      # a viagem termina nas ruínas, onde está o Rei
+const PALCO_CHEFE := "coracao"
 
 static var ativo := false
 static var jogador := "YSOLDE"
 static var rivais: Array = []      # 6 ids sorteados + CHEFE no fim
+static var viagem: Array = []      # por luta: {"mundo", "palco", "sinal"} (sem o chefe)
 static var luta := 0               # índice da luta atual em rivais
 static var etapa := "prologo"      # prologo, luta (falas antes da luta), continuar, final
 static var continuacoes := 0
@@ -46,7 +49,42 @@ static func iniciar(id: String, semente := -1) -> void:
 		var j := rng.randi_range(0, i)
 		var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp
 	rivais = pool.slice(0, N_RIVAIS)
+	_tracar_viagem(rng)
 	rivais.append(CHEFE)
+
+## um planeta por luta, com as ruínas por último. Quem tem "casa" na história luta lá; os outros caem onde sobrar
+static func _tracar_viagem(rng: RandomNumberGenerator) -> void:
+	viagem = []
+	var mundos: Array = Planetas.todos().filter(func(m): return _palcos_de(m).size() > 0)
+	if mundos.size() < N_RIVAIS: return   # faltou planeta: palco_da_luta gira pela lista
+	for i in range(mundos.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp = mundos[i]; mundos[i] = mundos[j]; mundos[j] = tmp
+	var fim: Array = mundos.filter(func(m): return m["id"] == ULTIMO_MUNDO)
+	mundos = (mundos.filter(func(m): return m["id"] != ULTIMO_MUNDO)).slice(0, N_RIVAIS - fim.size()) + fim
+	var soltos := rivais.duplicate()
+	var ordem := []
+	for m in mundos:   # primeiro quem é de lá
+		var palcos := _palcos_de(m)
+		var dono := ""
+		for r in soltos:
+			if dados_lutador(r).get("casa", "") in palcos: dono = r; break
+		soltos.erase(dono); ordem.append(dono)
+		var palco: String = dados_lutador(dono).get("casa", "") if dono != "" else palcos[rng.randi_range(0, palcos.size() - 1)]
+		var tx: Dictionary = texto().get("sinais", {})   # o do palco, se ele tiver o seu; senão um dos do planeta
+		var sinais: Array = tx.get(palco, tx.get(m["id"], []))
+		viagem.append({"mundo": m["nome"], "palco": palco,
+			"sinal": sinais[rng.randi_range(0, sinais.size() - 1)] if not sinais.is_empty() else ""})
+	for i in ordem.size():
+		if ordem[i] == "": ordem[i] = soltos.pop_front()
+	rivais = ordem
+
+static func _palcos_de(mundo: Dictionary) -> Array:
+	return mundo["lugares"].map(func(l): return l["id"]).filter(func(id): return id != PALCO_CHEFE)
+
+## mundo, palco e sinal da luta atual ({} no chefe)
+static func parada() -> Dictionary:
+	return viagem[luta] if luta < viagem.size() and not eh_chefe() else {}
 
 static func total() -> int:
 	return rivais.size()
@@ -55,13 +93,14 @@ static func adversario() -> String:
 	if rivais.is_empty(): return CHEFE
 	return rivais[clampi(luta, 0, rivais.size() - 1)]
 
-## Palco da luta atual: o chefe sempre no Coração do Cristal (se existir); as outras lutas giram pelos palcos
-## sem repetir em sequência (determinístico pela ordem da luta, para a revanche ser no mesmo palco).
+## Palco da luta atual: o chefe sempre no Coração do Cristal (se existir); as outras seguem a viagem, que não muda na
+## revanche. Sem viagem (faltou planeta no arquivo), giram pela lista de palcos.
 static func palco_da_luta() -> String:
 	var l: Array = Cenarios.ids()
 	if l.is_empty(): return "santuario"
-	if eh_chefe(): return "coracao" if "coracao" in l else "santuario"
-	l.erase("coracao")
+	if eh_chefe(): return PALCO_CHEFE if PALCO_CHEFE in l else "santuario"
+	if luta < viagem.size(): return viagem[luta]["palco"]
+	l.erase(PALCO_CHEFE)
 	if l.is_empty(): return "santuario"
 	var semente := 0
 	for c in jogador: semente += c.unicode_at(0)

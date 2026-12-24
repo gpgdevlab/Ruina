@@ -128,11 +128,15 @@ func _montar_pre_luta() -> void:
 			paginas.append({"tipo": "narra", "titulo": "O REI SEM COROA", "texto": d, "tom": tom})
 		cab = "LUTA FINAL"
 		paginas.append({"tipo": "fala", "quem": op, "texto": s.get("fala", ""), "esq": j, "dir": op, "titulo": cab, "tom": tom})
+		if s.get("motivo", "") != "": paginas.append({"tipo": "fala", "quem": op, "texto": s["motivo"], "esq": j, "dir": op, "titulo": cab, "tom": tom})
 		var para: String = s.get("para", {}).get(j, "")
 		if para != "": paginas.append({"tipo": "fala", "quem": op, "texto": para, "esq": j, "dir": op, "titulo": cab, "tom": tom})
 		var resp: String = MH.dados_lutador(j).get("resposta_ao_rei", "")
 		if resp != "": paginas.append({"tipo": "fala", "quem": j, "texto": resp, "esq": j, "dir": op, "titulo": cab, "tom": tom})
 		return
+	var onde := MH.parada()   # chegada no mundo: um sinal do Eco de lá, sem explicar
+	if onde.get("sinal", "") != "":
+		paginas.append({"tipo": "narra", "titulo": onde["mundo"], "sub": Cenarios.nome(onde["palco"]), "texto": onde["sinal"]})
 	var riv := MH.rivalidade(j, op)
 	if riv.size() == 4:
 		paginas.append({"tipo": "fala", "quem": riv[0], "texto": riv[1], "esq": j, "dir": op, "titulo": cab})

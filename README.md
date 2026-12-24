@@ -21,7 +21,7 @@ Para Windows 64 bits, sem instalar nada:
 - **Luz própria:** olhos, runas, lava e armas brilham em cenário escuro, e os especiais iluminam o chão e quem está perto
 - **Sons próprios:** golpes e especiais diferentes para cada lutador, voz gravada por pessoas em 16 deles, um ambiente para cada
   cenário e uma música em metal com orquestra para cada planeta, menos Ossara, onde só se ouve o deserto
-- Modos **versus** (contra a CPU, com três dificuldades, ou outra pessoa no mesmo computador), **treino** e **história**
+- Modos **versus** (contra a CPU, com três dificuldades, ou outra pessoa no mesmo computador), **treino** e **história** (uma luta em cada planeta, até o Rei)
 - **Treino com números:** preparação, tempo ativo, recuperação e vantagem de cada golpe, com as áreas de acerto na tela
 - Teclado e controles de Xbox e PlayStation, com botões configuráveis
 

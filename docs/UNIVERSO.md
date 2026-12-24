@@ -1,0 +1,60 @@
+# O universo de Ruina
+Guia para escrever história, palco e lutador novo sem contradizer o que já existe.
+Os textos que aparecem no jogo ficam em `data/historia.json`. Se este arquivo e o jogo discordarem, vale o jogo.
+
+**[no jogo]** já aparece para quem joga. **[guia]** ainda não aparece, mas nada pode contrariar. **[ideia]** pode mudar.
+
+## A queda
+- Uma cidade girava no céu em volta do Cristal-Mãe. Solennar guardou o cristal por mil anos. **[no jogo]**
+- Ele pousou as mãos no cristal para tê-lo. O cristal rachou, a cidade caiu e parou no meio do ar. **[no jogo]**
+- Os estilhaços caíram em outros mundos. Cada portador ouve o mesmo chamado, e cada vitória acorda o Rei sem que ele saiba. **[no jogo]**
+- Os seis planetas, os seis rivais e os "seis estilhaços" do Rei são o mesmo seis. **[no jogo]**
+
+## Solennar, o Rei Sem Coroa
+- Quer que nada mais mude: nada seca, nada cai, ninguém é esquecido. É um motivo que dá para entender, e é o que o torna perigoso. **[no jogo]**
+- Nasceu mortal. Foi o cristal que o manteve vivo por mil anos. Não é um deus. **[guia]**
+- "A coroa nunca fechou": o que ele quer é impossível, e no fundo ele sabe. **[no jogo]**
+
+## Os Seis Ecos
+Forças mais velhas que os mundos. Ninguém sabe o que são; cada povo inventa a sua explicação.
+
+| Eco | De quê | Mundo | Sinal | Quem repara nele |
+|---|---|---|---|---|
+| NHEVAR | Vazio e esquecimento | A Ruína | Círculo que não fecha | Os Sem-Nome |
+| DURAM | Permanência e memória | Ossara | Sol cortado por uma linha | Os guardiões da água |
+| VULKAR | Transformação | Karvan | Martelo dentro da chama | Os ferreiros da frota |
+| ELYNDRA | Vida e adaptação | Selvara | Árvore de seis raízes | As crianças e quem planta |
+| SYLTH | Tempo | Nocthera | Ampulheta congelada | Os vigias da torre |
+| ORYND | Caminhos | Aureon | Três arcos | Os cartógrafos |
+
+Regras:
+1. **Nunca aparecem.** Não têm rosto, voz nem luta. Só deixam sinal.
+2. **Não são bons nem maus**, e não resolvem o problema de ninguém.
+3. **Todo sinal tem preço ou estranheza.** Presente limpo não é Eco.
+4. **O mundo não é deles.** Um sinal de um pode aparecer no mundo do outro.
+5. **Ninguém é escolhido.** Lutador tem motivo próprio; o Eco, se houver, é de passagem.
+
+## Pontas soltas (de propósito)
+Não responda sem combinar antes:
+- Quem apagou a linha do juramento da Ysolde.
+- De quem é a sombra do Tisne. O Rei apagou e também esqueceu.
+- O que mais atravessou a porta do Limiar além do Rei.
+- Por que a runa com o nome da Kessa tinha data.
+- Quem falou com a Sael antes de ser o Rei usando a voz da irmã, se é que foi outro.
+
+## Os finais
+Cada final vale só para a história daquele lutador. Eles se excluem: Thallow rouba a coroa, Ogrum a derrete, Crysse congela o Rei.
+Por isso o jogo não tem continuação oficial. Fazer uma obriga a escolher um final verdadeiro.
+
+## Como escrever
+- Os sinais ficam em `sinais`, por planeta. Palco que não combina com eles (o fundo do mar, por exemplo) tem o seu, pelo id do palco.
+- Um sinal tem uma ou duas frases, uma coisa concreta e uma coisa errada nela. Sem explicação.
+- O nome do Eco só sai da boca de quem mora lá.
+- Fala do Rei toca na ferida do lutador e deixa a resposta pronta para ele.
+- Antes de criar lutador, compare com os 24: silhueta, arma e pelo menos um golpe que ninguém tenha.
+
+## Próximos passos **[ideia]**
+- **Lago dos Reflexos** (Nocthera, que só tem dois palcos): gelo que mostra a luta de instantes atrás.
+- **Arquivo dos Sem-Nome** (A Ruína): gavetas sem nome, as mesmas do final do Cássio.
+- **Mar Petrificado** (Ossara): o fundo do mar que secou.
+- **Varyn** (Nocthera): caçador que deixa um eco repetindo o movimento dele.
