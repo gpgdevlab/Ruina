@@ -1653,7 +1653,7 @@ func receber(atacante: Lutador, g: Dictionary, ponto: Vector2, de_x: float) -> b
 		elif float(g.get("prende", 0.0)) > 0.0:
 			_prender(float(g["prende"]), g.get("prende_pose", "gelo"), atacante)
 		elif do_golpe and atacante.corrente >= int(g.get("levanta_min", 99)) and not no_ar():
-			_subir(lado); atacante._levantou = true
+			_subir(lado, float(atacante.dados.get("sobe_rival", 1.0))); atacante._levantou = true
 		elif g.get("sobe", false):
 			_subir(lado)
 		elif no_ar() or position.y < -2.0:
@@ -1732,10 +1732,10 @@ func _bonus_estilo(de: Lutador, g: Dictionary) -> float:
 	return 1.0
 
 ## levantado por um golpe de sequência: sobe e ainda pode ser acertado uma vez no ar
-func _subir(lado: float) -> void:
+func _subir(lado: float, forca := 1.0) -> void:
 	position.y = minf(position.y, -4.0)
 	_cair(lado, false)
-	vel = Vector2(lado * 26.0, -505.0)
+	vel = Vector2(lado * 26.0, -505.0 * forca)
 	invencivel = false
 
 ## (18/12) jogado para o alto (Mergulho no Abismo, Chamado da Duna, Nado na Areia): cai em arco e fica deitado
