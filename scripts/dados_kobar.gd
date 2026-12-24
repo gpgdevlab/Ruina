@@ -11,6 +11,13 @@ const DADOS := {
 	"tom_alt": Color(0.86, 0.94, 1.1),
 	"vida": 940.0,
 	"vel_andar": 1.14,
+	# cada roupa tem modelo próprio (remodelagem/kobar_skins.py); aqui, a cor do vinco, o título e o nome dos especiais
+	"skins": {
+		"futurista": {"cor": Color(0.38, 0.96, 0.59), "titulo": "O Que Encurta a Rota", "especiais": {"kobar_lanca": "Lança-Farol", "kobar_dobra": "Dobra de Rota"}},
+		"pescador": {"titulo": "O Que Puxa a Maré", "especiais": {"kobar_lanca": "Arpão-Âncora", "kobar_dobra": "Puxão de Maré"}},
+		"manto": {"titulo": "O Que Une os Reinos", "especiais": {"kobar_lanca": "Lança do Trono", "kobar_dobra": "Dobra do Reino"}},
+		"gelo": {"cor": Color(0.62, 0.9, 1.0), "titulo": "O Que Abre a Neve", "especiais": {"kobar_lanca": "Estaca de Gelo", "kobar_dobra": "Dobra Branca"}},
+	},
 	"especiais": [
 		# primeira vez: arremessa, e a lança fica cravada. Segunda vez: ele sai da dobra onde ela está, já arrancando
 		{"nome": "Lança-Âncora", "descricao": "CRAVA A LANÇA. DE NOVO: SURGE NELA", "comando": "qcf", "botao": "P",

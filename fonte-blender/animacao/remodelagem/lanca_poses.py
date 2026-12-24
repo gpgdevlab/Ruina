@@ -37,11 +37,47 @@ def lado(P, l, S, cru):
     H = cru; eixo = H["spine_02"] * .5 + H["spine_03"] * .5; dentro = lambda X: np.maximum(0, .17 - np.linalg.norm((X - eixo)[:, :2] * [1, 1.15], axis=1)) * (X[:, 2] < H["neck_01"][2]) * (X[:, 2] > H["pelvis"][2] - .05); meio = .5 * (E + Wr)
     custo = (b / 30) ** 2 + np.maximum(0, b - 50) ** 2 / 90 + (np.maximum(0, np.abs(tau) - 70) / 22) ** 2 * np.minimum(1, dobra * 1.6) + (E3[:, 1] / 30) ** 2 + (E3[:, 2] / 45) ** 2 + (falta / .010) ** 2 + (perto / .02) ** 2 + (dentro(E) / .03) ** 2 + (dentro(meio) / .03) ** 2 + (dentro(Wr) / .03) ** 2 + 8 * np.maximum(0, (E - S)[:, 2]) ** 2 / .02
     return dict(E=E, W=Wr, R=Rm, falta=falta, b=b, tau=tau, custo=custo, S=S)
+# ---------------------------------------------------------------- a haste passa ao lado do corpo, nunca por dentro
+from mathutils.bvhtree import BVHTree
+FOLGA = float(OP.get("folga", .045)); _o = bpy.data.objects["Corpo"]; _g = {x.index: x.name for x in _o.vertex_groups}; _d = [_g[max(v.groups, key=lambda x: x.weight).group] if v.groups else "" for v in _o.data.vertices]
+_t = [i for i, b in enumerate(_d) if b[:5] in ("spine", "pelvi", "neck_", "thigh", "calf_") or b == "head"]; _n = {v: i for i, v in enumerate(_t)}; _F = [tuple(_n[i] for i in f.vertices) for f in _o.data.polygons if all(i in _n for i in f.vertices)]; _V = np.array([_o.data.vertices[i].co for i in _t]); _B = [_d[i] for i in _t]; _I = {b: np.array([k for k, x in enumerate(_B) if x == b]) for b in set(_B)}
+def corpo_em(P):
+    """o tronco, as pernas e a cabeça na pose P, cada pedaço duro com o seu osso"""
+    _, _, H = rig.solve(P); X = np.empty_like(_V)
+    for b, k in _I.items(): X[k] = (_V[k] - np.array(rig.H0[b])) @ m3(rig.D[b]).T + np.array(H[b])
+    return BVHTree.FromPolygons([tuple(x) for x in X], _F)
+FORA = np.array(eval(OP.get("fora", "(0, -1, 0)")), float); SAIU = {}      # sai para o lado da câmera: a ponta continua onde estava no sprite
+def livre(T, c, d, de, ate):
+    """a menor distância da haste até a pele (negativa = por dentro)"""
+    r = 9.
+    for x in np.arange(de, ate, .025):
+        p = Vector(c + d * x); q, no, _, di = T.find_nearest(p); r = min(r, -di if (p - q).dot(no) < 0 else di)
+    return r
+def afasta(nome, Ps):
+    """quanto a haste sai para o lado em cada quadro. Entra e sai aos poucos: o maior desvio da vizinhança, alisado, sem mexer na lâmina para a frente ou para cima"""
+    n = len(Ps); q = np.zeros(n); de, ate = CFG["lanca"]["cabo"] - .02, .72; u = W(FORA)
+    for k, P in enumerate(Ps):
+        T = corpo_em(P); d = direcao(P["sp"]); c = W(P["pel"]) + W(P["c"])
+        while q[k] < .32 and livre(T, c + u * q[k], d, de, ate) < FOLGA: q[k] += .01
+    if nome in LOOP: q = np.full(n, q.max())
+    else:
+        m = np.array([q[max(0, i - 2):i + 3].max() for i in range(n)]); e = np.r_[[m[0]] * 2, m, [m[-1]] * 2]; q = np.maximum(q, np.convolve(e, [.1, .2, .4, .2, .1], "valid"))
+        for k in (0, n - 1):      # quem sai da guarda, ou volta para ela, começa e termina no desvio dela
+            for gu in SAIU:
+                if igual(Ps[k], SAIU[gu][0]): q[k] = SAIU[gu][1]
+    if nome in ("idle", "crouch"): SAIU[nome] = (Ps[0], q[0])
+    print("HASTE %-14s sai %.0f a %.0f cm" % (nome, q.min() * 100, q.max() * 100)); R = [dict(P, c=tuple(np.array(P["c"]) + FORA * x)) for P, x in zip(Ps, q)]
+    al = sum(rig.len["arm_l"]) - .035; e = []
+    for P in R:      # a mão da frente que não alcança escorrega na haste até alcançar
+        _, _, H = rig.solve(P); o = np.array(H["upperarm_l"]); d = direcao(P["sp"]); c = W(P["pel"]) + W(P["c"]); m = float((o - c) @ d); a_ = al * al - float(((o - c - d * m) ** 2).sum()); r = math.sqrt(max(0., a_)); e.append(np.clip(P["sl"], max(P["sr"] + .15, m - r), max(P["sr"] + .15, m + r)) - P["sl"] if P["two"] > .5 else 0.)
+    e = np.array(e)
+    if np.abs(e).max() > .01: print("     mão da frente escorrega até %.0f cm" % (np.abs(e).max() * 100))
+    return [dict(P, sl=P["sl"] + float(x)) for P, x in zip(R, e)]
 GUARDA = {}; SAI = {"ossos": np.array(OSSOS)}; PIOR = []; FOLHA = {}
 igual = lambda A, B: max(np.abs(np.subtract(A[k], B[k])).max() for k in ("pel", "c", "sp", "pr", "ch", "sr", "sl")) < 1e-3
 R0L = np.array(BS["lanca"].matrix_local); O0 = {b: np.array(BS[b].matrix_local) for b in BASE}
 def faz(nome):
-    Ps = quadros(nome); n = len(Ps); HH = []
+    Ps = afasta(nome, quadros(nome)); n = len(Ps); HH = []
     for P in Ps: _, _, H = rig.solve(P); HH.append({k: np.array(v) for k, v in H.items()})
     esc = {}
     for l in "rl":

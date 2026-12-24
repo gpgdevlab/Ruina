@@ -156,7 +156,7 @@ def inteiro(out):
 def borda(out, cor):
     a = out[..., 3] > 0; b = vizinhos(a, False).any(0) & ~a; out[b] = (*cor, 255); return out
 def guia(i, skin, G):
-    outro = i == "hexagor" and skin in D.FORMAS; g = E.Guia(f"{G}/{i}_{skin}.npz" if outro else f"{G}/{i}.npz", [(0, 0), (0, 0)] if i in L.BARBA_RALA else None); base = D.rampas(i)
+    g = E.Guia(f"{G}/{D.guia_de(i, skin)}.npz", [(0, 0), (0, 0)] if i in L.BARBA_RALA else None); base = D.rampas(i)
     if skin: import importlib; luzes = [c["nome"] for c in importlib.import_module("pxchar_" + i).CATS if c.get("glow")]; g.roupa(D.rampas(i, skin), base, {**L.COR_ANTIGA.get(i, {}), **L.COR.get(i, {})}, luzes)
     else: g.paleta(base, L.COR.get(i, {}))
     if i == "tisne":      # as gotas soltas viravam argolas em volta do pescoço: fica só a massa do cabelo
