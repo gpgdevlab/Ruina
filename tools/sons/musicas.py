@@ -1,7 +1,9 @@
 """musica/: as músicas. Um tema só, de 8 compassos, volta em todas (ré, sobe uma sexta, cai): cada mundo canta do jeito dele e o
 chefe canta torto. O título apresenta, a história conta baixinho, o final deixa em maior.
+Por baixo da orquestra toca uma banda de metal: na luta a música já começa em cima, porque um round é curto.
   Peca = orquestra: guarda as pistas em batidas, mistura, põe a sala e dobra a cauda no começo (o laço não tem emenda)."""
 import re
+from functools import lru_cache
 from icones import *
 from base import _ir
 
@@ -119,131 +121,190 @@ def lasca(f=2349): return norma(modos(.25, [(f, 1, .2), (f * 2.71, .4, .1), (f *
 def ferro(f=420): return metal(rng("ferro%d" % f), f, .5, .9)
 def pancada(s=-1.0, d=2.2): return norma(grav("kit:cinematic-hits/cinematic-slam-big", s, d=d))
 
-# ================================================================ LUTA
+# ---------------------------------------------------------------- a banda (guitarra, baixo e bateria por baixo da orquestra)
+def _hz(n): return 440 * 2 ** ((n - 69) / 12)
+@lru_cache(900)
+def _tange(n, d, abafa, mao, vib=0.0):
+    x = corda(d + .05, _hz(n) * (1 + (mao - .5) * .0016), rng("g%d%d%d" % (n, abafa, mao)), .35 if abafa else .75, .28 if abafa else 3.5, .18)
+    if vib: i = T(d) * SR; x = np.interp(i + vib * SR / 1000 * np.clip((T(d) - .16) / .2, 0, 1) * (1 + np.sin(2 * np.pi * 5.6 * T(d))), np.arange(len(x)), x)      # o dedo treme a nota longa
+    return bordas(x[:N(d)], .0005, .012)
+def amplifica(x, g):
+    """pedal, válvula e caixa de som; as notas entram juntas na distorção, e é isso que dá o peso do acorde"""
+    x = pico(alta(x, 110), 750, .7, 7); x = x / (np.percentile(np.abs(x), 99.5) + 1e-9); x = np.tanh(x * g + .12) - np.tanh(.12); x = np.tanh(alta(x, 60) * 2.2)
+    x = pico(pico(pico(x, 120, 1.1, 3), 420, .9, -5), 2600, 1.1, 5); return baixa(alta(x, 85), 4700, 4)
+def guitarra(m, L, v, g=9, abre=.75, eco=.08, vib=0.0, maos=(0, 1)):
+    """duas tomadas, uma de cada lado. Força abaixo de 90 = corda abafada com a mão"""
+    if not L: return
+    for k in maos:
+        y = np.zeros(len(m.seco))
+        for t, n, d, f in L: i = int(max(0, t * m.b + m.r.normal(0, .004)) * SR); c = _tange(n, round(float(np.clip(d * m.b, .05, .16 if f < 90 else 4)), 3), f < 90, k, vib); e = min(len(c), len(y) - i); y[i:i + e] += c[:e] * (f / 110)
+        y = amplifica(y, g); m.poe(y / db(volume(y)), v, eco, (-abre, abre)[k])
+def solo(m, L, v, oit=0, pan=.15): guitarra(m, desloca(L, 0, 12 * oit, 1, 10), v, 6, 0, .28, .35, (0,)) if not pan else guitarra(m, desloca(L, 0, 12 * oit, 1, 10), v, 6, pan, .28, .35)
+def quinta(L, oit=-1): return [(t, n + 12 * oit + z, d, 112) for t, n, d, v in L for z in (0, 7, 12)]
+def peso(C, pad, passo=.25, base=38):
+    """base de guitarra em quintas: X = acorde solto até a próxima batida, x = abafada, . = segue"""
+    L = []
+    for t, r, b, tp, dur in C:
+        n = int(round(dur / passo)); c = [pad[int(round((t + i * passo) / passo)) % len(pad)] for i in range(n)]; R = base + (b - base) % 12; R -= 12 if R > base + 7 else 0
+        for i in range(n):
+            if c[i] == "x": L.append((t + i * passo, R, passo * .8, 80))
+            if c[i] == "X" or (i == 0 and c[i] == "."): j = next((j for j in range(i + 1, n) if c[j] != "."), n); L += [(t + i * passo, R + z, (j - i) * passo * .96, 110) for z in (0, 7, 12)]
+    return L
+@lru_cache(60)
+def _peca(n, s=0.0, d=None): return norma(no_ataque(grav("sp:" + n, s, d=d)))
+def bateria(m, bum, cai_, pra, de, ate, k=0, conduz="drum_cymbal_closed", passo=.25, eco=.18):
+    m.amostra(soma((_peca("drum_heavy_kick"), 1), (_peca("bd_haus"), .6)), bum, de, ate, -8 + k, 0, .03, passo); m.amostra(soma((_peca("drum_snare_hard"), 1), (_peca("sn_dolf"), .5)), cai_, de, ate, -8.5 + k, 0, eco, passo); m.amostra(_peca(conduz, 0, .5), pra, de, ate, -19 + k, .35, .08, passo)
+def pratos(m, B, v=-12.5):
+    for i, b in enumerate(B): m.solta(_peca(("drum_cymbal_hard", "drum_splash_hard")[i % 2], 0, 2.6), b, v, (-.4, .4)[i % 2], .2)
+def virada(m, *B, passo=.25, v=-9):
+    """os tambores descem e avisam que vem outra parte"""
+    for b in B:
+        for i, k in enumerate((0, 0, 1, 1, 1, 2, 2, 2)): m.solta(_peca("drum_tom_%s_hard" % ("hi", "mid", "lo")[k]), b + i * passo, v, (-.5, 0, .5)[k], .15)
+def banda_(m, laco=True, grave=6, medio=4, quente=1.8):
+    """mistura final da banda: tira o excesso de grave e abre os médios, onde moram a melodia e a guitarra"""
+    y = m.mixa(laco, quente); n = N(1.0); x = np.concatenate([y[-n:], y]) if laco else y; x = x - baixa(x, 105) * (1 - db(-grave)); x = pico(pico(x, 1500, .5, medio), 300, .8, -1.5); x = x[n:] if laco else x
+    return np.tanh(x / np.abs(x).max() * 1.5)
+def trechos(C, q): return lambda a, b: [c for c in C if a * q <= c[0] < b * q]
+
+# ================================================================ LUTA: já começa em cima, sem introdução (um round é curto)
 @musica("ruina")
-def _(r):   # A Ruína: cordas que galopam, cristal por cima, trompa e coro cantando o tema inteiro
-    m = Peca("ruina", 132, 48); q = 4
-    A = "Dm:4 Dm:4 Bb:4 C:4 Dm:4 Dm:4 Gm:4 A7:4"; PONTE = "Bb:4 C:4 Dm:4 F:4 Bb:4 C:4 Gm:4 A7:4"
-    C = cifra(nn(A, C_TEMA, C_ABRE, PONTE, C_TEMA, C_ABRE)); de = lambda a, b: [c for c in C if a * q <= c[0] < b * q]
-    m.inst(riff(de(0, 24) + de(32, 48), "0.00.00.0.00.0.0"), 48, -9, -.15, .2, curto=.16); m.inst(riff(de(0, 24) + de(32, 48), "0.00.00.0.00.0.0"), 45, -12, .1, .2); m.inst(riff(de(24, 32), "0.....0.0......."), 43, -11, 0, .2)
-    m.inst(riff(de(4, 24) + de(32, 48), "0.......0.....0.", 26, 100, d=.9), 43, -11, 0, .15)
-    m.inst(corre(de(0, 32), "0 2 4 2 5 2 4 2", .25, 74, 74), 8, -17.5, .4, .45); m.inst(corre(de(16, 48), "3 2 0 2 5 2 4 2", .25, 62, 70), 46, -16, -.45, .4)
-    m.inst(deitado(de(4, 48), 62, 4, 80), 52, -13.5, 0, .5); m.inst(deitado(de(8, 48), 57, 4, 78), 49, -15, .2, .4)
-    m.inst(mel(TEMA, 32, 100), 60, -8, -.2, .4); m.inst(mel(TEMA_ABRE, 64, 100), 48, -8.5, .2, .4, oit=1); m.inst(mel(TEMA_ABRE, 64, 92), 48, -12, .2, .4)
-    m.inst(mel("A3:4 | G3:2 A3:2 | Bb3:4 | C4:4 | D4:4 | D4:2 Bb3:2 | C4:4 | C#4:4", 64, 92), 42, -12, -.35, .35)
-    m.inst(mel("D5:3 F5:1 | E5:2 C5:2 | D5:1.5 C5:.5 A4:2 | A4:4 | D5:3 F5:1 | G5:2 E5:2 | D5:1.5 C5:.5 Bb4:1 G4:1 | A4:2 C#5:2", 96, 88), 68, -10, .15, .5)
-    m.inst(mel(nn(TEMA, TEMA_ABRE), 128, 108), 60, -8, -.25, .4); m.inst(mel(nn(TEMA, TEMA_ABRE), 128, 104), 57, -10.5, .3, .35, oit=-1); m.inst(mel(nn(TEMA, TEMA_ABRE), 128, 96), 48, -10, .1, .4, oit=1)
-    m.inst(dobre(C, (0, 32, 64, 96, 112, 128, 160), 50, 3, 96), 14, -15, .3, .6)
-    m.amostra(tambor(), "X.....x.X...x...", 0, 24, -9); m.amostra(tambor(5, .5), "....x..x....x.xx", 4, 24, -13, .3); m.amostra(tambor(), "X...............", 24, 31, -11); m.amostra(tambor(), "X..x..x.X..x..x.", 32, 48, -8); m.amostra(tambor(5, .5), "....X..x....X.xx", 32, 48, -12, .3)
-    m.amostra(caixa(), "....X.......X...", 16, 24, -13); m.amostra(caixa(), "....X..o.o..X..o", 32, 48, -11.5); m.amostra(lasca(), "..x...x...x...x.", 8, 48, -24, -.5, .4); m.bate(82, "x.o.x.o.x.o.x.o.", 8, 24, -24); m.bate(82, "x.oox.oox.oox.oo", 32, 48, -23)
-    m.bate(59, "X...............|" + "." * 112, 8, 48, -14, eco=.4); m.sobe(32, -16); m.sobe(128, -13)
-    for b in (0, 32, 128): m.solta(pancada(), b, -12)
-    return m.mixa()
+def _(r):   # A Ruína: a banda inteira e o tema em trompas; no meio o peso cai pela metade da velocidade e volta
+    m = Peca("ruina", 164, 48, sala_=(1.2, .35)); q = 4
+    A = "Dm:4 Dm:2 F:1 C:1 Dm:4 Bb:2 C:2 Dm:4 Dm:2 F:1 C:1 Gm:4 A7:4"; PONTE = "Bb:4 C:4 Dm:4 F:4 Bb:4 C:4 Gm:4 A7:4"; de = trechos(cifra(nn(A, C_TEMA, C_ABRE, PONTE, C_TEMA, C_ABRE)), q)
+    G = mel("D5:.5! D5:.5 F5:.5 D5:.5 A5:1! G5:.5 F5:.5 | E5:.5 F5:.5 E5:.5 C5:.5 D5:2! | D5:.5! D5:.5 F5:.5 D5:.5 Bb5:1! A5:.5 G5:.5 | F5:1 E5:1 C5:1 E5:1 | D5:.5! D5:.5 F5:.5 D5:.5 A5:1! G5:.5 F5:.5 | E5:.5 F5:.5 E5:.5 C5:.5 D5:2! | G5:.5 F5:.5 D5:.5 Bb4:.5 G5:1! Bb5:1! | A5:1.5! G5:.5 E5:1 C#5:1", 0, 112)
+    guitarra(m, peso(de(0, 8), "X.xxxxX.xxxxX.X."), -7.5); guitarra(m, peso(de(8, 16) + de(32, 40), "X..xx.xxX..xx.xx"), -8.5); guitarra(m, peso(de(16, 24) + de(40, 48), "X.......X.....X."), -8); guitarra(m, peso(de(24, 32), "X...........x.xx"), -7.5)
+    m.inst(riff(de(0, 24) + de(32, 48), "0.0000000.000000", 26, 112), 34, -9.5, 0, .02, curto=.14, agudo=2500); m.inst(riff(de(24, 32), "0...........0.00", 26, 112, d=1.6), 34, -9.5, 0, .02, agudo=2500)
+    m.inst(G, 48, -10.5, 0, .18, curto=.3); m.inst(G, 61, -11, 0, .18, curto=.3)
+    m.inst(mel(TEMA, 32, 118), 60, -8, -.1, .22); m.inst(mel(TEMA, 32, 112), 48, -10, .2, .22, oit=1); m.inst(mel(TEMA_ABRE, 64, 122), 61, -8, 0, .22); m.inst(mel(TEMA_ABRE, 64, 116), 48, -9, 0, .22, oit=1)
+    solo(m, mel("D5:3 F5:1 | E5:2 C5:2 | D5:1.5 C5:.5 A4:2 | A4:4 | D5:3 F5:1 | G5:2 E5:2 | D5:1.5 C5:.5 Bb4:1 G4:1 | A4:2 C#5:2", 96, 104), -8.5); m.inst(deitado(de(24, 32), 57, 4, 96), 52, -11, 0, .4); m.inst(dobre(de(24, 32), (96, 112), 50, 3, 100), 14, -15, .3, .5)
+    m.inst(mel(TEMA, 128, 120), 60, -8.5, -.1, .22); m.inst(mel(TEMA, 128, 114), 57, -10, .2, .22, oit=-1); solo(m, mel(TEMA, 128, 104), -11, 1); m.inst(mel(TEMA_ABRE, 160, 122), 61, -8, 0, .22); m.inst(mel(TEMA_ABRE, 160, 118), 56, -10, .3, .22, oit=1); solo(m, mel(TEMA_ABRE, 160, 104), -10.5, 1)
+    m.inst(deitado(de(16, 24) + de(40, 48), 60, 4, 108), 52, -12, 0, .35); m.inst(corre(de(8, 24) + de(32, 48), "0 2 3 2 5 2 3 2", .25, 74, 84), 48, -15, .3, .15, curto=.11)
+    bateria(m, "X..xX.x.X..xX.xx", "....X.......X...", "X.x.X.x.X.x.X.x.", 0, 8); bateria(m, "XxxxXxxxXxxxXxxx", "....X.......X..o", "X.x.X.x.X.x.X.x.", 8, 16); bateria(m, "XxxxXxxxXxxxXxxx", "..X...X...X...X.", "X...X...X...X...", 16, 24, 0, "drum_cymbal_open")
+    bateria(m, "X.....x.....x.xx", "........X.......", "X...X...X...X...", 24, 32, 0, "drum_cymbal_open"); bateria(m, "XxxxXxxxXxxxXxxx", "....X.......X..o", "X.x.X.x.X.x.X.x.", 32, 40); bateria(m, "XxxxXxxxXxxxXxxx", "..X...X...X...X.", "X...X...X...X...", 40, 48, 0, "drum_cymbal_open")
+    m.amostra(tambor(), "X.......X.....x.", 24, 32, -10); pratos(m, (0, 16, 32, 48, 64, 72, 80, 88, 96, 112, 128, 144, 160, 168, 176, 184)); virada(m, 30, 62, 94, 126, 158, 190)
+    for b in (0, 32, 64, 96, 128, 160): m.solta(pancada(), b, -11)
+    return banda_(m)
 
 @musica("karvan")
-def _(r):   # Karvan: a frota. Marcha de caixa, metais pesados, ferro batendo e um grave de motor
-    m = Peca("karvan", 126, 44, sala_=(2.0, .35)); q = 4
-    A = "Dm:4 Dm:4 Dm:4 Ab:2 Gm:2"; LENTO = "Dm:8 C:4 Dm:4 Gm:8 F:8 Bb:8 Gm:8 A7:8 Dm:8"; P = "Dm:4 Dm:4 Eb:4 Eb:4"; C = cifra(nn(A, A, LENTO, P, A, A, C_TEMA)); de = lambda a, b: [c for c in C if a * q <= c[0] < b * q]
-    R = "D3:.75 D3:.25 D3:.5 F3:.5 D3:.5 D3:.5 Ab3:.5 G3:.5 | D3:.75 D3:.25 D3:.5 F3:.5 G3:.5 F3:.5 Eb3:1 | D3:.75 D3:.25 D3:.5 F3:.5 D3:.5 D3:.5 C4:.5 Bb3:.5 | Ab3:1.5 Ab3:.5 G3:1.5 F3:.5"
-    m.inst(riff(de(0, 44), "0.0.0.0.0.0.0.0.", 38, 96, d=.2), 38, -12, 0, .05, agudo=1300, oit=-1 + 1); m.inst(riff(de(0, 44), "0...............", 26, 100, d=3.4), 58, -13, 0, .3)
-    m.inst(mel(nn(R, R), 0, 108), 57, -9.5, -.25, .3); m.inst(mel(nn(R, R), 0, 104), 58, -11.5, .1, .3, oit=-1); m.inst(mel(nn(R, R), 112, 108), 57, -10, -.25, .3); m.inst(mel(nn(R, R), 112, 104), 58, -12, .1, .3, oit=-1); m.inst(mel(nn(R, R), 112, 92), 61, -13, .2, .3)
-    m.inst(desloca(mel(TEMA, 0, 104), 32, 0, 2), 60, -8, -.1, .45); m.inst(desloca(mel(TEMA, 0, 98), 32, -12, 2), 57, -11.5, .2, .4); m.inst(corre(de(8, 24), "0 0 3 0 0 3 0 2", .25, 50, 84), 48, -13.5, .2, .2, curto=.13)
-    F = " | ".join("-:2 %s:.333 %s:.333 %s:.334 %s:1 | -:4" % (a, a, a, b) for a, b in (("A4", "D5"), ("G4", "E5"), ("G4", "D5"), ("A4", "C5"), ("F4", "D5"), ("G4", "D5"), ("A4", "E5"), ("A4", "D5"))); m.inst(mel(F, 32, 100), 56, -14, .35, .5); m.inst(mel(TEMA, 144, 110), 61, -9, 0, .35); m.inst(mel(TEMA, 144, 104), 56, -11, .25, .35, oit=1); m.inst(mel(TEMA, 144, 104), 57, -11, -.25, .35, oit=-1)
-    m.inst(deitado(de(24, 28), 50, 4, 84), 52, -13, 0, .5); m.inst(mel("D3+A3:3 -:1 | D3+A3:1 D3+A3:3 | Eb3+Bb3:3 -:1 | Eb3+Bb3:4", 96, 104), 57, -11, 0, .55); m.inst(deitado(de(28, 44), 57, 4, 80), 48, -14, .15, .35)
-    m.amostra(caixa(3), "X.xxx.xxx.xxxoxo", 0, 24, -14, .15); m.amostra(caixa(3), "x...............", 24, 28, -17, .15, .5); m.amostra(caixa(3), "X.xxX.xxX.xxXxxx", 28, 44, -12.5, .15); m.amostra(bumbo(), "X...x...X...x...", 0, 24, -9.5, 0, .08); m.amostra(bumbo(), "X.......X.......", 24, 28, -10, 0, .1); m.amostra(bumbo(), "X..xx...X..xx...", 28, 44, -8.5, 0, .08)
-    m.amostra(ferro(392), "............X...", 0, 44, -17, -.45, .4); m.amostra(ferro(523), "......x.......x.", 8, 44, -21, .5, .4); m.amostra(tambor(-2), "X.......X.....x.", 8, 24, -10); m.amostra(tambor(-2), "X.....x.X...x.x.", 28, 44, -9); m.amostra(trava(rng("tr"), 260), "....x.......x...", 0, 44, -19, .3, .2)
-    m.solta(servo(rng("s"), 1.6, 90, 420, .7), 96, -17, -.4, .4); m.solta(servo(rng("s2"), 1.6, 420, 90, .3), 104, -17, .4, .4); m.bate(59, "X...............|" + "." * 112, 8, 44, -14, eco=.4); m.sobe(112, -13)
-    for b in (0, 32, 112, 144): m.solta(pancada(-2), b, -11)
-    return m.mixa()
+def _(r):   # Karvan: a frota em marcha. A guitarra dobra os metais pesados, ferro batendo e caixa de quartel
+    m = Peca("karvan", 146, 44, sala_=(1.3, .3)); q = 4
+    A = "Dm:4 Dm:4 Dm:4 Ab:2 Gm:2"; P = "Dm:4 Dm:4 Eb:4 Eb:4"; de = trechos(cifra(nn(A, A, C_TEMA, C_ABRE, P, A, A, C_TEMA)), q)
+    R = "D3:.75 D3:.25 D3:.5 F3:.5 D3:.5 D3:.5 Ab3:.5 G3:.5 | D3:.75 D3:.25 D3:.5 F3:.5 G3:.5 F3:.5 Eb3:1 | D3:.75 D3:.25 D3:.5 F3:.5 D3:.5 D3:.5 C4:.5 Bb3:.5 | Ab3:1.5 Ab3:.5 G3:1.5 F3:.5"; RR = mel(nn(R, R), 0, 110) + mel(nn(R, R), 112, 110)
+    guitarra(m, quinta(RR), -7); m.inst(RR, 57, -10.5, -.2, .2); m.inst(RR, 58, -12, .1, .2, oit=-1); m.inst(RR, 61, -12.5, .2, .2)
+    guitarra(m, peso(de(8, 16) + de(36, 44), "XxxxX.xxXxxxX.X."), -8); guitarra(m, peso(de(16, 24), "X.xxX.xxX.xxX.xx"), -8); guitarra(m, peso(de(24, 28), "X.......X.....xx"), -7)
+    m.inst(riff(de(0, 44), "0.000.000.000.00", 26, 112), 34, -9.5, 0, .02, curto=.15, agudo=2500); m.inst(riff(de(0, 44), "0.0.0.0.0.0.0.0.", 38, 96, d=.2), 38, -14, 0, .05, agudo=1500)
+    m.inst(mel(TEMA, 32, 118), 60, -8.5, -.1, .25); m.inst(mel(TEMA, 32, 112), 57, -10, .2, .25, oit=-1); m.inst(mel(TEMA_ABRE, 64, 118), 61, -8.5, 0, .25); solo(m, mel(TEMA_ABRE, 64, 104), -10.5, 1)
+    F = " | ".join("-:2 %s:.333 %s:.333 %s:.334 %s:1" % (a, a, a, b) for a, b in (("A4", "D5"), ("G4", "E5"), ("G4", "D5"), ("A4", "C5"), ("F4", "D5"), ("G4", "D5"), ("A4", "E5"), ("A4", "D5"))); m.inst(mel(F, 32, 104), 56, -14, .35, .35); m.inst(mel(F, 144, 104), 56, -14, .35, .35)
+    m.inst(mel("D3+A3:3 -:1 | D3+A3:1 D3+A3:3 | Eb3+Bb3:3 -:1 | Eb3+Bb3:4", 96, 112), 57, -10, 0, .4); m.inst(deitado(de(24, 28), 50, 4, 96), 52, -12, 0, .4)
+    m.inst(mel(TEMA, 144, 122), 61, -8, 0, .25); m.inst(mel(TEMA, 144, 114), 56, -10, .25, .25, oit=1); solo(m, mel(TEMA, 144, 104), -11, 1)
+    bateria(m, "X.xxX.x.X.xxX.xx", "....X.......X...", "X.x.X.x.X.x.X.x.", 0, 8); bateria(m, "XxxxX.xxXxxxX.xx", "....X.......X..o", "X.x.X.x.X.x.X.x.", 8, 24); bateria(m, "X.......X.....xx", "........X.......", "X...X...X...X...", 24, 28, 0, "drum_cymbal_open"); bateria(m, "X.xxX.xxX.xxX.xx", "....X.......X...", "X.x.X.x.X.x.X.x.", 28, 36); bateria(m, "XxxxXxxxXxxxXxxx", "....X..x....X.xx", "X...X...X...X...", 36, 44, 0, "drum_cymbal_open")
+    m.amostra(caixa(3), "X.xxx.xxx.xxxoxo", 0, 24, -15, .25, .12); m.amostra(caixa(3), "X.xxX.xxX.xxXxxx", 28, 44, -14.5, .25, .12); m.amostra(ferro(392), "............X...", 0, 44, -15.5, -.45, .3); m.amostra(ferro(523), "......x.......x.", 0, 44, -19, .5, .3); m.amostra(trava(rng("tr"), 260), "....x.......x...", 0, 44, -17, .3, .2)
+    m.solta(servo(rng("s"), 1.6, 90, 420, .7), 96, -16, -.4, .4); m.solta(servo(rng("s2"), 1.6, 420, 90, .3), 104, -16, .4, .4); pratos(m, (0, 16, 32, 48, 64, 80, 96, 104, 112, 128, 144, 152, 160, 168)); virada(m, 30, 62, 94, 110, 142, 174)
+    for b in (0, 32, 64, 96, 112, 144): m.solta(pancada(-2), b, -10.5)
+    return banda_(m)
 
 @musica("selvara")
-def _(r):   # Selvara: 12/8 que balança; marimba, kalimba, flauta de bambu e o si natural que clareia o tema
-    m = Peca("selvara", 303, 36, 12, sala_=(1.8, .5)); q = 12
-    T = "D4:3 B4:5 A4:1 F4:3 | G4:3 E4:3 D4:6 | D4:3 C5:5 B4:1 G4:3 | A4:12 | F4:3 D5:5 C5:1 A4:3 | B4:3 G4:3 F4:6 | E4:3 C5:5 B4:1 G4:3 | A4:3 F4:2 E4:1 D4:6"; CT = "Dm:12 G:6 Dm:6 G:12 Am:12 F:12 G:6 F:6 C:12 Dm:12"; A = "Dm:12 Dm:12 G:12 Dm:12"
-    C = cifra(nn(A, CT, A, "F:12 G:12 Am:12 Dm:12 F:12 G:12 C:12 Am:12", CT, "Dm:12 G:12 F:12 Am:12")); de = lambda a, b: [c for c in C if a * q <= c[0] < b * q]
-    m.inst(corre(C, "0 2 3 5 3 2 4 2 3 5 3 2", 1, 50, 88, forte=3), 12, -9.5, -.3, .25); m.inst(corre(de(2, 36), ". . 3 . . 5 . . 4 . . 2", 1, 62, 80), 108, -13, .4, .3); m.inst(corre(de(24, 36), "0 3 2 5 3 2 0 3 2 4 3 2", 1, 62, 76, forte=3), 46, -15, .3, .35)
-    m.inst(riff(C, "0.....2..3..", 38, 96, 1, 2.4), 32, -9.5, 0, .1)
-    m.inst(mel(T, 48, 98), 75, -9, .1, .45); m.inst(mel("-:6 A5:1 B5:1 A5:1 F5:3 | -:12 | -:6 D5:1 E5:1 G5:1 A5:3 | -:12", 144, 86), 73, -13, .3, .5)
-    m.inst(mel("A4:6 C5:3 F5:3 | E5:6 D5:3 B4:3 | C5:9 B4:3 | A4:12 | A4:6 C5:3 F5:3 | G5:6 F5:3 D5:3 | E5:6 G5:3 E5:3 | C5:3 B4:3 A4:6", 192, 92), 73, -9.5, -.1, .45); m.inst(mel("F4:12 | G4:12 | E4:12 | F4:12 | F4:12 | G4:12 | G4:12 | E4:12", 192, 80), 53, -13, .1, .5)
-    m.inst(mel(T, 288, 104), 75, -10, .15, .4); m.inst(mel(T, 288, 100), 48, -9, -.15, .35); m.inst(mel(T, 288, 92), 73, -12, .25, .4, oit=1); m.inst(deitado(de(4, 36), 60, 4, 76), 49, -14.5, 0, .4); m.inst(deitado(de(24, 36), 62, 4, 80), 52, -14.5, 0, .5)
-    m.bate(64, "X.....x..x..", 0, 36, -13, 0, -.2, .15, 1); m.bate(63, "...x.x....xx", 0, 36, -15, 0, .25, .15, 1); m.bate(62, "..o.o..o.o..", 2, 36, -19, 0, .25, .15, 1); m.bate(70, "x.ox.ox.ox.o", 4, 36, -22, 0, -.5, .1, 1); m.bate(76, "x..x.x..x.x.", 24, 36, -21, 0, .5, .2, 1)
-    m.amostra(tambor(0), "X.....x.....", 4, 16, -11, passo=1); m.amostra(tambor(0), "X..........." , 16, 24, -13, passo=1); m.amostra(tambor(0), "X....xX..x..", 24, 36, -9.5, passo=1); m.amostra(tambor(5, .5), "...x....x..x", 24, 36, -14, .3, passo=1); m.bate(59, "X...........|" + "." * 132, 4, 36, -17, eco=.4, passo=1); m.sobe(288, -16)
-    return m.mixa()
+def _(r):   # Selvara: 12/8 galopando. Marimba, kalimba e flauta de bambu por cima da guitarra; o si natural clareia o tema
+    m = Peca("selvara", 420, 36, 12, sala_=(1.4, .45)); q = 12
+    T_ = "D4:3 B4:5 A4:1 F4:3 | G4:3 E4:3 D4:6 | D4:3 C5:5 B4:1 G4:3 | A4:12 | F4:3 D5:5 C5:1 A4:3 | B4:3 G4:3 F4:6 | E4:3 C5:5 B4:1 G4:3 | A4:3 F4:2 E4:1 D4:6"; CT = "Dm:12 G:6 Dm:6 G:12 Am:12 F:12 G:6 F:6 C:12 Dm:12"; A = "Dm:12 Dm:12 G:12 Dm:12"; de = trechos(cifra(nn(A, CT, A, "F:12 G:12 Am:12 Dm:12 F:12 G:12 C:12 Am:12", CT, A)), q)
+    G = "D5:2! A4:1 D5:2 F5:1 E5:2! D5:1 C5:2 A4:1 | D5:2! A4:1 D5:2 F5:1 A5:6! | B4:2! D5:1 G5:2 F5:1 D5:2! B4:1 G4:2 B4:1 | D5:2! F5:1 E5:2 C5:1 D5:6!"
+    guitarra(m, peso(de(0, 4) + de(12, 16), "XxxXxxXxxXxx", 1), -8); guitarra(m, peso(de(4, 12), "X.xxxxX.xxxx", 1), -8.5); guitarra(m, peso(de(16, 24), "X.....X..X..", 1), -8.5); guitarra(m, peso(de(24, 36), "XxxxxxXxxxxx", 1), -8)
+    m.inst(corre(de(0, 36), "0 2 3 5 3 2 4 2 3 5 3 2", 1, 62, 104, forte=3), 12, -9.5, -.35, .15); m.inst(corre(de(2, 36), ". . 3 . . 5 . . 4 . . 2", 1, 62, 96), 108, -13, .4, .2); m.inst(riff(de(0, 36), "0.00.00.00.0", 26, 110, 1), 34, -9.5, 0, .02, curto=.15, agudo=2500)
+    for b in (0, 144): m.inst(mel(G, b, 112), 75, -9, .1, .3); m.inst(mel(G, b, 108), 48, -11.5, -.2, .2, curto=.3)
+    m.inst(mel(T_, 48, 116), 75, -8, .1, .3); m.inst(mel(T_, 48, 112), 48, -9.5, -.15, .25); m.inst(mel(T_, 48, 106), 60, -11.5, .2, .25)
+    X = "A4:6 C5:3 F5:3 | E5:6 D5:3 B4:3 | C5:9 B4:3 | A4:12 | A4:6 C5:3 F5:3 | G5:6 F5:3 D5:3 | E5:6 G5:3 E5:3 | C5:3 B4:3 A4:6"; solo(m, mel(X, 192, 104), -9); m.inst(mel(X, 192, 100), 73, -11, -.1, .35, oit=1); m.inst(deitado(de(16, 24), 60, 4, 96), 52, -12.5, 0, .4)
+    m.inst(mel(T_, 288, 120), 75, -8.5, .15, .3); m.inst(mel(T_, 288, 116), 48, -9, -.15, .25, oit=1); m.inst(mel(T_, 288, 114), 61, -10, .2, .25); solo(m, mel(T_, 288, 104), -11.5, 1); m.inst(deitado(de(24, 36), 62, 4, 100), 52, -13, 0, .4); m.inst(mel(G, 384, 112), 75, -9, .1, .3); m.inst(mel(G, 384, 108), 48, -11, -.2, .2, curto=.3)
+    bateria(m, "X..x.xX..x.x", "...X.....X..", "x.xx.xx.xx.x", 0, 16, passo=1); bateria(m, "X....xX..x..", "......X.....", "x..x..x..x..", 16, 24, 0, "drum_cymbal_open", 1); bateria(m, "XxxXxxXxxXxx", "...X.....X.x", "x..x..x..x..", 24, 36, 0, "drum_cymbal_open", 1)
+    m.bate(64, "X.....x..x..", 0, 36, -13, 0, -.3, .12, 1, 104); m.bate(63, "...x.x....xx", 0, 36, -14.5, 0, .3, .12, 1, 104); m.bate(70, "x.ox.ox.ox.o", 0, 36, -21, 0, -.5, .1, 1); m.amostra(tambor(0), "X.....x..x..", 0, 36, -10, passo=1); m.amostra(tambor(5, .5), "...x....x..x", 0, 36, -13.5, .3, passo=1)
+    pratos(m, range(0, 432, 48)); virada(m, 40, 136, 184, 280, 376, 424, passo=1)
+    for b in (0, 48, 144, 192, 288, 384): m.solta(pancada(0), b, -12)
+    return banda_(m)
 
 @musica("nocthera")
-def _(r):   # Nocthera: valsa gótica. Cravo, órgão, cordas tremendo, sino e coro
-    m = Peca("nocthera", 164, 72, 3, sala_=(2.8, .4)); q = 3
-    T = "D4:1 Bb4:1.5 A4:.5 | F4:3 | G4:1 E4:1 D4:1 | D4:3 | D4:1 C5:1.5 Bb4:.5 | G4:3 | A4:3 | A4:3 | F4:1 D5:1.5 C5:.5 | A4:3 | Bb4:1 G4:1 F4:1 | F4:3 | E4:1 Bb4:1.5 A4:.5 | G4:1 F4:1 E4:1 | D4:3 | D4:3"
-    CT = "Dm:3 Dm:3 Gm:3 Dm:3 Gm:3 Eb:3 Dm/A:3 Dm:3 Bb:3 F:3 Gm:3 Bb:3 A7:3 A7:3 Dm:3 Dm:3"; A = "Dm:3 Dm:3 Bb:3 Bb:3 Gm:3 Eb:3 A7:3 A7:3"; C = cifra(nn(A, CT, CT, A, CT, A)); de = lambda a, b: [c for c in C if a * q <= c[0] < b * q]
-    m.inst(corre(de(0, 24) + de(48, 72), "0 2 3 5 3 2", .5, 62, 86, forte=6), 6, -12, .3, .3); m.inst(corre(de(24, 40), "3 2 1 0 1 2", .5, 62, 84, forte=6), 6, -13, .3, .3); m.inst(riff(de(0, 40) + de(48, 72), "0.....", 38, 104, .5, 1.1), 43, -10, 0, .2); m.inst(riff(de(0, 40) + de(48, 72), "..1.1.", 50, 88, .5, .5), 48, -13.5, -.2, .25, curto=.2); m.inst(riff(de(0, 40) + de(48, 72), "..2.2.", 50, 88, .5, .5), 48, -13.5, -.2, .25, curto=.2)
-    m.inst(deitado(de(0, 24), 65, 4, 82), 44, -15, .2, .4); m.inst(deitado(de(8, 40), 57, 4, 82), 52, -12.5, 0, .55); m.inst(deitado(de(48, 72), 57, 5, 92), 52, -11, 0, .55); m.inst(deitado(de(24, 72), 50, 4, 84), 19, -14.5, 0, .5)
-    m.inst(mel(T, 24, 98), 40, -9.5, -.15, .4); m.inst(mel(T, 24, 90), 42, -12, .2, .4, oit=-1); m.inst(mel(T, 72, 104), 48, -9, 0, .4, oit=1); m.inst(mel(T, 72, 98), 60, -11, -.2, .4)
-    m.inst(mel("D6:1 A5:1 F5:1 | E5:1 F5:1 A5:1 | D6:1 Bb5:1 F5:1 | E5:1 D5:2 | Bb5:1 G5:1 D5:1 | Eb5:1 G5:1 Bb5:1 | A5:1 G5:1 E5:1 | C#5:3", 120, 86), 10, -9.5, .1, .6); m.solta(sussurro(rng("su"), 2.6), 126, -20, -.5, .5); m.solta(sussurro(rng("su2"), 2.6), 135, -20, .5, .5)
-    m.inst(mel(T, 144, 110), 61, -10, .2, .35); m.inst(mel(T, 144, 106), 48, -9, -.1, .4, oit=1); m.inst(mel(T, 144, 104), 19, -12, 0, .45); m.inst(mel("D5:3 | F5:3 | D5:2 Bb4:1 | D5:3 | Bb4:3 | G4:3 | A4:3 | C#5:3", 192, 96), 52, -11, 0, .5); m.inst(corre(de(64, 72), "3 2 3 4 5 4", .5, 74, 84), 40, -14, .3, .35)
-    m.inst(dobre(C, range(0, 216, 12), 50, 5, 104), 14, -14, -.3, .6); m.amostra(tambor(-1), "X.....", 0, 40, -11, passo=.5); m.amostra(tambor(-1), "X.....", 40, 48, -16, passo=.5); m.amostra(tambor(-1), "X...x.X.....", 48, 72, -8.5, passo=.5); m.amostra(tambor(5, .5), "..x.x...x.xx", 48, 72, -13.5, .3, passo=.5); m.amostra(caixa(), "......X.....", 48, 72, -13, passo=.5); m.bate(54, "..x.x.", 24, 40, -24, passo=.5); m.bate(59, "X.....|" + "." * 90, 8, 72, -15, eco=.4, passo=.5); m.sobe(144, -13)
-    for b in (0, 72, 144): m.solta(pancada(-3), b, -12)
-    return m.mixa()
+def _(r):   # Nocthera: valsa gótica em metal. Cravo, órgão, coro e violino
+    m = Peca("nocthera", 212, 72, 3, sala_=(1.9, .35)); q = 3
+    T_ = "D4:1 Bb4:1.5 A4:.5 | F4:3 | G4:1 E4:1 D4:1 | D4:3 | D4:1 C5:1.5 Bb4:.5 | G4:3 | A4:3 | A4:3 | F4:1 D5:1.5 C5:.5 | A4:3 | Bb4:1 G4:1 F4:1 | F4:3 | E4:1 Bb4:1.5 A4:.5 | G4:1 F4:1 E4:1 | D4:3 | D4:3"
+    CT = "Dm:3 Dm:3 Gm:3 Dm:3 Gm:3 Eb:3 Dm/A:3 Dm:3 Bb:3 F:3 Gm:3 Bb:3 A7:3 A7:3 Dm:3 Dm:3"; A = "Dm:3 Dm:3 Bb:3 Bb:3 Gm:3 Eb:3 A7:3 A7:3"; C = cifra(nn(A, CT, CT, A, CT, A)); de = trechos(C, q)
+    guitarra(m, peso(de(0, 8) + de(40, 48), "X.xxxx", .5), -8); guitarra(m, peso(de(8, 24), "X.xxX.xxxxxx", .5), -8.5); guitarra(m, peso(de(24, 40), "X.....X...X.", .5), -8.5); guitarra(m, peso(de(48, 72), "XxxxxxXxxxX.", .5), -8)
+    m.inst(corre(de(0, 24) + de(40, 72), "0 2 3 5 3 2", .5, 62, 108, forte=6), 6, -10, .3, .2); m.inst(corre(de(24, 40), "3 2 1 0 1 2", .5, 74, 100, forte=6), 6, -12, .3, .25); m.inst(riff(de(0, 72), "000000", 26, 110, .5), 34, -9.5, 0, .02, curto=.13, agudo=2500)
+    m.inst(mel(T_, 24, 114), 40, -9, -.15, .25); m.inst(mel(T_, 24, 114), 48, -9.5, .1, .25, oit=1); m.inst(mel(T_, 24, 104), 42, -12, .2, .25, oit=-1); m.inst(deitado(de(8, 24), 57, 4, 100), 52, -12.5, 0, .4)
+    m.inst(mel(T_, 72, 116), 19, -9.5, 0, .3); m.inst(mel(T_, 72, 116), 60, -9.5, -.2, .25); m.inst(deitado(de(24, 40), 57, 4, 108), 52, -11.5, 0, .4)
+    X = mel("D5:1 A4:1 F4:1 | E4:1 F4:1 A4:1 | D5:1 Bb4:1 F4:1 | E4:1 D4:2 | Bb4:1 G4:1 D4:1 | Eb4:1 G4:1 Bb4:1 | A4:1 G4:1 E4:1 | C#5:3", 120, 108); solo(m, X, -9, 0); m.inst(X, 10, -11, .1, .45, oit=1); m.solta(sussurro(rng("su"), 2.2), 123, -17, -.5, .4); m.solta(sussurro(rng("su2"), 2.2), 132, -17, .5, .4)
+    m.inst(mel(T_, 144, 120), 61, -9, .2, .25); m.inst(mel(T_, 144, 116), 48, -9, -.1, .25, oit=1); m.inst(mel(T_, 144, 112), 19, -11.5, 0, .3); solo(m, mel(T_, 144, 104), -11, 1); m.inst(mel("D5:3 | F5:3 | D5:2 Bb4:1 | D5:3 | Bb4:3 | G4:3 | A4:3 | C#5:3", 192, 116), 52, -9.5, 0, .4); m.inst(corre(de(64, 72), "3 2 3 4 5 4", .5, 74, 104), 40, -12, .3, .25)
+    m.inst(dobre(C, range(0, 216, 12), 50, 5, 104), 14, -14.5, -.3, .5); m.inst(deitado(de(48, 72), 50, 4, 100), 19, -14.5, 0, .4)
+    bateria(m, "X..xx.", "...X..", "x.x.x.", 0, 8, passo=.5); bateria(m, "XxxxxxXxxxxx", "......X.....", "x.x.x.x.x.x.", 8, 24, passo=.5); bateria(m, "X.....X..xx.", "......X.....", "x.x.x.x.x.x.", 24, 40, 0, "drum_cymbal_open", .5); bateria(m, "X..xx.", "...X..", "x.x.x.", 40, 48, passo=.5); bateria(m, "XxxxxxXxxxxx", "..X..X..X..X", "x...x...x...", 48, 72, 0, "drum_cymbal_open", .5)
+    m.amostra(tambor(-1), "X...x.X.....", 0, 72, -11, passo=.5); pratos(m, range(0, 216, 12)); virada(m, 20, 68, 116, 140, 188, 212, passo=.5)
+    for b in (0, 24, 72, 120, 144, 192): m.solta(pancada(-3), b, -11.5)
+    return banda_(m)
 
 @musica("aureon")
-def _(r):   # Aureon: templos no céu. Harpa, trompas abertas e o tema clareando em maior
-    m = Peca("aureon", 120, 40, sala_=(2.7, .55)); q = 4
-    T = "D4:1 Bb4:1.5 A4:.5 F4:1 | G4:1 E4:1 D4:2 | D4:1 C5:1.5 Bb4:.5 G4:1 | A4:4 | F4:1 D5:1.5 C5:.5 A4:1 | Bb4:1 D5:1 E5:2 | E5:1 F5:1.5 E5:.5 C#5:1 | D5:4"; CT = "Bb:4 C:4 Gm:4 F:4 Bb:4 Gm:2 C:2 A7:4 D:4"; A = "D2:4 C:4 Gm/Bb:4 F:4"; P = "Bb:4 F/A:4 Gm:4 Dm:4 Bb:4 F/A:4 Gm:4 A7:4"; C = cifra(nn(A, A, CT, P, CT, CT)); de = lambda a, b: [c for c in C if a * q <= c[0] < b * q]
-    m.inst(corre(C, "0 2 3 5 6 5 3 2", .25, 50, 82), 46, -10, -.3, .4); m.inst(corre(de(4, 40), "3 5 6 5", .5, 74, 72), 9, -21, .45, .5); m.inst(riff(de(4, 16) + de(24, 40), "0.0.2.0.3.0.2.0.", 50, 88), 48, -13, .25, .25, curto=.15); m.inst(riff(de(4, 40), "0.......0.......", 38, 96, d=1.9), 43, -11, 0, .2)
-    m.inst(mel(T, 32, 104), 60, -7.5, 0, .45); m.inst(mel("-:3 F4:.5 G4:.5 | -:4 | -:3 D4:.5 E4:.5 | F4:1.5 F4:.5 A4:2", 32, 96), 56, -14, .35, .5)
-    m.inst(mel("F5:3 D5:1 | C5:4 | D5:1.5 C5:.5 Bb4:2 | A4:4 | F5:3 G5:1 | A5:2 F5:2 | G5:1 F5:1 D5:1 Bb4:1 | A4:2 C#5:2", 64, 92), 73, -10, .1, .55); m.inst(deitado(de(16, 24), 62, 4, 78), 53, -13, 0, .6)
-    m.inst(mel(nn(T, T), 96, 110), 60, -8, -.2, .4); m.inst(mel(nn(T, T), 96, 104), 56, -11, .25, .4); m.inst(mel(nn(T, T), 96, 102), 48, -9.5, .1, .45, oit=1); m.inst(mel(T, 128, 104), 57, -11, .3, .4, oit=-1)
-    m.inst(deitado(C, 62, 4, 82), 52, -12.5, 0, .6); m.inst(deitado(de(8, 40), 57, 4, 80), 49, -14, -.15, .45)
-    m.inst(passos("X.......x.......", 32, 64, v=96, nota_=38) + passos("X.....x.X...x.x.", 96, 160, v=100, nota_=38), 47, -11, 0, .4); m.amostra(tambor(1), "X.......x...x...", 8, 16, -11); m.amostra(tambor(1), "X.....x.X...x...", 24, 40, -9.5); m.amostra(caixa(2), "....x..o....x.oo", 24, 40, -15, .1); m.bate(81, "x...............", 4, 40, -25, pan=.5, eco=.6); m.bate(59, "X...............|" + "." * 112, 8, 40, -14, eco=.45)
-    m.inst(dobre(C, (0, 16, 32, 64, 96, 128), 62, 4, 92), 14, -16, .3, .6); m.sobe(32, -17); m.sobe(96, -14)
-    for b in (32, 96): m.solta(pancada(0), b, -13)
-    return m.mixa()
+def _(r):   # Aureon: metal luminoso. Harpa correndo, trompetes, coro e o tema clareando em maior
+    m = Peca("aureon", 172, 48, sala_=(1.8, .5)); q = 4
+    T_ = "D4:1 Bb4:1.5 A4:.5 F4:1 | G4:1 E4:1 D4:2 | D4:1 C5:1.5 Bb4:.5 G4:1 | A4:4 | F4:1 D5:1.5 C5:.5 A4:1 | Bb4:1 D5:1 E5:2 | E5:1 F5:1.5 E5:.5 C#5:1 | D5:4"; CT = "Bb:4 C:4 Gm:4 F:4 Bb:4 Gm:2 C:2 A7:4 D:4"; A = "D:4 C:4 Gm/Bb:4 F:4"; P = "Bb:4 F/A:4 Gm:4 Dm:4 Bb:4 F/A:4 Gm:4 A7:4"; C = cifra(nn(A, A, CT, P, A, A, CT, CT)); de = trechos(C, q)
+    F = "D5:.5! D5:.25 D5:.25 F#5:.5 A5:.5 D6:1! A5:1 | G5:.5 E5:.5 C5:.5 E5:.5 G5:2! | D5:.5! D5:.25 D5:.25 G5:.5 A5:.5 Bb5:1! G5:1 | A5:1.5! G5:.5 F5:1 C5:1"
+    guitarra(m, peso(de(0, 8) + de(24, 32), "X.xxX.xxX.xxX.xx"), -8.5); guitarra(m, peso(de(8, 16), "Xxxxxxxxxxxxxxxx"), -9); guitarra(m, peso(de(16, 24), "X.......X......."), -8.5); guitarra(m, peso(de(32, 48), "X.......X...X..."), -8.5)
+    m.inst(corre(C, "0 2 3 5 6 5 3 2", .25, 62, 106), 46, -11, -.35, .25); m.inst(corre(de(0, 48), "3 5 6 5", .5, 74, 92), 9, -19, .45, .4); m.inst(riff(de(0, 48), "0.00.000.00.0000", 26, 110), 34, -10, 0, .02, curto=.13, agudo=2500)
+    for b in (0, 96): m.inst(mel(nn(F, F), b, 114), 56, -9, .2, .25); m.inst(mel(nn(F, F), b, 110), 48, -10.5, -.2, .2, curto=.35)
+    m.inst(mel(T_, 32, 118), 60, -8, 0, .28); m.inst(mel(T_, 32, 112), 48, -10, .1, .25, oit=1)
+    X = "F5:3 D5:1 | C5:4 | D5:1.5 C5:.5 Bb4:2 | A4:4 | F5:3 G5:1 | A5:2 F5:2 | G5:1 F5:1 D5:1 Bb4:1 | A4:2 C#5:2"; solo(m, mel(X, 64, 104), -9); m.inst(mel(X, 64, 100), 73, -12, .1, .4, oit=1); m.inst(deitado(de(16, 24), 62, 4, 100), 53, -12, 0, .5)
+    m.inst(mel(nn(T_, T_), 128, 120), 61, -8.5, -.2, .28); m.inst(mel(nn(T_, T_), 128, 116), 56, -10, .25, .28, oit=1); m.inst(mel(nn(T_, T_), 128, 112), 48, -9.5, .1, .28, oit=1); solo(m, mel(T_, 160, 104), -10.5, 1); m.inst(deitado(de(8, 16) + de(32, 48), 62, 4, 106), 52, -11.5, 0, .45)
+    bateria(m, "X..xX.x.X..xX.x.", "....X.......X...", "X.x.X.x.X.x.X.x.", 0, 8, -.5); bateria(m, "XxxxXxxxXxxxXxxx", "..X...X...X...X.", "X...X...X...X...", 8, 16, -.5); bateria(m, "X.....x.X.......", "....X.......X...", "X...X...X...X...", 16, 24, -.5, "drum_cymbal_open"); bateria(m, "X..xX.x.X..xX.x.", "....X.......X...", "X.x.X.x.X.x.X.x.", 24, 32, -.5); bateria(m, "XxxxXxxxXxxxXxxx", "..X...X...X...X.", "X...X...X...X...", 32, 48, -.5, "drum_cymbal_open")
+    m.inst(passos("X.....x.X...x.x.", 0, 192, v=100, nota_=38), 47, -13, 0, .3); m.inst(dobre(C, range(0, 192, 32), 62, 4, 96), 14, -16, .3, .5); pratos(m, range(0, 192, 16)); virada(m, 30, 62, 94, 126, 158, 190)
+    for b in range(0, 192, 32): m.solta(pancada(0), b, -12)
+    return banda_(m)
 
 @musica("chefe", -15)
-def _(r):   # O Rei Sem Coroa: órgão de tubo, coro martelado e o tema torto; no meio, uma caixinha de cristal lembra quem ele foi
-    m = Peca("chefe", 148, 56, sala_=(2.6, .4)); q = 4
-    T = "D4:1 Bb4:1.5 A4:.5 F4:1 | G4:1 Eb4:1 D4:2 | D4:1 C5:1.5 Bb4:.5 G4:1 | A4:2 F#4:1 Eb4:1 | F4:1 D5:1.5 C5:.5 Ab4:1 | Bb4:1 G4:1 Eb4:2 | E4:1 Bb4:1.5 A4:.5 G4:1 | F4:1 C#4:1 D4:2"; CT = "Dm:4 Eb:2 Dm:2 Gm:4 D7:4 Bb:4 Eb:4 A7:4 Dm:4"; A = "Dm:4 Dm:4 Eb:4 Dm:4 Dm:4 Bb:4 Eb:4 A7:4"; CL = "Dm:8 Eb:4 Dm:4 Gm:8 D7:8 Bb:8 Eb:8 A7:8 Dm:8"; C = cifra(nn(A, CT, CT, "Dm:4 Dm:4 Eb:4 Dm:4 D7:4 Gm:4 Eb:4 A7:4", CL, A)); de = lambda a, b: [c for c in C if a * q <= c[0] < b * q]
-    m.inst(corre(de(0, 8) + de(48, 56), "3 2 1 2 3 4 5 4 3 2 1 2 0 1 2 1", .25, 62, 96), 19, -9.5, 0, .4); m.inst(corre(de(32, 48), "3 2 3 4 5 4 3 2", .25, 62, 88), 19, -13.5, .2, .4); m.inst(riff(de(0, 24) + de(32, 56), "0...............", 26, 104, d=3.9), 19, -13, 0, .35)
-    m.inst(riff(de(0, 24) + de(32, 56), "0.00.0.00.00.0.1", 38, 104), 48, -10.5, -.2, .2, curto=.13); m.inst(riff(de(0, 24) + de(32, 56), "0.00.0.00.00.0.1", 38, 100, d=.2), 58, -13, .2, .2)
-    S = [(t + i * .5, n, .3, v - (0 if i % 3 == 0 else 14)) for t, n, d, v in deitado(de(8, 24) + de(32, 56), 62, 4, 112, 1) for i in range(round(d * 2)) if round(t * 2 + i) % 8 in (0, 1, 3, 4, 6)]; m.inst(S, 52, -10.5, 0, .45, curto=.24)
-    m.inst(mel(nn(T, T), 32, 108), 60, -9, -.2, .35); m.inst(mel(nn(T, T), 32, 104), 57, -10, .2, .35, oit=-1); m.inst(mel(T, 64, 104), 48, -10, 0, .4, oit=1); m.inst(mel(T, 64, 100), 52, -11, 0, .5, oit=1)
-    m.inst(mel("D5:2 Bb5:2 | A5:3 F5:1 | G5:2 Eb5:2 | D5:4 | D5:2 C6:2 | Bb5:3 G5:1 | Eb5:2 G5:1 Bb5:1 | A5:4", 96, 84), 10, -9, .15, .6); m.inst(mel("D5:2 Bb5:2 | A5:3 F5:1 | G5:2 Eb5:2 | D5:4 | D5:2 C6:2 | Bb5:3 G5:1 | Eb5:2 G5:1 Bb5:1 | A5:4", 96, 70), 98, -14, -.2, .6); m.inst(deitado(de(24, 32), 50, 4, 78), 52, -13, 0, .6)
-    for i in range(16): m.solta(soma((baque(rng("co%d" % i), 60, 34, .3, .5, 1.4), 1), (baque(rng("cp%d" % i), 52, 30, .34, .5, 1.4), .7, .25)), 96 + i * 2, -14, 0, .1)      # o coração do cristal
-    m.inst(desloca(mel(T, 0, 112), 128, -12, 2), 57, -9.5, 0, .35); m.inst(desloca(mel(T, 0, 108), 128, 0, 2), 60, -9.5, -.2, .4); m.inst(desloca(mel(T, 0, 104), 128, 12, 2), 52, -11, .1, .5); m.inst(corre(de(32, 48), "0 2 3 5 3 2", .25, 62, 90), 48, -14, .3, .3, curto=.13)
-    m.inst(mel("D5:4 | A4:4 | Bb4:4 | A4:4 | D5:4 | F5:4 | G5:4 | C#5:4", 192, 104), 61, -10, 0, .4); m.inst(dobre(C, (0, 32, 64, 96, 128, 160, 192), 50, 6, 112), 14, -13, -.3, .6)
-    m.amostra(tambor(-2), "X.....x.X..x..x.", 0, 24, -9); m.amostra(tambor(-2), "X..xX..xX..xX.xx", 32, 56, -8); m.amostra(tambor(4, .5), "....x..x..x.x.xx", 4, 24, -13, .3); m.amostra(tambor(4, .5), "..x.x.xx..x.xxxx", 32, 56, -13, .3); m.amostra(caixa(), "....X.......X.oo", 8, 24, -12); m.amostra(caixa(), "....X..o....X.xx", 32, 56, -11); m.amostra(bumbo(), "X.x.....X.x.....", 32, 56, -10, 0, .05)
-    V = vidro(rng("v"), .7, .9); m.amostra(V, "X...............|" + "." * 48, 8, 56, -19, .4, .4); m.amostra(lasca(2637), "x...x...x...x...", 32, 56, -25, -.5, .4); m.bate(59, "X...............|" + "." * 48, 8, 24, -15, eco=.4); m.bate(59, "X...............|" + "." * 48, 32, 56, -14, eco=.4); m.sobe(32, -14); m.sobe(128, -11)
-    for b in (0, 32, 64, 128, 160, 192): m.solta(pancada(-3), b, -11)
-    return m.mixa()
+def _(r):   # O Rei Sem Coroa: órgão, coro martelado e o tema torto na velocidade máxima; no meio, a caixinha de cristal lembra quem ele foi
+    m = Peca("chefe", 182, 64, sala_=(1.7, .35)); q = 4
+    T_ = "D4:1 Bb4:1.5 A4:.5 F4:1 | G4:1 Eb4:1 D4:2 | D4:1 C5:1.5 Bb4:.5 G4:1 | A4:2 F#4:1 Eb4:1 | F4:1 D5:1.5 C5:.5 Ab4:1 | Bb4:1 G4:1 Eb4:2 | E4:1 Bb4:1.5 A4:.5 G4:1 | F4:1 C#4:1 D4:2"; CT = "Dm:4 Eb:2 Dm:2 Gm:4 D7:4 Bb:4 Eb:4 A7:4 Dm:4"; A = "Dm:4 Dm:4 Eb:4 Dm:4 Dm:4 Bb:4 Eb:4 A7:4"; CL = "Dm:8 Eb:4 Dm:4 Gm:8 D7:8 Bb:8 Eb:8 A7:8 Dm:8"; C = cifra(nn(A, CT, CT, "Dm:4 Dm:4 Eb:4 Dm:4 D7:4 Gm:4 Eb:4 A7:4", CL, A, CT)); de = trechos(C, q)
+    guitarra(m, peso(de(0, 8) + de(48, 56), "XxxXxxXxxxXxxXxx"), -7.5); guitarra(m, peso(de(8, 24) + de(56, 64), "X.xxxxxxX.xxxxxx"), -8.5); guitarra(m, peso(de(24, 32), "X..............."), -11, 5); guitarra(m, peso(de(32, 48), "X...xx.xX...xxxx"), -8)
+    m.inst(corre(de(0, 8) + de(48, 56), "3 2 1 2 3 4 5 4 3 2 1 2 0 1 2 1", .25, 62, 112), 19, -9, 0, .25); m.inst(corre(de(32, 48), "3 2 3 4 5 4 3 2", .25, 62, 104), 19, -13, .2, .25); m.inst(riff(de(0, 24) + de(32, 64), "0000000000000000", 26, 112), 34, -9.5, 0, .02, curto=.12, agudo=2500)
+    S = [(t + i * .5, n, .3, v - (0 if i % 3 == 0 else 14)) for t, n, d, v in deitado(de(8, 24) + de(32, 64), 62, 4, 116, 1) for i in range(round(d * 2)) if round(t * 2 + i) % 8 in (0, 1, 3, 4, 6)]; m.inst(S, 52, -10.5, 0, .3, curto=.22)
+    m.inst(mel(nn(T_, T_), 32, 118), 60, -8.5, -.2, .25); m.inst(mel(nn(T_, T_), 32, 112), 57, -10, .2, .25, oit=-1); m.inst(mel(T_, 64, 116), 48, -9.5, 0, .25, oit=1); solo(m, mel(T_, 64, 104), -10.5, 1)
+    X = "D5:2 Bb5:2 | A5:3 F5:1 | G5:2 Eb5:2 | D5:4 | D5:2 C6:2 | Bb5:3 G5:1 | Eb5:2 G5:1 Bb5:1 | A5:4"; m.inst(mel(X, 96, 96), 10, -8, .15, .45); m.inst(mel(X, 96, 84), 98, -13, -.2, .45); m.inst(deitado(de(24, 32), 50, 4, 92), 52, -12, 0, .45)
+    for i in range(16): m.solta(soma((baque(rng("co%d" % i), 60, 34, .3, .5, 1.4), 1), (baque(rng("cp%d" % i), 52, 30, .34, .5, 1.4), .7, .22)), 96 + i * 2, -10, 0, .08)      # o coração do cristal
+    m.inst(desloca(mel(T_, 0, 118), 128, -12, 2), 57, -9, 0, .25); m.inst(desloca(mel(T_, 0, 116), 128, 0, 2), 61, -9, -.2, .25); m.inst(desloca(mel(T_, 0, 112), 128, 12, 2), 52, -10.5, .1, .35); m.inst(corre(de(32, 48), "0 2 3 5 3 2", .25, 62, 104), 48, -13, .3, .2, curto=.11)
+    m.inst(mel("D5:4 | A4:4 | Bb4:4 | A4:4 | D5:4 | F5:4 | G5:4 | C#5:4", 192, 114), 61, -9.5, 0, .25); m.inst(mel(T_, 224, 120), 61, -8.5, 0, .25); m.inst(mel(T_, 224, 116), 19, -11, 0, .25, oit=1); solo(m, mel(T_, 224, 104), -10.5, 1); m.inst(dobre(C, (0, 32, 64, 96, 128, 160, 192, 224), 50, 6, 112), 14, -13.5, -.3, .5)
+    bateria(m, "XxxXxxXxxxXxxXxx", "....X.......X...", "X...X...X...X...", 0, 8, .5); bateria(m, "XxxxXxxxXxxxXxxx", "..X...X...X...X.", "X...X...X...X...", 8, 24, .5); bateria(m, "XxxxXxxxXxxxXxxx", "........X......o", "X...X...X...X...", 32, 48, .5, "drum_cymbal_open"); bateria(m, "XxxXxxXxxxXxxXxx", "....X.......X...", "X...X...X...X...", 48, 56, .5); bateria(m, "XxxxXxxxXxxxXxxx", "X.X.X.X.X.X.X.X.", "X...X...X...X...", 56, 64, .5, "drum_cymbal_open")
+    m.amostra(tambor(-2), "X.....x.X..x..x.", 0, 24, -10); m.amostra(tambor(-2), "X..xX..xX..xX.xx", 32, 64, -10); m.amostra(caixa(), "............o.oo|o.o.o.o.oooooooo", 28, 32, -11, 0, .12); m.sobe(128, -10); pratos(m, [b for b in range(0, 256, 16) if not 96 < b < 128]); virada(m, 30, 62, 94, 158, 190, 222, 254)
+    for b in range(0, 256, 32): m.solta(pancada(-3), b, -10.5)
+    return banda_(m)
 
 # ================================================================ TELAS
-@musica("titulo", -17)
-def _(r):   # o tema como ele é: violoncelo sozinho na ruína, depois a orquestra
-    m = Peca("titulo", 82, 30, sala_=(3.0, .5)); q = 4
-    I = "Dm:4 Bb:4 F:4 C:4"; F = "Bb:4 C:4 Dm:4 F:4 Bb:4 C:4 Gm:4 A7:4 Dm:4 Dm:4"; C = cifra(nn(I, C_TEMA, C_ABRE, F)); de = lambda a, b: [c for c in C if a * q <= c[0] < b * q]
-    m.inst(corre(C, "0 2 3 4 5 4 3 2", .5, 50, 76), 46, -11, -.3, .45); m.inst(corre(de(0, 4) + de(12, 30), "3 . 5 . 4 . 2 .", .5, 74, 66), 8, -17, .4, .6); m.inst(deitado(C, 57, 4, 74), 49, -13, .1, .5); m.inst(deitado(de(0, 4) + de(12, 30), 62, 4, 76), 52, -13, 0, .6)
-    m.inst(mel(TEMA, 16, 96), 42, -7.5, .05, .5); m.inst(mel(TEMA_ABRE, 48, 104), 60, -8.5, -.2, .5); m.inst(mel(TEMA_ABRE, 48, 98), 48, -9, .15, .5, oit=1); m.inst(mel("A3:4 | G3:2 A3:2 | Bb3:4 | C4:4 | D4:4 | D4:2 Bb3:2 | C4:4 | C#4:4", 48, 88), 42, -12, -.3, .4)
-    m.inst(mel("D5:3 F5:1 | E5:2 C5:2 | D5:1.5 C5:.5 A4:2 | A4:4 | D5:3 F5:1 | G5:2 E5:2 | D5:1.5 C5:.5 Bb4:1 G4:1 | A4:2 C#5:2 | D5:4 | -:4", 80, 88), 73, -11, .2, .55); m.inst(riff(de(4, 30), "0.......0.......", 38, 88, d=2.0), 43, -12, 0, .25)
-    m.inst(dobre(C, (0, 16, 48, 80, 112), 50, 6, 88), 14, -16, .3, .7); m.amostra(tambor(-1), "X...............|x.......x.......", 12, 20, -12); m.amostra(tambor(-1), "X...............", 20, 28, -14); m.bate(59, "X...............|" + "." * 112, 12, 28, -18, eco=.5); m.inst(passos("oooooooooooooooo", 44, 48, v=88, nota_=38), 47, -16, 0, .4); m.sobe(48, -18)
-    return m.mixa(quente=1.05)
+@musica("titulo", -16)
+def _(r):   # o tema como ele é, com a banda atrás: metade da velocidade da luta, peso de abertura
+    m = Peca("titulo", 118, 32, sala_=(1.9, .45)); q = 4
+    I = "Dm:4 Bb:4 F:4 C:4"; F = "Bb:4 C:4 Dm:4 F:4 Bb:4 C:4 Gm:4 A7:4"; C = cifra(nn(I, C_TEMA, C_ABRE, F, I)); de = trechos(C, q)
+    guitarra(m, peso(de(0, 4) + de(28, 32), "X.....xxX.xxX.X."), -8); guitarra(m, peso(de(4, 12), "X..xx.x.X..xx.x."), -9.5); guitarra(m, peso(de(12, 20), "X.......X.....xx"), -8.5); guitarra(m, peso(de(20, 28), "X..............."), -9.5)
+    m.inst(corre(C, "0 2 3 4 5 4 3 2", .25, 62, 96), 46, -12.5, -.3, .35); m.inst(corre(de(0, 32), "0 0 3 0 0 3 0 2", .25, 50, 96), 48, -12.5, .25, .2, curto=.15); m.inst(riff(de(0, 32), "0..00.0.0..00.0.", 26, 108, d=.4), 34, -10, 0, .02, agudo=2500)
+    G = "D5:1.5! F5:.5 A5:2 | G5:1 F5:1 D5:2 | C5:1.5! F5:.5 A5:2 | G5:1 E5:1 C5:1 E5:1"; m.inst(mel(G, 0, 112), 61, -9.5, 0, .3); m.inst(mel(G, 0, 108), 48, -10.5, 0, .3); m.inst(mel(G, 112, 112), 61, -9.5, 0, .3); m.inst(mel(G, 112, 108), 48, -10.5, 0, .3)
+    m.inst(mel(TEMA, 16, 114), 42, -8, .05, .35); m.inst(mel(TEMA, 16, 110), 60, -9.5, -.1, .35); m.inst(mel(TEMA_ABRE, 48, 118), 61, -8, -.1, .35); m.inst(mel(TEMA_ABRE, 48, 112), 48, -9.5, .15, .35, oit=1); m.inst(deitado(de(0, 4) + de(12, 32), 62, 4, 98), 52, -12, 0, .45)
+    solo(m, mel("D5:3 F5:1 | E5:2 C5:2 | D5:1.5 C5:.5 A4:2 | A4:4 | D5:3 F5:1 | G5:2 E5:2 | D5:1.5 C5:.5 Bb4:1 G4:1 | A4:2 C#5:2", 80, 104), -9)
+    bateria(m, "X.....x.X..x....", "....X.......X...", "X.x.X.x.X.x.X.x.", 0, 12, -1); bateria(m, "X..x..x.X..x.xx.", "....X.......X..o", "X...X...X...X...", 12, 20, -1, "drum_cymbal_open"); bateria(m, "X.....x.X.......", "....X.......X...", "X...X...X...X...", 20, 28, -1.5, "drum_cymbal_open"); bateria(m, "X..x..x.X..x.xx.", "....X.......X..o", "X...X...X...X...", 28, 32, -1, "drum_cymbal_open")
+    m.amostra(tambor(-1), "X.....x.X.......", 0, 32, -10.5); m.inst(dobre(C, (0, 16, 48, 80, 112), 50, 6, 96), 14, -15, .3, .6); pratos(m, (0, 16, 32, 48, 64, 80, 96, 112), -13.5); virada(m, 14, 46, 78, 110, 126)
+    for b in (0, 48, 112): m.solta(pancada(-1), b, -12)
+    return banda_(m, quente=1.5)
 
-@musica("selecao", -17)
-def _(r):   # escolher lutador e mundo: passo firme, cordas beliscadas e cristal, com pedaços do tema
-    m = Peca("selecao", 112, 32, sala_=(1.8, .45)); q = 4
-    A = "Dm:4 Dm:4 Bb:4 C:4 Dm:4 F:4 Gm:4 A7:4"; C = cifra(nn(A, C_TEMA, A, C_ABRE)); de = lambda a, b: [c for c in C if a * q <= c[0] < b * q]
-    m.inst(corre(C, "0 2 3 2 5 3 2 3", .25, 50, 86), 45, -10, -.25, .3); m.inst(corre(de(4, 32), ". 3 . 5 . 4 . 2", .25, 62, 72), 46, -14.5, .35, .4); m.inst(corre(de(8, 16) + de(24, 32), "3 . . 5 . . 4 .", .25, 74, 70), 8, -18, .45, .5)
-    m.inst(riff(C, "0.....0.0..0....", 38, 96, d=.5), 32, -9.5, 0, .1); m.inst(riff(de(16, 32), "0.00..0.0.00..2.", 38, 86), 48, -14, .1, .2, curto=.14); m.inst(deitado(de(4, 32), 60, 4, 72), 49, -14.5, 0, .45); m.inst(deitado(de(16, 32), 62, 4, 74), 52, -15, 0, .55)
-    m.inst(mel(TEMA, 32, 88), 71, -10.5, .1, .4); m.inst(mel("D5:.5 Bb5:1 A5:.5 -:2 | -:4 | F5:.5 D6:1 C6:.5 -:2 | -:4 | D5:.5 Bb5:1 A5:.5 -:2 | -:4 | D5:.5 C6:1 Bb5:.5 -:2 | A5:4", 64, 78), 8, -13, .2, .6); m.inst(mel(TEMA_ABRE, 96, 94), 60, -10, -.15, .4); m.inst(mel(TEMA_ABRE, 96, 88), 71, -12, .2, .4)
-    m.amostra(bumbo(-2), "X.....x.X.......", 0, 32, -12, 0, .06); m.amostra(tambor(5, .5), "....x..o....x.oo", 4, 32, -15, .2); m.amostra(tambor(-1), "X...............", 8, 32, -12.5); m.amostra(encaixe(), "....x.......x...", 0, 32, -17, -.2, .3); m.bate(82, "x.o.x.o.x.o.x.o.", 8, 32, -24, pan=.4); m.amostra(lasca(2349), "..........x.....", 0, 32, -23, -.5, .5); m.bate(59, "X...............|" + "." * 240, 16, 32, -20, eco=.5)
-    return m.mixa(quente=1.05)
+@musica("selecao", -16.5)
+def _(r):   # escolher lutador e mundo: guitarra abafada andando, cordas beliscadas, cristal e pedaços do tema. Prepara para a luta
+    m = Peca("selecao", 136, 32, sala_=(1.4, .4)); q = 4
+    A = "Dm:4 Dm:4 Bb:4 C:4 Dm:4 F:4 Gm:4 A7:4"; de = trechos(cifra(nn(A, C_TEMA, A, C_ABRE)), q)
+    guitarra(m, peso(de(0, 8), "x.xx.xx.x.xx.xX."), -9.5); guitarra(m, peso(de(8, 16), "X.xx.xx.X.xx.xx."), -9.5); guitarra(m, peso(de(16, 24), "x.xx.xx.x.xx.xX."), -9.5); guitarra(m, peso(de(24, 32), "X..xx.X.X..xx.X."), -9)
+    m.inst(corre(de(0, 32), "0 2 3 2 5 3 2 3", .25, 50, 104), 45, -10.5, -.25, .2); m.inst(corre(de(4, 32), "3 . . 5 . . 4 .", .25, 74, 90), 8, -16.5, .45, .4); m.inst(riff(de(0, 32), "0.00.00.0.00.02.", 26, 108), 34, -9, 0, .02, curto=.18, agudo=2800)
+    m.inst(mel(TEMA, 32, 106), 71, -9.5, .1, .3); m.inst(mel(TEMA, 32, 104), 48, -11, -.2, .25, curto=.4); m.inst(mel("D5:.5 Bb5:1 A5:.5 -:2 | -:4 | F5:.5 D6:1 C6:.5 -:2 | -:4 | D5:.5 Bb5:1 A5:.5 -:2 | -:4 | D5:.5 C6:1 Bb5:.5 -:2 | A5:4", 64, 100), 8, -12, .2, .5); m.inst(mel(TEMA_ABRE, 96, 112), 60, -9, -.15, .3); solo(m, mel(TEMA_ABRE, 96, 100), -12, 1); m.inst(deitado(de(8, 16) + de(24, 32), 60, 4, 92), 52, -14, 0, .4)
+    bateria(m, "X.....x.X..x....", "....X.......X...", "x.xxx.xxx.xxx.xx", 0, 8, -1); bateria(m, "X..x..x.X..x..x.", "....X..o....X..o", "x.xxx.xxx.xxx.xx", 8, 24, -1); bateria(m, "X..x..x.X..x.xx.", "....X..o....X.oo", "X...X...X...X...", 24, 32, -1, "drum_cymbal_open")
+    m.amostra(encaixe(), "..x....x..x.....", 0, 32, -17, -.2, .25); m.amostra(tambor(5, .5), "....x..o....x.oo", 8, 32, -14, .2); pratos(m, (0, 32, 64, 96, 112), -14.5); virada(m, 30, 62, 94, 126, v=-10)
+    return banda_(m, quente=1.5)
 def encaixe(): r = rng("encaixe"); return norma(soma((madeira(r, 420), .6), (pedra(r, .2, .3, .2), .5)))
 
 @musica("historia", -18)
-def _(r):   # contada baixinho: piano, violino longe, cordas
-    m = Peca("historia", 66, 20, sala_=(3.0, .4)); q = 4
-    I = "Dm:4 Gm:4 Bb:4 A7:4"; C = cifra(nn(I, C_TEMA, "Bb:4 F/A:4 Gm:4 Dm:4 Eb:4 Bb:4 A7:4 A7:4")); de = lambda a, b: [c for c in C if a * q <= c[0] < b * q]
-    m.inst(corre(C, "0 2 3 5 4 3 2 3", .5, 50, 66), 0, -9.5, -.1, .4); m.inst(deitado(C, 57, 4, 66), 49, -13.5, .1, .55); m.inst(mel(TEMA, 16, 84), 40, -10, .2, .6); m.inst(mel("F5:3 D5:1 | C5:3 A4:1 | Bb4:1.5 A4:.5 G4:2 | A4:4 | G4:3 Bb4:1 | D5:3 F5:1 | E5:2 C#5:2 | A4:4", 48, 78), 69, -11, -.2, .6)
-    m.inst(deitado(de(12, 20), 62, 4, 66), 53, -15, 0, .7); m.inst(riff(C, "0...............", 38, 70, d=3.8), 42, -14, .2, .4); m.inst([(b, 74 + k, 2, 64) for b in (0, 16, 32, 48, 64) for k in (0, 7)], 98, -19, .4, .7); m.inst(dobre(C, (0, 48), 50, 6, 70), 14, -19, -.4, .7)
-    return m.mixa(quente=1.0)
+def _(r):   # contada com urgência: piano e cordas correndo, tambor de longe e violino. A guitarra fica abafada, atrás, para o texto ser lido em paz
+    m = Peca("historia", 112, 32, sala_=(2.0, .4)); q = 4
+    I = "Dm:4 Gm:4 Bb:4 A7:4"; C = cifra(nn(I, I, C_TEMA, "Bb:4 F/A:4 Gm:4 Dm:4 Eb:4 Bb:4 A7:4 A7:4", C_ABRE)); de = trechos(C, q)
+    m.inst(corre(C, "0 2 3 5 4 3 2 3", .25, 50, 88), 0, -9.5, -.1, .3); m.inst(corre(C, "0 0 3 0 0 3 0 2", .25, 50, 92), 48, -10, .25, .2, curto=.14); m.inst(riff(C, "0.....0.0.......", 38, 96, d=1.2), 43, -11, .1, .2); m.inst(mel(TEMA, 32, 104), 40, -9, .2, .4); m.inst(mel("F5:3 D5:1 | C5:3 A4:1 | Bb4:1.5 A4:.5 G4:2 | A4:4 | G4:3 Bb4:1 | D5:3 F5:1 | E5:2 C#5:2 | A4:4", 64, 100), 69, -10.5, -.2, .45)
+    m.inst(mel(TEMA_ABRE, 96, 108), 48, -9, 0, .35, oit=1); m.inst(mel(TEMA_ABRE, 96, 104), 60, -10, -.2, .35); m.inst(deitado(de(16, 32), 60, 4, 88), 52, -13.5, 0, .5); guitarra(m, peso(de(8, 24), "x.xx.xx.x.xx.xx."), -13, 7); guitarra(m, peso(de(24, 32), "X..xx.x.X..xx.x."), -12, 7)
+    m.amostra(tambor(-1), "X.....x.X..x....", 0, 32, -9, 0, .25); m.amostra(tambor(5, .5), "....x..o....x.oo", 2, 32, -12, .3, .25); m.amostra(caixa(), "....x..o....x.oo", 8, 32, -13, -.1, .25); m.amostra(_peca("drum_cymbal_closed", 0, .3), "x.o.x.o.x.o.x.oo", 4, 32, -21, .4, .1); m.inst(dobre(C, (0, 32, 64, 96), 50, 6, 84), 14, -17, -.4, .6); pratos(m, (32, 64, 96), -17)
+    return banda_(m, quente=1.2, grave=4, medio=2)
 
 @musica("final", -17)
 def _(r):   # o fim de cada um: o mesmo tema, que agora pousa em ré maior

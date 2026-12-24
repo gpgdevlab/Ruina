@@ -126,7 +126,8 @@ SOM
 - As roupas do Varko e do Hexagor mudam a voz junto com o bicho.
 - Cada palco tem o seu ambiente, com o que acontece de vez em quando (bicho, trovão, sino, nave), e o chão muda o som da queda.
 - Uma música para cada planeta, menos Ossara: lá a luta é só com o som do deserto. O chefe, o título, a seleção, a história e os
-  finais também têm a sua. O mesmo tema volta em todas.
+  finais também têm a sua. O mesmo tema volta em todas, agora em metal com orquestra; só o final é calmo.
+- A música recua um instante a cada golpe, para a pancada aparecer.
 - Volume de MÚSICA e EFEITOS em OPÇÕES (esquerda e direita mudam de 10 em 10%). Fica salvo sozinho.
 - Os sons são montados por código (pasta tools/sons do projeto) com síntese e gravações livres. As fontes estão em CREDITOS.md.
 

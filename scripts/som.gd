@@ -79,7 +79,7 @@ func _bus(nome: String, para: String) -> int:
 	AudioServer.set_bus_name(i, nome); AudioServer.set_bus_send(i, para)
 	return i
 
-## Luta: abafador (só debaixo d'água) e eco do palco. Musica: abaixa um tico quando a luta bate forte. Master: nunca estoura.
+## Luta: abafador (só debaixo d'água) e eco do palco. Musica: recua uns 5 dB por um instante a cada golpe, senão a guitarra encobre a pancada. Master: nunca estoura.
 func _efeitos_de_canal() -> void:
 	if AudioServer.get_bus_effect_count(_bus_luta) == 0:
 		var f := AudioEffectLowPassFilter.new(); f.cutoff_hz = 2400.0; f.resonance = 0.4
@@ -87,7 +87,7 @@ func _efeitos_de_canal() -> void:
 		var e := AudioEffectReverb.new(); e.predelay_msec = 22.0; e.predelay_feedback = 0.1; e.hipass = 0.25
 		AudioServer.add_bus_effect(_bus_luta, e)
 	if AudioServer.get_bus_effect_count(bus_mus) == 0:
-		var c := AudioEffectCompressor.new(); c.sidechain = "Luta"; c.threshold = -10.0; c.ratio = 1.7; c.attack_us = 12000.0; c.release_ms = 220.0
+		var c := AudioEffectCompressor.new(); c.sidechain = "Luta"; c.threshold = -18.0; c.ratio = 1.6; c.attack_us = 2000.0; c.release_ms = 100.0
 		AudioServer.add_bus_effect(bus_mus, c)
 	if AudioServer.get_bus_effect_count(0) == 0:
 		var m := AudioEffectHardLimiter.new(); m.ceiling_db = -0.5; m.release = 0.12
