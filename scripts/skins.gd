@@ -33,6 +33,7 @@ const LISTA := {
 	"SAEL": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "CREPUSCULO"]],
 	"CASSIO": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "CASO NOTURNO"]],
 	"THOR": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "INVERNO LONGO"]],
+	"KOBAR": [["normal", "NORMAL"]],
 	"HEXAGOR": [["normal", "NORMAL"], ["furtivo", "MODO FURTIVO"], ["fossil", "FÓSSIL"], ["enxame", "ENXAME"], ["mare", "MARÉ"], ["hidra", "HIDRA"]],
 }
 

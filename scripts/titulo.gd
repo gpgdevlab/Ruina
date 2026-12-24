@@ -14,10 +14,10 @@ const MapaPalcos := preload("res://scripts/mapa_palcos.gd")
 const ORDEM := Personagens.ORDEM
 const W := 480
 const H := 270
-const COLUNAS := 12
+const COLUNAS := 13
 const CEL := Vector2i(34, 34)     # casa da grade: retrato de 32 + 1 de borda
-const PASSO := Vector2i(37, 36)
-const GRADE := Vector2i(20, 188)
+const PASSO := Vector2i(35, 36)
+const GRADE := Vector2i(13, 188)
 const BASE := 184                 # até onde vai a parte colorida da escolha
 const FITA := 138                 # topo da fita de tinta com nome e golpes (os pés pisam nela)
 const CORTE := [268, 212]         # diagonal entre os lados: x no topo e x em y = BASE

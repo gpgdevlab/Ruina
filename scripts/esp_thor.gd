@@ -16,60 +16,8 @@ const MAO_LIVRE := "hand_l"     # a que agarra
 static func sem_martelo(l: Lutador) -> bool:
 	return l.projetil != null and is_instance_valid(l.projetil) and l.projetil is Martelo
 
-## Enquanto o martelo voa, o corpo usa uma segunda folha, desenhada sem ele (assets/thor/pixel/sem/, mesmo encaixe da
-## normal; cada roupa tem a sua em skins/<roupa>/sem/). O punho vazio também alcança menos que o martelo.
-const PUNHO := 0.143   # quanto o punho passa do osso da mão (m)
-const DE_MARTELO := ["direto", "chute_alto", "rasteira", "soco_ar"]
-
-static func mao_vazia(l: Lutador, vazia: bool) -> void:
-	if l == null or not is_instance_valid(l) or l.boneco == null: return
-	var b: Sprites.Boneco = l.boneco
-	if vazia == l.has_meta("com_martelo"): return
-	if vazia:
-		var alem := {}
-		for g in DE_MARTELO:
-			var d: Dictionary = l.golpes[g]
-			alem[g] = {}
-			for k in ["osso", "base", "alem", "raio", "alcance"]: alem[g][k] = d[k]
-			d["osso"] = MAO; d["base"] = Lutador.PAI_GOLPE[MAO]; d["alem"] = PUNHO; d["raio"] = 0.075
-			var a := b.anim_de(d["anim"])
-			d["alcance"] = l._alcance_px(a, Sprites.medir_golpe(a, [MAO]), d)
-		l.set_meta("com_martelo", [b.folha, alem])
-		b.folha = _folha_sem(b.folha)
-	else:
-		var m: Array = l.get_meta("com_martelo")
-		l.remove_meta("com_martelo")
-		b.folha = m[0]
-		for g in m[1]:
-			for k in m[1][g]: l.golpes[g][k] = m[1][g][k]
-	b._anim = b.folha["anims"].get(b.nome, b.folha["anims"]["idle"])
-	b._quadro = -1
-	b._mostrar()
-
-static func _folha_sem(base: Dictionary) -> Dictionary:
-	var primeira: AtlasTexture = base["anims"]["idle"]["quadros"][0]["tex"]
-	var chave := primeira.atlas.resource_path + "#sem_martelo"
-	if Sprites._cache.has(chave): return Sprites._cache[chave]
-	var r := {"ppm": base["ppm"], "fps": base["fps"], "anims": {}}
-	var paginas := {}
-	for nome in base["anims"]:
-		var na: Dictionary = base["anims"][nome].duplicate()
-		var qs := []
-		for q in na["quadros"]:
-			var at0: AtlasTexture = q["tex"]
-			var rp := at0.atlas.resource_path
-			if not paginas.has(rp):
-				var p := rp.get_base_dir() + "/sem/" + rp.get_file()
-				paginas[rp] = load(p) if ResourceLoader.exists(p) else at0.atlas
-			var at := AtlasTexture.new()
-			at.atlas = paginas[rp]; at.region = at0.region
-			var nq: Dictionary = q.duplicate()
-			nq["tex"] = at
-			qs.append(nq)
-		na["quadros"] = qs
-		r["anims"][nome] = na
-	Sprites._cache[chave] = r
-	return r
+## os golpes que são do martelo e passam para o punho enquanto ele voa (scripts/arma_solta.gd)
+const DE_MARTELO := {"direto": MAO, "chute_alto": MAO, "rasteira": MAO, "soco_ar": MAO}
 
 # ================================================================ o martelo arremessado
 class Martelo extends Projetil:
@@ -88,11 +36,11 @@ class Martelo extends Projetil:
 		if roupa > 0:
 			var p := "res://assets/thor/pixel/skins/%s/extra/martelo_0.png" % Skins.opcoes(l.personagem)[roupa][0]
 			if ResourceLoader.exists(p): pagina = load(p)
-		EspThor.mao_vazia(l, true)
+		ArmaSolta.mao_vazia(l, true, DE_MARTELO)
 
 	## pegou de volta, round acabou, luta fechou: por qualquer caminho o martelo reaparece na mão
 	func _exit_tree() -> void:
-		if is_instance_valid(dono): EspThor.mao_vazia(dono as Lutador, false)
+		if is_instance_valid(dono): ArmaSolta.mao_vazia(dono as Lutador, false)
 
 	func ativo() -> bool:
 		return vivo and not acertou and fase in ["voo", "volta"] and _round_valendo()

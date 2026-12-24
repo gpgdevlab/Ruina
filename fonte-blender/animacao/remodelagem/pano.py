@@ -363,6 +363,7 @@ def quadro_fio(P, G, Rh):
     T, T0 = np.gradient(P, axis=0), np.gradient(G, axis=0) @ Rh.T; T /= np.linalg.norm(T, axis=-1, keepdims=True) + 1e-9; T0 /= np.linalg.norm(T0, axis=-1, keepdims=True) + 1e-9
     return np.array([[gira(T0[j, i], T[j, i]) @ Rh for i in range(P.shape[1])] for j in range(P.shape[0])])
 REST = {b: np.array(BS[b].matrix_local) for b in NOVOS}; arm.animation_data_create()
+def visto(nome, n, so, menos): return np.where([(nome in so and so[nome][0] <= k <= so[nome][1]) if so is not None else not (nome in menos and menos[nome][0] <= k <= menos[nome][1]) for k in range(n)], 1., 1e-4)
 def grava(nome, L, T, R):
     GF = [fk(L[k], T[k]) for k in range(len(L))]; a = bpy.data.actions[nome] if SOMA else bpy.data.actions.new(nome); a.use_fake_user = True; sl = a.slots[0] if SOMA else a.slots.new("OBJECT", "Armature"); cb = action_ensure_channelbag_for_slot(a, sl); n = len(L); fr = 1 + 2 * np.arange(n)
     for k, v in PROPS.get(nome, {}).items(): a[k] = v
@@ -395,9 +396,10 @@ def grava(nome, L, T, R):
         fx = np.array(FIXO_EM[nome][OSSOS[i]]) if OSSOS[i] in FIXO_EM.get(nome, {}) else FIXO.get(OSSOS[i])
         if fx is not None: X[:, :3, :3] = fx
         if OSSOS[i] in ESC: X[:, :3, :3] *= ESC[OSSOS[i]]
+        if OSSOS[i] in CFG.get("aparece", {}): X[:, :3, :3] *= visto(nome, n, *CFG["aparece"][OSSOS[i]])[:, None, None]      # a lança do Kobar: tem pose própria e some quando é arremessada
         matriz(OSSOS[i], X)
     for b, (so, menos) in CFG.get("aparece", {}).items():      # arma que surge do nada: escala quase zero fora da hora dela
-        v = np.array([(nome in so and so[nome][0] <= k <= so[nome][1]) if so is not None else not (nome in menos and menos[nome][0] <= k <= menos[nome][1]) for k in range(n)]); X = np.tile(np.eye(4), (n, 1, 1)); X[:, :3, :3] *= np.where(v, ESC.get(b, 1.), 1e-4)[:, None, None]; matriz(b, X)
+        if b not in IX: X = np.tile(np.eye(4), (n, 1, 1)); X[:, :3, :3] *= (visto(nome, n, so, menos) * ESC.get(b, 1.))[:, None, None]; matriz(b, X)
     if nome in HASTE:      # a haste não acompanha a mão: continua no lugar em que o golpe acerta
         b = CFG["empunha"]["osso"]; m = IX["hand_" + CFG["empunha"]["l"]]; rb = np.array(BS[b].matrix_local); e = np.diag([ESC.get(OSSOS[m], 1.)] * 3 + [1.]); matriz(b, np.array([np.linalg.inv(GF[k][m] @ e @ np.linalg.inv(R0[m]) @ rb) @ HASTE[nome][k] @ rb for k in range(n)]))
     for p in PANOS:

@@ -13,13 +13,13 @@ Para Windows 64 bits, sem instalar nada:
    **Executar assim mesmo**: o aviso aparece porque o arquivo não tem assinatura digital.
 
 ## O que tem no jogo
-- **23 lutadores**, cada um com dois golpes especiais próprios, e um chefe final
-- **10 estilos de luta**, do boxe à capoeira e à esgrima, cada um com as suas sequências e a sua vantagem
+- **24 lutadores**, cada um com dois golpes especiais próprios, e um chefe final
+- **11 estilos de luta**, do boxe à capoeira e à lança, cada um com as suas sequências e a sua vantagem
 - **Pelo menos três roupas por lutador.** No Varko e no Hexagor, algumas trocam até o bicho ou o robô inteiro, e a luta continua igual
 - **22 cenários** animados, escolhidos num mapa com 6 planetas
 - **Especial com recarga curta:** o mesmo golpe leva 2 segundos para voltar, e o outro continua livre. As fichas embaixo da barra de defesa mostram quando
 - **Luz própria:** olhos, runas, lava e armas brilham em cenário escuro, e os especiais iluminam o chão e quem está perto
-- **Sons próprios:** golpes e especiais diferentes para cada lutador, voz gravada por pessoas em 15 deles, um ambiente para cada
+- **Sons próprios:** golpes e especiais diferentes para cada lutador, voz gravada por pessoas em 16 deles, um ambiente para cada
   cenário e uma música para cada planeta, menos Ossara, onde só se ouve o deserto
 - Modos **versus** (contra a CPU, com três dificuldades, ou outra pessoa no mesmo computador), **treino** e **história**
 - **Treino com números:** preparação, tempo ativo, recuperação e vantagem de cada golpe, com as áreas de acerto na tela

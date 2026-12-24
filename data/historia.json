@@ -260,6 +260,15 @@
      ]
     }
    }
+  },
+  "KOBAR": {
+   "motivo": "Kobar levava recados de um mundo ao outro a pé: dobrava o caminho, dava um passo e já estava do outro lado. Na noite em que o cristal rachou, a estrada de casa parou de dobrar. Há um estilhaço preso bem no vinco, e ele luta para soltá-lo e bater na própria porta.",
+   "final": [
+    "Kobar encosta a ponta da lança no cristal, e a ruína se dobra como um pano. No vinco aparece uma porta azul, um degrau gasto e uma panela que ainda está no fogo.",
+    "Ele entra, janta e volta. Crava uma lança em cada ilha, de borda a borda, para ninguém mais se perder: daqui até qualquer mundo, agora, é um passo."
+   ],
+   "provocacao": "Correr de mim só deixa o caminho mais curto.",
+   "resposta_ao_rei": "Você quebrou o céu para mandar nele. Eu só dobro, e devolvo inteiro."
   }
  },
  "rivalidades": [
@@ -430,6 +439,24 @@
    "b": "ROMA",
    "fala_a": "Uma legião inteira numa armadura só. Conhecemos a sensação.",
    "fala_b": "A minha marcha em fila. A sua ainda morde."
+  },
+  {
+   "a": "KOBAR",
+   "b": "LIMIAR",
+   "fala_a": "Você abre portas. Eu nunca precisei bater em nenhuma.",
+   "fala_b": "Quem passa sem porta também deixa o caminho aberto. Vim ver quem entrou atrás de você."
+  },
+  {
+   "a": "CASSIO",
+   "b": "KOBAR",
+   "fala_a": "Alguém atravessou a minha rua inteira num passo só. Tem testemunha.",
+   "fala_b": "Cortei caminho. A sua rua é bonita, mas é comprida."
+  },
+  {
+   "a": "KOBAR",
+   "b": "YSOLDE",
+   "fala_a": "Belo portão. Passei por trás dele três vezes hoje.",
+   "fala_b": "Então a quarta vai ser pela frente, lança contra lança."
   }
  ],
  "solennar": {
@@ -450,7 +477,8 @@
    "CRYSSE": "Gelo não para o tempo, senhora. Só o faz esperar por mim.",
    "QUILLON": "Brinquedo de corda. O seu coração é um pedaço meu, e eu o quero de volta.",
    "THALLOW": "Eu vi você naquela noite, ladrão. Escondido, tremendo. Achou que eu não tinha visto?",
-   "ODRANE": "Mergulhador. As vozes do abismo gritam o meu nome. Venha ouvi-las de perto."
+   "ODRANE": "Mergulhador. As vozes do abismo gritam o meu nome. Venha ouvi-las de perto.",
+   "KOBAR": "Andarilho. Toda estrada que você dobrou passava por dentro de mim."
   },
   "derrota": "A coroa... nunca fechou. Nem quando o cristal ainda era inteiro."
  },

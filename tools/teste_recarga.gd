@@ -38,6 +38,10 @@ func _abrir() -> void:
 		main.p1.reiniciar(-150.0); main.p2.reiniciar(150.0); main.p2.ia.roteiro = ["parado"]; main.p2.ia._passo = -1
 		for i in 8: await physics_frame
 		_diz((await _pede(k))[0], "especial %d sai" % (k + 1)); await _livre()
+		if main.p1.especiais[k]["tipo"] == "kobar_lanca":     # a lança cravada é a exceção: o mesmo comando leva ele até ela na hora
+			_diz(main.p1.has_meta("lanca"), "a lança ficou no chão"); var de: float = main.p1.position.x
+			_diz((await _pede(k))[0], "repetir com a lança cravada sai"); await _livre()
+			_diz(absf(main.p1.position.x - de) > 40.0 and not main.p1.has_meta("lanca") and not main.p1.has_meta("com_arma"), "ele foi até a lança e pegou de volta")
 		if float(main.p1.espera_uso.get(k, 0.0)) > 0.5:      # golpe comprido pode terminar já quase recarregado
 			var r: Array = await _pede(k); _diz(not r[0], "repetir na hora não sai"); _diz(r[1], "o placar avisa que ainda recarrega"); await _livre()
 		_diz(float(main.p1.espera_uso.get(1 - k, 0.0)) <= 0.0, "o outro especial continua livre")

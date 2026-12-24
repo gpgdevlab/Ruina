@@ -73,6 +73,8 @@ ELENCO = {
     # o do trovão: guerreiro viking, enorme
     "thor": {"voz": [(N2 + "select1.wav", 0, None, -1), (N1 + "ack2.wav", .3, .7, -1), (N1 + "ack1.wav", .33, .72, -1), (N2 + "ack1.wav", .1, .73, -1)], "dor": varias("fmaudio/male2_hurt_%d.wav", (2, 4, 1), -4),
              "grito": [(N2 + "select2.wav", .04, None), (N2 + "ack2.wav", .13, .86)], "ko": [("fmaudio/male2_ko_1.wav", 0, None, -4)]},
+    # o que dobra o caminho: solta o ar curto, junto com a estocada
+    "kobar": {"voz": varias("beyer/male4_attack_%d.wav", (1, 2, 3, 6), -1.5), "dor": varias("beyer/male4_hurt_%d.wav", (1, 2, 3), -1.5), "grito": varias("beyer/male4_cry_%d.wav", (1, 2), -2), "ko": [("beyer/male4_ko_1.wav", 0, None, -1.5)]},
     # o ferreiro de basalto: gigante
     "ogrum": {"voz": [(B + "select1.wav", .1, .75, -3), (B + "select4.wav", .03, .97, -3), (B + "ack1.wav", 0, .8, -3)], "dor": [(B + "die1.wav", 0, .6, -3), (B + "die2.wav", 0, .5, -2)], "grito": [(B + "ack1.wav", 0, 1.45, -3), (B + "die2.wav", 0, 1.3, -2)], "ko": [(B + "die4.wav", .1, None, -3)]},
     # o ladrão de sombra: cada som é um gesto de boca diferente
@@ -92,7 +94,7 @@ JEITO = {
     "ysolde": lambda x, r, t: sala(pico(firme(x, .35), 2900, 1, 2), .35, .14), "calyx": lambda x, r, t: sala(pico(sopra(x, .1), 4300, 1, 3), .3, .12, .8), "roma": lambda x, r, t: sala(firme(x, .35), .4, .13),
     "kessa": lambda x, r, t: sala(pico(firme(x, .3), 2500, 1, 2), .25, .12), "nyra": lambda x, r, t: sala(pico(firme(x, .3), 3600, 1, 3), .25, .12, .8), "sael": lambda x, r, t: sala(baixa(x, 7000), .3, .12),
     "vessra": lambda x, r, t: sala(sopra(rasga(firme(x, .3), .3, 52), .14, (1500, 5500)), .2, .06), "crysse": lambda x, r, t: sala(pico(sopra(firme(x, .3), .1, (4000, 9000)), 3300, 1, 3), .9, .18, .9), "iskra": lambda x, r, t: sala(firme(x, .35), .5, .14),
-    "cassio": lambda x, r, t: sala(pico(firme(x, .2), 170, 1, 3), .2, .05), "thor": _thor, "ogrum": _ogrum, "thallow": _thallow, "vaelor": lambda x, r, t: sala(mascara(x), .35, .15, .3), "vespera": _vespera,
+    "cassio": lambda x, r, t: sala(pico(firme(x, .2), 170, 1, 3), .2, .05), "kobar": lambda x, r, t: sala(pico(firme(x, .35), 190, 1, 2), .3, .1), "thor": _thor, "ogrum": _ogrum, "thallow": _thallow, "vaelor": lambda x, r, t: sala(mascara(x), .35, .15, .3), "vespera": _vespera,
 }
 def tomada(p): return fala(*p)
 def _junto(id_, L):

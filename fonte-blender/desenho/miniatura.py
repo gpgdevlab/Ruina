@@ -10,12 +10,12 @@ import estilo as E, lutadores as L, desenha as D
 # enquadramento na guia (0 a 1): meio do rosto na largura, linha de cima do quadro, tamanho do quadro. A cabeça de todos fica com uns 18 pixels
 QUADRO = {
     "nyra": (.545, .300, .52), "crysse": (.525, .215, .47), "calyx": (.530, .315, .51), "cassio": (.550, .225, .55), "grael": (.520, .315, .53), "iskra": (.525, .335, .50),
-    "kessa": (.535, .240, .54), "limiar": (.510, .265, .42), "morrowen": (.530, .235, .53), "odrane": (.490, .290, .43), "quillon": (.510, .265, .52),
+    "kessa": (.535, .240, .54), "kobar": (.530, .255, .50), "limiar": (.510, .265, .42), "morrowen": (.530, .235, .53), "odrane": (.490, .290, .43), "quillon": (.510, .265, .52),
     "roma": (.525, .240, .50), "sael": (.535, .320, .50), "solennar": (.540, .245, .45), "thallow": (.525, .335, .47), "thor": (.520, .215, .58), "tisne": (.490, .205, .53),
     "vaelor": (.512, .310, .49), "varko": (.555, .240, .52), "vespera": (.470, .192, .52), "vessra": (.52, .30, .52), "ysolde": (.52, .30, .52), "hexagor": (.480, .265, .45),
     "hexagor_enxame": (.490, .250, .46), "hexagor_fossil": (.540, .190, .46), "hexagor_hidra": (.520, .270, .44), "hexagor_mare": (.530, .260, .44),
 }
-PERFIL = ("nyra", "sael", "cassio", "thor")      # estes olham de lado, com a luz dos desenhos grandes: noite de um lado do contorno, sol do outro
+PERFIL = ("nyra", "sael", "cassio", "thor", "kobar")      # estes olham de lado, com a luz dos desenhos grandes: noite de um lado do contorno, sol do outro
 GROSSO = {**dict.fromkeys(PERFIL, 0), "morrowen": 3, "crysse": 3, "vespera": 4, "limiar": 0, "tisne": 0}
 OLHO = {      # olho que não é íris: (peças ou material, cor, quanto do pixel precisa cobrir), de trás para a frente
     "limiar": ((("orbita_l", "orbita_r"), (58, 30, 16), .30), (("olho_l", "olho_r"), None, .10)), "solennar": ((("orbita_l", "orbita_r"), E.TINTA, .30), (("olho_l", "olho_r"), (226, 176, 255), .10)),

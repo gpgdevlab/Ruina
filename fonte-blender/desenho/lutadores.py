@@ -27,13 +27,14 @@ POSE = {
     "vaelor":   ("idle:0", -38, -8, 1.00, .08, -.02, 0, ""),       # espada de fogo
     "vespera":  ("victory:43", -38, -4, 1.00, -.04, .05, 0, "upperarm_l:0,0,-62;lowerarm_l:0,0,30"),      # asa aberta atrás, a mão chamando
     "ysolde":   ("idle:0", -38, -6, .84, .03, .00, 0, ""),         # a runa do punho na frente: o juramento
+    "kobar":    ("idle:0", -40, -6, .96, .08, .02, 0, "lanca:0,0,12"),        # de lado, a lâmina com o vinco aceso apontada para a frente
 }
 CORTE = {"cassio": (116, 150, .07), "thor": (116, 146, .07)}      # por onde o golpe do logo corta o desenho: (x, y, inclinação)
 # na tela de fim o lutador fica da cor do céu; só isto guarda a cor própria
 ALMA = {
     "cassio": ("brasa", "iris", "arma", "cobre"), "nyra": ("iris", "raio"), "thor": ("iris", "raio", "ouro", "bronze"), "varko": ("iris", "brasa", "lona"),
     "calyx": ("iris", "elixir", "vidro"), "grael": ("espectro",), "ogrum": ("olho",), "crysse": ("geada", "cristal", "gelo"), "quillon": ("veludo", "rubi"), "thallow": ("brasa", "prata"),
-    "vessra": ("iris", "osso"), "iskra": ("iris", "sangue"), "tisne": (), "roma": ("iris", "crista"), "limiar": (), "kessa": ("iris",), "sael": ("iris", "lenco"),
+    "vessra": ("iris", "osso"), "iskra": ("iris", "sangue"), "tisne": (), "roma": ("iris", "crista"), "limiar": (), "kobar": ("iris", "jaqueta", "dobra"), "kessa": ("iris",), "sael": ("iris", "lenco"),
     "solennar": ("idle:0", -36, -12, .86, .03, .04, 0, ""),        # visto de baixo, a coroa inteira
 }
 COR = {      # as cores saem da paleta do sprite (modelagem/pxchar_*.py); aqui só o que é textura: um nome da paleta para cada tom, do escuro ao claro
