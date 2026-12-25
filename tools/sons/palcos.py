@@ -125,6 +125,22 @@ def _(r, d):   # forno rugindo e vidro mole borbulhando
 def _(c, r):
     c.espalha(11, lambda r: tilinta(r, .7, r.uniform(1400, 2900)), (.2, .5), longe=(.2, .55), t60=2.2); c.espalha(3, lambda r: vapor(r, r.uniform(.6, 1.2), 4200), (.25, .4), longe=(.3, .5)); c.espalha(4, lambda r: soma(*[(metal(r, 620, .25, .8), 1, i * .42) for i in range(3)]), (.12, .22), longe=(.6, .75)); c.espalha(3, lambda r: norma(grav("sp:ambi_glass_rub", r.uniform(-4, 2), d=2.5)), (.12, .25), t60=3); c.poe(vidro(r, 1.0, .8), .25, 27, -.7, .6)
 
+def gaveta(r, d=.8, f=205):
+    """gaveta de madeira correndo no trilho e batendo no fim do curso, com o papel escorregando dentro"""
+    c = d * .62; corre = norma(banda(ruido(d, r), 260, 1500) * curva(d, (0, 0), (.05, .7), (c * .8, 1), (c, .1), (d, 0)) * (1 + .5 * lento(d, r, 14, 0, 1)))
+    return soma((corre, .55), (madeira(r, f, .1), .9, c), (madeira(r, f * 1.55, 0), .35, c + .05), (folhas(r, .3), .22, c + .02))
+def pagina(r, d=.45): return norma(banda(ruido(d, r), 1500, 7500) * curva(d, (0, 0), (d * .25, .5), (d * .45, .12), (d * .7, 1), (d, 0)) * (.6 + .4 * lento(d, r, 40, 0, 1)))
+@leito("arquivo", 32)
+def _(r, d):   # o ar parado de um poço muito alto: um sopro grave, as velas e, bem no fundo, gente falando sem palavra nenhuma
+    fala = soma((vazio(d), 1), *[(baixa(norma(sussurro(r, r.uniform(.9, 1.8))), 1900), r.uniform(.2, 1), r.uniform(0, d - 2)) for _ in range(int(d * .8))])
+    return soma((brisa(r, d, 80, 380, 2.2, .7, .35, .4, .5, .05), .95), (acorde_vidro(r, d, (33, 40, 45), (1, .6, .35)), .30), (largo(fala, r), .30), (fogueira(r, d, 2), .16))
+@vida("arquivo", 49)
+def _(c, r):   # alguém guarda e procura: gavetas perto e longe, folha virada, a escada correndo no trilho
+    c.espalha(6, lambda r: gaveta(r, r.uniform(.7, 1.2), r.uniform(150, 240)), (.25, .6), longe=(.3, .8), t60=4); c.espalha(7, pagina, (.16, .36), longe=(.1, .5), t60=3)
+    c.poe(soma(*[(trava(r, 210, .2), r.uniform(.4, .8), i * .24 + r.uniform(-.02, .02)) for i in range(9)]), .28, 13, -.6, .6, 4.5); c.espalha(2, lambda r: geme(r, 1.8), (.25, .4), longe=(.6, .75), t60=5)
+    c.poe(tigela(r, 7.0, 40) * sino_env(7.0, 1.6, 2.2)[:, None], .26, 27, .3, .75, 7); c.espalha(3, lambda r: norma(sussurro(r, 1.3)), (.14, .24), longe=(.4, .6), t60=4)
+junta("palcos/arquivo_gaveta", -22, lambda r: sala(soma((gaveta(r, .55, 215), 1), (gaveta(r, .7, 165), .6, .07), (tilinta(r, .5, 2300), .14, .3)), 1.6, .22, .3))
+
 # ================================================================ OSSARA
 @leito("dunas", 32)
 def _(r, d): return soma((brisa(r, d, 110, 850, 2.2, .8, .6, .2, .4, .2), 1), (assobio(r, d, 520, 900, 11), .22), (par(lambda: banda(ruido(d, r), 3200, 9500) * lento(d, r, .35, .05, .6) ** 2), .5))

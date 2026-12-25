@@ -581,7 +581,9 @@ func _ao_acertar(atacante: Lutador, defensor: Lutador, dano: float, ponto: Vecto
 		particulas.queda(Vector2(defensor.position.x, 0)); particulas.poeira(Vector2(defensor.position.x + dir * 10.0, -50), 6)
 		Som.tocar("golpes/parede", 0.0, 0.08, defensor.position.x); tremor = 0.28
 	if not defendeu and defensor.veio_especial: FxForca.impacto(efeitos, atacante, defensor, ponto, dano, dir)
-	if cenario: cenario.impacto(ponto, dano, defendeu)
+	if cenario:
+		cenario.impacto(ponto, dano, defendeu)
+		if not defendeu and dano >= 60.0 and cenario.esquece(): painel.esquecer(0 if defensor == p1 else 1)
 
 ## defesa perfeita: som limpo, um aro que abre na frente da guarda e nada de tremor (é quem bateu que para)
 func _defesa_perfeita(quem: Lutador, ponto: Vector2, dir: int, cor: Color) -> void:

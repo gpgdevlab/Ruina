@@ -91,7 +91,7 @@ def ruina(d, p, lon, lat, r):
     t[(r.valor(p * 46 + 9) > 0.87) & (borda > 0.05)] = 12                    # janelas acesas
     t[borda < 0.075] = 5                                                    # a beirada quebrada de cada placa
     vazio = (borda < 0.042) | (sorte[ids] < 0.17)
-    for k in ("santuario", "jardins", "campanario", "vidraria"): vazio &= dist(p, *onde(d, k)) > 9
+    for k in ("santuario", "jardins", "campanario", "vidraria", "arquivo"): vazio &= dist(p, *onde(d, k)) > 9
     vazio |= dist(q, *onde(d, "coracao")) < 23                              # o rombo por onde se vê o cristal
     t[vazio] = 0; t[(dist(p, *onde(d, "jardins")) < 12) & ~vazio & (t != 5)] = 2; t[(dist(p, *onde(d, "vidraria")) < 5) & ~vazio] = 12
     return t, alt * 1.3, np.where(r.fbm(p + 80, 7, 3) > 0.685, 1.0, 0.0)

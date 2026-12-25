@@ -31,6 +31,8 @@ var _linhas_chao: Array = []  # {no, x0, f}
 var _chao_h := 0
 var _chao_quadro := -1
 var _anims: Array = []        # {no, n, fps, fase}
+const GAVETA_T := 2.2
+var _gavetas: Array = []      # {no, it, luz, t}: t = quanto falta para fechar
 var _runas_arco: Array = []   # {no, glifo, i}
 var _olhos: Array = []
 var _frags: Array = []        # {it, fase}
@@ -97,6 +99,9 @@ func luz() -> Color:
 func vitrine(x: float) -> float:
 	return roundf(float(_lay["vitrine"]) + x * 0.12) if _lay.has("vitrine") else x
 
+## palco de NHEVAR: o nome de quem apanha perde uma letra (hud.gd)
+func esquece() -> bool: return _lay.get("esquece", false)
+
 func configurar(cam: Camera2D) -> void:
 	camera = cam
 
@@ -107,6 +112,15 @@ func impacto(_ponto: Vector2, dano: float, defendeu: bool) -> void:
 	_tranco = maxf(_tranco, k)
 	_disparar_brilho(); _disparar_brilho()
 	for v in _vida: v.agitar(k)
+	if not defendeu and dano >= 40.0: _abrir_gavetas(1 + int(k * 2.0))
+
+## Arquivo dos Sem-Nome: o golpe sacode os armários e algumas gavetas saltam, com a memória acesa dentro
+func _abrir_gavetas(n: int) -> void:
+	var fechadas := _gavetas.filter(func(g): return g["t"] <= 0.0 and absf((g["it"]["base"] as Vector2).x - (_centro().x - CAM0.x) * float(g["it"]["f"])) < 260.0)
+	if fechadas.is_empty(): return
+	fechadas.shuffle()
+	for g in fechadas.slice(0, n): g["t"] = GAVETA_T + _rnd.randf() * 0.8
+	Som.tocar("palcos/arquivo_gaveta", -4.0, 0.12)
 
 func pulsar_runas(forca: float = 1.5) -> void:
 	_runas = maxf(_runas, clampf(forca * 2.0, 0.0, 3.4))
@@ -180,6 +194,12 @@ func _montar() -> void:
 		_item(s, _v2(pu["pos"]), float(pu["f"]), float(pu.get("fy", 1.0)), int(pu.get("z", 0)))
 		_pulsos.append({"no": s, "a0": float(pu["a0"]), "a1": float(pu["a1"]), "per": float(pu.get("periodo", 2.0))})
 		_registrar(pu["tex"], s)
+	for g in _lay.get("gavetas", []):   # [tex de 2 quadros: saindo, aberta]
+		var s := _sprite(_tex(g["tex"]), 2); s.visible = false
+		var itg := _item(s, _v2(g["pos"]), float(g["f"]), 1.0, int(g["z"]))
+		var luz_g := _sprite(_tex("clarao_gaveta.png")); luz_g.position = _v2(g["centro"]) - luz_g.texture.get_size() * 0.5
+		var mg := CanvasItemMaterial.new(); mg.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD; luz_g.material = mg; s.add_child(luz_g)
+		_gavetas.append({"no": s, "it": itg, "luz": luz_g, "t": 0.0})
 	var fr: float = float(_lay.get("ruinas_f", 0.5))
 	var t_runa := _tex("runas_arco.png")
 	var i := 0
@@ -357,6 +377,12 @@ func _atualizar(dt: float) -> void:
 		k = clampf(roundf(k * 4.0) / 4.0 + pulso_extra, 0.0, 1.6)
 		(pu["no"] as Sprite2D).modulate.a = lerpf(float(pu["a0"]), float(pu["a1"]), k)
 	pulso_extra = maxf(0.0, pulso_extra - dt * 0.7)
+	for g in _gavetas:
+		if g["t"] <= 0.0: continue
+		g["t"] -= dt
+		var sg: Sprite2D = g["no"]; sg.visible = g["t"] > 0.0
+		sg.frame = 1 if g["t"] > 0.22 else 0
+		(g["luz"] as Sprite2D).modulate.a = clampf(roundf(float(g["t"]) / GAVETA_T * 4.0) / 4.0, 0.0, 1.0)
 	var olho := 2 if (_runas > 1.0 or fmod(_t, 3.7) < 0.25) else (1 if fmod(_t, 3.7) < 2.6 else 0)
 	for o in _olhos:
 		(o as Sprite2D).frame = olho

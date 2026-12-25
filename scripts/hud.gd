@@ -50,6 +50,7 @@ var guarda := [1.0, 1.0]
 var _aviso_lado := [["", -9.0], ["", -9.0]]
 var _sequencia := [[0, "", -9.0], [0, "", -9.0]]   # [golpes, dano, quando]
 var marcas := [[], []]
+var _sumiu := [[-1, 0.0], [-1, 0.0]]   # [letra apagada do nome (-1 = nenhuma), quanto falta para voltar]
 var recarga := [[], []]   # Lutador.recargas() de cada lado
 var treino := ""             # modo treino: texto do painel de números (vazio = desligado)
 
@@ -73,6 +74,11 @@ func configurar(d1: Dictionary, d2: Dictionary, skins := ["normal", "normal"]) -
 		cores[i] = d.get("skins", {}).get(skins[i], {}).get("cor", d.get("cor", Color.WHITE))
 		retratos[i] = carregar_retrato(nomes[i], 24, skins[i])
 	_chave_fixo = []   # força o redesenho da camada fixa
+
+## Arquivo dos Sem-Nome: uma letra do nome some e volta sozinha
+func esquecer(lado: int) -> void:
+	if nomes[lado].length() < 2 or _sumiu[lado][1] > 0.0: return
+	_sumiu[lado] = [randi() % nomes[lado].length(), 2.4]; _chave_fixo = []
 
 func definir_vida(lado: int, v: float) -> void:
 	v = clampf(v, 0.0, 1.0)
@@ -174,6 +180,9 @@ func _process(dt: float) -> void:
 		if alvo[i] > vida[i]: vida[i] = alvo[i]
 		espera[i] = maxf(0.0, espera[i] - dt)
 		flash[i] = maxf(0.0, flash[i] - dt)
+		if _sumiu[i][1] > 0.0:
+			_sumiu[i][1] -= dt
+			if _sumiu[i][1] <= 0.0: _sumiu[i][0] = -1; _chave_fixo = []
 		if rastro[i] < vida[i]: rastro[i] = vida[i]
 		elif espera[i] <= 0.0: rastro[i] = move_toward(rastro[i], vida[i], dt * 0.32)
 	queue_redraw()
@@ -261,7 +270,11 @@ func _nome(lado: int) -> void:
 	if nome == "": return
 	var w := CZ.larg(CZ.M, nome) + 12
 	CZ.faixa(_alvo, 32 if lado == 0 else W - 32 - w, 20, w, 14, CZ.TINTA, 4 if lado == 0 else -4)
-	CZ.txt(_alvo, CZ.M, 38 if lado == 0 else W - 38, 32, nome, CZ.OSSO, -1 if lado == 0 else 1)
+	var k: int = _sumiu[lado][0]
+	if k < 0: CZ.txt(_alvo, CZ.M, 38 if lado == 0 else W - 38, 32, nome, CZ.OSSO, -1 if lado == 0 else 1); return
+	var x := 38 if lado == 0 else W - 38 - CZ.larg(CZ.M, nome)   # as outras letras não saem do lugar
+	CZ.txt(_alvo, CZ.M, x, 32, nome.substr(0, k), CZ.OSSO, -1)
+	CZ.txt(_alvo, CZ.M, x + CZ.larg(CZ.M, nome), 32, nome.substr(k + 1), CZ.OSSO, 1)
 
 ## barra de guarda (fina, sob a faixa do nome), indicadores do especial e aviso pequeno do lado
 func _guarda_e_marcas(lado: int) -> void:

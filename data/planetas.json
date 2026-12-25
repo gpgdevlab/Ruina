@@ -4,7 +4,7 @@
      "mapa": [96, 106], "raio": 24, "raio_grande": 64, "inclina": 14, "tomba": -10, "giro": 9, "oco": true,
      "ar": "9a5cf0", "palcos": {
        "santuario": {"lon": -70, "lat": 24}, "jardins": {"lon": -32, "lat": -14}, "coracao": {"lon": 4, "lat": 14, "altura": 0.3},
-       "campanario": {"lon": 42, "lat": 34}, "vidraria": {"lon": 74, "lat": -8}}},
+       "campanario": {"lon": 42, "lat": 34}, "vidraria": {"lon": 74, "lat": -8}, "arquivo": {"lon": 28, "lat": -32}}},
     {"id": "ossara", "nome": "OSSARA", "cor": "e58a1f", "frase": "O MUNDO DAS DUNAS, ONDE O MAR SECOU",
      "mapa": [164, 160], "raio": 27, "raio_grande": 68, "inclina": 12, "tomba": 12, "giro": 7,
      "ar": "ffc46a", "palcos": {

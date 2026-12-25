@@ -29,6 +29,7 @@ const AMB := {
 	"coracao": {"n": 34, "tipo": "cristal", "cores": [Color8(250, 230, 255), Color8(200, 140, 255), Color8(120, 70, 200)]},
 	"dunas": {"n": 44, "tipo": "areia", "vento": 92.0, "cores": [Color8(255, 232, 186), Color8(236, 180, 124), Color8(176, 100, 62)]},
 	"marpedra": {"n": 34, "tipo": "polen", "cores": [Color8(255, 248, 220), Color8(196, 226, 206), Color8(150, 176, 160)]},
+	"arquivo": {"n": 26, "tipo": "petala", "sem_bando": true, "cores": [Color8(255, 246, 224), Color8(214, 194, 180), Color8(138, 116, 136)]},
 	"salao": {"n": 36, "tipo": "sobe", "cores": [Color8(255, 240, 206), Color8(216, 180, 136), Color8(134, 112, 94)]},
 	"feixe": {"n": 40, "tipo": "sobe", "cores": [Color8(255, 226, 150), Color8(240, 150, 70), Color8(150, 66, 34)]},
 	"tempestade": {"n": 78, "tipo": "areia", "vento": 230.0, "cores": [Color8(240, 168, 96), Color8(170, 96, 58), Color8(110, 56, 44)]},
