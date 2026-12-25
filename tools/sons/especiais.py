@@ -659,4 +659,32 @@ def _(r): return [(soco(r, .9, .6), .8), (folhas(r, .4), .4)]
 @e("vigia/vigia_apaga_some", -15)             # o nome sai da página: cochicho ao contrário que é cortado
 def _(r): return [(inverte(norma(sussurro(r, .7, 1.0))), .8), (tilinta(r, .8, 1500), .2, .55), (inverte(pagina(r, .5)), .5, .1)]
 
+# COLOSSO DE FERRO: chapa grossa, rádio velho e artilharia de longe.
+def _radio(r, d): return banda(ruido(d, r), 900, 3000) * curva(d, (0, 0), (.02, .7), (d * .7, .5), (d, 0)) * (.55 + .45 * np.sign(np.sin(2 * np.pi * 11 * T(d))))
+@e("colosso/colosso_cai", -11.5)              # os rebites estouram e a couraça se solta
+def _(r): return [(metal(r, 88, 1.1), .8), (baque(r, 130, 40, .25, .4, 2), .7), (vapor(r, .7), .5, .05), (metal(r, 210, .5), .4, .09), (metal(r, 160, .6), .4, .17)]
+@e("colosso/colosso_chao", -17)               # chapa batendo no chão do hangar
+def _(r): return [(metal(r, 150, .4), .8), (metal(r, 233, .25), .4, .06), (baque(r, 120, 55, .1, .16), .5)]
+@e("colosso/colosso_fogo", -17)               # pede apoio pela antena
+def _(r): return [(_radio(r, .55), .5), (sonar(r, .8, 620), .35, .1), (servo(r, .4, 80, 170), .4)]
+@e("colosso/colosso_fogo_mira", -18)          # a mira acende e o tiro já vem: assobio que desce em 0,62 s
+def _(r):
+    d = .74; f = curva(d, (0, 1500), (d, 420)); return [(np.sin(fase(f)) * curva(d, (0, 0), (.08, .25), (d * .8, .7), (d, .9)), .32), (vento(r, d, 1700, 900, 400, 2, .8, .3, .4), .6), (tique(r, .8), .5), (tique(r, .8), .5, .16)]
+@e("colosso/colosso_fogo_estoura", -10.5)
+def _(r): return [(baque(r, 105, 30, .4, .6, 2.4), 1), (trovao(r, 1.1, .8), .5), (pedra(r, .7, .8), .4, .06), (fogo(r, .6, .05), .3, .04)]
+@e("colosso/colosso_fogo_acerta", -13)
+def _(r): return [(soco(r, 1, .5), .8), (metal(r, 120, .4), .35)]
+@e("colosso/colosso_placas", -15)             # os punhos fincam e o ímã liga
+def _(r): return [(baque(r, 100, 38, .25, .35, 2), .8), (zumbido(r, .9, 31, .7), .6, .1), (metal(r, 110, .5), .4)]
+@e("colosso/colosso_placas_solta", -18.5)     # a sucata treme no chão antes de subir: é o aviso
+def _(r): return [(soma(*[(metal(r, 210 + 34 * (i % 3), .09), .35 + i * .08, i * .045) for i in range(8)]), .9), (zumbido(r, .45, 36, .5), .35)]
+@e("colosso/colosso_placas_voa", -15)
+def _(r): return [(voa(r, -6, .5), .9), (corrente(r, .4, 26, 1300), .25), (zumbido(r, .5, 38, .5), .3)]
+@e("colosso/colosso_placas_acerta", -12)
+def _(r): return [(soco(r, .9, .6), .8), (metal(r, 140, .6), .6)]
+@e("colosso/colosso_placas_quebra", -15)
+def _(r): return [(metal(r, 190, .4), .8), (metal(r, 270, .3), .5, .05), (metal(r, 160, .3), .45, .12)]
+@e("colosso/colosso_placas_encaixa", -12)     # bate no lugar e trava: três ferrolhos
+def _(r): return [(metal(r, 98, .7), .8), (trava(r, 190), .7, .05), (trava(r, 215), .6, .14), (trava(r, 240), .6, .22), (vapor(r, .4), .35, .24)]
+
 for _n, (_a, _s, _o, _f) in E.items(): junta("lutadores/" + _n, _a, _monta(_a, _s, _f), **_o)

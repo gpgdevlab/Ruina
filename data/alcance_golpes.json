@@ -338,5 +338,18 @@
 		"salto_alto": 0.175,
 		"chute_ar": 0.175,
 		"repelir": 0.175
+	},
+	"COLOSSO": {
+		"jab": 0.222,
+		"direto": 0.127,
+		"chute": 0.238,
+		"chute_alto": 0.222,
+		"soco_baixo": 0.222,
+		"rasteira": 0.127,
+		"gancho": 0.111,
+		"soco_ar": 0.127,
+		"salto_alto": 0.095,
+		"chute_ar": 0.095,
+		"repelir": 0.127
 	}
 }

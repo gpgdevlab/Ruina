@@ -178,6 +178,8 @@ const JABS_SEGUIDOS := 3
 const SEQUENCIA_MAX := 4     # golpes emendados depois do primeiro
 var estilo := {}             # Estilos.de(personagem)
 var _usados := []            # golpes que já saíram nesta sequência
+var resiste := 0             # 2 = golpe fraco nunca o para; 1 = só enquanto prepara um golpe (as placas do Colosso, esp_colosso.gd)
+var pele_extra := 1.0        # quanto do dano entra, além da pele do lutador
 var _aguentou := false       # a couraça já segurou um golpe neste ataque
 var _levantou := false       # o golpe atual jogou o rival para o alto (dá para pular atrás)
 var bateu_parede := false     # o último golpe forte me jogou contra a parede
@@ -694,7 +696,7 @@ func _especial_pedido(b: String, no_ar_ := false) -> int:
 	return melhor
 
 ## especiais que não fecham sequência: armadilha, contra-ataque, armadura e agarrão de comando
-const NAO_LIGA := ["semente", "grade", "espelho", "lanterna", "forja", "armadura", "bolso", "thor_queda", "kobar_dobra", "ilvar_flecha", "ilvar_eco", "zahrak_poco", "vigia_gavetas", "vigia_apaga"]
+const NAO_LIGA := ["semente", "grade", "espelho", "lanterna", "forja", "armadura", "bolso", "thor_queda", "kobar_dobra", "ilvar_flecha", "ilvar_eco", "zahrak_poco", "vigia_gavetas", "vigia_apaga", "colosso_fogo", "colosso_placas"]
 
 ## o especial k, emendado neste golpe, chega antes de o rival sair do atordoamento? (é assim que a CPU fecha a sequência)
 func especial_liga(k: int) -> bool:
@@ -1687,10 +1689,12 @@ func receber(atacante: Lutador, g: Dictionary, ponto: Vector2, de_x: float) -> b
 	# gancho subindo: quem vem de cima não o acerta
 	if estado == "golpe" and golpe.get("anti_ar", false) and g.get("ar", false) and boneco.t <= float(golpe["ativo"][1]): return false
 	# couraça (Peso-Pesado): enquanto prepara um golpe forte aguenta um golpe fraco sem parar (leva o dano reduzido)
-	if estado == "golpe" and not _aguentou and golpe_nome in estilo.get("couraca", []) and g.get("forca", "") == "fraco" \
-			and not g.get("projetil", false) and boneco.t < float(golpe["ativo"][0]) and vida > 60.0:
+	var prepara: bool = estado == "golpe" and boneco.t < float(golpe["ativo"][0])
+	var segura: bool = prepara and not _aguentou and (resiste > 0 or golpe_nome in estilo.get("couraca", []))
+	if resiste > 1 and estado in ["parado", "andando", "agachado", "golpe", "especial"]: segura = true
+	if segura and g.get("forca", "") == "fraco" and not g.get("projetil", false) and vida > 60.0:
 		_aguentou = true
-		var tira := minf(float(g["dano"]) * 0.6 * (Estilos.forca(atacante.personagem) if atacante else 1.0) * Estilos.pele(personagem), vida - 1.0)
+		var tira := minf(float(g["dano"]) * 0.6 * (Estilos.forca(atacante.personagem) if atacante else 1.0) * Estilos.pele(personagem) * pele_extra, vida - 1.0)
 		vida -= tira; flash = 0.8; congelado = 0.06; _tremor = 1.0
 		if atacante: atacante.congelado = 0.12; atacante.contato_golpe = ""
 		aviso_luta.emit(self, "AGUENTOU")
@@ -1767,7 +1771,7 @@ func receber(atacante: Lutador, g: Dictionary, ponto: Vector2, de_x: float) -> b
 			mult *= _bonus_estilo(atacante, g)
 		dano = g["dano"] * (float(atacante.estilo.get("contra", 1.25)) if foi_contra and do_golpe else (1.25 if foi_contra else 1.0)) * mult
 		if atacante: dano *= Estilos.forca(atacante.personagem)
-		dano *= Estilos.pele(personagem)
+		dano *= Estilos.pele(personagem) * pele_extra
 		var seguido := estado_ant in ["atordoado", "queda", "preso", "agarrado"]
 		sofridos = sofridos + 1 if seguido else 1
 		_dano_sofrido = _dano_sofrido + dano if seguido else dano

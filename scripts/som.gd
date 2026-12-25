@@ -25,7 +25,7 @@ const PALCOS := {
 	"invertido": ["neve", "nocthera", 0.7, 0.3, 0.18], "cidadela": ["pedra", "nocthera", 0.7, 0.5, 0.18], "lago": ["cristal", "nocthera", 0.8, 0.2, 0.2],
 	"orbe": ["pedra", "aureon", 0.75, 0.25, 0.18], "olimpo": ["pedra", "aureon", 0.6, 0.35, 0.14], "feira": ["pedra", "aureon", 0.35, 0.55, 0.08]}
 ## do que é o corpo de quem apanha (sem nada aqui = gente) e com o que ele se defende (sem nada = a arma)
-const CORPO := {"ROMA": "metal", "HEXAGOR": "metal", "GRAEL": "metal", "QUILLON": "metal", "LIMIAR": "metal", "VARKO": "metal", "VAELOR": "metal",
+const CORPO := {"ROMA": "metal", "HEXAGOR": "metal", "COLOSSO": "metal", "GRAEL": "metal", "QUILLON": "metal", "LIMIAR": "metal", "VARKO": "metal", "VAELOR": "metal",
 	"OGRUM": "pedra", "MORROWEN": "madeira", "SOLENNAR": "cristal", "CRYSSE": "cristal", "VIGIA": "madeira"}
 const GUARDA := {"MORROWEN": "madeira", "VIGIA": "madeira", "ISKRA": "madeira", "KOBAR": "madeira", "OGRUM": "pedra", "SOLENNAR": "cristal", "CALYX": "cristal", "CRYSSE": "cristal", "SAEL": "cristal", "TISNE": "corpo",
 	"CASSIO": "corpo", "NYRA": "corpo", "VESPERA": "corpo", "KESSA": "corpo", "THALLOW": "corpo"}

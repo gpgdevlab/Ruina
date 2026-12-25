@@ -158,6 +158,7 @@ const _D_KOBAR := preload("res://scripts/dados_kobar.gd")
 const _D_ILVAR := preload("res://scripts/dados_ilvar.gd")
 const _D_ZAHRAK := preload("res://scripts/dados_zahrak.gd")
 const _D_VIGIA := preload("res://scripts/dados_vigia.gd")
+const _D_COLOSSO := preload("res://scripts/dados_colosso.gd")
 const _D_HEXAGOR := preload("res://scripts/dados_hexagor.gd")
 const _D_VARKO := preload("res://scripts/dados_varko.gd")
 const _D_TISNE := preload("res://scripts/dados_tisne.gd")
@@ -341,6 +342,7 @@ const DADOS := {
 	# ---- CHEFES SECUNDÁRIOS: um deles, sorteado, toma a luta do planeta dele na história ("chefe_em" = o palco).
 	# Fora de ORDEM, não aparecem na grade. Para liberar um: "jogavel": true nos dados dele e o id em ORDEM
 	"VIGIA": _D_VIGIA.DADOS,
+	"COLOSSO": _D_COLOSSO.DADOS,
 	# ---- CHEFE (não jogável): só o último adversário do modo história. "jogavel": false e fora de ORDEM,
 	# então não aparece na grade de escolha. "vida" só vale com o patch de lutador.gd (vida_max lido daqui).
 	"SOLENNAR": {

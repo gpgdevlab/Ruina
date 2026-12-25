@@ -405,6 +405,14 @@
     }
    }
   },
+  "COLOSSO": {
+   "encontro": [
+    "O que parecia um guindaste encostado na parede acende uma lanterna. Rebites estalam, a caldeira tosse. Um estandarte rasgado escorrega do ombro.",
+    "Ele inclina a antena e escuta. Só chiado. No peito há uma cabine com um banco vazio, gasto por alguém que passou anos ali. Ninguém voltou para dizer que a guerra acabou."
+   ],
+   "provocacao": "Comando... comando... sem resposta. Última ordem ainda vale: não deixar ninguém passar.",
+   "casa": "hangar"
+  },
   "VIGIA": {
    "encontro": [
     "As gavetas do fundo se abrem sozinhas, uma por uma, e as folhas saem em fila. Juntas, no ar, elas têm ombros. Têm um capuz. Dentro do capuz não tem ninguém.",

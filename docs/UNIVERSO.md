@@ -26,8 +26,11 @@ continuaram trabalhando depois que ninguém mais precisava delas.
 | Chefe | Onde | O que guarda | Na luta |
 |---|---|---|---|
 | **O Vigia Oco** **[no jogo]** | Arquivo dos Sem-Nome | Uma lembrança que alguém arrancou da gaveta. Ele não sabe de quem era | Apaga letras do nome do rival e, no golpe mais forte, esconde a barra de vida |
+| **O Colosso de Ferro** **[no jogo]** | Hangar da Nave-Fortaleza | A última ordem de um comandante que não voltou. Ninguém avisou que a guerra acabou | Não treme com golpe fraco enquanto está inteiro; cada parte da couraça que cai o deixa mais rápido e mais frágil. Chama tiros da frota e puxa a própria sucata de volta |
 
 - Não tem ninguém dentro do Vigia: são roupas, folhas em branco e o vazio que se vê na janela do Arquivo.
+- O Colosso tem uma cabine no peito, com um banco vazio e gasto. Ele não era pilotado: tinha companhia.
+- Quem atira quando o Colosso pede fogo também fica sem resposta: a frota dele deveria ter sumido há muito tempo.
 - Quem arrancou a página fica sem resposta (veja as pontas soltas).
 
 ## Os Seis Ecos
@@ -52,6 +55,7 @@ Regras:
 ## Pontas soltas (de propósito)
 Não responda sem combinar antes:
 - Quem apagou a linha do juramento da Ysolde.
+- Quem ainda responde ao rádio do Colosso de Ferro.
 - Que lembrança o Vigia Oco guardava, e quem arrancou a página.
 - De quem é a sombra do Tisne. O Rei apagou e também esqueceu.
 - O que mais atravessou a porta do Limiar além do Rei.
