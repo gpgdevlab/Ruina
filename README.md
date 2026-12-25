@@ -34,7 +34,7 @@ Para Windows 64 bits, sem instalar nada:
 | ![O Eclipse do Tisne explode em cima do Limiar no Feixe Caído](docs/feixe.png) | ![O rinoceronte de sucata do Varko morde o Hexagor Hidra em Valmaris, a cidade afogada](docs/valmaris.png) |
 | ![Thor acerta o Ogrum de mármore em Brasume, a forja do vulcão](docs/forja.png) | ![Vaelor ataca Sael em Nimbara, a feira nas nuvens](docs/feira.png) |
 | ![A onda chega nos pés de Kessa e Iskra em Salmara, a praia das conchas](docs/praia.png) | ![Sael e Vaelor no Lago dos Reflexos, com a luta de um segundo antes dentro do gelo](docs/lago.png) |
-| ![O verme da Vessra sobe no Mar Petrificado, com a onda, o barco e o bicho virados em pedra](docs/marpedra.png) | |
+| ![O verme da Vessra sobe no Mar Petrificado, com a onda e a tromba d'água viradas em pedra e a barca solar no alto da vaga](docs/marpedra.png) | |
 
 As seis versões do Hexagor: normal, furtivo, Fóssil, Enxame, Maré e Hidra.
 

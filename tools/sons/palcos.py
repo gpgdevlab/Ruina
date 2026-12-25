@@ -145,9 +145,9 @@ def _(r, d):   # o mar que se ouve com o ouvido numa concha: ondas abafadas, sem
         o = baixa(onda_mar(r, 9.0, .9), 420) * r.uniform(.6, 1); k = (N(i * d / 5 + r.uniform(-.6, .6)) + np.arange(len(o))) % N(d); np.add.at(x, k, lado(o, r.uniform(-.6, .6)))
     return soma((norma(x), .95), (par(lambda: banda(ruido(d, r, 1.2), 240, 520) * lento(d, r, .15, .4, 1)), .3), (brisa(r, d, 130, 620, 2.2, .7, .4, .2, .3, .1), .3))
 @vida("marpedra", 48)
-def _(c, r):   # a pedra estala, a madeira do barco range, e o bicho ainda canta bem longe
-    c.poe(baleia(r, 4.2, 92), .34, 12, .5, .9, 7); c.poe(baleia(r, 3.4, 118), .24, 35, -.7, .9, 7)
-    c.espalha(5, lambda r: rangido(r, 1.4, 30, .3), (.14, .26), longe=(.35, .6)); c.espalha(5, lambda r: pedra(r, .7, 1, 1.3), (.16, .32), longe=(.3, .6), t60=3); c.espalha(4, lambda r: pingos(r, .6, 4, 900, 2600, .02, .04), (.10, .2), longe=(.2, .5), t60=4); c.espalha(3, lambda r: fio_de_areia(r, 2.4), (.12, .22), longe=(.2, .4))
+def _(c, r):   # a pedra estala, o sol de bronze da barca zumbe com o vento e o ar sopra dentro da tromba de pedra
+    c.poe(tigela(r, 7.0, 45) * sino_env(7.0, 3.2, 1.5)[:, None], .30, 10, .5, .6, 6); c.poe(tigela(r, 6.0, 50) * sino_env(6.0, 2.8, 1.3)[:, None], .22, 33, .3, .7, 6)
+    c.espalha(3, lambda r: assobio(r, 4.0, 150, 330, 12) * sino_env(4.0, 1.8, .9)[:, None], (.16, .28), longe=(.4, .7), t60=5); c.espalha(3, lambda r: norma(modos(3.0, [(hz(62) * k, v, t) for k, v, t in ((1, 1, 3), (2.4, .5, 2), (4.1, .25, 1))], r, .003)), (.08, .15), longe=(.4, .6), t60=4); c.espalha(5, lambda r: pedra(r, .7, 1, 1.3), (.16, .32), longe=(.3, .6), t60=3); c.espalha(4, lambda r: pingos(r, .6, 4, 900, 2600, .02, .04), (.10, .2), longe=(.2, .5), t60=4); c.espalha(3, lambda r: fio_de_areia(r, 2.4), (.12, .22), longe=(.2, .4))
 @leito("tempestade", 32)
 def _(r, d): return soma((brisa(r, d, 90, 1000, 2, .85, 1.0, .15, .9), 1.1), (par(lambda: banda(ruido(d, r), 2300, 8500) * lento(d, r, .6, .15, .9)), .45), (par(lambda: baixa(ruido(d, r, 1.5), 110) * lento(d, r, .4, .4, 1)), 1), (assobio(r, d, 420, 1000, 9), .25))
 @vida("tempestade", 44)

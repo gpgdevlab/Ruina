@@ -1,7 +1,7 @@
 # O universo de Ruina
 Guia para escrever história, palco e lutador novo sem contradizer o que já existe.
 O Lago dos Reflexos, em Nocthera, já está no jogo: o gelo congelou tão depressa que guardou o que refletia, e mostra tudo com um segundo de atraso. As pessoas dizem que é SYLTH; o jogo não confirma.
-O Mar Petrificado, em Ossara, também: as ondas viraram pedra no meio do movimento, mas sombras de peixe ainda cruzam o chão e a luz da água volta nos golpes fortes. Ninguém explica. O sol cortado no chão é o sinal dos guardiões da água.
+O Mar Petrificado, em Ossara, também: as ondas viraram pedra no meio do movimento, mas o mar não foi embora de todo: a luz da água volta nos golpes fortes. A barca de concha e bronze no alto da vaga era dos guardiões da água; o sol dela canta quando venta. Ninguém explica. O sol cortado no chão é o sinal dos guardiões da água.
 
 Os textos que aparecem no jogo ficam em `data/historia.json`. Se este arquivo e o jogo discordarem, vale o jogo.
 
