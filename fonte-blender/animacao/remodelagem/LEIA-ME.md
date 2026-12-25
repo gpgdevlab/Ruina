@@ -27,6 +27,7 @@ dano dos golpes não mudam. Quem luta com arma acerta com ela (osso `arma`), nã
 | `lanca_poses.py` | as poses do Kobar e do Ilvar: a guarda e os golpes com as duas mãos na haste; empurra a haste para o lado até ela sair do corpo |
 | `haste.py` | confere se a haste passa por dentro do corpo em algum quadro |
 | `kobar_skins.py` | as skins do Kobar com roupa, cabelo e lança próprios (Futurista, Arpoador, Manto do Reino, Travessia no Gelo) |
+| `ilvar_skins.py` | as skins do Ilvar com roupa, máscara e arco próprios (Caçador de Verão, O de Amanhã) |
 | `atlas_novo.py` | o `atlas.py` de quem não tem folha antiga para comparar: monta tudo do zero (Kobar, Ilvar) |
 | `atlas.py` | pinta as roupas, monta as folhas do jogo e confere que os ossos não saíram do lugar |
 | `retrato.py` | retratos de 24, 32, 64 e 96 (depois dele rode `../../desenho/gera_miniatura.sh`, que refaz os de 24 e 32 da maioria) |

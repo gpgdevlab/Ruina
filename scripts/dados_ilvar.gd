@@ -11,6 +11,11 @@ const DADOS := {
 	"tom_alt": Color(0.86, 0.94, 1.1),
 	"vida": 960.0,
 	"vel_andar": 1.06,
+	# cada roupa tem modelo próprio (remodelagem/ilvar_skins.py); aqui, a cor da luz, o título e o nome dos especiais
+	"skins": {
+		"verao": {"cor": Color(1.0, 0.82, 0.36), "titulo": "O Que Espera na Sombra", "especiais": {"ilvar_flecha": "Espinho de Ontem", "ilvar_eco": "Eco do Meio-Dia"}},
+		"amanha": {"cor": Color(0.66, 0.82, 1.0), "titulo": "O Que Ainda Vai Chegar", "especiais": {"ilvar_flecha": "Flecha de Amanhã", "ilvar_eco": "Eco Antigo"}},
+	},
 	"especiais": [
 		# a flecha sai, para no ar e só depois voa até o rival, de onde quer que ele esteja. Apanhou antes disso: ela se desfaz
 		{"nome": "Flecha de Ontem", "descricao": "PARA NO AR E VOA DEPOIS", "comando": "qcf", "botao": "P",

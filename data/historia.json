@@ -365,7 +365,23 @@
    ],
    "provocacao": "Você cai para a esquerda. Eu vi ontem.",
    "resposta_ao_rei": "Já ouvi esse discurso. Da outra vez você também terminou no chão.",
-   "casa": "lago"
+   "casa": "lago",
+   "skins": {
+    "verao": {
+     "motivo": "Varyn tem um verão só, de onze dias. Ilvar conhece todos eles de cor, menos este: na noite em que o cristal rachou, o décimo segundo dia amanheceu e não foi embora. As sombras já não andam, e a caça parou no meio do passo. Ele pôs o chapéu e foi atrás do relógio.",
+     "final": [
+      "O cristal se apaga e a sombra do trono anda um dedo. Depois outro. Ilvar espera sentado até ela chegar no pé dele, para ter certeza.",
+      "Em casa a primeira neve já cobre o telhado. Ele pendura o chapéu na porta, do lado de fora, onde alguém vai precisar dele no ano que vem."
+     ]
+    },
+    "amanha": {
+     "motivo": "Ilvar é quem deixa as pegadas. Faz tanto tempo que anda na frente que já esqueceu de quem. Só lembra do dia em que elas acabam, porque foi o dia em que ganhou o remendo na máscara: nas ruínas, diante do cristal. Ele volta lá para não faltar ao encontro.",
+     "final": [
+      "O cristal se apaga. Do outro lado da praça, um rapaz de máscara inteira ergue o arco para ele, e o velho ergue o seu. O gesto sai igual. O braço, nem tanto.",
+      "Agora são as pegadas do outro que vão na frente. Ele tira a máscara, senta no degrau e, pela primeira vez, não sabe o que acontece amanhã."
+     ]
+    }
+   }
   }
  },
  "rivalidades": [
