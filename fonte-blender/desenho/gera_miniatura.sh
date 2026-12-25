@@ -8,6 +8,7 @@ um() {      # a pose e a largura são as do desenho grande; o giro conta a parti
     case ${1%%_*} in nyra|sael|cassio|thor|kobar) T=perfil;; esac      # os de lado (PERFIL em miniatura.py)
     [ "$1" = crysse ] && T=sem=Glaive      # a lâmina dela passa na frente da máscara
     [ "${1%%_*}" = ilvar ] && T=sem=arco
+    [ "${1%%_*}" = zahrak ] && T=sem=faca
     "$PY" -B guia.py "$M/$1.blend" "${P[@]:0:7}" "$G/$1.npz" "${P[7]}" rosto $T | grep GUIA
 }
 export -f um

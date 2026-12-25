@@ -585,6 +585,29 @@ def _(r): return [(_ontem(r, .3, -12), .6), (sussurro(r, .4), .5, .1), (nota(r, 
 @e("ilvar/ilvar_eco_acerta", -13.5)
 def _(r): return [(soco(r, .5, .6), .8), (lamina(r, .3, 3000, .2), .35), (inverte(lamina(r, .25, 3000, .2)), .3, .08), (nota(r, 74, instr=9, d=.6), .4)]
 
+# ZAHRAK: corrente, balde de bronze e água funda.
+@e("zahrak/zahrak_poco", -18)
+def _(r): return [(corrente(r, .35, 36, 2100), .6), (vento(r, .4, 260, 1700, 500, 1, .35), .6)]
+@e("zahrak/zahrak_poco_bate", -12.5)
+def _(r): return [(metal(r, 185, .6, .8), .6), (baque(r, 120, 40, .3, .4, 2), .9), (madeira(r, 150, .4), .4), (corrente(r, .3, 40, 1900), .35, .04)]
+@e("zahrak/zahrak_poco_abre", -16)
+def _(r): return [(pedra(r, .5, .5, .5), .6), (areia(r, .5, .2, .2, 1500), .6), (bolhas(r, .5, 9, 160, 520), .6, .15)]
+@e("zahrak/zahrak_poco_aviso", -14.5)
+def _(r): return [(bolhas(r, .3, 14, 200, 900), .9), (sobe(r, .24, -8), .4), (baque(r, 90, 50, .1, .2), .4)]          # a água sobe: dá para ouvir antes de ver
+@e("zahrak/zahrak_poco_sobe", -11.5)
+def _(r): return [(respingo(r), 1), (agua(r, .7), .7), (vento(r, .5, 300, 2600, 700, 1, .15, .1, .7), .7), (boom(r, -3, .9), .7)]
+@e("zahrak/zahrak_poco_acerta", -13)
+def _(r): return [(soco(r, .8, .6), .8), (respingo(r), .7), (baque(r, 140, 50, .2, .3), .5)]
+@e("zahrak/zahrak_poco_fim", -21)
+def _(r): return [(areia(r, .5, .2, .2, 1200), .7), (bolhas(r, .4, 6, 140, 400), .5)]
+@e("zahrak/zahrak_roda", -17)
+def _(r): return [(corrente(r, .4, 60, 2400), .8), (vento(r, .3, 300, 1600, 600, 1, .3), .6)]
+for _n in ("solta", "volta"): e(f"zahrak/zahrak_roda_{_n}", -15)(lambda r, n=_n: [(vento(r, .4, 260, 1500 if n == "solta" else 1800, 320, 1.1, .5, .22, .8), 1), (corrente(r, .4, 48, 2200), .55), (respingo(r), .12, .1)])
+@e("zahrak/zahrak_roda_acerta", -12.5)
+def _(r): return [(metal(r, 240, .4, .8), .55), (soco(r, .8, .8), .9), (corrente(r, .25, 50, 2300), .4), (respingo(r), .25)]
+@e("zahrak/zahrak_roda_quebra", -14)
+def _(r): return [(metal(r, 520, .5, .9), .7), (lamina(r, .3, 3000, .2), .4), (corrente(r, .2, 60, 2600), .4)]
+
 # SOLENNAR: o rei no trono de cristal. Órgão e estilhaço.
 @e("solennar/pilar", -15)
 def _(r): return [(_acorde((26, 38, 45, 50, 53), 19, 1.1, 112).mean(1), .8), (sobe(r, .53, -4), .45), (gelo(r, .5, .6), .3)]

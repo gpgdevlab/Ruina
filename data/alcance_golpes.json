@@ -312,5 +312,18 @@
 		"salto_alto": 0.175,
 		"chute_ar": 0.175,
 		"repelir": 0.095
+	},
+	"ZAHRAK": {
+		"jab": 0.032,
+		"direto": 0.127,
+		"chute": 0.175,
+		"chute_alto": 0.159,
+		"soco_baixo": 0.032,
+		"rasteira": 0.111,
+		"gancho": 0.127,
+		"soco_ar": 0.127,
+		"salto_alto": 0.175,
+		"chute_ar": 0.175,
+		"repelir": 0.127
 	}
 }

@@ -22,6 +22,7 @@ def fk(L, tr):
 def rigido(A): U, _, V = np.linalg.svd(A[:3, :3]); T = np.eye(4); T[:3, :3] = U @ V; T[:3, 3] = A[:3, 3]; return T
 def punho(G): g = rigido(G[IX["hand_r"]]); r = R0["hand_r"]; return g[:3, :3] @ r[:3, :3].T @ (PUNHO - r[:3, 3]) + g[:3, 3]      # PUNHO já vem no tamanho final da mão
 def chaves(nome, n):
+    if nome in getattr(PZ, "CORRENTE", {}): full = K.expand([(int(round(2 * g + 1)), P, *e) for g, P, *e in PZ.CORRENTE[nome]]); return [K.sample(full, 1 + 2 * k) for k in range(n)]
     if nome not in M or "bal" not in M[nome][0][1]: return [dict(bw=0., cl=PZ.G["cl"], bal=PZ.G["bal"])] * n
     full = K.expand([(int(round(2 * g + 1)), P, *e) for g, P, *e in M[nome]]); R = [K.sample(full, 1 + 2 * k) for k in range(n)]; return [EXTRA[nome](1 + 2 * k, dict(P)) if nome in EXTRA else P for k, P in enumerate(R)]
 CORPO = [("spine_01", "spine_03", .15), ("pelvis", "spine_01", .15), ("thigh_l", "calf_l", .10), ("calf_l", "foot_l", .085), ("thigh_r", "calf_r", .10), ("calf_r", "foot_r", .085)]
@@ -40,10 +41,12 @@ def simula(nome, L, T):
     def passo(a, u, assenta=False):
         nonlocal X, V, eixo
         k0, k1 = (a, a) if assenta else (a - 1, a); mi = lambda A: np.asarray(A[k0]) * (1 - u) + np.asarray(A[k1]) * u; h = mi(H); q0, q1 = P[k0], P[k1]; f = lambda c: q0[c] * (1 - u) + q1[c] * u; w = q0.get("bw", 1.) * (1 - u) + q1.get("bw", 1.) * u; cl = max(.10, f("cl")); s = [(s0[0] * (1 - u) + s1[0] * u, s0[1] * (1 - u) + s1[1] * u, s0[2]) for s0, s1 in zip(seg[k0], seg[k1])]
-        Y = X.copy(); V[:] = V * .994 + GR * DT; X = X + V * DT; alvo = W(np.array(q0["bal"]) * (1 - u) + np.array(q1["bal"]) * u); X[0] = h; X[-1] = X[-1] * (1 - w) + alvo * w; esp = max(cl, w * 1.004 * np.linalg.norm(X[-1] - h)) / (m - 1)
+        Y = X.copy(); V[:] = V * .994 + GR * DT; X = X + V * DT; alvo = W(np.array(q0["bal"]) * (1 - u) + np.array(q1["bal"]) * u); X[0] = h; pu = w if w > .999 else .12 * w * w; X[-1] = X[-1] * (1 - pu) + alvo * pu      # solto que volta ao lugar: puxa aos poucos
+        esp = max(cl, w * 1.004 * np.linalg.norm(X[-1] - h)) / (m - 1)
         for _ in range(30):
             d = X[1:] - X[:-1]; r = np.linalg.norm(d, axis=1, keepdims=True); c = d * np.maximum(0, 1 - esp / np.maximum(r, 1e-6)); wi = peso.copy(); wi[-1] *= 1 - min(1, w * 1.001); a_, b_ = wi[:-1, None], wi[1:, None]; t = np.maximum(a_ + b_, 1e-6)
             for par in (0, 1): X[par:-1:2] += (c * a_ / t)[par::2]; X[par + 1::2] -= (c * b_ / t)[par::2]; d = X[1:] - X[:-1]; r = np.linalg.norm(d, axis=1, keepdims=True); c = d * np.maximum(0, 1 - esp / np.maximum(r, 1e-6))
+        if w > .5 and np.linalg.norm(X[-1] - h) > cl: X = X + (h + (X[-1] - h) * np.linspace(0, 1, m)[:, None] - X) * .16 * w      # corrente puxada: estica, só com um resto de curva
         for j in range(2, m - 1): X[j] = fora(X[j], s, .012)
         if w < .5: g = X[-1] - eixo * .2; X[-1] += (fora(g, s, .105) - g) * .5
         X[1:, 2] = np.maximum(X[1:, 2], .012); X[-1, 2] = max(X[-1, 2], .10); V = (X - Y) / DT; v = np.linalg.norm(V, axis=1, keepdims=True); V *= np.minimum(1, 22 / np.maximum(v, 1e-6))

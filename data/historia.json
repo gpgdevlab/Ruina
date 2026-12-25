@@ -385,6 +385,16 @@
      ]
     }
    }
+  },
+  "ZAHRAK": {
+   "motivo": "Zahrak guarda um poço mais velho que a aldeia. Toda noite ele desce o balde e diz os nomes dos que já beberam ali, e o balde sobe cheio. Na noite em que o cristal rachou, ele disse todos os nomes e o balde subiu seco. Enrolou a corrente no braço e foi atrás da água.",
+   "final": [
+    "Zahrak desce o balde no buraco onde ficava o cristal. A corrente chega ao fim. Ele desenrola as voltas que tinha no braço, solta mais um pouco e então escuta: água, muito longe, no fundo.",
+    "Ele volta a pé, sem beber, e derrama o balde inteiro no poço. Naquela noite a aldeia diz os nomes em voz alta, um por um. Não falta nenhum."
+   ],
+   "provocacao": "Eu bebo por último. Você cai primeiro.",
+   "resposta_ao_rei": "A água não é sua, Rei. Nem minha. Eu só fico na porta.",
+   "casa": "marpedra"
   }
  },
  "rivalidades": [
@@ -591,6 +601,24 @@
    "b": "ILVAR",
    "fala_a": "Parado. Comigo o tempo espera.",
    "fala_b": "Espera, sim. A minha flecha aprendeu com ele."
+  },
+  {
+   "a": "ZAHRAK",
+   "b": "VESSRA",
+   "fala_a": "O seu poço nasceu ontem e ninguém o vigia.",
+   "fala_b": "Vigiam com sede. Costuma funcionar."
+  },
+  {
+   "a": "ISKRA",
+   "b": "ZAHRAK",
+   "fala_a": "O meu avô mandou dizer que você esqueceu o nome dele.",
+   "fala_b": "Esqueci. A água desceu um dedo naquela noite."
+  },
+  {
+   "a": "ZAHRAK",
+   "b": "KESSA",
+   "fala_a": "Corrente é para tirar água do fundo, não gente.",
+   "fala_b": "Depende de quem você deixou cair lá."
   }
  ],
  "solennar": {
@@ -615,6 +643,7 @@
    "ODRANE": "Mergulhador. As vozes do abismo gritam o meu nome. Venha ouvi-las de perto.",
    "KOBAR": "Andarilho. Toda estrada que você dobrou passava por dentro de mim.",
    "ILVAR": "Rastreador. As pegadas que você segue terminam aqui. Nenhuma delas volta.",
+   "ZAHRAK": "Guardião. Você vigiou aquele poço a vida inteira. Quem bebia dele era eu.",
    "VESSRA": "Andarilha. A água que o seu povo bebe é minha. Vou cobrar cada gole.",
    "ISKRA": "Você ouve os mortos. Diga a eles que eu não me lembro de nenhum.",
    "VARKO": "Catador. Você passou a vida juntando o que eu jogava fora. Veio buscar mais?",

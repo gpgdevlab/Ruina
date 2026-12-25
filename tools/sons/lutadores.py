@@ -38,6 +38,7 @@ GOLPE = {
     "thor": lambda r, F: (1, .7, .95, [(metal(r, 290, .8, .8), .45), (trovao(r, .9, .5), .4), (raio(r, .3, 70, .8), .25)]) if F else (.5, .6, .9, [(metal(r, 430, .25), .42), (raio(r, .15, 100, .4), .25)]),
     "kobar": lambda r, F: (.65, .7, .95, [(lamina(r, .4, 3000, .3), .42), (madeira(r, 300, .3), .4)]) if F else (.2, .6, .85, [(lamina(r, .22, 3600, .16), .38), (madeira(r, 420, .1), .3)]),
     "ilvar": lambda r, F: (.55, .7, .95, [(lamina(r, .4, 3300, .3), .45), (nota(r, 74, instr=9, d=.5), .14)]) if F else (.2, .6, .85, [(lamina(r, .2, 4100, .15), .4), (madeira(r, 480, .08), .2)]),
+    "zahrak": lambda r, F: (.9, .7, .95, [(metal(r, 260, .35, .7), .42), (madeira(r, 170, .4), .45), (corrente(r, .3, 40, 2300), .3)]) if F else (.2, .6, .85, [(lamina(r, .2, 3800, .16), .42), (tapa(r, 900, .03), .25)]),
     "hexagor": lambda r, F: (1, .6, .9, [(trava(r, 220), .55), (metal(r, 180, .5), .4), (zumbido(r, .5, 38, .4), .25)]) if F else (.45, .6, .85, [(metal(r, 300, .14), .5), (servo(r, .16, 300, 520), .22)]),
     "solennar": lambda r, F: (.9, .6, .9, [(vidro(r, .8, .9), .45), (pedra(r, .6, .5), .4), (cristal(r, 38, 50, 57), .3)]) if F else (.45, .6, .85, [(tilinta(r, .4, 1200), .32), (gelo(r, .3, .3), .2)]),
 }
@@ -59,6 +60,7 @@ AR = {   # (duração, começa, passa, termina, fino, grave), o que vai junto
     "sael": ((.24, 600, 2700, 900, 1.1, .2), _nada), "cassio": ((.24, 420, 2000, 600, .9, .4), lambda r, F: [(norma(grav("kit:foley/foley-fabric-slide", 1)), .22)]), "thor": ((.44, 150, 850, 190, .8, 1.1), _nada),
     "kobar": ((.22, 520, 3000, 900, 1.3, .3), lambda r, F: [(madeira(r, 240, 0, .1), .08)]),
     "ilvar": ((.2, 700, 3700, 1100, 1.4, .15), lambda r, F: [(folhas(r, .22), .16)]),
+    "zahrak": ((.3, 380, 2100, 600, 1, .5), lambda r, F: [(corrente(r, .28, 34, 2400), .3 if F else .1)]),
     "hexagor": ((.4, 170, 900, 220, .9, .9), lambda r, F: [(servo(r, .3, 150, 330), .25)]), "solennar": ((.38, 220, 1300, 300, .9, .7), lambda r, F: [(tilinta(r, .4, 1400), .08)]),
 }
 
@@ -158,6 +160,7 @@ ASSINA = {
     "thor": lambda r: [(trovao(r, 2.2, 1), .85), (_acorde((50, 57, 62), 60, 1.7, 116), .5, .12), (metal(r, 294, 1.1, .8), .3)],                                                                 # trovão e trompa
     "kobar": lambda r: [(inverte(norma(vento(r, .5, 300, 2600, 700, peso=.8))), .5), (norma(grav("kit:foley/foley-fabric-slide", -4)), .5, .32), (madeira(r, 190, .3), .7, .5), (lamina(r, .8, 2600, .6), .3, .52), (_acorde((50, 57, 60, 67), 12, 1.4, 104, .09), .5, .5)],   # o espaço dobra, o cabo bate no chão, marimba
     "ilvar": lambda r: [(neve(r, .5), .5), (norma(inverte(norma(_acorde((50, 57, 62, 65), 9, 1.4, 100, .12)))), .5, .1), (norma(grav("real:coisas/corda_zune.wav", 0)), .4, 1.1), (_acorde((50, 57, 62, 69), 9, 1.6, 104, .1), .5, 1.2)],   # um passo na neve, a mesma frase de trás para a frente e depois direito
+    "zahrak": lambda r: [(corrente(r, .7, 26, 1700), .5), (madeira(r, 150, .4), .5, .62), (metal(r, 230, .8, .7), .3, .63), (respingo(r), .4, .8), (norma(_acorde((50, 57, 58, 62), 15, 1.5, 104, .11)), .5, .75)],   # a corrente desce, o balde bate na água, santur
     "hexagor": lambda r: [(trava(r, 190), .7), (trava(r, 230), .6, .24), (servo(r, .3, 140, 380), .35, .08), (zumbido(r, 1.1, 38, 1), .7, .35), (_acorde((50, 57, 62, 65), 62, 1.2, 104), .4, .62), (rugido(r, ((0, -4), (.3, 0), (.9, -7)), .4), .4, .65)],   # peças se encaixando e o rugido
     "solennar": lambda r: [(_acorde((26, 38, 50, 53, 57, 62), 19, 2.4, 108), .75), (vidro(r, 1.0, .8), .3), (_tam(r, 38, 1.6), .5), (cristal(r, 74, 77, 81, d=1.6), .25, .1)],                              # órgão de catedral e cristal
 }

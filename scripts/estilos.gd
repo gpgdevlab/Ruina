@@ -63,6 +63,10 @@ const LISTA := {
 		"cadeias": {"jab": ["jab", "soco_baixo", "direto"], "soco_baixo": ["direto", "rasteira", "gancho"], "chute": ["direto", "chute_alto"], "direto": ["chute_alto"]},
 		"levanta": {"golpe": "chute_alto", "min": 2}, "passo": -1, "ponta": 1.1, "cancela": ["direto", "chute_alto"], "arranque": 1.1, "esquiva": 0.06,
 		"cpu": {"pesos": {"jab": 1.4, "soco_baixo": 1.1, "direto": 1.4, "chute": 1.2, "chute_alto": 0.8, "rasteira": 0.9}, "agarra": 0.4, "pulo": 0.9, "recuo": 1.8}},
+	"corrente": {"nome": "CORRENTE E LÂMINA", "resumo": "CORTA DE PERTO, ESMAGA DE LONGE",
+		"cadeias": {"jab": ["jab", "soco_baixo", "direto"], "soco_baixo": ["jab", "direto", "gancho"], "chute": ["direto", "rasteira"], "direto": ["chute_alto"]},
+		"levanta": {"golpe": "chute_alto", "min": 2}, "ponta": 1.15, "guarda": 1.15, "arranque": 0.95, "cancela": ["direto"],
+		"cpu": {"pesos": {"jab": 1.3, "soco_baixo": 1.0, "direto": 1.8, "chute": 0.9, "chute_alto": 0.7, "rasteira": 1.1}, "agarra": 0.6, "pulo": 0.7, "recuo": 1.5}},
 	"kali": {"nome": "KALI", "resumo": "CORTA, GRUDA E CONTINUA",
 		"cadeias": {"jab": ["jab", "soco_baixo", "chute", "direto"], "soco_baixo": ["jab", "chute", "direto", "gancho"], "chute": ["direto"], "direto": ["rasteira"]},
 		"na_defesa": true, "passo": 1, "arranque": 1.1,
@@ -86,6 +90,7 @@ const DE := {
 	"VESPERA": "kung_fu",
 	"KOBAR": "lanca",
 	"ILVAR": "arco",
+	"ZAHRAK": "corrente",
 }
 
 ## as sequências ficaram maiores: menos dano por golpe mantém o round em uns 40 s
@@ -118,6 +123,7 @@ const AJUSTE := {
 	"VESPERA": [0.942, 1.061],
 	"VESSRA": [0.954, 1.049],
 	"YSOLDE": [0.940, 1.064],
+	"ZAHRAK": [0.860, 1.160],
 }
 
 static func forca(id: String) -> float: return float(AJUSTE[id][0]) if AJUSTE.has(id) else 1.0

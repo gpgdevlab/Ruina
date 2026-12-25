@@ -24,11 +24,12 @@ dano dos golpes não mudam. Quem luta com arma acerta com ela (osso `arma`), nã
 | `thor_martelo.py` | Thor sem o martelo e o martelo girando sozinho |
 | `kobar_lanca.py` | Kobar sem a lança e a lança sozinha (voando e cravada) |
 | `punho_poses.py` | guarda e golpes de punho de quem arremessou a própria lança (`novos_20_12/golpes_kobar_punho.py`). Depois passa por `assenta.py`, `pano.py`, `kobar_lanca.py` (sem a lança) e `atlas_novo.py ... punho=1`, que grava `sem/<folha>_punho.json` |
-| `lanca_poses.py` | as poses do Kobar e do Ilvar: a guarda e os golpes com as duas mãos na haste; empurra a haste para o lado até ela sair do corpo |
+| `lanca_poses.py` | as poses do Kobar e do Ilvar: a guarda e os golpes com as duas mãos na haste; empurra a haste para o lado até ela sair do corpo. No Zahrak (`cfg["mestre"] = "l"`) quem leva a arma é a mão esquerda |
+| `corrente.py` | a corrente e o balde do Zahrak, elo por elo: roda depois de `assenta.py`. Na pose, `bal` é onde a alça do balde está, `cl` quanto de corrente ele soltou e `bw` 0 deixa o balde solto, só com a física |
 | `haste.py` | confere se a haste passa por dentro do corpo em algum quadro |
 | `kobar_skins.py` | as skins do Kobar com roupa, cabelo e lança próprios (Futurista, Arpoador, Manto do Reino, Travessia no Gelo) |
 | `ilvar_skins.py` | as skins do Ilvar com roupa, máscara e arco próprios (Caçador de Verão, O de Amanhã) |
-| `atlas_novo.py` | o `atlas.py` de quem não tem folha antiga para comparar: monta tudo do zero (Kobar, Ilvar) |
+| `atlas_novo.py` | o `atlas.py` de quem não tem folha antiga para comparar: monta tudo do zero (Kobar, Ilvar, Zahrak) |
 | `atlas.py` | pinta as roupas, monta as folhas do jogo e confere que os ossos não saíram do lugar |
 | `retrato.py` | retratos de 24, 32, 64 e 96 (depois dele rode `../../desenho/gera_miniatura.sh`, que refaz os de 24 e 32 da maioria) |
 | `retrato_skins.py` | os mesmos retratos com as skins, sem renderizar de novo (`assets/retratos/<id>_<skin>_<n>.png`); rodar sempre que o retrato mudar |
@@ -43,7 +44,7 @@ dano dos golpes não mudam. Quem luta com arma acerta com ela (osso `arma`), nã
 4. `../../pipeline/pixel_render.py -- --id <id> --blend pronto.blend --out render --nopack 1`
 5. `atlas.py <id> render <pasta pixel do jogo> saida` e `retrato.py <id> pronto.blend tmp saida`
    Pose dos retratos: a de costume é `_retrato:0 50 .92 .52 5`. Outras: Calyx e Iskra `idle:0` (na de costume o cajado tapa o rosto da Iskra), Vessra `kick_front:0 45`,
-   Crysse `walk_fwd:4 40 .80 .52 -2/-12`, Roma `_retrato:0 50 .95 .52 -4/-20`, Kobar `idle:0 50 1 .53 4`, Ilvar `victory:14 50 1 .53 4`.
+   Crysse `walk_fwd:4 40 .80 .52 -2/-12`, Roma `_retrato:0 50 .95 .52 -4/-20`, Kobar `idle:0 50 1 .53 4`, Ilvar `victory:14 50 1 .53 4`, Zahrak `idle:0 50 1 .53 4`.
    (THOR leva também `sem=<render sem o martelo>`: a folha dele de mãos vazias tem que ser montada junto, senão ele aparece picotado no arremesso)
    Mudou a pose? Use `ossos=novos`, senão o golpe continua acertando onde o braço estava. Ação que o jogo ainda não tem entra com `mais=ação`.
    Se um osso mudou de lugar de propósito, `livre=ação,ação` desliga a trava que compara com a folha antiga (`kick_front` da Crysse).

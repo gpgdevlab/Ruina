@@ -156,6 +156,7 @@ const _D_CASSIO := preload("res://scripts/dados_cassio.gd")
 const _D_THOR := preload("res://scripts/dados_thor.gd")
 const _D_KOBAR := preload("res://scripts/dados_kobar.gd")
 const _D_ILVAR := preload("res://scripts/dados_ilvar.gd")
+const _D_ZAHRAK := preload("res://scripts/dados_zahrak.gd")
 const _D_HEXAGOR := preload("res://scripts/dados_hexagor.gd")
 const _D_VARKO := preload("res://scripts/dados_varko.gd")
 const _D_TISNE := preload("res://scripts/dados_tisne.gd")
@@ -326,6 +327,7 @@ const DADOS := {
 	"HEXAGOR": _D_HEXAGOR.DADOS,
 	"KOBAR": _D_KOBAR.DADOS,
 	"ILVAR": _D_ILVAR.DADOS,
+	"ZAHRAK": _D_ZAHRAK.DADOS,
 	"VARKO": _D_VARKO.DADOS,
 	"TISNE": _D_TISNE.DADOS,
 	"ROMA": _D_ROMA.DADOS,
@@ -361,7 +363,7 @@ const DADOS := {
 	},
 }
 
-const ORDEM := ["YSOLDE", "MORROWEN", "CALYX", "GRAEL", "VESPERA", "OGRUM", "CRYSSE", "QUILLON", "THALLOW", "ODRANE", "VESSRA", "ISKRA", "VARKO", "TISNE", "ROMA", "LIMIAR", "VAELOR", "KESSA", "NYRA", "SAEL", "CASSIO", "THOR", "HEXAGOR", "KOBAR", "ILVAR"]
+const ORDEM := ["YSOLDE", "MORROWEN", "CALYX", "GRAEL", "VESPERA", "OGRUM", "CRYSSE", "QUILLON", "THALLOW", "ODRANE", "VESSRA", "ISKRA", "VARKO", "TISNE", "ROMA", "LIMIAR", "VAELOR", "KESSA", "NYRA", "SAEL", "CASSIO", "THOR", "HEXAGOR", "KOBAR", "ILVAR", "ZAHRAK"]
 
 static func dados(id: String) -> Dictionary:
 	return DADOS.get(id, DADOS[ORDEM[0]])

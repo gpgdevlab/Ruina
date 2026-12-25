@@ -95,6 +95,7 @@ A CPU quase nunca espera um repelir para castigar, então o torneio não diz se 
 | **Kung fu** (novo) | Vespera | Golpe fraco que acertou vira pulo |
 | **Lança** (novo) | Kobar | Alcance longo, passo junto com o golpe e o arranque mais longo; dano baixo |
 | **Arco-lâmina** (novo) | Ilvar | Corta com as duas pontas, recua meio passo e deixa golpe armado para depois |
+| **Corrente e lâmina** (novo) | Zahrak | Lâmina curta de perto, balde na corrente de longe; pega na ponta e gasta mais a guarda |
 
 ## Referências
 - Quadros de vantagem e tempo preso: [Garou: Mark of the Wolves, defesa](https://srk.shib.live/w/Garou:_Mark_of_the_Wolves/Defense)

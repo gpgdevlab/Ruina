@@ -70,7 +70,7 @@ for i, (z0, z1, e, k, g0, m) in enumerate(((.975, 1.050, .018, .010, 0, fai), (1
 def COX(p): k = float(suave(1.0, .62, p[2])) * .70; e = float(suave(-.09, .09, p[0])); return {"pelvis": 1 - k, "thigh_l": k * e, "thigh_r": k * (1 - e)}
 for nome, g0, g1, r0, sem in (("saia_l", -80, 112, 0., 3), ("saia_r", -72, -288, .012, 5)):
     NL, NC = 10, 9; G = [[elipse(g_, 1.020 - .845 * q, .126 + r0 + .118 * q, .112 + r0 + .125 * q, -.028) for g_ in np.linspace(g0, g1, NC)] for q in np.linspace(0, 1, NL)]
-    pano(nome, G, "pelvis", COX, [1, .55, .16, .05, .015, .005, 0, 0, 0, 0], folga=.014 + r0, vento=.55, bate=("tronco", "pernas"), peso=2.2, dobra=.12, dentro=.25, inercia=.18); us = np.linspace(0, NC - 1, 65); rg = np.random.default_rng(sem); fim = 1 - .05 * np.abs(np.sin(us * 2.7 + sem)) - np.interp(us, np.linspace(0, NC - 1, 23), rg.uniform(0, .045, 23)); f3 = lambda u, us=us, fim=fim: float(I(u, us, fim)) * (NL - 1)
+    pano(nome, G, "pelvis", COX, [1, .55, .16, .05, .015, .005, 0, 0, 0, 0], folga=.014 + r0, vento=.55, bate=("tronco", "pernas"), peso=2.2, dobra=.12, dentro=.25, inercia=.18, macio=True); us = np.linspace(0, NC - 1, 65); rg = np.random.default_rng(sem); fim = 1 - .05 * np.abs(np.sin(us * 2.7 + sem)) - np.interp(us, np.linspace(0, NC - 1, 23), rg.uniform(0, .045, 23)); f3 = lambda u, us=us, fim=fim: float(I(u, us, fim)) * (NL - 1)
     veste(nome, nome, np.tile(us, (46, 1)), np.linspace(0, 1, 46)[:, None] * fim * (NL - 1), .010, [are, are2, oc], 0, 1, 1, desloca=.003, pinta_=lambda u, q, f3=f3: 2 if f3(u) - 1.05 < q < f3(u) - .62 else 1 if u < .32 or q > f3(u) - .16 else 0)
 # ---------------------------------------------------------------- botas de couro macio com gaze enrolada
 for l in "lr":
@@ -128,4 +128,4 @@ n = len(X); F = [(i * 5 + k, i * 5 + (k + 1) % 5, i * 5 + 5 + (k + 1) % 5, i * 5
 peca("faca", pt, [cou, bro3, aco, fio_], "lanca"); osso_arma(q(.28, -.06), "lanca", "arma_l")
 M.cfg["lanca"] = M.cfg["lanca_l"] = dict(o=o0.tolist(), pc=pc.tolist(), la=la.tolist(), fr=fr.tolist(), pa=pa.tolist(), cabo=-.07, ponta=.31); M.cfg["mestre"] = "l"
 aparece("lanca", menos={"passinho": [0, 999]})
-M.cfg.update({"solta_do_braco": ["saia_l", "saia_r"], "raios": {"quadril": (.116, .108), "barriga": (.118, .118), "peito": (.142, .108), "thigh_": (.092, .078), "calf_": (.084, .076), "foot_": (.068, .058), "upperarm_": (.072, .064), "lowerarm_": (.062, .056)}, "vento": {"idle": [0, .8, .1], "victory": [0, 1.0, .1], "intro": [0, 1.2, .3]}}); salva(sai)
+M.cfg.update({"pendura": ["balde"], "volta_em": {"getup": 3}, "solta_do_braco": ["saia_l", "saia_r"], "raios": {"quadril": (.116, .108), "barriga": (.118, .118), "peito": (.142, .108), "thigh_": (.092, .078), "calf_": (.084, .076), "foot_": (.068, .058), "upperarm_": (.072, .064), "lowerarm_": (.062, .056)}, "vento": {"idle": [0, .8, .1], "victory": [0, 1.0, .1], "intro": [0, 1.2, .3]}}); salva(sai)

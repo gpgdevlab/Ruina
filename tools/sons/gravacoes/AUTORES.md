@@ -50,6 +50,7 @@ o que toca no jogo é uma versão modificada. Licenças: [CC0](https://creativec
 | **zeroad/morte/** `female_death_04.ogg`, `female_death_05.ogg`, `female_death_06.ogg`, `female_death_08.ogg`, `female_death_10.ogg`, `female_death_11.ogg`, `female_death_12.ogg` | Wildfire Games (0 A.D.) | CC BY-SA 3.0 | http://www.wildfiregames.com/ | Vessra e Iskra (dor) |
 | **zeroad/napata/** `civ_female_attack_01.ogg`, `civ_female_attack_02.ogg`, `civ_female_attack_03.ogg`, `civ_female_march_01.ogg` | Wildfire Games (0 A.D.) | CC BY-SA 3.0 | http://www.wildfiregames.com/ | Iskra |
 | **zeroad/persa/** `civ_female_attack_1.ogg`, `civ_female_forward_1.ogg`, `civ_female_to_war_1.ogg`, `civ_female_yes_1.ogg` | Wildfire Games (0 A.D.) | CC BY-SA 3.0 | http://www.wildfiregames.com/ | Vessra |
+| **zeroad/persa_h/** `civ_male_attack_1.ogg`, `civ_male_forward_1.ogg`, `civ_male_repair_1.ogg`, `civ_male_to_war_1.ogg`, `civ_male_yes_1.ogg`, `male_death_02.ogg`, `male_death_05.ogg`, `male_death_06.ogg`, `male_death_12.ogg` | Wildfire Games (0 A.D.) | CC BY-SA 3.0 | http://www.wildfiregames.com/ | Zahrak |
 
 As vozes de Volonda, Alba MacKenna, martian, AuraVoice, F.M.Audio e SoundBiterSFX e a corda de Sadiquecat vieram já cortadas do projeto
 [Musou-game](https://github.com/aUserThatIsVeryCool/Musou-game); as respirações, dos pacotes CC-Sounds e
