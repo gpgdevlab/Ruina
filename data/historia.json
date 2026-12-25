@@ -405,6 +405,14 @@
     }
    }
   },
+  "VIGIA": {
+   "encontro": [
+    "As gavetas do fundo se abrem sozinhas, uma por uma, e as folhas saem em fila. Juntas, no ar, elas têm ombros. Têm um capuz. Dentro do capuz não tem ninguém.",
+    "Um dia mandaram que ele guardasse uma lembrança. Depois alguém arrancou a página. Ele continua no posto, e não sabe mais de quem era."
+   ],
+   "provocacao": "Preciso conferir o seu nome. Se não estiver na gaveta, você também não esteve.",
+   "casa": "arquivo"
+  },
   "ZAHRAK": {
    "motivo": "Zahrak guarda um poço mais velho que a aldeia. Toda noite ele desce o balde e diz os nomes dos que já beberam ali, e o balde sobe cheio. Na noite em que o cristal rachou, ele disse todos os nomes e o balde subiu seco. Enrolou a corrente no braço e foi atrás da água.",
    "final": [

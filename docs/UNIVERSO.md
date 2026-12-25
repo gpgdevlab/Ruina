@@ -19,6 +19,17 @@ Os textos que aparecem no jogo ficam em `data/historia.json`. Se este arquivo e 
 - Nasceu mortal. Foi o cristal que o manteve vivo por mil anos. Não é um deus. **[guia]**
 - "A coroa nunca fechou": o que ele quer é impossível, e no fundo ele sabe. **[no jogo]**
 
+## Chefes secundários
+Um por viagem, sorteado, no lugar do rival do planeta dele. Só como adversário, por enquanto. Não são deuses nem Ecos: são coisas que
+continuaram trabalhando depois que ninguém mais precisava delas.
+
+| Chefe | Onde | O que guarda | Na luta |
+|---|---|---|---|
+| **O Vigia Oco** **[no jogo]** | Arquivo dos Sem-Nome | Uma lembrança que alguém arrancou da gaveta. Ele não sabe de quem era | Apaga letras do nome do rival e, no golpe mais forte, esconde a barra de vida |
+
+- Não tem ninguém dentro do Vigia: são roupas, folhas em branco e o vazio que se vê na janela do Arquivo.
+- Quem arrancou a página fica sem resposta (veja as pontas soltas).
+
 ## Os Seis Ecos
 Forças mais velhas que os mundos. Ninguém sabe o que são; cada povo inventa a sua explicação.
 
@@ -41,6 +52,7 @@ Regras:
 ## Pontas soltas (de propósito)
 Não responda sem combinar antes:
 - Quem apagou a linha do juramento da Ysolde.
+- Que lembrança o Vigia Oco guardava, e quem arrancou a página.
 - De quem é a sombra do Tisne. O Rei apagou e também esqueceu.
 - O que mais atravessou a porta do Limiar além do Rei.
 - Por que a runa com o nome da Kessa tinha data.

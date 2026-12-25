@@ -11,6 +11,7 @@ func _roda() -> void:
 	var MH = load("res://scripts/modo_historia.gd"); var tela = load("res://scripts/historia.gd").new()
 	var tx: Dictionary = MH.texto(); var ordem: Array = load("res://scripts/personagens.gd").ORDEM
 	var mundo_de := {}
+	var dados: Dictionary = load("res://scripts/personagens.gd").DADOS
 	for m in load("res://scripts/planetas.gd").todos():
 		_ok(tx["sinais"].get(m["id"], []).size() >= 3, "sem sinais: " + m["id"])
 		for l in m["lugares"]: mundo_de[l["id"]] = m["nome"]
@@ -27,8 +28,13 @@ func _roda() -> void:
 			var casa: String = tx["lutadores"][MH.rivais[i]].get("casa", "")
 			if casa != "": com_casa += 1; em_casa += int(casa == o["palco"])
 		_ok(vistos.size() == 6 and rs.size() == 6, "mundo ou rival repetido"); _ok(MH.viagem[5]["mundo"] == "A RUÍNA", "ruínas não são a última")
+		var seg: Array = MH.rivais.filter(func(r): return r in MH.secundarios()); _ok(seg.size() == 1, "um chefe secundário por viagem")
+		for r in seg: _ok(MH.viagem[MH.rivais.find(r)]["palco"] == dados[r]["chefe_em"] and not r in ordem, "chefe secundário fora do palco dele")
 		MH.luta = 6; _ok(MH.palco_da_luta() == "coracao" and MH.parada().is_empty(), "palco do Rei")
 	var s: Dictionary = tx["solennar"]; var falas := [s["fala"], s["motivo"], s["derrota"]]
+	for r in MH.secundarios():
+		falas.append(tx["lutadores"][r]["provocacao"])
+		for f in tx["lutadores"][r]["encontro"]: _ok(tela._quebrar(f, 408).size() <= 4, "encontro comprido: " + f)
 	for id in ordem:
 		_ok(s["para"].has(id), "o Rei não fala com " + id); falas.append(s["para"].get(id, "")); falas.append(tx["lutadores"][id]["resposta_ao_rei"])
 		var c: String = tx["lutadores"][id].get("casa", ""); _ok(c == "" or mundo_de.has(c), "casa não existe: " + c)

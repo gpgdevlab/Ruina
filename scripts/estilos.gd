@@ -78,7 +78,7 @@ const LISTA := {
 }
 
 const DE := {
-	"YSOLDE": "muay_thai", "LIMIAR": "muay_thai", "SOLENNAR": "muay_thai",
+	"YSOLDE": "muay_thai", "LIMIAR": "muay_thai", "SOLENNAR": "muay_thai", "VIGIA": "pesado",
 	"MORROWEN": "agarrada", "GRAEL": "agarrada", "ODRANE": "agarrada",
 	"CASSIO": "boxe", "VARKO": "boxe", "ROMA": "boxe", "KESSA": "boxe",
 	"CALYX": "capoeira", "TISNE": "capoeira",

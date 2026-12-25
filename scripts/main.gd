@@ -583,7 +583,7 @@ func _ao_acertar(atacante: Lutador, defensor: Lutador, dano: float, ponto: Vecto
 	if not defendeu and defensor.veio_especial: FxForca.impacto(efeitos, atacante, defensor, ponto, dano, dir)
 	if cenario:
 		cenario.impacto(ponto, dano, defendeu)
-		if not defendeu and dano >= 60.0 and cenario.esquece(): painel.esquecer(0 if defensor == p1 else 1)
+		if not defendeu and dano >= 60.0 and (cenario.esquece() or (atacante and atacante.dados.get("apaga_nome", false))): painel.esquecer(0 if defensor == p1 else 1)
 
 ## defesa perfeita: som limpo, um aro que abre na frente da guarda e nada de tremor (é quem bateu que para)
 func _defesa_perfeita(quem: Lutador, ponto: Vector2, dir: int, cor: Color) -> void:

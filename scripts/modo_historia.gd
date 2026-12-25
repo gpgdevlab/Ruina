@@ -1,7 +1,7 @@
 extends RefCounted
 ## Modo HISTÓRIA (arcade): estado que atravessa as cenas título → historia → main → historia ...
 ## O jogador escolhe um lutador e enfrenta 6 rivais sorteados sem repetir, um em cada planeta (a CPU fica mais forte a
-## cada luta), e, no fim, SOLENNAR, o Rei Sem Coroa (não jogável). Perdeu: tela de CONTINUAR? e revanche na mesma luta.
+## cada luta; numa delas o lugar do rival é de um chefe secundário) e, no fim, SOLENNAR, o Rei Sem Coroa (não jogável). Perdeu: tela de CONTINUAR? e revanche na mesma luta.
 ## Os textos (prólogo, motivos, falas, finais) vêm de res://data/historia.json.
 ##
 ## Uso pelos arquivos existentes (diffs pequenos; carregado com preload, sem class_name):
@@ -50,7 +50,27 @@ static func iniciar(id: String, semente := -1) -> void:
 		var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp
 	rivais = pool.slice(0, N_RIVAIS)
 	_tracar_viagem(rng)
+	_por_secundario(rng)
 	rivais.append(CHEFE)
+
+## Chefes secundários: quem tem "chefe_em" (o palco dele) em Personagens.DADOS. São só adversários; ver dados_vigia.gd
+static func secundarios() -> Array:
+	return Personagens.DADOS.keys().filter(func(k): return Personagens.DADOS[k].get("chefe_em", "") != "")
+
+static func eh_secundario() -> bool:
+	return adversario() in secundarios()
+
+## um deles, sorteado, toma a luta do planeta onde mora: a viagem continua com sete lutas
+static func _por_secundario(rng: RandomNumberGenerator) -> void:
+	var l := secundarios()
+	if l.is_empty() or viagem.is_empty(): return
+	var quem: String = l[rng.randi_range(0, l.size() - 1)]; var palco: String = Personagens.DADOS[quem]["chefe_em"]
+	var mundo := Planetas.nome_do(palco)
+	for i in viagem.size():
+		if viagem[i]["mundo"] != mundo: continue
+		rivais[i] = quem; viagem[i]["palco"] = palco
+		var sinais: Array = texto().get("sinais", {}).get(palco, [])
+		if not sinais.is_empty(): viagem[i]["sinal"] = sinais[rng.randi_range(0, sinais.size() - 1)]
 
 ## um planeta por luta, com as ruínas por último. Quem tem "casa" na história luta lá; os outros caem onde sobrar
 static func _tracar_viagem(rng: RandomNumberGenerator) -> void:
@@ -162,11 +182,14 @@ static func preparar_luta(main: Node) -> void:
 	if p2:
 		dificuldade(p2.get("ia"), chefe)
 		if chefe: p2.set("vida_max", VIDA_CHEFE)
+		elif eh_secundario():   # um degrau acima do rival daquela altura da viagem; no começo ele também tem menos vida
+			var ia = p2.get("ia"); p2.set("vida_max", roundf(float(p2.get("vida_max")) * lerpf(0.85, 1.0, nivel())))
+			if ia: ia.set("agressividade", ia.agressividade + 0.05); ia.set("reacao", ia.reacao + 0.08); ia.set("ritmo", ia.ritmo + 0.08)
 	var cl := CanvasLayer.new(); cl.layer = 11; cl.name = "PlacaHistoria"
 	main.add_child(cl)
 	var placa := Placa.new()
 	placa.texto = "REI SEM COROA" if chefe else "LUTA %d DE %d" % [luta + 1, total()]
-	placa.chefe = chefe
+	placa.chefe = chefe or eh_secundario()
 	cl.add_child(placa)
 
 ## plaquinha sob o relógio: "LUTA 3 DE 7" (ou "REI SEM COROA" na luta final)

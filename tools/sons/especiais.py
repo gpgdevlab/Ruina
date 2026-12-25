@@ -634,4 +634,29 @@ def _monta(alvo, eco, f):
     def g(r):
         L = [tuple(c) if isinstance(c, tuple) else (c,) for c in f(r)]; return bordas(sala(soma(*L), eco[0], eco[1], .6), .001, .04)
     return g
+
+# VIGIA OCO: gaveta de madeira correndo no trilho e papel. Nada de magia: é um arquivo que se mexe.
+@e("vigia/vigia_gavetas", -18)
+def _(r): return [(gaveta(r, .5, 200), .8), (sombra(r, .5, .6, 420), .25)]
+@e("vigia/vigia_gavetas_solta", -15)
+def _(r): return [(voa(r, -3, .45), .7), (madeira(r, 230, .3), .55), (pagina(r, .4), .4, .05)]
+@e("vigia/vigia_gavetas_volta", -14)          # o trilho corre antes de ela voltar: dá para ouvir que vem pelas costas
+def _(r): return [(gaveta(r, .3, 260), .7), (vento(r, .45, 300, 1900, 420, 1, .55, .2, .6), .8, .06), (pagina(r, .4), .3, .1)]
+@e("vigia/vigia_gavetas_acerta", -12.5)
+def _(r): return [(soco(r, .8, .7), .8), (madeira(r, 190, 1), .7), (folhas(r, .4), .35, .04)]
+@e("vigia/vigia_gavetas_fecha", -18)
+def _(r): return [(gaveta(r, .32, 170), .9), (baque(r, 110, 48, .12, .2), .4, .2)]
+@e("vigia/vigia_gavetas_quebra", -14)
+def _(r): return [(madeira(r, 210, 1), .9), (madeira(r, 330, 1), .5, .05), (folhas(r, .7), .5, .06)]
+@e("vigia/vigia_apaga", -18)
+def _(r): return [(norma(sussurro(r, .8, .85)), .5), (pagina(r, .5), .5, .1)]
+@e("vigia/vigia_apaga_solta", -14.5)          # 0,62 s de folhas chegando, cada vez mais perto: é o tempo de sair
+def _(r): return [(soma(*[(pagina(r, .2), .35 + i * .1, i * .075) for i in range(7)]), .9), (puxa(r, .6, -4), .5), (areia(r, .62, .5, .2, 3800), .3)]
+@e("vigia/vigia_apaga_fecha", -11.5)
+def _(r): return [(baque(r, 130, 42, .28, .4, 2), .9), (madeira(r, 150, .3), .5), (pagina(r, .25), .8), (folhas(r, .7), .5, .1)]
+@e("vigia/vigia_apaga_acerta", -13)
+def _(r): return [(soco(r, .9, .6), .8), (folhas(r, .4), .4)]
+@e("vigia/vigia_apaga_some", -15)             # o nome sai da página: cochicho ao contrário que é cortado
+def _(r): return [(inverte(norma(sussurro(r, .7, 1.0))), .8), (tilinta(r, .8, 1500), .2, .55), (inverte(pagina(r, .5)), .5, .1)]
+
 for _n, (_a, _s, _o, _f) in E.items(): junta("lutadores/" + _n, _a, _monta(_a, _s, _f), **_o)

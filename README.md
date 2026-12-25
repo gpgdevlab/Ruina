@@ -13,7 +13,7 @@ Para Windows 64 bits, sem instalar nada:
    **Executar assim mesmo**: o aviso aparece porque o arquivo não tem assinatura digital.
 
 ## O que tem no jogo
-- **26 lutadores**, cada um com dois golpes especiais próprios, e um chefe final
+- **26 lutadores**, cada um com dois golpes especiais próprios, um chefe final e um chefe secundário no meio da história, o Vigia Oco
 - **13 estilos de luta**, do boxe à capoeira, à lança e à corrente, cada um com as suas sequências e a sua vantagem
 - **Pelo menos três roupas por lutador.** No Varko e no Hexagor, algumas trocam até o bicho ou o robô inteiro; no Kobar, a roupa, o cabelo e a lança; no Ilvar, a roupa, a máscara e o arco; na Crysse, o rosto, a roupa e a glaive; no Zahrak, a máscara, a roupa e o balde. A luta continua igual
 - **25 cenários** animados, escolhidos num mapa com 6 planetas

@@ -50,7 +50,8 @@ var guarda := [1.0, 1.0]
 var _aviso_lado := [["", -9.0], ["", -9.0]]
 var _sequencia := [[0, "", -9.0], [0, "", -9.0]]   # [golpes, dano, quando]
 var marcas := [[], []]
-var _sumiu := [[-1, 0.0], [-1, 0.0]]   # [letra apagada do nome (-1 = nenhuma), quanto falta para voltar]
+var _apagada := [0.0, 0.0]   # Vigia Oco: quanto falta para a barra deste lado voltar a aparecer
+var _sumiu := [[[], 0.0], [[], 0.0]]   # [letras apagadas do nome, quanto falta para voltarem]
 var recarga := [[], []]   # Lutador.recargas() de cada lado
 var treino := ""             # modo treino: texto do painel de números (vazio = desligado)
 
@@ -72,13 +73,18 @@ func configurar(d1: Dictionary, d2: Dictionary, skins := ["normal", "normal"]) -
 		var d: Dictionary = ds[i]
 		nomes[i] = String(d.get("nome", "???"))
 		cores[i] = d.get("skins", {}).get(skins[i], {}).get("cor", d.get("cor", Color.WHITE))
-		retratos[i] = carregar_retrato(nomes[i], 24, skins[i])
+		retratos[i] = carregar_retrato(String(d.get("arquivo", nomes[i])), 24, skins[i]); _apagada[i] = 0.0
 	_chave_fixo = []   # força o redesenho da camada fixa
 
-## Arquivo dos Sem-Nome: uma letra do nome some e volta sozinha
-func esquecer(lado: int) -> void:
-	if nomes[lado].length() < 2 or _sumiu[lado][1] > 0.0: return
-	_sumiu[lado] = [randi() % nomes[lado].length(), 2.4]; _chave_fixo = []
+## Arquivo dos Sem-Nome e Vigia Oco: letras do nome somem e voltam sozinhas
+func esquecer(lado: int, quantas := 1, seg := 2.4) -> void:
+	if nomes[lado].length() < 2 or (_sumiu[lado][1] > 0.0 and quantas == 1): return
+	var l := range(nomes[lado].length()); l.shuffle()
+	_sumiu[lado] = [l.slice(0, quantas), seg]; _chave_fixo = []
+
+## Vigia Oco: por "seg" segundos a barra deste lado fica em branco (a vida continua valendo por baixo)
+func apagar_vida(lado: int, seg: float) -> void:
+	_apagada[lado] = maxf(_apagada[lado], seg)
 
 func definir_vida(lado: int, v: float) -> void:
 	v = clampf(v, 0.0, 1.0)
@@ -87,7 +93,7 @@ func definir_vida(lado: int, v: float) -> void:
 	alvo[lado] = v
 
 func reiniciar_vida() -> void:
-	vida = [1.0, 1.0]; rastro = [1.0, 1.0]; alvo = [1.0, 1.0]; espera = [0.0, 0.0]
+	vida = [1.0, 1.0]; rastro = [1.0, 1.0]; alvo = [1.0, 1.0]; espera = [0.0, 0.0]; _apagada = [0.0, 0.0]
 
 func definir_guarda(lado: int, v: float) -> void:
 	guarda[lado] = clampf(v, 0.0, 1.0)
@@ -180,9 +186,10 @@ func _process(dt: float) -> void:
 		if alvo[i] > vida[i]: vida[i] = alvo[i]
 		espera[i] = maxf(0.0, espera[i] - dt)
 		flash[i] = maxf(0.0, flash[i] - dt)
+		_apagada[i] = maxf(0.0, _apagada[i] - dt)
 		if _sumiu[i][1] > 0.0:
 			_sumiu[i][1] -= dt
-			if _sumiu[i][1] <= 0.0: _sumiu[i][0] = -1; _chave_fixo = []
+			if _sumiu[i][1] <= 0.0: _sumiu[i][0] = []; _chave_fixo = []
 		if rastro[i] < vida[i]: rastro[i] = vida[i]
 		elif espera[i] <= 0.0: rastro[i] = move_toward(rastro[i], vida[i], dt * 0.32)
 	queue_redraw()
@@ -241,7 +248,18 @@ func _barra(lado: int) -> void:
 		if vida[lado] < 0.25 and int(t * 6.0) % 2 == 0: c = Color8(255, 110, 70); esc = CZ.VERM   # vida crítica
 		_pedaco(0, wv, 0, A, c); _pedaco(0, wv, A - 3, 3, esc); _pedaco(0, wv, 0, 1, c.lightened(0.55))
 		if flash[lado] > 0.0: _pedaco(maxi(0, wv - 5), wv, 0, A, Color.WHITE)
+	if _apagada[lado] > 0.0: _em_branco(lado, L, A)
 	for q in [1, 2, 3]: _pedaco(int(L * q / 4.0), int(L * q / 4.0) + 1, A - 2, 2, CZ.TINTA)
+
+## a barra vira folha em branco: ninguém sabe quanto resta. Nos 0,6 s finais o papel se rasga e a vida reaparece
+func _em_branco(lado: int, L: int, A: int) -> void:
+	var some := clampf(1.0 - _apagada[lado] / 0.6, 0.0, 1.0)
+	for i in 43:
+		var h := FxEsp.h(i + 7)
+		if h < some: continue
+		_pedaco(i * 4, mini(L, i * 4 + 4), 0, A, CZ.OSSO if i % 9 else CZ.OSSO.darkened(0.12)); _pedaco(i * 4, mini(L, i * 4 + 4), A - 2, 2, CZ.OSSO.darkened(0.28))
+	for i in 9:     # restos do que estava escrito
+		if FxEsp.h(i + 7) >= some: _pedaco(8 + i * 18, 8 + i * 18 + 5 + (i * 5) % 7, 4 + (i % 2) * 3, 1, CZ.OSSO.darkened(0.3))
 
 func _retrato(lado: int) -> void:
 	var p := RET + Vector2i(2, 2)
@@ -270,11 +288,11 @@ func _nome(lado: int) -> void:
 	if nome == "": return
 	var w := CZ.larg(CZ.M, nome) + 12
 	CZ.faixa(_alvo, 32 if lado == 0 else W - 32 - w, 20, w, 14, CZ.TINTA, 4 if lado == 0 else -4)
-	var k: int = _sumiu[lado][0]
-	if k < 0: CZ.txt(_alvo, CZ.M, 38 if lado == 0 else W - 38, 32, nome, CZ.OSSO, -1 if lado == 0 else 1); return
+	var fora: Array = _sumiu[lado][0]
+	if fora.is_empty(): CZ.txt(_alvo, CZ.M, 38 if lado == 0 else W - 38, 32, nome, CZ.OSSO, -1 if lado == 0 else 1); return
 	var x := 38 if lado == 0 else W - 38 - CZ.larg(CZ.M, nome)   # as outras letras não saem do lugar
-	CZ.txt(_alvo, CZ.M, x, 32, nome.substr(0, k), CZ.OSSO, -1)
-	CZ.txt(_alvo, CZ.M, x + CZ.larg(CZ.M, nome), 32, nome.substr(k + 1), CZ.OSSO, 1)
+	for i in nome.length():
+		if not i in fora: CZ.txt(_alvo, CZ.M, x + CZ.larg(CZ.M, nome.substr(0, i + 1)), 32, nome[i], CZ.OSSO, 1)
 
 ## barra de guarda (fina, sob a faixa do nome), indicadores do especial e aviso pequeno do lado
 func _guarda_e_marcas(lado: int) -> void:

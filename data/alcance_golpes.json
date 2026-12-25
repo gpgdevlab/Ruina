@@ -325,5 +325,18 @@
 		"salto_alto": 0.175,
 		"chute_ar": 0.175,
 		"repelir": 0.127
+	},
+	"VIGIA": {
+		"jab": 0.159,
+		"direto": 0.175,
+		"chute": 0.206,
+		"chute_alto": 0.159,
+		"soco_baixo": 0.159,
+		"rasteira": 0.206,
+		"gancho": 0.127,
+		"soco_ar": 0.159,
+		"salto_alto": 0.175,
+		"chute_ar": 0.175,
+		"repelir": 0.175
 	}
 }
