@@ -19,12 +19,16 @@ func _livre() -> bool:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().auto_accept_quit = false      # o X da janela passa por Memoria.fechar, abaixo
 	set_process(_livre())
 	if not _livre(): return
 	var c := ConfigFile.new()
 	if c.load(ARQ) == OK: modo = clampi(int(c.get_value("tela", "modo", JANELA)), 0, 2)
 	if modo != JANELA: _aplicar.call_deferred()
 	_escala()
+
+func _notification(o_que: int) -> void:
+	if o_que == NOTIFICATION_WM_CLOSE_REQUEST: Memoria.fechar(get_tree())
 
 func definir(m: int) -> void:
 	modo = posmod(m, 3)

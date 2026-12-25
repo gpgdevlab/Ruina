@@ -269,7 +269,7 @@ func _process(dt: float) -> void:
 				var item: String = MENU[opcao]
 				Som.tela("ok" if item != "SAIR" else "voltar")
 				if item == "SAIR":
-					get_tree().quit(); return
+					Memoria.fechar(get_tree()); return
 				if item == "OPÇÕES":
 					get_tree().change_scene_to_file("res://scenes/opcoes.tscn"); return
 				historia = item == "HISTÓRIA"
@@ -302,7 +302,6 @@ func _process(dt: float) -> void:
 ## Lê em segundo plano as folhas de quem está perto de cada cursor e a biblioteca de FX, depois que o logotipo já entrou:
 ## andar pela grade não engasga ao chegar num lutador novo. Passou de GUARDA folhas (cada roupa conta), esquece quem ficou longe.
 const GUARDA := 16
-func _exit_tree() -> void: Memoria.esperar_leitura()
 var _fx_lido := false
 func _pre_carregar() -> void:
 	if t < 0.6: return
@@ -762,7 +761,7 @@ func _capturar() -> void:
 	if not vs_captura.is_empty():
 		if estado == "vs" and t_estado > 1.0:
 			_salvar("%s_%s_%s.png" % [captura.get_basename(), vs_captura[0].replace(":", ""), vs_captura[1].replace(":", "")]); vs_captura = vs_captura.slice(2); estado = "titulo"
-			if vs_captura.is_empty(): get_tree().quit()
+			if vs_captura.is_empty(): Memoria.fechar(get_tree())
 		elif estado == "titulo" and t > 0.5:
 			for i in 2: var p := vs_captura[i].split(":"); cursor[i] = ORDEM.find(p[0]); skin[i] = int(p[1]) if p.size() > 1 else 0
 			historia = false; Personagens.treino = false; confirmado = [true, true]; estado = "vs"; t_estado = 0.0; _aplicar_visual()
@@ -776,7 +775,7 @@ func _capturar() -> void:
 		t_conf[0] = t - 1.0
 	elif estado == "escolha" and t_estado > 1.5:
 		_salvar(captura.get_basename() + "_escolha.png")
-		if historia: get_tree().quit(); return
+		if historia: Memoria.fechar(get_tree()); return
 		confirmado = [true, true]; estado = "palco"; t_estado = 0.0
 		mapa.reiniciar(); mapa.cursor = mundo_captura; _aplicar_visual()
 	elif estado == "palco" and mapa.nivel == "sistema" and t_estado > 1.2:
@@ -787,4 +786,4 @@ func _capturar() -> void:
 		_confirmar_palco()
 	elif estado == "vs" and t_estado > 1.0:
 		_salvar(captura.get_basename() + "_vs.png")
-		get_tree().quit()
+		Memoria.fechar(get_tree())
