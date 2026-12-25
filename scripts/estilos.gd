@@ -59,6 +59,10 @@ const LISTA := {
 		"cadeias": {"jab": ["jab", "soco_baixo", "direto"], "soco_baixo": ["direto", "chute", "gancho"], "chute": ["direto", "rasteira"], "direto": ["chute_alto"]},
 		"levanta": {"golpe": "chute_alto", "min": 2}, "passo": 1, "arranque": 1.25, "cancela": ["direto"],
 		"cpu": {"pesos": {"jab": 1.6, "soco_baixo": 1.1, "direto": 1.3, "chute": 1.0, "chute_alto": 0.6, "rasteira": 0.8}, "agarra": 0.5, "pulo": 0.9, "recuo": 1.6}},
+	"arco": {"nome": "ARCO-LÂMINA", "resumo": "CORTA, RECUA E DEIXA ARMADO",
+		"cadeias": {"jab": ["jab", "soco_baixo", "direto"], "soco_baixo": ["direto", "rasteira", "gancho"], "chute": ["direto", "chute_alto"], "direto": ["chute_alto"]},
+		"levanta": {"golpe": "chute_alto", "min": 2}, "passo": -1, "ponta": 1.1, "cancela": ["direto", "chute_alto"], "arranque": 1.1, "esquiva": 0.06,
+		"cpu": {"pesos": {"jab": 1.4, "soco_baixo": 1.1, "direto": 1.4, "chute": 1.2, "chute_alto": 0.8, "rasteira": 0.9}, "agarra": 0.4, "pulo": 0.9, "recuo": 1.8}},
 	"kali": {"nome": "KALI", "resumo": "CORTA, GRUDA E CONTINUA",
 		"cadeias": {"jab": ["jab", "soco_baixo", "chute", "direto"], "soco_baixo": ["jab", "chute", "direto", "gancho"], "chute": ["direto"], "direto": ["rasteira"]},
 		"na_defesa": true, "passo": 1, "arranque": 1.1,
@@ -81,6 +85,7 @@ const DE := {
 	"THALLOW": "kali", "VESSRA": "kali", "NYRA": "kali",
 	"VESPERA": "kung_fu",
 	"KOBAR": "lanca",
+	"ILVAR": "arco",
 }
 
 ## as sequências ficaram maiores: menos dano por golpe mantém o round em uns 40 s
@@ -93,6 +98,7 @@ const AJUSTE := {
 	"CRYSSE": [0.825, 1.212],
 	"GRAEL": [0.987, 1.014],
 	"HEXAGOR": [1.017, 0.984],
+	"ILVAR": [0.896, 1.116],
 	"ISKRA": [1.056, 0.947],
 	"KESSA": [1.098, 0.911],
 	"KOBAR": [0.845, 1.185],

@@ -299,5 +299,18 @@
 		"salto_alto": 0.175,
 		"chute_ar": 0.175,
 		"repelir": 0.111
+	},
+	"ILVAR": {
+		"jab": 0.079,
+		"direto": 0.095,
+		"chute": 0.175,
+		"chute_alto": 0.159,
+		"soco_baixo": 0.095,
+		"rasteira": 0.079,
+		"gancho": 0.095,
+		"soco_ar": 0.079,
+		"salto_alto": 0.175,
+		"chute_ar": 0.175,
+		"repelir": 0.095
 	}
 }

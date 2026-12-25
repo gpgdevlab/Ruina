@@ -34,6 +34,7 @@ const LISTA := {
 	"CASSIO": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "CASO NOTURNO"]],
 	"THOR": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "INVERNO LONGO"]],
 	"KOBAR": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["pescador", "ARPOADOR"], ["manto", "MANTO DO REINO"], ["gelo", "TRAVESSIA NO GELO"]],
+	"ILVAR": [["normal", "NORMAL"]],
 	"HEXAGOR": [["normal", "NORMAL"], ["furtivo", "MODO FURTIVO"], ["fossil", "FÓSSIL"], ["enxame", "ENXAME"], ["mare", "MARÉ"], ["hidra", "HIDRA"]],
 }
 

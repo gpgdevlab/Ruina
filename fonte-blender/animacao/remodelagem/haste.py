@@ -5,8 +5,8 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 bpy.ops.wm.open_mainfile(filepath=sys.argv[1]); so = sys.argv[2].split(",") if len(sys.argv) > 2 else None; arm = next(o for o in bpy.data.objects if o.type == "ARMATURE"); sc = bpy.context.scene
 for o in bpy.data.objects:
-    if o.type == "MESH" and o.name not in ("Corpo", "lanca", "cabeca"): o.hide_viewport = True
-co, la, ca = (bpy.data.objects[n] for n in ("Corpo", "lanca", "cabeca")); G = {g.index: g.name for g in co.vertex_groups}
+    if o.type == "MESH" and o.name not in ("Corpo", "lanca", "arco", "cabeca"): o.hide_viewport = True
+co, la, ca = (bpy.data.objects[n] for n in ("Corpo", "lanca" if "lanca" in bpy.data.objects else "arco", "cabeca")); G = {g.index: g.name for g in co.vertex_groups}
 dono = np.array([G[max(v.groups, key=lambda x: x.weight).group] if v.groups else "" for v in co.data.vertices]); ok = np.array([d[:5] in ("spine", "pelvi", "thigh", "clavi", "neck_", "calf_", "head") for d in dono])
 F = [tuple(p.vertices) for p in co.data.polygons if ok[list(p.vertices)].all()]; tot = {}
 for ac in sorted(bpy.data.actions, key=lambda a: a.name):

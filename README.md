@@ -13,7 +13,7 @@ Para Windows 64 bits, sem instalar nada:
    **Executar assim mesmo**: o aviso aparece porque o arquivo não tem assinatura digital.
 
 ## O que tem no jogo
-- **24 lutadores**, cada um com dois golpes especiais próprios, e um chefe final
+- **25 lutadores**, cada um com dois golpes especiais próprios, e um chefe final
 - **11 estilos de luta**, do boxe à capoeira e à lança, cada um com as suas sequências e a sua vantagem
 - **Pelo menos três roupas por lutador.** No Varko e no Hexagor, algumas trocam até o bicho ou o robô inteiro; no Kobar, a roupa, o cabelo e a lança. A luta continua igual
 - **23 cenários** animados, escolhidos num mapa com 6 planetas

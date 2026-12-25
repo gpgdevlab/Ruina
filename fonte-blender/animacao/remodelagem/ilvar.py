@@ -169,4 +169,5 @@ for s in (1, -1):
 peca("arco", pt, [chi, cou2, aco, fio_, oss], "lanca"); osso_arma(q(.56, -.12), "lanca", "arma"); osso_arma(q(-.56, -.12), "lanca", "arma_b")
 M.cfg["lanca"] = dict(o=o0.tolist(), pc=pc.tolist(), la=la.tolist(), fr=fr.tolist(), pa=pa.tolist(), cabo=-.64, ponta=.64)      # o osso se chama "lanca" porque as poses saem do lanca_poses.py
 o1 = h("hand_l"); pl, ll, fl, pp = pega("l", ESC, (42, 125, 190)); M.cfg["lanca_l"] = dict(o=o1.tolist(), pc=pl.tolist(), la=ll.tolist(), fr=fl.tolist(), pa=pp.tolist())
-M.cfg.update({"solta_do_braco": ["barra_t"], "raios": {"quadril": (.145, .135), "barriga": (.128, .128), "peito": (.155, .115), "thigh_": (.112, .086), "calf_": (.088, .078), "foot_": (.070, .058), "upperarm_": (.076, .068), "lowerarm_": (.064, .058)}, "vento": {"idle": [0, 1.0, .1], "victory": [0, 1.8, .4], "intro": [0, 1.8, .4]}}); perfil(); salva(sai)
+aparece("lanca", menos={"passinho": [0, 999]})
+M.cfg.update({"solta_do_braco": ["barra_t"], "raios": {"quadril": (.145, .135), "barriga": (.128, .128), "peito": (.155, .115), "thigh_": (.112, .086), "calf_": (.088, .078), "foot_": (.070, .058), "upperarm_": (.076, .068), "lowerarm_": (.064, .058)}, "vento": {"idle": [0, 1.0, .1], "victory": [0, .95, .1], "intro": [0, 1.3, .3]}}); perfil(); salva(sai)

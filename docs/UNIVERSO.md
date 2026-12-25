@@ -53,9 +53,8 @@ Por isso o jogo não tem continuação oficial. Fazer uma obriga a escolher um f
 - Um sinal tem uma ou duas frases, uma coisa concreta e uma coisa errada nela. Sem explicação.
 - O nome do Eco só sai da boca de quem mora lá.
 - Fala do Rei toca na ferida do lutador e deixa a resposta pronta para ele.
-- Antes de criar lutador, compare com os 24: silhueta, arma e pelo menos um golpe que ninguém tenha.
+- Antes de criar lutador, compare com os 25: silhueta, arma e pelo menos um golpe que ninguém tenha.
 
 ## Próximos passos **[ideia]**
 - **Arquivo dos Sem-Nome** (A Ruína): gavetas sem nome, as mesmas do final do Cássio.
 - **Mar Petrificado** (Ossara): o fundo do mar que secou.
-- **Varyn** (Nocthera): caçador que deixa um eco repetindo o movimento dele.

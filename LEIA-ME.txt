@@ -1,4 +1,4 @@
-RUINA (Windows 64 bits): 24 lutadores + o chefe Solennar, 23 cenários. Novos: Varko, Tisne, Roma, Limiar, Vaelor, Kessa, Nyra, Sael, Cássio, Thor, Hexagor e Kobar.
+RUINA (Windows 64 bits): 25 lutadores + o chefe Solennar, 23 cenários. Novos: Varko, Tisne, Roma, Limiar, Vaelor, Kessa, Nyra, Sael, Cássio, Thor, Hexagor, Kobar e Ilvar.
 Tem skins, modo história, palcos, teclas editáveis e controle de Xbox/PlayStation.
 - Dê dois cliques em Ruina.exe. Não precisa instalar nada.
 - Se o Windows mostrar "O Windows protegeu o computador", clique em "Mais informações" e depois em "Executar assim mesmo"
@@ -53,6 +53,7 @@ ESTILOS DE LUTA (aparecem na tela de escolha)
 - Kali (Thallow, Vessra, Nyra): acertou, pode avançar colado e continuar cortando.
 - Kung fu (Vespera): golpe fraco que acertou pode virar pulo.
 - Lança (Kobar): fura de longe, passo curto junto com o golpe e o arranque mais longo; cada golpe tira pouco.
+- Arco-lâmina (Ilvar): corta com as duas pontas do arco e recua meio passo depois de acertar; a ponta tira um pouco mais.
 
 ESPECIAIS (cada lutador tem dois; os comandos valem olhando para a direita, do outro lado inverta)
 - Meia-lua p/ frente = baixo, baixo+frente, frente. Meia-lua p/ trás = baixo, baixo+trás, trás.
@@ -83,6 +84,7 @@ ESPECIAIS (cada lutador tem dois; os comandos valem olhando para a direita, do o
 - Thor: Mjolnir (meia-lua frente + soco) o martelo vai e volta | Queda do Trovão (meia-lua trás + soco, de perto) agarra e crava com um raio, não se defende. O chute forte dele é um golpe de martelo por baixo.
 - Hexagor: Punho Aurilo (meia-lua frente + soco) o punho sai voando e morde | Lâmina dos Seis (meia-lua trás + soco) as seis feras viram uma espada gigante: lenta e muito forte. Na abertura da partida as seis feras-robô chegam e se transformam nele (qualquer botão pula). Roupa exclusiva: Modo Furtivo. As skins Fóssil, Enxame, Maré e Hidra trocam as seis feras por outras (os golpes são os mesmos).
 - Kobar: Lança-Âncora (meia-lua frente + soco) a lança voa e fica cravada no chão; repetir o comando leva Kobar até ela, já golpeando, sem esperar a recarga. Enquanto ela está longe (uns 5 s), ele luta com os punhos: alcançam menos, mas saem e voltam mais depressa. Segurar para baixo em cima da lança pega de volta | Dobra (meia-lua trás + soco) dobra o chão e traz o rival para perto da ponta. As skins Futurista, Arpoador, Manto do Reino e Travessia no Gelo trocam a roupa, o cabelo e a lança (os golpes são os mesmos).
+- Ilvar: Flecha de Ontem (meia-lua frente + soco) a flecha para no ar e só depois voa, para onde o rival estiver; soco fraco para perto e por pouco tempo, soco forte para longe e por mais | Eco (meia-lua trás + soco) um eco repete, com menos dano, o que ele acabou de fazer: com soco fraco, só o último golpe, na hora; com soco forte, o último segundo inteiro, no lugar onde aconteceu. Bater nele desfaz os dois. Sem ter atacado há pouco, o eco não machuca.
 - Os comandos aparecem também na tela de escolha.
 
 PALCO NOVO: O FEIXE CAÍDO

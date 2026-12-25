@@ -315,6 +315,8 @@ func _ready() -> void:
 		if e1.has("catalisador"): e1["catalisador"]["esp_id"] = "%s:%s" % [personagem, e1["catalisador"].get("nome", "?")]
 		especiais.append(e1)
 	esp = especiais[0] if not especiais.is_empty() else {}
+	var nv := Especiais.novo(esp.get("tipo", ""))
+	if nv and nv.has_method("preparar"): nv.preparar(self)      # especial que precisa acompanhar o lutador a luta toda
 	sombra = Sombra.new(); add_child(sombra)
 	var fo := Personagens.folha(personagem)
 	boneco = Sprites.Boneco.new(fo["caminho"])
@@ -692,7 +694,7 @@ func _especial_pedido(b: String, no_ar_ := false) -> int:
 	return melhor
 
 ## especiais que não fecham sequência: armadilha, contra-ataque, armadura e agarrão de comando
-const NAO_LIGA := ["semente", "grade", "espelho", "lanterna", "forja", "armadura", "bolso", "thor_queda", "kobar_dobra"]
+const NAO_LIGA := ["semente", "grade", "espelho", "lanterna", "forja", "armadura", "bolso", "thor_queda", "kobar_dobra", "ilvar_flecha", "ilvar_eco"]
 
 ## o especial k, emendado neste golpe, chega antes de o rival sair do atordoamento? (é assim que a CPU fecha a sequência)
 func especial_liga(k: int) -> bool:

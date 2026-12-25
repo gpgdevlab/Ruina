@@ -94,6 +94,7 @@ A CPU quase nunca espera um repelir para castigar, então o torneio não diz se 
 | **Kali** (novo) | Thallow, Vessra, Nyra | Acertou, avança colado e continua |
 | **Kung fu** (novo) | Vespera | Golpe fraco que acertou vira pulo |
 | **Lança** (novo) | Kobar | Alcance longo, passo junto com o golpe e o arranque mais longo; dano baixo |
+| **Arco-lâmina** (novo) | Ilvar | Corta com as duas pontas, recua meio passo e deixa golpe armado para depois |
 
 ## Referências
 - Quadros de vantagem e tempo preso: [Garou: Mark of the Wolves, defesa](https://srk.shib.live/w/Garou:_Mark_of_the_Wolves/Defense)

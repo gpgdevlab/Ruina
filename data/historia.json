@@ -356,6 +356,16 @@
      ]
     }
    }
+  },
+  "ILVAR": {
+   "motivo": "Ilvar segue pegadas na neve que são do tamanho das suas. Toda manhã elas já estão lá, frescas, um dia à frente dele. Na noite em que o cristal rachou, as pegadas mudaram de rumo: entram nas ruínas e, pela primeira vez, não saem. Ele quer chegar antes de si mesmo.",
+   "final": [
+    "O cristal se apaga e a neve começa a cair para cima. Ilvar vê a última pegada, põe o pé em cima e serve. Do outro lado da praça, alguém de máscara ergue o arco para ele, e ele ergue o seu.",
+    "Na volta não há rastro nenhum para seguir. Ele anda devagar, escolhendo onde pisar, porque amanhã alguém vai ter de passar por ali."
+   ],
+   "provocacao": "Você cai para a esquerda. Eu vi ontem.",
+   "resposta_ao_rei": "Já ouvi esse discurso. Da outra vez você também terminou no chão.",
+   "casa": "lago"
   }
  },
  "rivalidades": [
@@ -544,6 +554,24 @@
    "b": "YSOLDE",
    "fala_a": "Belo portão. Passei por trás dele três vezes hoje.",
    "fala_b": "Então a quarta vai ser pela frente, lança contra lança."
+  },
+  {
+   "a": "ILVAR",
+   "b": "SAEL",
+   "fala_a": "A sua neve tem as minhas marcas. Eu ainda não passei por lá.",
+   "fala_b": "Então passe agora, onde eu possa ver. Já me enganaram com menos."
+  },
+  {
+   "a": "ILVAR",
+   "b": "KOBAR",
+   "fala_a": "Você pula o caminho. Eu li cada passo que você não deu.",
+   "fala_b": "Boa leitura. Quando terminar, eu já voltei."
+  },
+  {
+   "a": "CRYSSE",
+   "b": "ILVAR",
+   "fala_a": "Parado. Comigo o tempo espera.",
+   "fala_b": "Espera, sim. A minha flecha aprendeu com ele."
   }
  ],
  "solennar": {
@@ -567,6 +595,7 @@
    "THALLOW": "Eu vi você naquela noite, ladrão. Escondido, tremendo. Achou que eu não tinha visto?",
    "ODRANE": "Mergulhador. As vozes do abismo gritam o meu nome. Venha ouvi-las de perto.",
    "KOBAR": "Andarilho. Toda estrada que você dobrou passava por dentro de mim.",
+   "ILVAR": "Rastreador. As pegadas que você segue terminam aqui. Nenhuma delas volta.",
    "VESSRA": "Andarilha. A água que o seu povo bebe é minha. Vou cobrar cada gole.",
    "ISKRA": "Você ouve os mortos. Diga a eles que eu não me lembro de nenhum.",
    "VARKO": "Catador. Você passou a vida juntando o que eu jogava fora. Veio buscar mais?",

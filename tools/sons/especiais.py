@@ -564,6 +564,27 @@ def _(r): return [(vento(r, .22, 600, 3600, 1000, 1.4, .3, .16, .6), 1), (lamina
 @e("kobar/kobar_dobra_acerta", -11.5)
 def _(r): return [(soco(r, 1, .9), .9), (lamina(r, .6, 2700, .4), .5), (madeira(r, 240, .6), .5), (boom(r, 0, .8), .55)]
 
+# ILVAR: corda, pena e o som ao contrário. O que ele deixa para trás volta de trás para a frente.
+def _ontem(r, d=.4, s=0): return dura(norma(inverte(arpejo(r, (86 + s, 81 + s, 74 + s), .05, 9, .8))), d, .06)
+@e("ilvar/ilvar_flecha", -18)
+def _(r): return [(norma(grav("real:coisas/corda_mao_1.wav", 3, d=.4)), .7), (rangido(r, .3, 90, 1.3), .5, .05), (_ontem(r, .4), .3)]
+@e("ilvar/ilvar_flecha_solta", -13.5)
+def _(r): return [(tapa(r, 420, .05), .7), (norma(grav("real:coisas/corda_zune.wav", 2, d=.35)), .6), (vento(r, .3, 900, 4200, 1200, 1.5, .2, .1, .6), .9, .01)]
+@e("ilvar/ilvar_flecha_para", -17)
+def _(r): return [(inverte(vento(r, .22, 1200, 3800, 700, 1.5, .2)), .6), (nota(r, 86, 93, instr=9, d=.9), .6, .16), (soma(*[(tapa(r, 1900, .015), 1 - i * .25, i * .11) for i in range(3)]), .4, .2)]
+@e("ilvar/ilvar_flecha_volta", -14.5)
+def _(r): return [(_ontem(r, .22, 5), .6), (vento(r, .32, 1000, 4800, 1400, 1.6, .2, .1, .6), 1, .05), (lamina(r, .3, 3900, .2), .25, .06)]
+@e("ilvar/ilvar_flecha_acerta", -12.5)
+def _(r): return [(soco(r, .65, .8), .9), (lamina(r, .35, 3300, .25), .4), (nota(r, 74, 81, instr=9, d=.7), .45), (boom(r, 4, .5), .3)]
+@e("ilvar/ilvar_flecha_fim", -20)
+def _(r): return [(tilinta(r, .35, 2300), .5), (sombra(r, .3, .2, 1200), .3)]
+@e("ilvar/ilvar_eco", -18)
+def _(r): return [(vento(r, .3, 300, 1300, 500, 1, .3), .6), (_ontem(r, .32, -5), .5)]
+@e("ilvar/ilvar_eco_solta", -14)
+def _(r): return [(_ontem(r, .3, -12), .6), (sussurro(r, .4), .5, .1), (nota(r, 62, 69, 74, instr=9, d=1.1), .6, .22), (sombra(r, .4, .1, 900), .4, .2)]
+@e("ilvar/ilvar_eco_acerta", -13.5)
+def _(r): return [(soco(r, .5, .6), .8), (lamina(r, .3, 3000, .2), .35), (inverte(lamina(r, .25, 3000, .2)), .3, .08), (nota(r, 74, instr=9, d=.6), .4)]
+
 # SOLENNAR: o rei no trono de cristal. Órgão e estilhaço.
 @e("solennar/pilar", -15)
 def _(r): return [(_acorde((26, 38, 45, 50, 53), 19, 1.1, 112).mean(1), .8), (sobe(r, .53, -4), .45), (gelo(r, .5, .6), .3)]
