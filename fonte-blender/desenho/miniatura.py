@@ -19,6 +19,8 @@ PERFIL = ("nyra", "sael", "cassio", "thor", "kobar")      # estes olham de lado,
 GROSSO = {**dict.fromkeys(PERFIL, 0), "morrowen": 3, "crysse": 3, "vespera": 4, "limiar": 0, "tisne": 0}
 OLHO = {      # olho que não é íris: (peças ou material, cor, quanto do pixel precisa cobrir), de trás para a frente
     "ilvar": ((("escuro",), E.TINTA, .30), (("olho",), (150, 248, 212), .04)),
+    "ilvar_verao": ((("escuro",), E.TINTA, .30), (("olho",), (255, 226, 130), .04)),
+    "ilvar_amanha": ((("escuro",), E.TINTA, .30), (("olho",), (200, 226, 250), .04)),
     "limiar": ((("orbita_l", "orbita_r"), (58, 30, 16), .30), (("olho_l", "olho_r"), None, .10)), "solennar": ((("orbita_l", "orbita_r"), E.TINTA, .30), (("olho_l", "olho_r"), (226, 176, 255), .10)),
     "thallow": ((("escuro",), E.TINTA, .34), (("olho", "brasa"), (255, 206, 72), .34)), "crysse": ((("sombra-1", "sombra1"), (22, 44, 92), .30),), "vespera": ((("lua-1", "lua1", "aro-1", "aro1"), (246, 246, 255), .38), (("eclipse-1", "eclipse1"), (16, 12, 36), .30)),
 }
@@ -93,7 +95,7 @@ def desenha(g, i, n):
     for x, corte in (("sobrancelha", .30), ("cilio", .34), ("escuro", .34), ("boca", .22)):      # traço do rosto: some na votação, então entra por cima
         k = [j for j in pq if nm[j] == x]
         if k: a = (np.isin(sub, k).mean(2) > corte) & al; out[a, :3] = E.mistura(g.cor[k[0] - 1], E.TINTA, .45 if x == "boca" else .25)
-    for quem, cor, corte in OLHO.get(i, ()):
+    for quem, cor, corte in OLHO.get(f"{i}_{g.skin}", OLHO.get(i, ())):
         a = np.isin(g.peca, [k + 1 for k, p in enumerate(g.pecas) if p in quem]) if quem[0] in g.pecas else np.isin(g.mat, [k + 1 for k, p in enumerate(g.pnomes) if p in quem]); c = blocos(amostra(a, q, n), n).mean(2); a = (c > min(corte, c.max() * .8)) & al; out[a, :3] = cor or g.cor[np.bincount(g.sub[np.isin(g.peca, [k + 1 for k, p in enumerate(g.pecas) if p in quem])]).argmax() - 1]      # sem cor marcada = a do próprio olho, que muda com a skin
     return out, m, nm, (sub, pq, q)
 def olhos(out, g, nm, extra, n, perfil=False):

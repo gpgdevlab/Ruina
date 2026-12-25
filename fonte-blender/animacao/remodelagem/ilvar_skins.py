@@ -63,9 +63,9 @@ else:      # quase todo o chifre se foi: um toco enfaixado e uma raiz
     a, d_ = cabeca_em(-48, 1.830); cz = cubica(a - d_ * .012, a + V(-.040, -.035, .085), a + V(-.085, .070, .200), a + V(-.075, .230, .165), 60); peca("faixa_ch", [(*torno(cz[i], un(cz[i + 1] - cz[i - 1]), [(-.0068, r_ - .004), (-.004, r_), (.004, r_), (.0068, r_ - .004)], 10), 0) for i, r_ in ((14, .0335), (17, .0328), (20, .0322), (23, .0315))], rem, "head", True)
     roda(PELE)
     BB = []; rb = np.random.default_rng(9)      # barba comprida, que sai de baixo da máscara e balança
-    for i, x in enumerate(np.linspace(-.052, .052, 9)):
-        c = .330 - 2.4 * abs(x) + rb.uniform(-.012, .012); a = V(x * .9, -.150 + 6 * x * x, 1.645); BB.append((np.array([a, a + V(x * .3, -.050, -.07), a + V(x * .2, -.075, -.6 * c), a + V(-x * .35, -.060, -c)]), [.012, .0185, .015, .002], 6, .75, None))
-    fios("barba", BB, bar, osso="head", linhas=5, prende=(1, .16, .06, .035, .025), vento=.45, peso=1.4, bate=("tronco",), folga=.040, cai=2.0, cabelo=False)
+    for i, g_b in enumerate(np.linspace(-1, 1, 15)):      # em volta do queixo inteiro: só na ponta, de lado, virava uma tromba
+        x = .078 * math.sin(g_b * 1.5); a = V(x, -.140 + .085 * (1 - math.cos(g_b * 1.5)), 1.640 + .025 * g_b * g_b); c = (.225 - .070 * g_b * g_b) * rb.uniform(.90, 1.08); BB.append((np.array([a, a + V(x * .18, -.022, -.05), a + V(x * .10, -.030, -.6 * c), a + V(-x * .30, -.012, -c)]), [.013, .0185, .014, .002], 6, .75, None))
+    fios("barba", BB, bar, osso="head", linhas=5, prende=(1, .30, .14, .08, .05), vento=.35, peso=1.6, bate=("tronco",), folga=.040, cai=2.0, cabelo=False)
 # ---------------------------------------------------------------- roupa
 if VERAO: troca(TUNICA, ('nome, g0, g1, comp in (("barra_t", 14, 166, .300),)', 'nome, g0, g1, comp in (("barra_t", 14, 166, .240),)'))
 else: T[TUNICA] = T[TUNICA].replace('for nome, g0, g1, comp in (("barra_t", 14, 166, .300),):', "for nome, g0, g1, comp in ():")      # a capa já cobre as costas
@@ -74,8 +74,8 @@ if VERAO:
     troca(BOTAS, ('"calf_" + l, .20, .90', '"calf_" + l, .50, .92'), ("enumerate((.42, .74))", "enumerate((.58, .78))"), ('"calf_" + l, .17, .008, 13, .060, .017', '"calf_" + l, .485, .006, 17, .045, .009'))
     pel_g, pel2_g = pel, pel2; pel, pel2 = pal, pal2; roda(BOTAS); pel, pel2 = pel_g, pel2_g
     for l in "lr": anel_perna("dobra_c" + l, "calf_" + l, .02, .075, .012, cal)      # a calça para logo abaixo do joelho
-    roda(MANTO, None, "GO = np.array"); GS = GM[:7]; NS = normais(GS, False); NS *= np.sign((NS * (GS - GM.mean((0, 1)))).sum()); peca("ombreira", placa(GS, .010, 0), pal3, PM, True); H = []; rp = np.random.default_rng(12)
-    for s, n, c, r in ((6, 74, .085, .0085), (4.2, 64, .085, .0085), (2.4, 52, .080, .0085), (.9, 40, .070, .0080)):
+    roda(MANTO, None, "GO = np.array"); GS = GM[:7]; NS = normais(GS, False); NS *= np.sign((NS * (GS - GM.mean((0, 1)))).sum()); peca("ombreira", placa(GS, .010, 0), pal, PM, True); H = []; rp = np.random.default_rng(12)
+    for s, n, c, r in ((6, 66, .125, .0100), (4.2, 58, .120, .0100), (2.4, 48, .110, .0100), (.9, 38, .090, .0090)):
         for i in range(n):
             u = ((i + rp.uniform(.3, .7)) / n) * 48; a, b = min(int(s), 5), int(u); p = GS[a, b] * (1 - s + a) + GS[a + 1, b] * (s - a); nn = NS[a, b]; ds = un(un(GS[a + 1, b] - GS[a, b]) + V(0, 0, -.55)); q = rp.uniform(.80, 1.18) * c; H.append((*tubo([p - ds * .012, p + ds * q * .35 + nn * .012, p + ds * q * .75 + nn * .012, p + ds * q + nn * .006], [r, r, r * .8, .0015], 4, .6), int(rp.integers(0, 6)) // 2 if i % 7 else 2))
     peca("palhas", H, [pal, pal2, pal3], PM); gl = lambda f: V(math.cos(f) * .098, -.038 + math.sin(f) * .100, 1.612 + .022 * math.sin(f))
@@ -83,7 +83,7 @@ if VERAO:
     troca(FITAS, ("a = V(x, .130, 1.33)", "a = V(x, .150, 1.40)")); roda(FITAS)
 else:
     roda(BOTAS); roda(MANTO, None, "NL, NC = 8, 11")
-    NL, NC = 13, 13; OMB = lambda p: {"spine_03": .75, "clavicle_l": .25 * float(suave(-.12, .12, p[0])), "clavicle_r": .25 * float(1 - suave(-.12, .12, p[0]))}; COMP = .98
+    NL, NC = 13, 13; OMB = lambda p: {"spine_03": .75, "clavicle_l": .25 * float(suave(-.12, .12, p[0])), "clavicle_r": .25 * float(1 - suave(-.12, .12, p[0]))}; COMP = .86
     G = np.array([[elipse(g_, 1.455 - COMP * q, I(q, [0, .16, .45, 1], [.170, .205, .235, .285]), I(q, [0, .16, .45, 1], [.128, .162, .205, .275]), -.015) for g_ in np.linspace(12, 168, NC)] for q in np.linspace(0, 1, NL)])
     pano("costas", G, "spine_03", OMB, [1, .70, .14, .035, .012, .006, .004, .003, .002, .002, .001, .001, .001], folga=.026, vento=.50, bate=("tronco", "bracos", "pernas"), peso=2.6, dobra=.13, dentro=.25, inercia=.16)
     us = np.linspace(0, NC - 1, 97); rc = np.random.default_rng(21); rasgo = np.zeros(97)      # barra comida pelo tempo: tiras de comprimentos diferentes
@@ -93,7 +93,7 @@ else:
     roda(FITAS, "def fita", "H = []"); H = []; u_ = np.linspace(0, 1, 18)      # sobraram duas, amarradas no toco do chifre
     for k, (c, ab, y, g0) in enumerate(((.90, -.05, .52, .4), (.66, .06, .40, 2.0))):
         a = cz[25] + V(0, .012, -.012 * k); p = cubica(a, a + V(ab * .3, .14, -.02), a + V(ab * .8, y * .8, -c * .35), a + V(ab, y, -c * .78), 18); p[:, 1] += .050 * np.sin(u_ * 9 + g0) * u_; p[:, 2] += .040 * np.cos(u_ * 9 + g0) * u_; H.append(fita(p, .027, g0))
-    fios("fitas", H, [f1, f2, f3], osso="head", linhas=11, prende=(1, .35, .09, .040, .022, .014, .010, .008, .006, .005, .004), vento=1.15, peso=.45, dobra=.22, cai=.7, onda=.11, bate=("tronco", "pernas"), folga=.060, cabelo="fita"); peca("no_f", (*bola(cz[25], (.024, .022, .022), 9, 7), 0), f1, "head", True)
+    fios("fitas", H, [f1, f2, f3], osso="head", linhas=11, prende=(1, .35, .09, .040, .022, .014, .010, .008, .006, .005, .004), vento=.80, peso=.70, dobra=.12, cai=1.3, onda=.16, bate=("tronco", "pernas"), folga=.060, cabelo="fita"); peca("no_f", (*bola(cz[25], (.024, .022, .022), 9, 7), 0), f1, "head", True)
 # ---------------------------------------------------------------- arco: a mesma curva e o mesmo fio, em outro material
 roda(ARCO, None, "xs = np.linspace(-.36"); xs = np.linspace(-.36, .36, 49); rq = np.random.default_rng(5)
 def lam(s, w_, ws, cs_=(.014, .010, .002)):
@@ -117,5 +117,5 @@ else:      # partiu no braço de baixo e foi emendado: duas talas, corda em volt
     pt += lam(1, [.265, .30, .36, .44, .468, .480, .492, .54, .61, .640], [.016, .034, .050, .052, .049, .034, .047, .038, .017, .001]) + lam(-1, [.265, .30, .36, .385, .400, .415, .47, .505, .518, .532, .58, .61, .640], [.016, .034, .048, .048, .026, .047, .049, .044, .024, .040, .026, .017, .001])
     peca("arco", pt, [chi, cou2, aco, fio_, oss, cou2, rem], "lanca")
 osso_arma(q(.56, -.12), "lanca", "arma"); osso_arma(q(-.56, -.12), "lanca", "arma_b")
-if not VERAO: troca(ARCO, ('"solta_do_braco": ["barra_t"]', '"solta_do_braco": [], "cauda": {"costas": ["crouch", "crouch_down", "crouch_block", "crouch_hit", "crouch_punch", "crouch_kick", "gancho", "rola"]}'))
+if not VERAO: troca(ARCO, ('"solta_do_braco": ["barra_t"]', '"solta_do_braco": ["costas"], "cauda": {"costas": ["crouch_kick", "gancho", "knockdown"]}'))
 roda(ARCO, 'M.cfg["lanca"] = dict')
