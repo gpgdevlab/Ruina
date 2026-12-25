@@ -34,7 +34,7 @@ Morrowen, Hexagor, Quillon e Ogrum ainda usam os de `../animacao/remodelagem/ret
 
 A skin troca só a cor, então usa a mesma guia da roupa normal: `python desenha.py <guias> ../../assets/desenhos cassio:todas` refaz as do Cassio. As rampas são as do sprite (`VISUAIS` em `pxchar_<id>.py`; a do Hexagor está em `../animacao/hexagor/furtivo.py`).
 
-Exceção: as skins com modelo próprio (`PROPRIA` em `desenha.py`: `fossil`, `enxame`, `mare` e `hidra` do Hexagor as quatro do Kobar e as duas do Ilvar). Cada uma precisa do seu modelo (`<id>_<skin>.blend`) e ganha a sua guia; o `gera.sh` já separa.
+Exceção: as skins com modelo próprio (`PROPRIA` em `desenha.py`: `fossil`, `enxame`, `mare` e `hidra` do Hexagor, as quatro do Kobar, as duas do Ilvar, e `degelo` e `antes` da Crysse). Cada uma precisa do seu modelo (`<id>_<skin>.blend`) e ganha a sua guia; o `gera.sh` já separa.
 
 Na tela de fim o lutador fica da cor do céu e a skin sumiria. Por isso cada uma tem o seu detalhe-chave em `lutadores.py`: `ALMA_SKIN` guarda a cor de algumas peças, e `BANHO` mistura a cor da skin com a do céu em quem é feito de um material só.
 

@@ -122,7 +122,23 @@
    ],
    "provocacao": "Respire fundo. Vai ser a última respiração quente desta luta.",
    "resposta_ao_rei": "Então espere. Eu tenho o inverno inteiro.",
-   "casa": "lago"
+   "casa": "lago",
+   "skins": {
+    "degelo": {
+     "motivo": "Crysse deixou o gelo derreter um pouco, só para ver. Do lado que descongelou nasceu um galho, e ela esperou que ele morresse. Não morreu. Agora luta com metade da máscara no rosto e quer saber o que mais o inverno estava escondendo.",
+     "final": [
+      "O pilar de gelo racha no meio da praça, e o que sai de dentro é só água. Ela corre pelas runas, entra nas frestas da ruína, e de manhã há musgo em todas.",
+      "O resto da coroa cai sozinho, sem barulho. Crysse guarda o último cristal na sombra, embrulhado em folhas. Alguém ainda vai sentir falta do inverno."
+     ]
+    },
+    "antes": {
+     "motivo": "Antes da coroa e da máscara, Crysse guardava o portão da cidade nas noites de neve. Conhecia todo mundo pelo passo. Na noite em que o cristal rachou, as casas começaram a cair com gente dentro, e ela saiu com a glaive na mão e um pedido só: que parasse.",
+     "final": [
+      "O estilhaço cabe na palma e está frio. Ela pede que nada mais caia, e nada mais cai. O telhado para no ar. A neve também.",
+      "Pela manhã ela bate de porta em porta. Ninguém atende, ninguém envelhece, ninguém se machuca. Crysse fecha o casaco, senta no portão e espera que acordem."
+     ]
+    }
+   }
   },
   "QUILLON": {
    "motivo": "Quillon foi montado pelos relojoeiros da cidade para duelar nas cerimônias do cristal. Quando a cidade caiu, sua corda acabou, até que um estilhaço se encaixou no peito e virou um coração-rubi. Agora cada luta dá corda à chave das suas costas: se parar de lutar, ele para de vez.",

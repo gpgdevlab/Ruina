@@ -12,7 +12,9 @@ A = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(A, 
 import pixelB_style as ST, pixelB_pack as PK
 cid, ren, sai = sys.argv[1:4]; OP = dict(a.split("=", 1) for a in sys.argv[4:]); PX = importlib.import_module("pxchar_" + cid); SK = OP.get("skin"); VIS = OP.get("vis", "normal"); EXTRAS = ("gancho", "passinho", "rola")
 def props():
-    fonte = open(os.path.join(A, "..", "novos_20_12", f"golpes_{cid}.py")).read(); i = fonte.find("\nPROPS ="); return eval(fonte[i + 8:].split("\n")[0]) if i >= 0 else {}
+    f = os.path.join(A, "..", "novos_20_12", f"golpes_{cid}.py")
+    if not os.path.exists(f): return None      # lutador mais antigo: as skins copiam os eventos da folha normal
+    fonte = open(f).read(); i = fonte.find("\nPROPS ="); return eval(fonte[i + 8:].split("\n")[0]) if i >= 0 else {}
 def pinta(x):
     raw, png = x; d = ST.load_raw(raw); cats = PX.visual(VIS)
     for c in cats: c["pal_a"] = np.array(c["pal"], np.float32); c["line_a"] = np.array(c["line"], np.float32); c["nb"] = len(c["pal"])
@@ -41,7 +43,7 @@ if __name__ == "__main__":
         js = monta(ren, nome, acoes, tmp); D = js["animacoes"]
         for a in acoes:
             for k in ("chao", "origem_zero"): D[a].pop(k, None)
-            D[a].update(PR.get(a, {}))
+            D[a].update(PR.get(a, {}) if PR is not None else {k: v for k, v in velho[a].items() if k not in ("quadros", "chao", "origem_zero")} if SK else {})
             if SK:
                 assert len(velho[a]["quadros"]) == len(D[a]["quadros"]), a
                 for q, v in zip(D[a]["quadros"], velho[a]["quadros"]): q["ossos"] = v["ossos"]

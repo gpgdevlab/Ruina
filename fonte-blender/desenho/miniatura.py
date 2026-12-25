@@ -74,7 +74,7 @@ def desenha(g, i, n):
         a = m == k
         if a.sum() > 12: lo, hi = np.percentile(fr[a], (12, 92)); al_ = np.clip((fr[a] - lo) / max(.18, hi - lo), 0, 1); fr[a] = fr[a] * .35 + (.10 + .80 * al_) * .65
     t = np.digitize(fr, (.24, .50, .78) if perfil else (.25, .47, .73)); rosto = np.isin(m, [k for k, x in enumerate(nm) if x in E.ROSTO]); t = np.where(rosto, np.maximum(t, 1), t)
-    for x in UMA.get(i.split("_")[0], ()): k = [j for j, y in enumerate(nm) if y == x]; m = np.where(np.isin(m, k), k[0], m); sub = np.where(np.isin(sub, k), k[0], sub)
+    for x in UMA.get(i.split("_")[0], ()): k = [j for j, y in enumerate(nm) if y == x]; m, sub = (np.where(np.isin(q, k), k[0], q) if k else q for q in (m, sub))
     if i == "vespera": t = np.where(np.isin(m, [k for k, x in enumerate(nm) if x and x.startswith("penugem")]), np.maximum(t, 2), t)      # penugem é branca: antena na sombra sumia no fundo
     c = limpa(np.where(al, m * 4 + t, -1), np.ones_like(al)); m, t = np.where(c >= 0, c // 4, 0), c % 4
     prof = np.median(blocos(P, n), 2); out = np.zeros((n, n, 4), np.uint8)

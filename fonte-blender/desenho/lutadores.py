@@ -47,7 +47,7 @@ COR_ANTIGA = {"ysolde": {"gibao": ("tecido",)}, "morrowen": {"adereco": ("casca"
 # na tela de fim a skin também guarda a cor destas peças, senão ficaria igual à roupa normal
 ALMA_SKIN = {
     ("ysolde", "futurista"): ("penacho", "ouro", "ouro_n"), ("ysolde", "vitral"): ("penacho", "aco_c"), ("morrowen", "futurista"): ("adereco", "cogumelo"), ("morrowen", "lua_fria"): ("adereco", "cogumelo"),
-    ("calyx", "futurista"): ("cabelo",), ("ogrum", "futurista"): ("ferro", "coluna"), ("ogrum", "marmore"): ("ferro",), ("crysse", "futurista"): ("mascara_n",), ("crysse", "degelo"): ("tecido",),
+    ("calyx", "futurista"): ("cabelo",), ("ogrum", "futurista"): ("ferro", "coluna"), ("ogrum", "marmore"): ("ferro",), ("crysse", "futurista"): ("mascara_n",), ("crysse", "degelo"): ("flor", "flor_c", "folha", "boca"), ("crysse", "antes"): ("iris", "bordado", "pelo_c", "boca"),
     ("quillon", "futurista"): ("engrenagem", "engrenagem_n"), ("thallow", "futurista"): ("porcelana",), ("thallow", "tesouro"): ("porcelana",), ("odrane", "futurista"): ("coral", "alga"), ("odrane", "fossa"): ("coral", "alga"),
     ("vessra", "futurista"): ("lenco",), ("vessra", "noite_dunas"): ("lenco",), ("varko", "futurista"): ("pano", "forro"), ("varko", "propria"): ("pano", "forro"), ("sael", "futurista"): ("la",), ("sael", "propria"): ("agua",),
     ("cassio", "futurista"): ("gravata", "forro"), ("cassio", "propria"): ("gravata", "forro"), ("thor", "futurista"): ("barra",), ("thor", "propria"): ("cabelo", "barba", "sobrancelha"),

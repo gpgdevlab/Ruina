@@ -5,7 +5,7 @@ class_name Skins
 ##   res://assets/<id>/pixel/skins/<skin>/<id>_N.png   (rects, origens, ossos e eventos vêm do <id>.json normal)
 ## Por isso a skin não muda nada da luta (alcances, caixas, tempos) e só a página escolhida vai para a memória.
 ## Exceção: folhas próprias da skin, com os ossos e eventos copiados da normal (o golpe continua igual):
-##   skins/<skin>/<id>_bicho.json   troca só as ações que tiver (VARKO vira outro animal em cada skin; HEXAGOR troca o robô inteiro; KOBAR, a roupa, o cabelo e a lança; ILVAR, a roupa, a máscara e o arco)
+##   skins/<skin>/<id>_bicho.json   troca só as ações que tiver (VARKO vira outro animal em cada skin; HEXAGOR troca o robô inteiro; KOBAR, a roupa, o cabelo e a lança; ILVAR, a roupa, a máscara e o arco; CRYSSE no degelo e antes do gelo, a roupa, o rosto e a glaive)
 ##   skins/<skin>/<nome>.json       no lugar de extra/<nome>.json, para quem pedir por extra()
 ## Índice 0 = roupa normal. A escolha é feita na tela de seleção (P1: K; P2: Num 2) e fica em Skins.p1 / Skins.p2.
 ## Teste pela linha de comando: -- --skins=1,2  (P1, P2; índice ou id da skin, ex. --skins=futurista,vitral)
@@ -17,7 +17,7 @@ const LISTA := {
 	"GRAEL": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["trovao", "DOBRE DE TROVÃO"]],
 	"VESPERA": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["aurora", "ASAS DA AURORA"]],
 	"OGRUM": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["forja_apagada", "FORJA APAGADA"], ["marmore", "MÁRMORE E OURO"]],
-	"CRYSSE": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["degelo", "DEGELO"]],
+	"CRYSSE": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["degelo", "DEGELO"], ["antes", "ANTES DO GELO"]],
 	"QUILLON": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["ebano", "ÉBANO E MADREPÉROLA"]],
 	"THALLOW": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["tesouro", "TESOURO ROUBADO"]],
 	"ODRANE": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["fossa", "LUZ DA FOSSA"]],

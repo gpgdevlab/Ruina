@@ -241,6 +241,11 @@ const DADOS := {
 		"cor_escura": Color(0.07, 0.12, 0.32), # azul-marinho
 		"tom_alt": Color(1.08, 0.86, 0.86),
 		"especiais": ESP_CRYSSE,
+		# as duas têm modelo próprio (remodelagem/crysse_skins.py); aqui, a cor da luz, o título e o nome dos especiais
+		"skins": {
+			"degelo": {"cor": Color(0.74, 0.97, 0.86), "titulo": "A Senhora do Degelo", "especiais": {"joia": "Última Geada", "inverno": "Inverno que Passa"}},
+			"antes": {"cor": Color(0.9, 0.95, 1.0), "titulo": "A Guardiã do Portão", "especiais": {"joia": "Primeiro Floco", "inverno": "A Noite do Cristal"}},
+		},
 		"fx_vitoria": "geada_nevasca",
 		"golpes": {       # a lâmina da glaive é que corta: vai bem mais longe que a mão, então volta mais devagar. Na rasteira ela varre junto da mão
 			"direto": {"ossos": ["arma"], "raio": 0.05, "dano": 68.0, "recup": 0.42, "prep_min": 17}, "chute_alto": {"ossos": ["arma"], "raio": 0.05, "dano": 90.0, "recup": 0.38, "prep_min": 14},

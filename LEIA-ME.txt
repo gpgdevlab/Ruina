@@ -67,7 +67,7 @@ ESPECIAIS (cada lutador tem dois; os comandos valem olhando para a direita, do o
 - Grael: Badalada do Silêncio (corte + soco) cúpula que empurra e cala os especiais | Sino Emborcado (baixo-baixo + chute) onda baixa em volta.
 - Vespera: Voo para a Chama (meia-lua frente + chute, também no ar) mergulho | Luz Falsa (meia-lua trás + soco) lanterna de mariposas.
 - Ogrum: Três Golpes de Forja (meia-lua trás + soco, de perto) agarrão | Pele de Basalto (meia-lua trás + chute) armadura com revide.
-- Crysse: Joia de Inverno (meia-lua frente + soco) floco lento que congela | Inverno Sem Fim (baixo-baixo + chute) gelo corre no chão.
+- Crysse: Joia de Inverno (meia-lua frente + soco) floco lento que congela | Inverno Sem Fim (baixo-baixo + chute) gelo corre no chão. As skins Degelo e Antes do Gelo trocam a roupa, o rosto e a glaive (os golpes são os mesmos).
 - Quillon: Saudação, Reverência, Golpe (meia-lua trás + soco, depois soco, soco) | Mola Real (baixo-baixo + soco) salto por cima.
 - Thallow: Passo do Ladrão (meia-lua frente + chute) surge nas costas e rouba força | Bolso Sem Fundo (meia-lua trás + soco) engole e devolve projéteis.
 - Odrane: Mergulho no Abismo (baixo-baixo + chute) avança por baixo do chão | Âncora de Ecos (meia-lua frente + soco) puxa de longe.
