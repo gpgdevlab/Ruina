@@ -79,6 +79,22 @@ Mesmos 24 confrontos, 6 rounds cada, CPU contra CPU, antes e depois.
 
 A CPU quase nunca espera um repelir para castigar, então o torneio não diz se ele está forte demais: isso só gente jogando mostra.
 
+## Equilíbrio com os 26 lutadores
+Torneio novo com Kobar, Ilvar e Zahrak: 325 confrontos, 8 rounds cada (metade de cada lado), 2600 rounds.
+
+- Diferença de vitórias entre lutadores (desvio): **3,7**. Só a sorte, com 200 rounds por lutador, já dá uns 3,5: quase todos
+  estão iguais dentro do que dá para medir.
+- Fora da curva: Kessa 58%, Roma 42%, Kobar 41%. Cada um lutou mais 200 rounds com sementes novas antes de mudar algo.
+- Varko (55%) e Morrowen (46%) também foram conferidos: 50% e 47%. Era sorte, ficaram como estavam.
+
+| Lutador | O que mudou | Confirmação antes | Depois |
+|---|---|---|---|
+| Kobar | vida 940 → 980, jab 36 → 40, soco baixo 34 → 37; sem a lança, 32 → 35 e 32 → 34 | 41% | 49% |
+| Roma | soco forte: preparo 17 → 15 quadros, recolhe em 0,31 s (era 0,34); chute: preparo 14 → 13 | 45% | 50% |
+| Kessa | Dardo 84 → 76, Corrente 70 → 62, chute alto 100 → 96 | 57% | 50% |
+
+Margem de cada porcentagem: uns 7 pontos. Só estes três foram medidos de novo, cada um contra todos os outros.
+
 ## Estilos
 
 | Estilo | Quem usa | A regra só dele |
