@@ -15,7 +15,7 @@ Para Windows 64 bits, sem instalar nada:
 ## O que tem no jogo
 - **26 lutadores**, cada um com dois golpes especiais próprios, e um chefe final
 - **13 estilos de luta**, do boxe à capoeira, à lança e à corrente, cada um com as suas sequências e a sua vantagem
-- **Pelo menos três roupas por lutador.** No Varko e no Hexagor, algumas trocam até o bicho ou o robô inteiro; no Kobar, a roupa, o cabelo e a lança; no Ilvar, a roupa, a máscara e o arco; na Crysse, o rosto, a roupa e a glaive. A luta continua igual
+- **Pelo menos três roupas por lutador.** No Varko e no Hexagor, algumas trocam até o bicho ou o robô inteiro; no Kobar, a roupa, o cabelo e a lança; no Ilvar, a roupa, a máscara e o arco; na Crysse, o rosto, a roupa e a glaive; no Zahrak, a máscara, a roupa e o balde. A luta continua igual
 - **24 cenários** animados, escolhidos num mapa com 6 planetas
 - **Especial com recarga curta:** o mesmo golpe leva 2 segundos para voltar, e o outro continua livre. As fichas embaixo da barra de defesa mostram quando
 - **Luz própria:** olhos, runas, lava e armas brilham em cenário escuro, e os especiais iluminam o chão e quem está perto

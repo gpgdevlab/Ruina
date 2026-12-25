@@ -410,7 +410,23 @@
    ],
    "provocacao": "Eu bebo por último. Você cai primeiro.",
    "resposta_ao_rei": "A água não é sua, Rei. Nem minha. Eu só fico na porta.",
-   "casa": "marpedra"
+   "casa": "marpedra",
+   "skins": {
+    "cheia": {
+     "motivo": "Na noite em que o cristal rachou, o poço de Zahrak não secou: subiu. A água passou da boca, da porta e do telhado, e a aldeia inteira remou para longe. Ele ficou, de máscara inteira e manto encharcado, tirando a cheia de dentro de casa um balde por vez.",
+     "final": [
+      "Zahrak desce o balde no buraco onde ficava o cristal e, desta vez, ele não puxa de volta. Vira. A água da aldeia inteira cai lá dentro, sem fazer barulho no fundo.",
+      "Quando os barcos voltam, as ruas estão secas e o poço está no lugar, cheio até a marca antiga. Ele conta quem desembarca. Falta tirar o manto, que nunca mais secou."
+     ]
+    },
+    "seco": {
+     "motivo": "Zahrak dormiu uma noite só. Quando acordou, o poço tinha virado areia e a aldeia já tinha ido embora. A máscara ele mesmo quebrou, contra a pedra da boca. Continua descendo o balde furado toda noite, e toda noite ele sobe vazio.",
+     "final": [
+      "No buraco onde ficava o cristal não há água. Zahrak desce o balde assim mesmo, por costume. Ele sobe vazio, e no furo do fundo tem uma coisa verde, do tamanho de uma unha.",
+      "Ele planta o broto na boca do poço e senta do lado, na sombra que ainda não existe. De manhã a areia em volta está escura. Está molhada."
+     ]
+    }
+   }
   }
  },
  "rivalidades": [

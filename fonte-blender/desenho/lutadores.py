@@ -51,7 +51,7 @@ ALMA_SKIN = {
     ("quillon", "futurista"): ("engrenagem", "engrenagem_n"), ("thallow", "futurista"): ("porcelana",), ("thallow", "tesouro"): ("porcelana",), ("odrane", "futurista"): ("coral", "alga"), ("odrane", "fossa"): ("coral", "alga"),
     ("vessra", "futurista"): ("lenco",), ("vessra", "noite_dunas"): ("lenco",), ("varko", "futurista"): ("pano", "forro"), ("varko", "propria"): ("pano", "forro"), ("sael", "futurista"): ("la",), ("sael", "propria"): ("agua",),
     ("cassio", "futurista"): ("gravata", "forro"), ("cassio", "propria"): ("gravata", "forro"), ("thor", "futurista"): ("barra",), ("thor", "propria"): ("cabelo", "barba", "sobrancelha"),
-    ("kobar", "futurista"): ("jaqueta_e",), ("kobar", "pescador"): ("corda",), ("kobar", "manto"): ("linha", "lamina"), ("kobar", "gelo"): ("lamina", "lente"), ("ilvar", "verao"): ("tinta", "folha", "palha_c"), ("ilvar", "amanha"): ("remendo",),
+    ("kobar", "futurista"): ("jaqueta_e",), ("kobar", "pescador"): ("corda",), ("kobar", "manto"): ("linha", "lamina"), ("kobar", "gelo"): ("lamina", "lente"), ("ilvar", "verao"): ("tinta", "folha", "palha_c"), ("ilvar", "amanha"): ("remendo",), ("zahrak", "cheia"): ("veste", "onda", "escuro"), ("zahrak", "seco"): ("barba", "trapo_c"),
 }
 # quem é feito de um material só não tem detalhe para guardar: a cor da skin entra misturada com a do céu
 BANHO = {

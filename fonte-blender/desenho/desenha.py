@@ -11,7 +11,7 @@ def rampas(i, skin=None):
     if i == "hexagor": f = importlib.import_module("furtivo"); return {**base, **{n: f._r(h) for n, h in f.CORES.items()}}      # a dele é pintada por fora do VISUAIS
     return {c["nome"]: [tuple(p) for p in c["pal"]] for c in m.visual(skin)}
 FORMAS = ("fossil", "enxame", "mare", "hidra")
-PROPRIA = {"hexagor": FORMAS, "kobar": ("futurista", "pescador", "manto", "gelo"), "ilvar": ("verao", "amanha"), "crysse": ("degelo", "antes")}      # skins com modelo próprio: cada uma tem a sua guia, <id>_<skin>.npz
+PROPRIA = {"hexagor": FORMAS, "kobar": ("futurista", "pescador", "manto", "gelo"), "ilvar": ("verao", "amanha"), "crysse": ("degelo", "antes"), "zahrak": ("cheia", "seco")}      # skins com modelo próprio: cada uma tem a sua guia, <id>_<skin>.npz
 def guia_de(i, skin): return f"{i}_{skin}" if skin in PROPRIA.get(i, ()) else i
 def skins(i): return ["furtivo", *FORMAS] if i == "hexagor" else list(importlib.import_module("pxchar_" + i).VISUAIS)
 def desenha(i, skin, G, O):

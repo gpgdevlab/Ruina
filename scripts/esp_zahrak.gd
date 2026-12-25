@@ -11,6 +11,9 @@ const PEDRA := [Color8(96, 84, 82), Color8(168, 152, 138), Color8(232, 218, 194)
 const BARRO := [Color8(52, 34, 24), Color8(150, 112, 72), Color8(214, 178, 120)]
 
 static func cor(l: Lutador) -> Color: return Skins.cor(l, COR[2])
+## na roupa Poço Seco o que sai do chão é areia, e o som acompanha
+static func som(l: Lutador, nome: String, x: float) -> void:
+	Som.esp(l, nome + ("_seco" if Skins.id_de(l.jogador, l.personagem) == "seco" else ""), 0.0, 0.03, x)
 
 # ================================================================ o poço
 class Poco extends Projetil:
@@ -51,16 +54,16 @@ class Poco extends Projetil:
 		if fase != "seca" and (not _round_valendo() or (_dono_golpeado() and fase != "sobe")): _seca()
 		match fase:
 			"corre":
-				if t_fase >= (CORRE if longe > 4.0 else 0.0): _muda("abre"); Som.esp(dono, "zahrak_poco_abre", 0.0, 0.03, position.x)
+				if t_fase >= (CORRE if longe > 4.0 else 0.0): _muda("abre"); EspZahrak.som(dono, "zahrak_poco_abre", position.x)
 			"abre":
 				k = clampf(t_fase / ABRE, 0.0, 1.0)
 				if k >= 1.0: _muda("espera_pe")
 			"espera_pe":
-				if _pisou(): _muda("aviso"); Som.esp(dono, "zahrak_poco_aviso", 0.0, 0.03, position.x)
+				if _pisou(): _muda("aviso"); EspZahrak.som(dono, "zahrak_poco_aviso", position.x)
 				elif t_fase >= float(esp["dura"]): _seca()
 			"aviso":
 				if t_fase >= float(esp["aviso"]):
-					_muda("sobe"); z_index = 12; Som.esp(dono, "zahrak_poco_sobe", 0.0, 0.03, position.x)
+					_muda("sobe"); z_index = 12; EspZahrak.som(dono, "zahrak_poco_sobe", position.x)
 					var m = (dono as Lutador).main_ref
 					if m: m.tremor = maxf(m.tremor, 0.16); m.tremor_forca = maxi(m.tremor_forca, 1)
 			"sobe":
@@ -73,7 +76,7 @@ class Poco extends Projetil:
 	func _seca() -> void:
 		if fase == "seca": return
 		var estava := fase; _muda("seca")
-		if estava != "sobe": Som.esp(dono, "zahrak_poco_fim", 0.0, 0.03, position.x)
+		if estava != "sobe": EspZahrak.som(dono, "zahrak_poco_fim", position.x)
 
 	func apos_acerto(_alvo: Node2D) -> void: pegou = true
 	func explodir(_com_fx := true) -> void: _seca()
@@ -109,7 +112,7 @@ class Poco extends Projetil:
 
 	## o jorro: sete jatos pontudos que se abrem em leque, cada um com a sua altura e a sua hora de cair
 	func _coluna(claro: Color) -> void:
-		var kk := t_fase / COLUNA; var q := int(t_fase * 24.0); var fundo := c.darkened(0.42)
+		var kk := t_fase / COLUNA; var q := int(t_fase * 24.0); var fundo := c.darkened(0.42); var brilho := claro.lightened(0.5)
 		for passo_ in 3:         # contorno escuro, água e veio claro, nessa ordem, para os jatos virarem uma massa só
 			for i in 7:
 				var lado := (i - 3) / 3.0; var forca := 1.0 - 0.5 * absf(lado) + 0.16 * FxEsp.h(i + 60); var fim := 1.0 - 0.18 * absf(lado)
@@ -119,13 +122,13 @@ class Poco extends Projetil:
 					var f := y / alto; var x := lado * (9.0 + 30.0 * f * f) + roundf(1.5 * sin(y * 0.13 - q * 1.1 + i)); var w := roundf(lerpf(7.0, 1.0, f * f))
 					if passo_ == 0: FxEsp.r(self, x - w - 1.0, -y - 4.0, w * 2.0 + 2.0, 4.0, fundo)
 					elif passo_ == 1: FxEsp.r(self, x - w, -y - 3.0, w * 2.0, 3.0, c if f < 0.7 else claro)
-					elif int(y / 3.0 - q * 2 + i * 2) % 6 in [0, 1, 2]: FxEsp.r(self, x - w * 0.5, -y - 3.0, 2.0, 3.0, COR[3] if i % 2 else claro)
+					elif int(y / 3.0 - q * 2 + i * 2) % 6 in [0, 1, 2]: FxEsp.r(self, x - w * 0.5, -y - 3.0, 2.0, 3.0, brilho if i % 2 else claro)
 					y += 3.0
 		for i in 9:              # espuma rasteira em volta da boca
-			var d := (FxEsp.h(i + 80) - 0.5) * 2.0; FxEsp.r(self, d * (16.0 + 22.0 * minf(1.0, kk * 2.0)) - 2.0, -2.0 - 5.0 * FxEsp.h(i + q % 5), 4.0, 2.0, COR[3] if i % 2 else claro)
+			var d := (FxEsp.h(i + 80) - 0.5) * 2.0; FxEsp.r(self, d * (16.0 + 22.0 * minf(1.0, kk * 2.0)) - 2.0, -2.0 - 5.0 * FxEsp.h(i + q % 5), 4.0, 2.0, brilho if i % 2 else claro)
 		for i in 12:
 			var vx := (FxEsp.h(i + 20) - 0.5) * 150.0; var vy := 150.0 + 130.0 * FxEsp.h(i + 40); var yy := -vy * t_fase * 1.4 + 520.0 * t_fase * t_fase
-			if yy < 2.0: FxEsp.r(self, vx * t_fase, yy, 2.0, 2.0, claro if i % 3 else COR[3])
+			if yy < 2.0: FxEsp.r(self, vx * t_fase, yy, 2.0, 2.0, claro if i % 3 else brilho)
 
 # ================================================================ o rastro da roda: a água que o balde vai soltando
 class Rastro extends Node2D:
@@ -180,7 +183,7 @@ static func passo(l: Lutador, _dt: float) -> int:
 		for lado in [false, true]: var r := Rastro.new(); r.l = l; r.atras = lado; Especiais._pai(l).add_child(r)
 	if ef["fase"] == "gira":
 		var volta := int((q - 3.0) / 6.0); var fim := 9.0 if l.forca_esp == "fraco" else 15.0
-		if volta != int(ef["volta"]) and q < fim: ef["volta"] = volta; l.ja_acertou = false; Som.esp(l, "zahrak_roda_volta")
+		if volta != int(ef["volta"]) and q < fim: ef["volta"] = volta; l.ja_acertou = false; som(l, "zahrak_roda_volta", l.position.x)
 		if q >= fim:
 			ef["fase"] = "guarda"; l.boneco.t = 15.4 / l.boneco.fps
 		else:
@@ -216,7 +219,7 @@ static func desenhar(ci: CanvasItem, nome: String, t: float, p: Dictionary, k: f
 				var vx := (FxEsp.h(i) - 0.5) * 190.0; var y := -(60.0 + 90.0 * FxEsp.h(i + 5)) * t + 420.0 * t * t
 				if y < 0.0: FxEsp.r(ci, vx * t, y, 2.0, 2.0, claro if i % 3 == 0 else BARRO[1 + i % 2])
 		"zahrak_quebra":   # o elo corta o projétil: estrela curta e lascas
-			FxEsp.brilho(ci, Vector2.ZERO, int(12.0 * (1.0 - k)), c, COR[3])
+			FxEsp.brilho(ci, Vector2.ZERO, int(12.0 * (1.0 - k)), c, claro.lightened(0.5))
 			for i in 8:
 				var d := Vector2.from_angle(i * 0.785 + 0.2); FxEsp.lin(ci, d * (4.0 + 18.0 * k), d * (4.0 + 18.0 * k + 5.0 * (1.0 - k)), claro if i % 2 else c, 1)
 

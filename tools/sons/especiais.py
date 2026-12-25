@@ -603,6 +603,17 @@ def _(r): return [(areia(r, .5, .2, .2, 1200), .7), (bolhas(r, .4, 6, 140, 400),
 @e("zahrak/zahrak_roda", -17)
 def _(r): return [(corrente(r, .4, 60, 2400), .8), (vento(r, .3, 300, 1600, 600, 1, .3), .6)]
 for _n in ("solta", "volta"): e(f"zahrak/zahrak_roda_{_n}", -15)(lambda r, n=_n: [(vento(r, .4, 260, 1500 if n == "solta" else 1800, 320, 1.1, .5, .22, .8), 1), (corrente(r, .4, 48, 2200), .55), (respingo(r), .12, .1)])
+# na roupa Poço Seco sobe areia em vez de água
+@e("zahrak/zahrak_poco_abre_seco", -16)
+def _(r): return [(pedra(r, .6, .8, .6), .7), (areia(r, .6, .25, .25, 1300), .8)]
+@e("zahrak/zahrak_poco_aviso_seco", -14.5)
+def _(r): return [(areia(r, .3, .22, .16, 1700), .9), (sobe(r, .24, -10), .35), (baque(r, 80, 45, .1, .2), .5)]
+@e("zahrak/zahrak_poco_sobe_seco", -11.5)
+def _(r): return [(areia(r, .8, .12, .3, 2600), 1), (vento(r, .6, 220, 1900, 500, 1, .15, .1, .8), .8), (pedra(r, .4, .9, .6), .5, .05), (boom(r, -4, .9), .75)]
+@e("zahrak/zahrak_poco_fim_seco", -21)
+def _(r): return [(areia(r, .7, .15, .3, 1000), .9)]
+@e("zahrak/zahrak_roda_volta_seco", -15)
+def _(r): return [(vento(r, .4, 260, 1700, 320, 1.1, .5, .22, .8), .9), (corrente(r, .4, 38, 1500), .7), (areia(r, .35, .2, .16, 2800), .3, .08)]
 @e("zahrak/zahrak_roda_acerta", -12.5)
 def _(r): return [(metal(r, 240, .4, .8), .55), (soco(r, .8, .8), .9), (corrente(r, .25, 50, 2300), .4), (respingo(r), .25)]
 @e("zahrak/zahrak_roda_quebra", -14)

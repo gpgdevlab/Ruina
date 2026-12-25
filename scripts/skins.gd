@@ -35,7 +35,7 @@ const LISTA := {
 	"THOR": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "INVERNO LONGO"]],
 	"KOBAR": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["pescador", "ARPOADOR"], ["manto", "MANTO DO REINO"], ["gelo", "TRAVESSIA NO GELO"]],
 	"ILVAR": [["normal", "NORMAL"], ["verao", "CAÇADOR DE VERÃO"], ["amanha", "O DE AMANHÃ"]],
-	"ZAHRAK": [["normal", "NORMAL"]],
+	"ZAHRAK": [["normal", "NORMAL"], ["cheia", "GUARDIÃO DA CHEIA"], ["seco", "POÇO SECO"]],
 	"HEXAGOR": [["normal", "NORMAL"], ["furtivo", "MODO FURTIVO"], ["fossil", "FÓSSIL"], ["enxame", "ENXAME"], ["mare", "MARÉ"], ["hidra", "HIDRA"]],
 }
 
