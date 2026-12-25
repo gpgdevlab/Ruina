@@ -8,7 +8,7 @@
     {"id": "ossara", "nome": "OSSARA", "cor": "e58a1f", "frase": "O MUNDO DAS DUNAS, ONDE O MAR SECOU",
      "mapa": [164, 160], "raio": 27, "raio_grande": 68, "inclina": 12, "tomba": 12, "giro": 7,
      "ar": "ffc46a", "palcos": {
-       "dunas": {"lon": -45, "lat": 2}, "salao": {"lon": 5, "lat": 34}, "tempestade": {"lon": 52, "lat": -6}}},
+       "dunas": {"lon": -45, "lat": 2}, "salao": {"lon": 5, "lat": 34}, "marpedra": {"lon": -12, "lat": -24}, "tempestade": {"lon": 52, "lat": -6}}},
     {"id": "karvan", "nome": "KARVAN", "cor": "cf3b26", "frase": "TERRA VERMELHA À SOMBRA DA FROTA",
      "mapa": [238, 106], "raio": 22, "raio_grande": 56, "inclina": 17, "tomba": -16, "giro": 11, "anel": [1.36, 1.78],
      "ar": "ff7a52", "palcos": {

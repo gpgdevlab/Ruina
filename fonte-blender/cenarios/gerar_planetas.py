@@ -103,6 +103,7 @@ def ossara(d, p, lon, lat, r):
     mar = dist(p, *onde(d, "dunas")) + (r.fbm(p + 5, 5) - 0.5) * 50; t[mar < 27] = 4; t[(mar >= 27) & (mar < 30)] = 5    # o fundo do mar que secou
     t[(mar < 27) & (r.crista(p + 3, 9, 2) > 0.90)] = 5; alt = np.where(mar < 27, rel * 0.5, alt)
     s = dist(p, *onde(d, "salao")); t[(s > 6) & (s < 7.6)] = 3; t[s < 2.2] = 12
+    v = dist(p, *onde(d, "marpedra")) + (r.fbm(p + 9, 6) - 0.5) * 10; on = np.sin(lat * 60 + 5 * r.fbm(p + 2, 5)); t[v < 15] = 4; t[(v < 14) & (on > 0.35)] = 5; alt = np.where(v < 14, rel * 0.5 + on * 0.07, alt)      # as ondas de pedra
     return t, alt, (espiral(p, *onde(d, "tempestade"), 1.15, 30) > 0.34) * 1.0
 
 

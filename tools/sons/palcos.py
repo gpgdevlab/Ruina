@@ -138,6 +138,16 @@ def _(r, d): return soma((par(lambda: baixa(ruido(d, r, 1.6), 130) * lento(d, r,
 def _(c, r):
     c.poe(toca([(0, 38, 5, 84), (0, 45, 5, 78), (2.6, 39, 2.4, 80), (5, 38, 4, 84), (5, 50, 4, 70)], 52, d=9, cauda=2), .55, 8, 0, .72, 6); c.poe(toca([(0, 45, 3, 78), (2.4, 46, 2, 80), (4.4, 45, 4, 80), (4.4, 38, 4, 80)], 52, d=8, cauda=2), .45, 32, .3, .78, 6)      # vozes atrás da parede
     c.espalha(5, lambda r: fio_de_areia(r, r.uniform(1.8, 3.5)), (.25, .5), longe=(.1, .4), t60=4); c.espalha(3, lambda r: soma((pedra(r, .8, 1, 1.4), 1), (geme(r, 1.6), .4)), (.4, .6), longe=(.6, .8), t60=5); c.espalha(5, lambda r: pingos(r, .5, 5, 1500, 4500, .01, .03), (.12, .25), t60=5)
+@leito("marpedra", 32)
+def _(r, d):   # o mar que se ouve com o ouvido numa concha: ondas abafadas, sem agudo nenhum, e o oco soando
+    x = np.zeros((N(d), 2))
+    for i in range(5):
+        o = baixa(onda_mar(r, 9.0, .9), 420) * r.uniform(.6, 1); k = (N(i * d / 5 + r.uniform(-.6, .6)) + np.arange(len(o))) % N(d); np.add.at(x, k, lado(o, r.uniform(-.6, .6)))
+    return soma((norma(x), .95), (par(lambda: banda(ruido(d, r, 1.2), 240, 520) * lento(d, r, .15, .4, 1)), .3), (brisa(r, d, 130, 620, 2.2, .7, .4, .2, .3, .1), .3))
+@vida("marpedra", 48)
+def _(c, r):   # a pedra estala, a madeira do barco range, e o bicho ainda canta bem longe
+    c.poe(baleia(r, 4.2, 92), .34, 12, .5, .9, 7); c.poe(baleia(r, 3.4, 118), .24, 35, -.7, .9, 7)
+    c.espalha(5, lambda r: rangido(r, 1.4, 30, .3), (.14, .26), longe=(.35, .6)); c.espalha(5, lambda r: pedra(r, .7, 1, 1.3), (.16, .32), longe=(.3, .6), t60=3); c.espalha(4, lambda r: pingos(r, .6, 4, 900, 2600, .02, .04), (.10, .2), longe=(.2, .5), t60=4); c.espalha(3, lambda r: fio_de_areia(r, 2.4), (.12, .22), longe=(.2, .4))
 @leito("tempestade", 32)
 def _(r, d): return soma((brisa(r, d, 90, 1000, 2, .85, 1.0, .15, .9), 1.1), (par(lambda: banda(ruido(d, r), 2300, 8500) * lento(d, r, .6, .15, .9)), .45), (par(lambda: baixa(ruido(d, r, 1.5), 110) * lento(d, r, .4, .4, 1)), 1), (assobio(r, d, 420, 1000, 9), .25))
 @vida("tempestade", 44)
