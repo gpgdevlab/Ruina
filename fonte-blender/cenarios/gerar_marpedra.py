@@ -19,6 +19,19 @@ P = Palco(sys.argv[1], "marpedra", "O MAR PETRIFICADO", 24, [82, 150, 154], [255
 CH = -73
 
 
+def campo(pts, passo=1.0, folga=70):
+    """distância com sinal até um contorno fechado, numa grade que o traçado de raios consulta"""
+    pts = np.asarray(pts, float); x0, y0 = pts.min(0) - folga; x1, y1 = pts.max(0) + folga; gx, gy = np.meshgrid(np.arange(x0, x1, passo), np.arange(y0, y1, passo)); D = np.full(gx.shape, 1e9)
+    for i in range(len(pts)):
+        a, b = pts[i], pts[(i + 1) % len(pts)]; ab = b - a; t = np.clip(((gx - a[0]) * ab[0] + (gy - a[1]) * ab[1]) / max(ab @ ab, 1e-9), 0, 1); D = np.minimum(D, np.hypot(gx - a[0] - ab[0] * t, gy - a[1] - ab[1] * t))
+    D = np.where(poligono(gx, gy, pts), -D, D).astype(np.float32); h, w = D.shape
+
+    def f(x, y):
+        u = np.clip((x - x0) / passo, 0, w - 1.01); v = np.clip((y - y0) / passo, 0, h - 1.01); i, j = u.astype(int), v.astype(int); a, b = u - i, v - j
+        return (D[j, i] * (1 - a) + D[j, i + 1] * a) * (1 - b) + (D[j + 1, i] * (1 - a) + D[j + 1, i + 1] * a) * b
+    return f
+
+
 def curva(pts, n=10):
     """linha macia que passa por todos os pontos"""
     p = np.asarray(pts, float); p = np.vstack([2 * p[0] - p[1], p, 2 * p[-1] - p[-2]]); s = []
@@ -60,32 +73,26 @@ def barco():
     for l in (-1, 1):      # as pontas fecham em espiral, como concha
         cu, cv = l * 38.5, 79; r_ = np.hypot(u - cu, v - cv); e = np.arctan2(v - cv, (u - cu) * l); m = r_ < 6.5; pinta(im, m, dith(.66 - r_ / 30 + (v - cv) / 40 + T.gr, CASCO, .5)); pinta(im, m & (np.abs(np.mod(r_ / 3.2 - e / (2 * np.pi), 1) - .5) < .17), OURO[3])
     ps = prof + 5 * fbm(X / 14, Y / 14, 33, 2) - 2; m = ps > 0; pinta(im, m, dith(.66 - ps / 62 - (X + 6) / 260 + .10 * np.sin(ps * .85) + T.gr, PEDRA, .6)); pinta(im, m & (ps < 2.2), SAL[4])
-    im2 = F.contorna(im, TRACO); nevoa(im2, .22, CEU[5]); P.camada("barco", im2, 36 - 100, CH - 142, .32, .65, -86)
+    im2 = F.contorna(im, TRACO); nevoa(im2, .22, CEU[5]); P.camada("barco", im2, 92 - 100, CH - 142, .32, .65, -86)
     qs = []      # fitas de oração presas no sol: a única coisa mole do lugar
     for n in range(6):
         q = vazio(W, H); f = 2 * np.pi * n / 6
         for i, (u0, comp) in enumerate(((-11, 25), (-5.5, 32), (0, 22), (6, 30), (11.5, 24))):
             t = np.clip((76 - v) / comp, 0, 1); c = u0 + (1.2 + 4.5 * t ** 1.4) * np.sin(f - t * 4.2 + i * .8) * t + 5 * t * t; mm = (np.abs(u - c) < 1.9 - .5 * t) & (v < 76 - np.abs(u0) * .35) & (v > 77 - comp); pinta(q, mm, dith((.80, .45, .70, .40, .78)[i] - t * .2 + .18 * np.sin(f - t * 5 + i), PANO, .5))
         q = F.contorna(q, TRACO); nevoa(q, .2, CEU[5]); qs.append(q)
-    P.anim("vela", qs, 7, [(36 - 100, CH - 142, 0)], .32, .65, -85)
+    P.anim("vela", qs, 7, [(92 - 100, CH - 142, 0)], .32, .65, -85)
 
 
 def onda():
-    """a onda grande quebrando: a crista vira para a frente e se rasga em garras de espuma, e as camadas da pedra seguem a água que subia. Atrás, outra que vinha chegando"""
-    W, H = 420, 190; T = Tela(W, H, -330, -176, 90); X, Y = T.X, T.Y; h = -Y; im = T.im; r = np.random.RandomState(12)
-    fora = curva([(-330, -8), (-296, 10), (-256, 38), (-216, 78), (-180, 116), (-140, 140), (-98, 143), (-62, 126), (-42, 98), (-37, 74)], 12); dentro = curva([(-37, 74), (-52, 92), (-76, 104), (-104, 100), (-124, 80), (-128, 54), (-112, 30), (-78, 14), (-34, 6), (30, -8)], 12); C_ = (-84, 62)
-    def uma(dx, k, neb):
-        x, y = (X - dx) / k, h / k; q = vazio(W, H); m = poligono(x, y, np.vstack([fora, dentro[1:]])); rr, an = np.hypot((x - C_[0]) * .92, y - C_[1]), np.arctan2(y - C_[1], x - C_[0]); psi = rr + 5 * np.sin(an * 2 + 1) + 7 * (fbm(x / 40, y / 40, 71, 2) - .5); fx = np.mod(psi / 11.5, 1)
-        cava = np.clip(1 - (rr - 40) / 34, 0, 1) * (x < -40); v = .60 + .16 * np.clip((y - 60) / 80, -1, 1) - .34 * cava + .10 * np.clip((x + 200) / 160, -1, 1) + (fx - .5) * .26 - (fx < .13) * .20 + .05 * np.sin(psi * 2.1) + T.gr; pinta(q, m, dith(v, PEDRA, .6)); pinta(q, m & (fx > .90) & (y > 34 + 20 * np.sin(an * 5)), SAL[3])
-        g = [(fora[i], fora[i] - fora[i - 1]) for i in range(56, len(fora), 4)] + [(dentro[i], dentro[i] - dentro[i - 1]) for i in range(2, 22, 5)]      # garras: nascem na crista e apontam para onde a água caía
-        esp = np.zeros((H, W), bool); som = esp.copy()
-        for i, (p, t) in enumerate(g):
-            t = t / np.linalg.norm(t); n_ = np.array([-t[1], t[0]]); L = r.uniform(11, 21); base = p - n_ * 3; e = t * .75 + n_ * .55 + np.array([0, -.15])
-            for j in range(7):      # cada garra é uma fila de bolas que afina e se dobra para baixo
-                w = j / 6; c = base + e * L * w + np.array([.18, -.62]) * L * w * w; b_ = np.hypot(x - c[0], y - c[1]) < 5.6 * (1 - w) + .9; esp |= b_; som |= b_ & (y < c[1] - 1.2 * (1 - w))
-        dl = np.min([np.hypot(x - p[0], y - p[1]) for p in fora[50::3]], 0); esp |= m & (dl < 6.5 + 3.5 * np.sin(an * 17) + 2 * np.sin(an * 41)); pinta(q, esp, dith(.86 + T.gr, SAL, .4)); pinta(q, som, SAL[2])
-        q = F.contorna(q, TRACO); neb and nevoa(q, neb, CEU[5]); T.cola(q, 0, 0, 330, 176)
-    uma(-128, .84, .20); uma(0, 1., 0); return im, 330, 176
+    """a onda grande quebrando, em 3D: o corte da ponta mostra as camadas da pedra"""
+    dorso = curva([(-150, -8), (-120, 14), (-84, 44), (-52, 82), (-18, 116), (22, 134), (62, 130), (92, 108), (106, 78), (103, 58)]); dentro = curva([(103, 58), (94, 74), (76, 90), (48, 96), (20, 84), (4, 58), (8, 32), (30, 14), (66, 5), (112, -8)])
+    f = campo(np.vstack([dorso, dentro[1:]])); fi = np.radians(47); ex, ez = V(np.cos(fi), 0, np.sin(fi)), V(-np.sin(fi), 0, np.cos(fi)); O = V(-232, 0, 60); L = 330.0
+    def cena(Q):
+        p = Q - O; a, b = p @ ex, -(p @ ez); k = np.clip(b / L, -.1, 1.1); s = 1.12 - .62 * k + .05 * np.sin(k * 11); x, y = a / s + 14 * np.sin(k * 6), p[..., 1] / s
+        cr = np.hypot(x - 52, y - 50); an = np.arctan2(y - 50, x - 52); cam = np.sin(cr * .42 + an * 1.4 + 1.5 * np.sin(k * 9)) ; lab = np.clip((x - 60) / 45, 0, 1) * np.clip(y / 60, 0, 1)
+        d = f(x, y) * s * .8; par_ = np.clip(1 - np.abs(cr - 48) / 16, 0, 1) * np.clip((x - 0) / 10 + 1, 0, 1); d = d + par_ * 1.3 * np.sin(b * .16 + an * 1.5 + 1.5 * np.sin(b * .05)) ** 3 + cam * .75 + lab * 3.5 * np.clip(1.25 - k, .1, 1) ** 1.5 * np.sin(b * (.21 + .12 * k) + 2 * np.sin(b * .06)); corte = -b + 5 * np.sin(y * .13) + 3 * np.sin(x * .21 + y * .1) + 1.1 * np.sign(np.sin(cr * .30 + an)); d = np.maximum(d, np.maximum(corte, b - L))
+        sal = d + np.where((y > 96) | (lab > .55), 0, .9) + .5 * np.sin(b * .4) * np.sin(x * .3); return [(d, "pedra"), (sal + .25, "sal")]
+    W, H = 460, 190; im = volume(cena, W, H, 350, 172, {"pedra": (PEDRA, .86, .06, .16), "sal": (SAL, .72, .24, .12)}, luz=(.62, .60, .50), prof=330, passos=120, traco=TRACO, sd=9); return im, 350, 172
 
 
 def tromba():
@@ -112,11 +119,11 @@ def concha(d, sd):
 
 def perto():
     W, H = 800, 200; T = Tela(W, H, -400, CH + 8 - 200, 60); X, Y = T.X, T.Y; im = T.im; h = CH - Y
-    im_o, ox, oy = onda(); T.cola(im_o, -26, CH + 2, ox, oy); im_b, bx, by = tromba(); T.cola(im_b, 196, CH + 2, bx, by)
+    im_o, ox, oy = onda(); T.cola(im_o, 0, CH + 2, ox, oy); im_b, bx, by = tromba(); T.cola(im_b, 196, CH + 2, bx, by)
     for x0, la, al, sd in ((-392, 70, 34, 1), (40, 46, 15, 5), (88, 60, 11, 2), (326, 74, 50, 3), (385, 60, 72, 4)):      # vagas pequenas, com a crista virada
         t = (X - x0) / la; f = np.clip(1 - np.abs(t), 0, 1); cr = al * np.where(t < .15, np.clip((t + 1) / 1.15, 0, 1) ** 1.7, np.clip(1 - (t - .15) / .85, 0, 1) ** 2.6); p = cr - h + 2 * (T.gr); m = (p > 0) & (h > -3) & (f > 0); pinta(im, m, dith(np.where(t < .15, .76, .34) - p / 80 + .13 * np.sin(p * .9 + t * 3) + T.gr, PEDRA, .6)); pinta(im, m & (p < 2) & (cr > 3), SAL[4])
     r = np.random.RandomState(8)
-    for cx, d, s in ((-346, 33, 1), (14, 27, 2.2), (84, 19, 4), (316, 37, .4), (366, 23, 3)): T.cola(concha(d, s), cx, CH + 3, d / 2, d * .84)
+    for cx, d, s in ((-346, 33, 1), (-20, 27, 2.2), (84, 19, 4), (316, 37, .4), (366, 23, 3)): T.cola(concha(d, s), cx, CH + 3, d / 2, d * .84)
     for i in range(34):      # cristais de sal no pé de tudo
         a = r.uniform(-396, 396); hh = r.uniform(4, 13); la = r.uniform(1.8, 3.6); t = r.uniform(-.5, .5); g = CH + 3 - Y; k = g / hh; c = a + t * g; m = (k > 0) & (k < 1) & (np.abs(X - c) < la * (1 - k ** 1.8)); pinta(im, m, dith(np.where(X < c, .86, .48) + T.gr, SAL, .4))
     mo = 3 + 7 * fbm(X / 38, X * 0 + 2, 140, 3) ** 1.4 * 1.5; m = (CH + 3 - Y < mo) & (Y < CH + 4); pinta(im, m, dith(.78 - (Y - (CH + 3 - mo)) / 15 + T.gr, CHAO, .6)); im2 = F.contorna(im, TRACO); P.camada("perto", im2, -400, CH + 8 - 200, .5, 1., -60)
