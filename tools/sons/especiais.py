@@ -714,4 +714,29 @@ def _(r):
 @e("peregrino/peregrino_volta_fim", -14)
 def _(r): return [(gelo(r, .45, 1), .6), (tique(r, .7), .8), (nota(r, 62, 69, instr=14, d=1.0), .35), (neve(r, .3), .4)]
 
+# PORTEIRO CELESTE: fechadura grande, porta de mármore correndo e o ar de um lugar muito aberto do outro lado.
+def _volta_da_chave(r, s=0.0): return norma(soma((trava(r, 210), .8), (metal(r, 640, .1, .5), .4, .03), (trava(r, 170), .9, .11), (baque(r, 120, 60, .07, .12), .6, .12)))
+def _porta(r, d=.5): return norma(soma((baixa(ruido(d, r), 420) * curva(d, (0, 0), (.05, .8), (d * .8, .6), (d, 0)), .9), (pedra(r, .3, .5, d), .4)))
+def _ceu(r, d=.5, s=0): return norma(soma((vento(r, d, 500, 1500, 900, .8, .5, .3, .2), .7), (nota(r, 74 + s, 81 + s, 86 + s, instr=89, d=d), .5)))
+@e("porteiro/porteiro_chave", -16)            # o arco pequeno se abre
+def _(r): return [(_porta(r, .3), .6), (_ceu(r, .5), .4, .08), (metal(r, 520, .25, .4), .2)]
+@e("porteiro/porteiro_chave_solta", -16.5)    # o outro arco, ao lado do rival: o mesmo som um pouco mais agudo, para dar tempo de sair
+def _(r): return [(_porta(r, .26), .5), (_ceu(r, .55, 5), .6, .05), (puxa(r, .4, 4), .35)]
+@e("porteiro/porteiro_chave_fura", -12.5)     # a chave entra aqui, sai lá e dá a volta
+def _(r): return [(lamina(r, .3, 2300, .25), .5), (metal(r, 330, .3, .7), .5), (_volta_da_chave(r), .9, .12)]
+@e("porteiro/porteiro_chave_acerta", -12.5)
+def _(r): return [(soco(r, .8, .7), .8), (metal(r, 290, .4, .8), .5), (trava(r, 180), .4, .05)]
+@e("porteiro/porteiro_arcos", -16)            # a volta no alto
+def _(r): return [(_volta_da_chave(r), .7, .18), (vento(r, .5, 260, 1300, 420, 1, .5, .3, .4), .4)]
+@e("porteiro/porteiro_arcos_solta", -11.5)    # três batidas, uma por arco; duas sobem do chão
+def _(r): return [(baque(r, 130, 44, .22, .35, 2), .9), (metal(r, 210, .5, .7), .4), (_porta(r, .5), .7, .05), (sino(r, 50, 1.6, .5), .35, .12), (sino(r, 57, 1.6, .5), .3, .24)]
+@e("porteiro/porteiro_arcos_passa", -15)      # entra por uma orelha e sai pela outra
+def _(r): x = _ceu(r, .3, 3); return [(norma(inverte(x)), .7), (x, .7, .26), (tilinta(r, .3, 1600), .15, .26)]
+@e("porteiro/porteiro_arcos_quebra", -13)
+def _(r): return [(pedra(r, .8, .9, .9), .8), (trinca(r, .4), .4), (vidro(r, .6, .3), .25, .05), (metal(r, 250, .5, .6), .25, .1)]
+@e("porteiro/porteiro_volta_solta", -14)
+def _(r): return [(norma(inverte(_ceu(r, .16, 7))), .5), (voa(r, 2, .4), .7, .1), (tilinta(r, .3, 1800), .15, .12)]
+@e("porteiro/porteiro_volta_acerta", -13)
+def _(r): return [(soco(r, .7, .7), .8), (sino(r, 69, .6, .4), .3), (tilinta(r, .3, 1500), .2)]
+
 for _n, (_a, _s, _o, _f) in E.items(): junta("lutadores/" + _n, _a, _monta(_a, _s, _f), **_o)

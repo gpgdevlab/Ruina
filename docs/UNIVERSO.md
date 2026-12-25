@@ -28,11 +28,13 @@ continuaram trabalhando depois que ninguém mais precisava delas.
 | **O Vigia Oco** **[no jogo]** | Arquivo dos Sem-Nome | Uma lembrança que alguém arrancou da gaveta. Ele não sabe de quem era | Apaga letras do nome do rival e, no golpe mais forte, esconde a barra de vida |
 | **O Colosso de Ferro** **[no jogo]** | Hangar da Nave-Fortaleza | A última ordem de um comandante que não voltou. Ninguém avisou que a guerra acabou | Não treme com golpe fraco enquanto está inteiro; cada parte da couraça que cai o deixa mais rápido e mais frágil. Chama tiros da frota e puxa a própria sucata de volta |
 | **O Peregrino Imóvel** **[no jogo]** | Lago dos Reflexos | Um passo que não acabou. Saiu com pressa, numa noite de neve, e para ele ainda é aquela noite | Nunca se vê ele se mexer: está aqui, depois está ali. Uma vez por luta volta alguns segundos e recupera a vida daquela hora |
+| **O Porteiro Celeste** **[no jogo]** | O Monte Olimpo | Três arcos: dois na arena, o terceiro é o rosto dele. Abre qualquer caminho e, em troca da chave, nunca passa por nenhum | O que entra num arco sai no outro: a chave dele, o rival e os golpes do rival |
 
 - Não tem ninguém dentro do Vigia: são roupas, folhas em branco e o vazio que se vê na janela do Arquivo.
 - O Colosso tem uma cabine no peito, com um banco vazio e gasto. Ele não era pilotado: tinha companhia.
 - Quem atira quando o Colosso pede fogo também fica sem resposta: a frota dele deveria ter sumido há muito tempo.
 - O Peregrino tem geada só de um lado do corpo: o lado de onde vinha o vento naquela noite. A ampulheta dele é o preço, não a arma.
+- Quem olha dentro do rosto do Porteiro se vê de costas, indo embora. Os cartógrafos copiam os três arcos dele nos mapas e não gostam de dizer por quê.
 - Quem arrancou a página fica sem resposta (veja as pontas soltas).
 
 ## Os Seis Ecos
@@ -59,6 +61,7 @@ Não responda sem combinar antes:
 - Quem apagou a linha do juramento da Ysolde.
 - Quem ainda responde ao rádio do Colosso de Ferro.
 - Quem esperava o Peregrino Imóvel do outro lado do lago, e se ainda espera.
+- Quem entregou a chave ao Porteiro Celeste, e o que há depois do terceiro arco.
 - Que lembrança o Vigia Oco guardava, e quem arrancou a página.
 - De quem é a sombra do Tisne. O Rei apagou e também esqueceu.
 - O que mais atravessou a porta do Limiar além do Rei.

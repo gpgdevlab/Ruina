@@ -160,6 +160,7 @@ const _D_ZAHRAK := preload("res://scripts/dados_zahrak.gd")
 const _D_VIGIA := preload("res://scripts/dados_vigia.gd")
 const _D_COLOSSO := preload("res://scripts/dados_colosso.gd")
 const _D_PEREGRINO := preload("res://scripts/dados_peregrino.gd")
+const _D_PORTEIRO := preload("res://scripts/dados_porteiro.gd")
 const _D_HEXAGOR := preload("res://scripts/dados_hexagor.gd")
 const _D_VARKO := preload("res://scripts/dados_varko.gd")
 const _D_TISNE := preload("res://scripts/dados_tisne.gd")
@@ -345,6 +346,7 @@ const DADOS := {
 	"VIGIA": _D_VIGIA.DADOS,
 	"COLOSSO": _D_COLOSSO.DADOS,
 	"PEREGRINO": _D_PEREGRINO.DADOS,
+	"PORTEIRO": _D_PORTEIRO.DADOS,
 	# ---- CHEFE (não jogável): só o último adversário do modo história. "jogavel": false e fora de ORDEM,
 	# então não aparece na grade de escolha. "vida" só vale com o patch de lutador.gd (vida_max lido daqui).
 	"SOLENNAR": {

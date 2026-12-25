@@ -364,5 +364,18 @@
 		"salto_alto": 0.175,
 		"chute_ar": 0.175,
 		"repelir": 0.206
+	},
+	"PORTEIRO": {
+		"jab": 0.19,
+		"direto": 0.19,
+		"chute": 0.19,
+		"chute_alto": 0.175,
+		"soco_baixo": 0.206,
+		"rasteira": 0.19,
+		"gancho": 0.175,
+		"soco_ar": 0.19,
+		"salto_alto": 0.175,
+		"chute_ar": 0.175,
+		"repelir": 0.175
 	}
 }

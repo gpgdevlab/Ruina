@@ -413,6 +413,14 @@
    "provocacao": "Comando... comando... sem resposta. Última ordem ainda vale: não deixar ninguém passar.",
    "casa": "hangar"
   },
+  "PORTEIRO": {
+   "encontro": [
+    "No alto da escadaria há alguém no lugar de uma porta. O rosto é um arco dentro de outro arco dentro de outro. Lá no fundo, bem pequeno, você se vê de costas, indo embora.",
+    "Ele abre todos os caminhos e nunca entrou em nenhum. Foi o que pediram em troca da chave. Na época ele disse que não se importava. Pergunte de novo agora."
+   ],
+   "provocacao": "Você já passou por aqui. Só não chegou ainda. Mostre com que mão vai bater, e eu devolvo.",
+   "casa": "olimpo"
+  },
   "PEREGRINO": {
    "encontro": [
     "Há uma pessoa parada no meio do lago, com um pé no ar. A neve em volta dela também não caiu. Você pisca, e ela está dois passos mais perto.",
