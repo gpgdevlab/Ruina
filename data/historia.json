@@ -413,6 +413,14 @@
    "provocacao": "Comando... comando... sem resposta. Última ordem ainda vale: não deixar ninguém passar.",
    "casa": "hangar"
   },
+  "PEREGRINO": {
+   "encontro": [
+    "Há uma pessoa parada no meio do lago, com um pé no ar. A neve em volta dela também não caiu. Você pisca, e ela está dois passos mais perto.",
+    "A areia da ampulheta não desce. Quem a carrega saiu com pressa, numa noite de neve, e ainda é aquela noite. Já esqueceu quem esperava do outro lado."
+   ],
+   "provocacao": "Só falta um passo. Não sei há quanto tempo só falta um passo. Saia da frente.",
+   "casa": "lago"
+  },
   "VIGIA": {
    "encontro": [
     "As gavetas do fundo se abrem sozinhas, uma por uma, e as folhas saem em fila. Juntas, no ar, elas têm ombros. Têm um capuz. Dentro do capuz não tem ninguém.",

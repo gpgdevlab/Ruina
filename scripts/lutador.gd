@@ -696,7 +696,7 @@ func _especial_pedido(b: String, no_ar_ := false) -> int:
 	return melhor
 
 ## especiais que não fecham sequência: armadilha, contra-ataque, armadura e agarrão de comando
-const NAO_LIGA := ["semente", "grade", "espelho", "lanterna", "forja", "armadura", "bolso", "thor_queda", "kobar_dobra", "ilvar_flecha", "ilvar_eco", "zahrak_poco", "vigia_gavetas", "vigia_apaga", "colosso_fogo", "colosso_placas"]
+const NAO_LIGA := ["semente", "grade", "espelho", "lanterna", "forja", "armadura", "bolso", "thor_queda", "kobar_dobra", "ilvar_flecha", "ilvar_eco", "zahrak_poco", "vigia_gavetas", "vigia_apaga", "colosso_fogo", "colosso_placas", "peregrino_passo", "peregrino_passos"]
 
 ## o especial k, emendado neste golpe, chega antes de o rival sair do atordoamento? (é assim que a CPU fecha a sequência)
 func especial_liga(k: int) -> bool:

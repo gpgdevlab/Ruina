@@ -33,6 +33,7 @@ dano dos golpes não mudam. Quem luta com arma acerta com ela (osso `arma`), nã
 | `zahrak_skins.py` | as skins do Zahrak com modelo próprio (Guardião da Cheia, Poço Seco); a água e a areia que caem do balde são uma tira de pano presa só em cima |
 | `vigia.py`, `vigia_gaveta.py` | o Vigia Oco (chefe): roupa sem ninguém dentro, luvas e botas soltas. O segundo tira a gaveta e faz a folha dela girando |
 | `colosso.py`, `colosso_apaga.py`, `colosso_obus.py` | o Colosso de Ferro (chefe). As peças `p1_*` e `p2_*` somem nas etapas desmontadas: renderize o mesmo .blend três vezes (inteiro, sem `p1_*`, sem as duas) e monte as outras com `skin=placas1` e `skin=placas2`. `colosso_apaga.py` apaga a lanterna no começo da apresentação; `colosso_obus.py` faz a folha da explosão |
+| `peregrino.py`, `peregrino_tomba.py` | o Peregrino Imóvel (chefe). O chapéu e a ponta do cachecol são rígidos e têm osso próprio (`chapeu`, `cauda`): rode `peregrino_tomba.py` nas poses depois do `rola.py` e antes do `assenta.py`, senão ele fica no ar quando cai |
 | `atlas_novo.py` | o `atlas.py` de quem não tem folha antiga para comparar: monta tudo do zero (Kobar, Ilvar, Zahrak, Vigia Oco, Colosso de Ferro) |
 | `atlas.py` | pinta as roupas, monta as folhas do jogo e confere que os ossos não saíram do lugar |
 | `retrato.py` | retratos de 24, 32, 64 e 96 (depois dele rode `../../desenho/gera_miniatura.sh`, que refaz os de 24 e 32 da maioria) |

@@ -31,6 +31,7 @@ POSE = {
     "zahrak":   ("idle:0", -38, -4, .98, .05, .04, 0, ""),        # a lâmina curta erguida ao lado da máscara do sol cortado
     "vigia":    ("idle:0", -38, -10, .98, .05, .04, 0, ""),        # visto de baixo, o anel atrás do capuz vazio
     "colosso":  ("idle:0", -38, -10, 1.10, .05, .06, 0, ""),       # visto de baixo, a lanterna da cabeça entre os ombros
+    "peregrino": ("idle:0", -38, -8, .98, .05, .04, 0, ""),       # a ampulheta parada ao lado do chapéu
     "ilvar":    ("special:5", -40, -4, .98, .05, .04, 0, ""),        # o braço do arco esticado, a lâmina em pé na frente da máscara
 }
 CORTE = {"cassio": (116, 150, .07), "thor": (116, 146, .07)}      # por onde o golpe do logo corta o desenho: (x, y, inclinação)
@@ -38,7 +39,7 @@ CORTE = {"cassio": (116, 150, .07), "thor": (116, 146, .07)}      # por onde o g
 ALMA = {
     "cassio": ("brasa", "iris", "arma", "cobre"), "nyra": ("iris", "raio"), "thor": ("iris", "raio", "ouro", "bronze"), "varko": ("iris", "brasa", "lona"),
     "calyx": ("iris", "elixir", "vidro"), "grael": ("espectro",), "ogrum": ("olho",), "crysse": ("geada", "cristal", "gelo"), "quillon": ("veludo", "rubi"), "thallow": ("brasa", "prata"),
-    "vessra": ("iris", "osso"), "iskra": ("iris", "sangue"), "tisne": (), "roma": ("iris", "crista"), "limiar": (), "kobar": ("iris", "jaqueta", "dobra"), "ilvar": ("olho", "osso", "fita", "fita_m", "fita_p"), "zahrak": ("faixa", "bronze_c", "zinabre"), "vigia": ("luz", "ouro"), "colosso": ("luz", "faixa"), "kessa": ("iris",), "sael": ("iris", "lenco"),
+    "vessra": ("iris", "osso"), "iskra": ("iris", "sangue"), "tisne": (), "roma": ("iris", "crista"), "limiar": (), "kobar": ("iris", "jaqueta", "dobra"), "ilvar": ("olho", "osso", "fita", "fita_m", "fita_p"), "zahrak": ("faixa", "bronze_c", "zinabre"), "vigia": ("luz", "ouro"), "colosso": ("luz", "faixa"), "peregrino": ("olho", "areia"), "kessa": ("iris",), "sael": ("iris", "lenco"),
     "solennar": ("idle:0", -36, -12, .86, .03, .04, 0, ""),        # visto de baixo, a coroa inteira
 }
 COR = {      # as cores saem da paleta do sprite (modelagem/pxchar_*.py); aqui só o que é textura: um nome da paleta para cada tom, do escuro ao claro

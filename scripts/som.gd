@@ -27,7 +27,7 @@ const PALCOS := {
 ## do que é o corpo de quem apanha (sem nada aqui = gente) e com o que ele se defende (sem nada = a arma)
 const CORPO := {"ROMA": "metal", "HEXAGOR": "metal", "COLOSSO": "metal", "GRAEL": "metal", "QUILLON": "metal", "LIMIAR": "metal", "VARKO": "metal", "VAELOR": "metal",
 	"OGRUM": "pedra", "MORROWEN": "madeira", "SOLENNAR": "cristal", "CRYSSE": "cristal", "VIGIA": "madeira"}
-const GUARDA := {"MORROWEN": "madeira", "VIGIA": "madeira", "ISKRA": "madeira", "KOBAR": "madeira", "OGRUM": "pedra", "SOLENNAR": "cristal", "CALYX": "cristal", "CRYSSE": "cristal", "SAEL": "cristal", "TISNE": "corpo",
+const GUARDA := {"MORROWEN": "madeira", "VIGIA": "madeira", "PEREGRINO": "madeira", "ISKRA": "madeira", "KOBAR": "madeira", "OGRUM": "pedra", "SOLENNAR": "cristal", "CALYX": "cristal", "CRYSSE": "cristal", "SAEL": "cristal", "TISNE": "corpo",
 	"CASSIO": "corpo", "NYRA": "corpo", "VESPERA": "corpo", "KESSA": "corpo", "THALLOW": "corpo"}
 
 static var vol_musica := 0.7

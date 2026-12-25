@@ -687,4 +687,31 @@ def _(r): return [(metal(r, 190, .4), .8), (metal(r, 270, .3), .5, .05), (metal(
 @e("colosso/colosso_placas_encaixa", -12)     # bate no lugar e trava: três ferrolhos
 def _(r): return [(metal(r, 98, .7), .8), (trava(r, 190), .7, .05), (trava(r, 215), .6, .14), (trava(r, 240), .6, .22), (vapor(r, .4), .35, .24)]
 
+# PEREGRINO IMÓVEL: neve seca, relógio parado e areia de vidro. Quase tudo começa ou acaba num corte: ele não chega, ele já está.
+def _parou(r, d=.3): return norma(soma((tique(r, .8), 1), (inverte(neve(r, d)), .55)))
+@e("peregrino/peregrino_estala", -23)          # cada salto do andar: gelo fino que quebra, sem passo nenhum
+def _(r): return [(gelo(r, .12, .35), .8), (tique(r, 1.0 + .12 * r.random()), .45)]
+@e("peregrino/peregrino_passo", -17)           # a ampulheta vira
+def _(r): return [(madeira(r, 330, .25), .5), (areia(r, .35, .5, .15, 4600), .5), (tique(r, .8), .6), (tique(r, .8), .7, .16)]
+@e("peregrino/peregrino_passo_neve", -16)      # 0,46 s de neve se juntando, cada vez mais perto: é o tempo de sair
+def _(r): return [(soma(*[(neve(r, .12), .3 + i * .13, i * .072) for i in range(6)]), .9), (puxa(r, .46, 2), .45), (tilinta(r, .4, 1900), .16)]
+@e("peregrino/peregrino_passo_chega", -13.5)
+def _(r): return [(gelo(r, .4, 1), .7), (neve(r, .35), .6), (madeira(r, 250, .4), .6), (tique(r, .7), .5)]
+@e("peregrino/peregrino_passo_acerta", -12.5)
+def _(r): return [(soco(r, .7, .7), .8), (madeira(r, 300, .5), .55), (vidro(r, .3, .25), .25)]
+@e("peregrino/peregrino_passos", -16)          # o cajado bate no gelo
+def _(r): return [(madeira(r, 210, .5), .7, .24), (gelo(r, .5, .7), .5, .24), (baque(r, 110, 48, .16, .25), .5, .24), (vento(r, .3, 400, 1500, 700), .3)]
+@e("peregrino/peregrino_passos_solta", -19)
+def _(r): return [(gelo(r, .4, .8), .7), (tilinta(r, .4, 1500), .2)]
+@e("peregrino/peregrino_passos_pisa", -15.5)   # bota pesada na neve funda, com o gelo por baixo
+def _(r): return [(neve(r, .22), .9), (baque(r, 120, 58, .08, .14), .6), (gelo(r, .16, .4), .35, .02)]
+@e("peregrino/peregrino_passos_acerta", -13)
+def _(r): return [(soco(r, .8, .5), .8), (gelo(r, .4, .8), .5), (neve(r, .3), .4)]
+@e("peregrino/peregrino_volta", -11.5)         # tudo o que acabou de acontecer, de trás para a frente, até o relógio dar um tique só
+def _(r):
+    x = soma((soco(r, .8, .6), .7), (neve(r, .25), .6, .2), (madeira(r, 260, .4), .6, .34), (soco(r, .6, .7), .6, .5), (neve(r, .25), .5, .66), (arpejo(r, (86, 81, 77, 74, 69), .09, 9, .9), .5))
+    return [(norma(inverte(x)), .9), (areia(r, .8, .3, .5, 4200), .35), (tique(r, .6), .9, .84)]
+@e("peregrino/peregrino_volta_fim", -14)
+def _(r): return [(gelo(r, .45, 1), .6), (tique(r, .7), .8), (nota(r, 62, 69, instr=14, d=1.0), .35), (neve(r, .3), .4)]
+
 for _n, (_a, _s, _o, _f) in E.items(): junta("lutadores/" + _n, _a, _monta(_a, _s, _f), **_o)

@@ -115,13 +115,14 @@ Margem de cada porcentagem: uns 7 pontos. Só estes três foram medidos de novo,
 
 ### Chefes da história
 
-Quem espera no meio da viagem usa um dos estilos acima, com golpes e especiais próprios. A força foi medida com a CPU jogando contra os 26 (208 rounds cada, metade de cada lado). A meta é ficar entre 70% e 80%: mais duro que qualquer lutador e abaixo do último chefe.
+Quem espera no meio da viagem usa um dos estilos acima, com golpes e especiais próprios. A força foi medida com a CPU jogando contra os 26 (208 rounds cada, metade de cada lado). A ideia é ficar mais duro que os lutadores e abaixo do último chefe; o número exato não é uma preocupação por enquanto.
 
 | Chefe | Estilo | Vence | O que ele tem de diferente |
 |---|---|---|---|
 | Solennar (última luta) | Muay thai | 93% | O último chefe |
 | O Vigia Oco | Peso-pesado | 71% ±6 | Gavetas que vão e voltam; apaga um especial do rival |
 | O Colosso de Ferro | Peso-pesado | 76% ±6 | Não para com golpe fraco até perder as placas; depois fica rápido e frágil |
+| O Peregrino Imóvel | Bojutsu | 63% ±7 | Anda aos saltos, some e chega batendo; uma vez por luta volta no tempo e recupera vida |
 
 ## Referências
 - Quadros de vantagem e tempo preso: [Garou: Mark of the Wolves, defesa](https://srk.shib.live/w/Garou:_Mark_of_the_Wolves/Defense)
