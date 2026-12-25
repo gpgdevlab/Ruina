@@ -32,6 +32,7 @@ const AMB := {
 	"feixe": {"n": 40, "tipo": "sobe", "cores": [Color8(255, 226, 150), Color8(240, 150, 70), Color8(150, 66, 34)]},
 	"tempestade": {"n": 78, "tipo": "areia", "vento": 230.0, "cores": [Color8(240, 168, 96), Color8(170, 96, 58), Color8(110, 56, 44)]},
 	"cidadela": {"n": 70, "tipo": "neve", "cores": [Color8(238, 248, 244), Color8(184, 206, 198), Color8(120, 150, 138)]},
+	"lago": {"n": 40, "tipo": "neve", "cores": [Color8(236, 246, 252), Color8(150, 182, 210), Color8(86, 116, 156)]},
 	"aurora": {"n": 34, "tipo": "polen", "cores": [Color8(236, 222, 255), Color8(176, 126, 246), Color8(108, 62, 184)]},
 	"olimpo": {"n": 40, "tipo": "petala", "bando": Color8(250, 244, 232), "cores": [Color8(255, 226, 130), Color8(232, 176, 70), Color8(176, 118, 50)]},
 	"canion": {"n": 58, "tipo": "folha", "vento": 62.0, "cores": [Color8(255, 230, 160), Color8(226, 156, 78), Color8(150, 84, 46)]},

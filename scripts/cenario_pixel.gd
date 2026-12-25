@@ -60,6 +60,7 @@ const POVO_PARA := 1
 const POVO_VE := 2
 const POVO_VIBRA := 3
 var mare: MarePalco = null    # água que sobe pela areia (chave opcional "mare")
+var espelho: EspelhoPalco = null   # gelo que reflete a luta com atraso (chave opcional "espelho")
 var _andam: Array = []        # {it, vx, x0, x1}: animados que andam (chave opcional "anda": [vx, x_min, x_max])
 
 func _ready() -> void:
@@ -91,6 +92,10 @@ const LUZ_PADRAO := {"cenario_pixel": [255, 244, 238], "jardins": [255, 246, 236
 func luz() -> Color:
 	var c: Array = _lay.get("luz", LUZ_PADRAO.get(dir.trim_suffix("/").get_file(), [255, 255, 255]))
 	return Color8(int(c[0]), int(c[1]), int(c[2]))
+
+## x da câmera na janela do mapa: em volta de "vitrine" (layout.json), se o palco tiver; senão o passeio normal
+func vitrine(x: float) -> float:
+	return roundf(float(_lay["vitrine"]) + x * 0.12) if _lay.has("vitrine") else x
 
 func configurar(cam: Camera2D) -> void:
 	camera = cam
@@ -156,6 +161,8 @@ func _montar() -> void:
 	_montar_chao()
 	if _lay.has("mare"):
 		mare = MarePalco.new(); add_child(mare); mare.preparar(_lay["mare"], int(_lay["chao"].get("z", -40)) + 1)
+	if _lay.has("espelho") and not Particulas.desligado:
+		espelho = EspelhoPalco.new(); add_child(espelho); espelho.preparar(_lay["espelho"], _tex(_lay["espelho"]["dentro"]), int(_lay["chao"].get("z", -40)) + 1)
 	for a in _lay.get("animados", []):
 		var n := int(a["quadros"])
 		var s := _sprite(_tex(a["tex"]), n)
@@ -392,6 +399,7 @@ func _atualizar(dt: float) -> void:
 		ia["extra"] = Vector2(roundf(fposmod(bx - float(an["x0"]) + _t_anim * float(an["vx"]), lar) + float(an["x0"]) - bx), 0)
 	if not _povo.is_empty(): _mover_povo(dt)
 	if mare: mare.atualizar(dt, off.x)
+	if espelho: espelho.atualizar(dt, off.x)
 	# paralaxe. Node2D.position não confere se o valor mudou (cada atribuição manda a transformação ao
 	# RenderingServer e avisa os filhos), então só reposiciona o que de fato mudou: com a câmera parada, só os
 	# itens que se mexem sozinhos (vagalumes, fragmentos, brilhos) e as faixas que rolam.

@@ -1,5 +1,7 @@
 # O universo de Ruina
 Guia para escrever história, palco e lutador novo sem contradizer o que já existe.
+O Lago dos Reflexos, em Nocthera, já está no jogo: o gelo congelou tão depressa que guardou o que refletia, e mostra tudo com um segundo de atraso. As pessoas dizem que é SYLTH; o jogo não confirma.
+
 Os textos que aparecem no jogo ficam em `data/historia.json`. Se este arquivo e o jogo discordarem, vale o jogo.
 
 **[no jogo]** já aparece para quem joga. **[guia]** ainda não aparece, mas nada pode contrariar. **[ideia]** pode mudar.
@@ -54,7 +56,6 @@ Por isso o jogo não tem continuação oficial. Fazer uma obriga a escolher um f
 - Antes de criar lutador, compare com os 24: silhueta, arma e pelo menos um golpe que ninguém tenha.
 
 ## Próximos passos **[ideia]**
-- **Lago dos Reflexos** (Nocthera, que só tem dois palcos): gelo que mostra a luta de instantes atrás.
 - **Arquivo dos Sem-Nome** (A Ruína): gavetas sem nome, as mesmas do final do Cássio.
 - **Mar Petrificado** (Ossara): o fundo do mar que secou.
 - **Varyn** (Nocthera): caçador que deixa um eco repetindo o movimento dele.

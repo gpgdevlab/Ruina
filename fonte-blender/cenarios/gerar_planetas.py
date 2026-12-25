@@ -134,7 +134,8 @@ def nocthera(d, p, lon, lat, r):
     t = np.where(rel > 0.49, 2, 1); t[cr > 0.80] = 3; t[(cr > 0.86) & (rel > 0.46)] = 2; t[(rel < 0.40)] = 4
     s = dist(p, *onde(d, "cidadela")); luz = r.valor(p * 44); t[(s < 13) & (luz > 0.80)] = 12; t[s < 2.4] = 12; t[(luz > 0.93) & (rel > 0.5)] = 12
     a = dist(p, *onde(d, "invertido")) + (r.fbm(p + 4, 6) - 0.5) * 16; t[a < 16] = 5; t[a < 11] = 6; t[(a < 24) & (r.crista(p + 1, 5, 2) > 0.90)] = 5   # o abismo
-    return t, alt, np.where((r.fbm((p + 12) * np.array([1, 1.7, 1])[:, None, None], 2.6) > 0.585) & (s > 9) & (a > 14), 1.0, 0.0)
+    g = dist(p, *onde(d, "lago")) + (r.fbm(p + 6, 6) - 0.5) * 9; t[g < 13] = 2; t[g < 11] = 4; t[(g < 10) & (r.crista(p + 8, 9, 2) > 0.86)] = 2; alt = np.where(g < 11, 0.9, alt)      # o lago liso, com as rachaduras
+    return t, alt, np.where((r.fbm((p + 12) * np.array([1, 1.7, 1])[:, None, None], 2.6) > 0.585) & (s > 9) & (a > 14) & (g > 14), 1.0, 0.0)
 
 
 def aureon(d, p, lon, lat, r):

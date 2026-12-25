@@ -231,6 +231,20 @@ def _(r, d): return soma((brisa(r, d, 100, 640, 2.5), .9), (fogueira(r, d, 6), .
 def _(c, r):
     c.poe(toca([(0, 38, 5, 82), (0, 45, 5, 78), (0, 53, 5, 70), (4.4, 39, 3.6, 82), (4.4, 46, 3.6, 78)], 52, d=9, cauda=2), .4, 6, -.2, .72, 6); c.poe(sino(r, 38, 6.0, .7), .4, 23, .5, .7, 6); c.espalha(5, pano, (.25, .45), longe=(.15, .45)); c.espalha(4, lambda r: norma(sussurro(r, 1.0)), (.08, .16), longe=(.2, .5), t60=4); c.espalha(3, lambda r: corrente(r, 1.0, 10, 1300), (.15, .3), longe=(.4, .6)); c.espalha(3, lambda r: norma(fogo(r, 1.4, .3, 600, .6)), (.25, .4), longe=(.2, .4)); c.poe(SP("misc_crow", -5), .22, 38, -.8, .7, 4)
 
+def canto_gelo(r, d=1.8, f=1900):
+    """lago congelado estalando ao longe: o "piu" que despenca do agudo para o grave, correndo por baixo do gelo"""
+    ff = 90 + (f - 90) * np.exp(-T(d) * r.uniform(9, 14)); x = np.sin(fase(ff)) * cai(d, .5) + .4 * np.sin(fase(ff * 1.51)) * cai(d, .25); return norma(soma((bordas(x, .001, .1), 1), (estalo(r, .02, 2400), .35), (baque(r, 95, 38, .5, .7), .4)))
+@leito("lago", 32)
+def _(r, d):   # quase silêncio: o vidro soando, o peso do gelo e um sopro bem baixo
+    return soma((acorde_vidro(r, d, (38, 45, 50, 57), (.8, .5, .5, .25)), .55), (par(lambda: baixa(ruido(d, r, 1.6), 120) * lento(d, r, .12, .2, 1)), .45), (brisa(r, d, 160, 760, 2.4, .8, .5, .15, .3, .08), .22))
+@vida("lago", 48)
+def _(c, r):   # tudo o que soa aqui soa de novo um segundo depois, mais baixo e abafado
+    for t, f, v, p in ((4, 2100, .42, -.6), (15, 1500, .34, .7), (26, 2400, .4, .2), (38, 1700, .36, -.3)):
+        x = canto_gelo(r, 1.8, f); c.poe(x, v, t, p, .5, 5); c.poe(baixa(x, 900), v * .6, t + 1.0, -p, .8, 6)
+    for t, n in ((9, 62), (31, 57)):
+        x = sino(r, n, 4.0, .5); c.poe(x, .2, t, -.5, .7, 6); c.poe(baixa(x, 700), .13, t + 1.0, .5, .85, 6)
+    c.espalha(5, lambda r: gelo(r, 1.0, .5), (.12, .24), longe=(.2, .5), t60=4); c.espalha(3, lambda r: geme(r, 2.4), (.16, .28), longe=(.6, .85), t60=5)
+
 # ================================================================ AUREON
 def tigela(r, d, n=50):   # tigela que canta: harmônicos batendo devagar
     return norma(par(lambda: sum(np.sin(fase(np.full(N(d), hz(n) * k * (1 + r.uniform(-.0009, .0009)))) + r.uniform(0, 6)) * v * lento(d, r, .35, .35, 1) for k, v in ((1, 1), (2.76, .5), (5.4, .2), (8.9, .07)))))

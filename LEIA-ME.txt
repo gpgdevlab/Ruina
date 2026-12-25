@@ -1,4 +1,4 @@
-RUINA (Windows 64 bits): 24 lutadores + o chefe Solennar, 22 cenários. Novos: Varko, Tisne, Roma, Limiar, Vaelor, Kessa, Nyra, Sael, Cássio, Thor, Hexagor e Kobar.
+RUINA (Windows 64 bits): 24 lutadores + o chefe Solennar, 23 cenários. Novos: Varko, Tisne, Roma, Limiar, Vaelor, Kessa, Nyra, Sael, Cássio, Thor, Hexagor e Kobar.
 Tem skins, modo história, palcos, teclas editáveis e controle de Xbox/PlayStation.
 - Dê dois cliques em Ruina.exe. Não precisa instalar nada.
 - Se o Windows mostrar "O Windows protegeu o computador", clique em "Mais informações" e depois em "Executar assim mesmo"

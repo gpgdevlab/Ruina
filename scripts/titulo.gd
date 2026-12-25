@@ -142,6 +142,7 @@ func _trocar_palco(id: String) -> void:
 func _mover_palco() -> void:
 	if palco_fundo == null: return
 	var c := Vector2(roundf(sin(t * 0.06) * 200.0), -110.0)
+	if estado == "palco": c.x = palco_fundo.vitrine(c.x)   # a janela do mapa é estreita: fica no que o palco tem de seu
 	palco_fundo.centro_fixo = c
 	# no mapa, o palco aparece por uma janela: o centro da câmera vai para o meio dela
 	var meio := mapa.centro_palco() if mapa and mapa.visible else Vector2(240.0, 135.0)

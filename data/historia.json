@@ -46,6 +46,9 @@
   ],
   "hangar": [
    "O oficial conta as armaduras em fila: trinta. Conta de novo: trinta e uma. A última ainda está morna."
+  ],
+  "lago": [
+   "O gelo mostra você chegando. Só que você já chegou faz um tempo, e ele ainda não terminou de mostrar."
   ]
  },
  "lutadores": {
@@ -115,7 +118,8 @@
     "Ela entende que uma cidade parada é só um túmulo bonito e passa a deixar o gelo derreter um pouco a cada primavera, o bastante para a ruína respirar. A cada degelo, a coroa dentro do pilar estala, e ela está lá, esperando."
    ],
    "provocacao": "Respire fundo. Vai ser a última respiração quente desta luta.",
-   "resposta_ao_rei": "Então espere. Eu tenho o inverno inteiro."
+   "resposta_ao_rei": "Então espere. Eu tenho o inverno inteiro.",
+   "casa": "lago"
   },
   "QUILLON": {
    "motivo": "Quillon foi montado pelos relojoeiros da cidade para duelar nas cerimônias do cristal. Quando a cidade caiu, sua corda acabou, até que um estilhaço se encaixou no peito e virou um coração-rubi. Agora cada luta dá corda à chave das suas costas: se parar de lutar, ele para de vez.",
