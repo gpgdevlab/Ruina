@@ -117,5 +117,5 @@ else:      # partiu no braço de baixo e foi emendado: duas talas, corda em volt
     pt += lam(1, [.265, .30, .36, .44, .468, .480, .492, .54, .61, .640], [.016, .034, .050, .052, .049, .034, .047, .038, .017, .001]) + lam(-1, [.265, .30, .36, .385, .400, .415, .47, .505, .518, .532, .58, .61, .640], [.016, .034, .048, .048, .026, .047, .049, .044, .024, .040, .026, .017, .001])
     peca("arco", pt, [chi, cou2, aco, fio_, oss, cou2, rem], "lanca")
 osso_arma(q(.56, -.12), "lanca", "arma"); osso_arma(q(-.56, -.12), "lanca", "arma_b")
-if not VERAO: troca(ARCO, ('"solta_do_braco": ["barra_t"]', '"solta_do_braco": ["costas"], "cauda": {"costas": ["crouch_kick", "gancho", "knockdown"]}'))
+if not VERAO: troca(ARCO, ('"solta_do_braco": ["barra_t"]', '"solta_do_braco": ["costas"], "cauda": {"costas": ["crouch_kick", "gancho", "knockdown", "rola"]}'))
 roda(ARCO, 'M.cfg["lanca"] = dict')
