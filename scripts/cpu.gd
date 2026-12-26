@@ -593,6 +593,9 @@ func _roteiro(eu: Lutador, op: Lutador, e: Dictionary, frente: float, dist: floa
 				e["x"] = frente if p in ["pulo", "pulo_soco"] else (-frente if p == "pulo_tras" else 0.0)
 			elif eu.estado == "pulo" and eu.golpe.is_empty() and eu.vel.y > -80.0 and p != "pulo_tras":
 				e["jab" if p == "pulo_soco" else "chute"] = true
+		"plana":    # pula e segura para cima e para a frente até o chão (Cambara)
+			e["y"] = -1.0 if eu.estado == "pulo" or not _apertou else 0.0; e["x"] = frente
+			if livre: _apertou = true
 		"soco", "direto", "chute", "chute_alto":
 			if not _apertou and livre:
 				e[{"soco": "jab"}.get(p, p)] = true; _apertou = true

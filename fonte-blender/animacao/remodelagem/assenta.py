@@ -17,7 +17,7 @@ def mao_de(b):
     while b:
         if b.name in ("hand_l", "hand_r"): return b.name
         b = b.parent
-AFUNDA = "key"; PANO = ("pano_", "brilho", "arpao", "coroa", "elo_", "balde", "raiz", AFUNDA); MALHAS = []; PERNA = []; ARMADA = {"_l": False, "_r": False}
+AFUNDA = "key"; PANO = ("pano_", "brilho", "arpao", "coroa", "elo_", "balde", "raiz", "petala", AFUNDA); MALHAS = []; PERNA = []; ARMADA = {"_l": False, "_r": False}
 for o in bpy.data.objects:      # de quem é cada vértice que aparece: corpo, mão ou arma (pano fica de fora)
     if o.type != "MESH" or o.hide_render or o.parent != arm or not len(o.data.polygons): continue
     nomes = [g.name for g in o.vertex_groups]; dono = np.array([nomes[max(v.groups, key=lambda g: g.weight).group] if v.groups else "" for v in o.data.vertices]); usa = np.zeros(len(dono), bool); li = np.empty(len(o.data.loops), np.int32)

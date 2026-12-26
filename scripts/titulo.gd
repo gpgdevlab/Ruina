@@ -1,7 +1,7 @@
 extends Node2D
 ## Tela de título, escolha de lutador, escolha de palco e tela VS (base 480x270, coordenadas inteiras), com o céu e as
 ## ruínas do Santuário: as peças do desenho (cores, céus, faixas, letras) vêm de scripts/cartaz.gd.
-## Grade de 15 colunas x 2 linhas; a última casa é "?" (sorteia na hora de confirmar). P1: A/D/W/S escolhem, Enter (ou J/Espaço) confirma.
+## Grade de 10 colunas x 3 linhas, com os golpes de cada lado dela; a última casa é "?" (sorteia na hora de confirmar). P1: A/D/W/S escolhem, Enter (ou J/Espaço) confirma.
 ## P2 entra apertando ←/→ (ou Num 1 / Num Enter), escolhe com as setas e confirma com Num Enter ou Num 1.
 ## Nome, título e especial vêm de Personagens; retrato e sprites têm substitutos se ainda não existirem. Se só o P1 escolher, ele também escolhe o adversário da CPU (modo 1 jogador × CPU).
 ## Controle (joypad): o 1º é do P1 e o 2º do P2 — direcional ou analógico escolhem, A/Start confirma, B volta.
@@ -14,10 +14,11 @@ const MapaPalcos := preload("res://scripts/mapa_palcos.gd")
 const ORDEM := Personagens.ORDEM
 const W := 480
 const H := 270
-const COLUNAS := 15
-const CEL := Vector2i(32, 34)     # casa da grade: 30 do retrato de 32 + 1 de borda de cada lado (15 casas ocupam a tela toda)
-const PASSO := Vector2i(32, 36)
-const GRADE := Vector2i(0, 188)
+const COLUNAS := 10
+const CEL := Vector2i(32, 32)     # casa da grade: 30 do retrato de 32 + 1 de borda de cada lado
+const PASSO := Vector2i(32, 32)
+const GRADE := Vector2i(80, 163)  # no meio da tela: sobram 80 px de cada lado para os golpes
+const COL_GOLPES := 72            # largura do texto dos golpes ao lado da grade
 const BASE := 184                 # até onde vai a parte colorida da escolha
 const FITA := 138                 # topo da fita de tinta com nome e golpes (os pés pisam nela)
 const CORTE := [268, 212]         # diagonal entre os lados: x no topo e x em y = BASE
@@ -661,7 +662,8 @@ func _painel(lado: int) -> void:
 		CZ.txt(ui, CZ.P, bx + 26 * -anc, 13, CTRL.nome_controle(j), CZ.OSSO, anc)
 	if id == "":
 		CZ.txt(ui, CZ.G, bx, 158, "ALEATÓRIO", CZ.OSSO, anc)
-		CZ.txt(ui, CZ.P, bx, 170, "SORTEADO NA HORA DE CONFIRMAR", CZ.AMA, anc)
+		CZ.txt(ui, CZ.P, bx, 170, "SORTEADO", CZ.AMA, anc)
+		CZ.txt(ui, CZ.P, bx, 179, "AO CONFIRMAR", CZ.AMA, anc)
 	else:
 		var d := Personagens.dados(id)
 		var nome: String = d["nome"]
@@ -702,19 +704,19 @@ func _roster() -> void:
 				_r(x - 2 + i * w, y - 1, w, CEL.y + 2, CZ.LADO[mostra[i]])
 		else:
 			_r(x, y, CEL.x, CEL.y, CZ.TINTA)
-		if mostra.size() < 1: _r(x + 1, y + 1, 30, 32, CZ.TINTA2)
+		if mostra.size() < 1: _r(x + 1, y + 1, 30, 30, CZ.TINTA2)
 		if k == ORDEM.size():
-			CZ.txt(ui, CZ.X, x + 16, y + 29, "?", CZ.OSSO, 0)
+			CZ.txt(ui, CZ.X, x + 16, y + 27, "?", CZ.OSSO, 0)
 		else:
 			var rt := _ret(ORDEM[k], 32, skin[lados[0]] if not lados.is_empty() else 0)   # a casa marcada mostra a roupa escolhida
-			if rt: ui.draw_texture_rect_region(rt, Rect2(x + 1, y + 1, 30, 32), Rect2(1, 0, 30, 32), Color.WHITE if not lados.is_empty() else Color(0.82, 0.80, 0.80))
+			if rt: ui.draw_texture_rect_region(rt, Rect2(x + 1, y + 1, 30, 30), Rect2(1, 0, 30, 30), Color.WHITE if not lados.is_empty() else Color(0.82, 0.80, 0.80))
 
 func _desenhar_comandos() -> void:
 	_tela = _cmd
 	_comandos()
 	_tela = ui
 
-## os dois especiais: setas do comando + botão + nome (o lado 2 olha para a esquerda)
+## os dois especiais, ao lado da grade: setas do comando + botão e, embaixo, o nome (o lado 2 olha para a esquerda)
 func _comandos() -> void:
 	for lado in 2:
 		if historia and lado == 1 or _id(lado) == "": continue
@@ -725,12 +727,13 @@ func _comandos() -> void:
 			var setas := _setas_comando(String(de.get("comando", "qcf")), frente)
 			var bot := "+ CHUTE" if String(de.get("botao", "P")) == "K" else "+ SOCO"
 			var esp := Skins.nome_especial(_id(lado), Skins.opcoes(_id(lado))[skin[lado]][0], de).to_upper()
-			var y := 162 + k * 11
-			var x := 5 if lado == 0 else W - 5 - (setas.size() * 10 + 4 + CZ.larg(CZ.P, bot) + 6 + CZ.larg(CZ.P, esp))
+			var y := 170 + k * 44
+			var x := 5 if lado == 0 else W - 5 - (setas.size() * 10 + 3 + CZ.larg(CZ.P, bot))
 			for dv in setas:
 				_icone(x, y, dv); x += 10
-			CZ.txt(_cmd, CZ.P, x + 3, y + 7, bot, CZ.CINZA); x += 9 + CZ.larg(CZ.P, bot)
-			CZ.txt(_cmd, CZ.P, x, y + 7, esp, CZ.OSSO)
+			CZ.txt(_cmd, CZ.P, x + 3, y + 7, bot, CZ.CINZA)
+			var linhas := CZ.quebra(CZ.P, esp, COL_GOLPES)
+			for i in linhas.size(): CZ.txt(_cmd, CZ.P, 5 if lado == 0 else W - 5, y + 18 + i * 9, linhas[i], CZ.OSSO, -1 if lado == 0 else 1)
 
 ## setas de cada comando (frente = +1 olhando para a direita)
 func _setas_comando(cmd: String, frente: int) -> Array:

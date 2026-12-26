@@ -662,6 +662,30 @@ def _(r): return [(inverte(pincel(r, .24, 2000)), .8), (inverte(nota(r, 74, 81, 
 @e("tilde/tilde_marca_repete", -12)
 def _(r): return [(pincel(r, .3, 2200), .9), (vento(r, .3, 500, 4200, 800, 1.3, .3, .12, .8), .9), (nota(r, 62, 74, instr=106, d=.6), .35, .02), (respingo(r, .6, .7, 1500), .45, .05), (baque(r, 120, 48, .16, .25), .5, .02)]
 
+# CAMBARA: leque grande de pétala grossa. Estala ao abrir, abafa ao fechar, e a pétala solta zune em curva.
+@e("cambara/plana", -19)
+def _(r): return [(leque(r, .12, 5, 900), .6), (vento(r, .75, 240, 760, 300, .8, .3, .4, .7), .9, .06), (norma(grav("kit:foley/foley-fabric-slide", -7)), .4, .08)]      # abre e o ar enche
+@e("cambara/cambara_petalas", -18)
+def _(r): return [(leque(r, .22, 5, 1200), .6), (folhas(r, .35), .4), (vento(r, .3, 300, 1500, 600, .9, .5), .5)]
+@e("cambara/cambara_petalas_solta", -14.5)
+def _(r): return [(leque(r, .05, 2, 1700), .5), (raspa(r, .42, 900, 2600, 1.6), .7), (vento(r, .4, 500, 2700, 900, 1.3, .3, .15, .5), .8), (nota(r, 76, 81, instr=75, d=.4), .2, .02)]
+@e("cambara/cambara_petalas_volta", -15.5)          # o zunido sobe de novo: avisa que ela vem pelas costas
+def _(r): return [(raspa(r, .45, 2400, 900, 1.6), .5), (vento(r, .5, 420, 2300, 700, 1.3, .62, .18, .5), .9), (nota(r, 81, 76, instr=75, d=.4), .22, .05)]
+@e("cambara/cambara_petalas_acerta", -13)
+def _(r): return [(soco(r, .4, .6), .8), (leque(r, .04, 2, 1400), .6), (folhas(r, .3), .4, .02), (raspa(r, .14, 3200, 1400, 1.5), .4)]
+@e("cambara/cambara_petalas_pousa", -20)
+def _(r): return [(tapa(r, 1100, .03), .5), (folhas(r, .22), .5)]
+@e("cambara/cambara_petalas_murcha", -19)
+def _(r): return [(folhas(r, .5), .8), (vento(r, .5, 900, 700, 240, .8, .2, .3), .3)]
+@e("cambara/cambara_botao_fecha", -15.5)
+def _(r): return [(leque(r, .2, 5, 1000, True), .7), (norma(grav("kit:foley/foley-fabric-slide", -6)), .6), (baque(r, 150, 70, .12, .2), .5, .17)]
+@e("cambara/cambara_botao_segura", -12.5)          # a batida morre na pétala grossa: abafada, sem estalo
+def _(r): return [(baque(r, 170, 62, .22, .35, 2), 1), (norma(grav("kit:foley/foley-fabric-touch", -8)), .7), (folhas(r, .3), .4, .04), (nota(r, 57, 64, instr=12, d=.5), .3, .02)]
+@e("cambara/cambara_botao_corta", -11.5)
+def _(r): return [(leque(r, .1, 5, 1100), 1), (vento(r, .4, 300, 3000, 500, .9, .3, .14, .9), 1), (raspa(r, .3, 3400, 1000, 1.4), .5), (baque(r, 120, 48, .2, .3), .6, .05), (_acorde((57, 64, 69, 76), 75, .7, 100, .03), .28, .06)]
+@e("cambara/cambara_botao_acerta", -12)
+def _(r): return [(soco(r, .85, .7), .9), (leque(r, .06, 3, 900), .6), (folhas(r, .45), .45, .03), (boom(r, 1, .6), .35)]
+
 # SOLENNAR: o rei no trono de cristal. Órgão e estilhaço.
 @e("solennar/pilar", -15)
 def _(r): return [(_acorde((26, 38, 45, 50, 53), 19, 1.1, 112).mean(1), .8), (sobe(r, .53, -4), .45), (gelo(r, .5, .6), .3)]

@@ -261,5 +261,7 @@ static func desenhar_escolha(ui: CanvasItem, t: float) -> void:
 	CZ.txt(ui, CZ.X, 475, 34, "???", CZ.OSSO, 1, CZ.TINTA, 1)
 	CZ.etiqueta(ui, CZ.P, 475, 42, "ESPERA NO FIM DA ESCADA", CZ.AMA, CZ.TINTA, 1, 4)
 	var linhas := ["6 CHEFES, UM EM CADA PLANETA", "A CPU FICA MAIS FORTE A CADA LUTA", "PERDEU? CONTINUE NA MESMA LUTA", "NO FIM, O REI SEM COROA"]
+	var y := 175                       # na coluna ao lado da grade
 	for i in linhas.size():
-		CZ.txt(ui, CZ.P, 475, 149 + i * 10, linhas[i], CZ.AMA if i == 3 and fmod(t, 1.2) < 0.8 else CZ.OSSO, 1)
+		for p in CZ.quebra(CZ.P, linhas[i], 72): CZ.txt(ui, CZ.P, 475, y, p, CZ.AMA if i == 3 and fmod(t, 1.2) < 0.8 else CZ.OSSO, 1); y += 9
+		y += 3

@@ -38,6 +38,7 @@ const LISTA := {
 	"ZAHRAK": [["normal", "NORMAL"], ["cheia", "GUARDIÃO DA CHEIA"], ["seco", "POÇO SECO"]],
 	"ASTER": [["normal", "NORMAL"], ["papel", "RUA DE PAPEL"], ["ceu", "CARTA DO CÉU"]],
 	"TILDE": [["normal", "NORMAL"], ["neon", "LETREIRO ACESO"], ["jovem", "PRIMEIRA PLACA"]],
+	"CAMBARA": [["normal", "NORMAL"]],
 	"HEXAGOR": [["normal", "NORMAL"], ["furtivo", "MODO FURTIVO"], ["fossil", "FÓSSIL"], ["enxame", "ENXAME"], ["mare", "MARÉ"], ["hidra", "HIDRA"]],
 }
 

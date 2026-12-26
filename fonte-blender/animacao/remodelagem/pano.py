@@ -474,7 +474,7 @@ for nome, (L, T) in sorted(POSE.items(), key=lambda x: ORDEM.index(x[0]) if x[0]
     R = le(nome)
     if not R:
         R = simula(nome, L, T); guarda(nome, R)
-        est = max(np.linalg.norm(np.diff(np.array([r[p["nome"]] for r in R]).reshape(-1, p["nl"], p["nc"], 3), axis=1), axis=-1).max() / np.linalg.norm(np.diff(p["G"], axis=0), axis=-1).max() for p in PANOS); print("PANO %-12s %2d quadros, fio mais esticado %.0f%%" % (nome, len(L), 100 * est), flush=True)
+        est = max([np.linalg.norm(np.diff(np.array([r[p["nome"]] for r in R]).reshape(-1, p["nl"], p["nc"], 3), axis=1), axis=-1).max() / np.linalg.norm(np.diff(p["G"], axis=0), axis=-1).max() for p in PANOS], default=0.); print("PANO %-12s %2d quadros, fio mais esticado %.0f%%" % (nome, len(L), 100 * est), flush=True)
     if sai: grava(nome, L, T, R)
 if sai:
     a = bpy.data.actions.get("idle") or bpy.data.actions[0]; arm.animation_data.action = a; arm.animation_data.action_slot = a.slots[0]; arm.location = (0, 0, 0); bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(sai), compress=True)

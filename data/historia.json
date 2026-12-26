@@ -579,6 +579,16 @@
      ]
     }
    }
+  },
+  "CAMBARA": {
+   "motivo": "No Planalto das Cascatas não tem escada. Quem quer descer planta uma flor nas costas e espera ela crescer. A de Cambara abriu em cinco pétalas e nunca deixou ela cair. Na noite em que o cristal rachou, o vento parou de subir o paredão. Cambara desceu a pé, e não gostou.",
+   "final": [
+    "O cristal se apaga e, lá no fundo, alguma coisa puxa o ar. Cambara chega na beira do buraco, abre as cinco pétalas e espera. Demora. Aí o vento bate por baixo, forte, e ela pula sem olhar.",
+    "No paredão, as crianças apontam para uma flor vermelha que sobe em vez de cair. Duas delas já têm um broto nas costas. Cambara passa rente e avisa que coça até o terceiro dia."
+   ],
+   "provocacao": "Pisa firme. Você vai precisar do chão.",
+   "resposta_ao_rei": "Você só cresceu para baixo, Rei. Lá em casa isso se chama raiz podre.",
+   "casa": "planalto"
   }
  },
  "rivalidades": [
@@ -839,6 +849,24 @@
    "b": "KESSA",
    "fala_a": "Runa bonita. Quem te ensinou a cortar antes de secar?",
    "fala_b": "A pressa. A senhora devia experimentar."
+  },
+  {
+   "a": "CAMBARA",
+   "b": "NYRA",
+   "fala_a": "Você desce com pedra no pé. Eu desço quando quero.",
+   "fala_b": "Molha essas pétalas, que eu quero ver subir."
+  },
+  {
+   "a": "CAMBARA",
+   "b": "VESPERA",
+   "fala_a": "Asa bonita. Nasceu com ela ou teve que regar?",
+   "fala_b": "Flor não devia chegar tão perto de mim."
+  },
+  {
+   "a": "CAMBARA",
+   "b": "MORROWEN",
+   "fala_a": "Vim pedir terra, velho. A do paredão secou.",
+   "fala_b": "Terra não se empresta. Fique, e crie raiz."
   }
  ],
  "solennar": {
@@ -878,7 +906,8 @@
    "THOR": "Trovão pequeno. Quando o céu rachou, a voz era minha.",
    "HEXAGOR": "Seis feras fingindo que são uma só. Eu sei como se quebra uma coisa dessas.",
    "ASTER": "Cartógrafo. As ruas que você inventou são um erro, e eu corrijo erros. Largue a pena e fique parado.",
-   "TILDE": "Pintora. A cada traço você esquece um pouco, e eu nunca esqueci nada. Largue o pincel antes que esqueça por que veio."
+   "TILDE": "Pintora. A cada traço você esquece um pouco, e eu nunca esqueci nada. Largue o pincel antes que esqueça por que veio.",
+   "CAMBARA": "Flor do paredão. O vento que te segurava era meu, e eu parei de soprar. Agora caia."
   },
   "derrota": "A coroa... nunca fechou. Nem quando o cristal ainda era inteiro."
  },

@@ -39,6 +39,7 @@ V, C, D, P = "megaglest/valquiria/valkyrie_", "megaglest/clava/cudgel_", "megagl
 G, W, M = "zeroad/grega/civ_female_", "zeroad/napata/civ_female_", "zeroad/morte/female_death_"
 S, A, Q, B = "openclonk/steampunk/", "openclonk/aventureiro/", "openclonk/alquimista/", "megaglest/behemoth/behemoth_"
 LM, LF = "zeroad/latim/", "zeroad/latim_f/"
+NV, NM = "zeroad/napata_v/civ_female_", "zeroad/napata_v/female_death_"
 PH, MH = "zeroad/persa_h/civ_male_", "zeroad/persa_h/male_death_"
 N1, N2, AR = "megaglest/lanca/swordman_", "megaglest/machado/daemon_", "ccsounds/male_heavy_breathing_1.ogg"
 K1, K2 = "ccsounds/female_mad_whisper_1.ogg", "ccsounds/female_mad_whisper_2.ogg"
@@ -88,6 +89,9 @@ ELENCO = {
     # a calígrafa: velha, fala a mesma língua dos mapas do Aster, sem pressa. Rouca e um pouco trêmula, nunca frágil
     "tilde": {"voz": [(LF + "civ_female_walk_1.ogg", 0, None, -4), (LF + "civ_female_go_out_against_1.ogg", 0, None, -4), (LF + "civ_female_attack_1.ogg", .1, .62, -4), (LF + "civ_female_hunt_1.ogg", 0, .6, -3)], "dor": [(LF + "female_death_03.ogg", .1, .5, -4), (LF + "female_death_01.ogg", .1, .5, -2), (LF + "female_death_09.ogg", 0, .4, -2)],
               "grito": [(LF + "civ_female_repair_1.ogg", 0, None, -3.5), (LF + "civ_female_garrison_1.ogg", 0, None, -3.5)], "ko": [(LF + "female_death_01.ogg", 0, None, -4)]},
+    # a que plana: chama curta, de quem se acostumou a gritar contra o vento, abafada pelo elmo
+    "cambara": {"voz": [(NV + "hunt_03.ogg", 0, .5, 1.5), (NV + "hunt_01.ogg", .28, .82, 1.5), (NV + "gather_01.ogg", .1, .6, 1.5), (NV + "garrison_03.ogg", .02, .5, 1.5)], "dor": [(NM + "02.ogg", 0, .5, 1), (NM + "07.ogg", 0, .45, 1), (NM + "02.ogg", .12, .55, 2.5)],
+                "grito": [(NV + "go_out_against_02.ogg", 0, .62, 1.5), (NV + "go_out_against_01.ogg", .2, .9, 1.5)], "ko": [(NM + "07.ogg", 0, 1.3, 1)]},
     # o ferreiro de basalto: gigante
     "ogrum": {"voz": [(B + "select1.wav", .1, .75, -3), (B + "select4.wav", .03, .97, -3), (B + "ack1.wav", 0, .8, -3)], "dor": [(B + "die1.wav", 0, .6, -3), (B + "die2.wav", 0, .5, -2)], "grito": [(B + "ack1.wav", 0, 1.45, -3), (B + "die2.wav", 0, 1.3, -2)], "ko": [(B + "die4.wav", .1, None, -3)]},
     # o ladrão de sombra: cada som é um gesto de boca diferente
@@ -108,6 +112,7 @@ JEITO = {
     "kessa": lambda x, r, t: sala(pico(firme(x, .3), 2500, 1, 2), .25, .12), "nyra": lambda x, r, t: sala(pico(firme(x, .3), 3600, 1, 3), .25, .12, .8), "sael": lambda x, r, t: sala(baixa(x, 7000), .3, .12),
     "vessra": lambda x, r, t: sala(sopra(rasga(firme(x, .3), .3, 52), .14, (1500, 5500)), .2, .06), "crysse": lambda x, r, t: sala(pico(sopra(firme(x, .3), .1, (4000, 9000)), 3300, 1, 3), .9, .18, .9), "iskra": lambda x, r, t: sala(firme(x, .35), .5, .14),
     "tilde": lambda x, r, t: sala(pico(sopra(rasga(firme(x, .3), .26, 11), .16, (1500, 6000)), 420, 1, 2), .3, .09),
+    "cambara": lambda x, r, t: sala(ecos(soma((firme(x, .4), 1), (mascara(x, 3000, (620, 1600)), .55)), .06, .15, 1, 2800), .35, .11),
     "cassio": lambda x, r, t: sala(pico(firme(x, .2), 170, 1, 3), .2, .05), "kobar": lambda x, r, t: sala(pico(firme(x, .35), 190, 1, 2), .3, .1), "ilvar": lambda x, r, t: sala(ecos(baixa(soma((firme(x, .3), 1), (ressoa(x, 760, 4), .4)), 4200), .13, .16, 1, 2200), .5, .14), "zahrak": lambda x, r, t: sala(soma((firme(x, .35), 1), (mascara(x, 2600, (520, 1350)), .5)), .4, .12), "aster": lambda x, r, t: sala(ecos(soma((firme(x, .35), 1), (mascara(x, 3400, (700, 1900)), .4)), .07, .2, 1, 3000), .6, .13), "thor": _thor, "ogrum": _ogrum, "thallow": _thallow, "vaelor": lambda x, r, t: sala(mascara(x), .35, .15, .3), "vespera": _vespera,
 }
 def tomada(p): return fala(*p)
