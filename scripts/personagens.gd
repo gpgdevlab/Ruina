@@ -347,7 +347,7 @@ const DADOS := {
 	"TISNE": _D_TISNE.DADOS,
 	"ROMA": _D_ROMA.DADOS,
 	"LIMIAR": _D_LIMIAR.DADOS,
-	# ---- CHEFES SECUNDÁRIOS: um deles, sorteado, toma a luta do planeta dele na história ("chefe_em" = o palco).
+	# ---- CHEFES SECUNDÁRIOS: os seis adversários da história, um em cada planeta ("chefe_em" = o palco).
 	# Fora de ORDEM, não aparecem na grade. Para liberar um: "jogavel": true nos dados dele e o id em ORDEM
 	"VIGIA": _D_VIGIA.DADOS,
 	"COLOSSO": _D_COLOSSO.DADOS,

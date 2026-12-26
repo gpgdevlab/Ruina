@@ -1,5 +1,5 @@
 extends SceneTree
-## Confere o modo HISTÓRIA sem abrir tela: um planeta por luta, ruínas por último, casa de cada um respeitada, falas do Rei
+## Confere o modo HISTÓRIA sem abrir tela: um planeta por luta, ruínas por último, só os chefes como inimigos, cada um no palco dele, falas do Rei
 ## para todos e textos que cabem na folha.  godot --headless --path . -s res://tools/teste_historia.gd
 var erros := 0
 func _init() -> void: _roda.call_deferred()
@@ -15,7 +15,7 @@ func _roda() -> void:
 	for m in load("res://scripts/planetas.gd").todos():
 		_ok(tx["sinais"].get(m["id"], []).size() >= 3, "sem sinais: " + m["id"])
 		for l in m["lugares"]: mundo_de[l["id"]] = m["nome"]
-	var em_casa := 0; var com_casa := 0; var palcos := {}
+	var primeiros := {}; var palcos := {}
 	for semente in 1500:
 		var j: String = ordem[semente % ordem.size()]
 		MH.iniciar(j, semente)
@@ -25,12 +25,12 @@ func _roda() -> void:
 			MH.luta = i
 			var o: Dictionary = MH.parada(); vistos[o["mundo"]] = 1; rs[MH.rivais[i]] = 1; palcos[o["palco"]] = int(palcos.get(o["palco"], 0)) + 1
 			_ok(MH.palco_da_luta() == o["palco"] and mundo_de[o["palco"]] == o["mundo"], "palco fora do mundo"); _ok(o["palco"] != "coracao", "coração antes do Rei")
-			var casa: String = tx["lutadores"][MH.rivais[i]].get("casa", "")
-			if casa != "": com_casa += 1; em_casa += int(casa == o["palco"])
+			var r: String = MH.rivais[i]; _ok(r in MH.secundarios() and not r in ordem, "lutador comum como inimigo: " + r)
+			_ok(o["palco"] == dados[r]["chefe_em"] and o["sinal"] != "", "chefe fora do palco dele ou sem sinal: " + r); primeiros[MH.rivais[0]] = 1
 		_ok(vistos.size() == 6 and rs.size() == 6, "mundo ou rival repetido"); _ok(MH.viagem[5]["mundo"] == "A RUÍNA", "ruínas não são a última")
-		var seg: Array = MH.rivais.filter(func(r): return r in MH.secundarios()); _ok(seg.size() == 1, "um chefe secundário por viagem")
-		for r in seg: _ok(MH.viagem[MH.rivais.find(r)]["palco"] == dados[r]["chefe_em"] and not r in ordem, "chefe secundário fora do palco dele")
 		MH.luta = 6; _ok(MH.palco_da_luta() == "coracao" and MH.parada().is_empty(), "palco do Rei")
+	_ok(primeiros.size() == 5, "a ordem não está sendo sorteada")
+	for f in tx["prologo"]: _ok(tela._quebrar(f, 408).size() <= 6, "prólogo comprido: " + f)
 	var s: Dictionary = tx["solennar"]; var falas := [s["fala"], s["motivo"], s["derrota"]]
 	for r in MH.secundarios():
 		falas.append(tx["lutadores"][r]["provocacao"])
@@ -41,5 +41,5 @@ func _roda() -> void:
 	for f in falas: _ok(tela._quebrar("\u201c" + f + "\u201d", 432).size() <= 3, "fala não cabe: " + f)
 	for m in tx["sinais"]:
 		for f in tx["sinais"][m]: _ok(tela._quebrar(f, 408).size() <= 4, "sinal comprido: " + f)
-	print("HISTÓRIA %s: 1500 viagens, %d erros, em casa %d de %d, %d palcos usados (o menos: %d, o mais: %d)" % ["OK" if erros == 0 else "FALHOU", erros, em_casa, com_casa, palcos.size(), palcos.values().min(), palcos.values().max()])
+	print("HISTÓRIA %s: 1500 viagens, %d erros, %d palcos usados, %d chefes diferentes na primeira luta" % ["OK" if erros == 0 else "FALHOU", erros, palcos.size(), primeiros.size()])
 	tela.free(); quit(0 if erros == 0 else 1)

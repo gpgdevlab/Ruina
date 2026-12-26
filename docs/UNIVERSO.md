@@ -12,7 +12,7 @@ Os textos que aparecem no jogo ficam em `data/historia.json`. Se este arquivo e 
 ## A queda
 - Uma cidade girava no céu em volta do Cristal-Mãe. Solennar guardou o cristal por mil anos. **[no jogo]**
 - Ele pousou as mãos no cristal para tê-lo. O cristal rachou, a cidade caiu e parou no meio do ar. **[no jogo]**
-- Os estilhaços caíram em outros mundos. Cada portador ouve o mesmo chamado, e cada vitória acorda o Rei sem que ele saiba. **[no jogo]**
+- Os estilhaços caíram em outros mundos. Os seis maiores cresceram no corpo dos chefes secundários. Cada portador ouve o mesmo chamado, e cada vitória acorda o Rei sem que ele saiba. **[no jogo]**
 - Os seis planetas, os seis rivais e os "seis estilhaços" do Rei são o mesmo seis. **[no jogo]**
 
 ## Solennar, o Rei Sem Coroa
@@ -21,7 +21,7 @@ Os textos que aparecem no jogo ficam em `data/historia.json`. Se este arquivo e 
 - "A coroa nunca fechou": o que ele quer é impossível, e no fundo ele sabe. **[no jogo]**
 
 ## Chefes secundários
-Um por viagem, sorteado, no lugar do rival do planeta dele. Só como adversário, por enquanto. Não são deuses nem Ecos: são coisas que
+São os seis inimigos da história, um em cada planeta, em ordem sorteada e com o Vigia por último. Só como adversários, por enquanto. Não são deuses nem Ecos: são coisas que
 continuaram trabalhando depois que ninguém mais precisava delas.
 
 | Chefe | Onde | O que guarda | Na luta |

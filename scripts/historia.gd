@@ -137,18 +137,9 @@ func _montar_pre_luta() -> void:
 	var onde := MH.parada()   # chegada no mundo: um sinal do Eco de lá, sem explicar
 	if onde.get("sinal", "") != "":
 		paginas.append({"tipo": "narra", "titulo": onde["mundo"], "sub": Cenarios.nome(onde["palco"]), "texto": onde["sinal"]})
-	if op in MH.secundarios():   # chefe secundário: quem ele é, a fala dele e a resposta fica para a luta
-		var tom2 := Color(0.34, 0.28, 0.48); cab = "%s  ·  %s" % [cab, _nome(op)]
-		for d in MH.dados_lutador(op).get("encontro", []): paginas.append({"tipo": "narra", "titulo": _nome(op), "sub": _titulo_de(op).to_upper(), "texto": d, "tom": tom2})
-		paginas.append({"tipo": "fala", "quem": op, "texto": MH.dados_lutador(op).get("provocacao", "..."), "esq": j, "dir": op, "titulo": cab, "tom": tom2})
-		return
-	var riv := MH.rivalidade(j, op)
-	if riv.size() == 4:
-		paginas.append({"tipo": "fala", "quem": riv[0], "texto": riv[1], "esq": j, "dir": op, "titulo": cab})
-		paginas.append({"tipo": "fala", "quem": riv[2], "texto": riv[3], "esq": j, "dir": op, "titulo": cab})
-	else:
-		paginas.append({"tipo": "fala", "quem": op, "texto": MH.dados_lutador(op).get("provocacao", "..."),
-			"esq": j, "dir": op, "titulo": cab})
+	var tom2 := Color(0.34, 0.28, 0.48); cab = "%s  ·  %s" % [cab, _nome(op)]   # quem ele é e a fala dele; a resposta fica para a luta
+	for d in MH.dados_lutador(op).get("encontro", []): paginas.append({"tipo": "narra", "titulo": _nome(op), "sub": _titulo_de(op).to_upper(), "texto": d, "tom": tom2})
+	paginas.append({"tipo": "fala", "quem": op, "texto": MH.dados_lutador(op).get("provocacao", "..."), "esq": j, "dir": op, "titulo": cab, "tom": tom2})
 
 func _montar_final() -> void:
 	var j := MH.jogador

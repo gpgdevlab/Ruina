@@ -1,6 +1,6 @@
 extends RefCounted
 ## VIGIA OCO: dados de jogo. Lido por personagens.gd (tem de ser const). Especiais e visual em scripts/esp_vigia.gd.
-## Chefe secundário: toma o lugar do rival na luta das ruínas (ModoHistoria). Alcance longo e saída lenta; o perigo é o que volta.
+## Chefe secundário: a luta das ruínas na história (ModoHistoria). Alcance longo e saída lenta; o perigo é o que volta.
 const DADOS := {
 	"nome": "VIGIA OCO",
 	"titulo": "O Que Guarda Sem Lembrar",

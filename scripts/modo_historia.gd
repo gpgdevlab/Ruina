@@ -1,7 +1,8 @@
 extends RefCounted
 ## Modo HISTÓRIA (arcade): estado que atravessa as cenas título → historia → main → historia ...
-## O jogador escolhe um lutador e enfrenta 6 rivais sorteados sem repetir, um em cada planeta (a CPU fica mais forte a
-## cada luta; numa delas o lugar do rival é de um chefe secundário) e, no fim, SOLENNAR, o Rei Sem Coroa (não jogável). Perdeu: tela de CONTINUAR? e revanche na mesma luta.
+## O jogador escolhe um lutador e enfrenta os seis chefes secundários, um em cada planeta e em ordem sorteada (a CPU fica
+## mais forte a cada luta), e, no fim, SOLENNAR, o Rei Sem Coroa. Os outros lutadores não aparecem como inimigos.
+## Perdeu: tela de CONTINUAR? e revanche na mesma luta.
 ## Os textos (prólogo, motivos, falas, finais) vêm de res://data/historia.json.
 ##
 ## Uso pelos arquivos existentes (diffs pequenos; carregado com preload, sem class_name):
@@ -14,7 +15,6 @@ extends RefCounted
 ## desenhado aqui (retrato()).
 
 const CHEFE := "SOLENNAR"
-const N_RIVAIS := 6
 const CENA := "res://scenes/historia.tscn"
 const ARQ_TEXTO := "res://data/historia.json"
 const VIDA_CHEFE := 1400.0
@@ -23,7 +23,7 @@ const PALCO_CHEFE := "coracao"
 
 static var ativo := false
 static var jogador := "YSOLDE"
-static var rivais: Array = []      # 6 ids sorteados + CHEFE no fim
+static var rivais: Array = []      # os chefes secundários, na ordem sorteada, + CHEFE no fim
 static var viagem: Array = []      # por luta: {"mundo", "palco", "sinal"} (sem o chefe)
 static var luta := 0               # índice da luta atual em rivais
 static var etapa := "prologo"      # prologo, luta (falas antes da luta), continuar, final
@@ -41,16 +41,7 @@ static func iniciar(id: String, semente := -1) -> void:
 	var rng := RandomNumberGenerator.new()
 	if semente >= 0: rng.seed = semente
 	else: rng.randomize()
-	var pool: Array = []
-	for k in Personagens.ORDEM:
-		if k != id: pool.append(k)
-	# embaralha (Fisher-Yates com o rng próprio, para o teste com semente ser reproduzível)
-	for i in range(pool.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp
-	rivais = pool.slice(0, N_RIVAIS)
 	_tracar_viagem(rng)
-	_por_secundario(rng)
 	rivais.append(CHEFE)
 
 ## Chefes secundários: quem tem "chefe_em" (o palco dele) em Personagens.DADOS. São só adversários; ver dados_vigia.gd
@@ -60,47 +51,23 @@ static func secundarios() -> Array:
 static func eh_secundario() -> bool:
 	return adversario() in secundarios()
 
-## um deles, sorteado, toma a luta do planeta onde mora: a viagem continua com sete lutas
-static func _por_secundario(rng: RandomNumberGenerator) -> void:
-	var l := secundarios()
-	if l.is_empty() or viagem.is_empty(): return
-	var quem: String = l[rng.randi_range(0, l.size() - 1)]; var palco: String = Personagens.DADOS[quem]["chefe_em"]
-	var mundo := Planetas.nome_do(palco)
-	for i in viagem.size():
-		if viagem[i]["mundo"] != mundo: continue
-		rivais[i] = quem; viagem[i]["palco"] = palco
-		var sinais: Array = texto().get("sinais", {}).get(palco, [])
-		if not sinais.is_empty(): viagem[i]["sinal"] = sinais[rng.randi_range(0, sinais.size() - 1)]
-
-## um planeta por luta, com as ruínas por último. Quem tem "casa" na história luta lá; os outros caem onde sobrar
+## Uma luta por chefe secundário, no palco dele: a ordem dos planetas é sorteada, com as ruínas sempre por último
 static func _tracar_viagem(rng: RandomNumberGenerator) -> void:
-	viagem = []
-	var mundos: Array = Planetas.todos().filter(func(m): return _palcos_de(m).size() > 0)
-	if mundos.size() < N_RIVAIS: return   # faltou planeta: palco_da_luta gira pela lista
-	for i in range(mundos.size() - 1, 0, -1):
+	rivais = secundarios(); viagem = []
+	for i in range(rivais.size() - 1, 0, -1):   # Fisher-Yates com o rng próprio, para o teste com semente ser reproduzível
 		var j := rng.randi_range(0, i)
-		var tmp = mundos[i]; mundos[i] = mundos[j]; mundos[j] = tmp
-	var fim: Array = mundos.filter(func(m): return m["id"] == ULTIMO_MUNDO)
-	mundos = (mundos.filter(func(m): return m["id"] != ULTIMO_MUNDO)).slice(0, N_RIVAIS - fim.size()) + fim
-	var soltos := rivais.duplicate()
-	var ordem := []
-	for m in mundos:   # primeiro quem é de lá
-		var palcos := _palcos_de(m)
-		var dono := ""
-		for r in soltos:
-			if dados_lutador(r).get("casa", "") in palcos: dono = r; break
-		soltos.erase(dono); ordem.append(dono)
-		var palco: String = dados_lutador(dono).get("casa", "") if dono != "" else palcos[rng.randi_range(0, palcos.size() - 1)]
-		var tx: Dictionary = texto().get("sinais", {})   # o do palco, se ele tiver o seu; senão um dos do planeta
-		var sinais: Array = tx.get(palco, tx.get(m["id"], []))
-		viagem.append({"mundo": m["nome"], "palco": palco,
+		var tmp = rivais[i]; rivais[i] = rivais[j]; rivais[j] = tmp
+	var fim: Array = Planetas.todos().filter(func(m): return m["id"] == ULTIMO_MUNDO)
+	var ultimo: String = fim[0]["nome"] if not fim.is_empty() else ""
+	var mora := func(r): return Planetas.nome_do(Personagens.DADOS[r]["chefe_em"])
+	rivais = rivais.filter(func(r): return mora.call(r) != ultimo) + rivais.filter(func(r): return mora.call(r) == ultimo)
+	for r in rivais:
+		var palco: String = Personagens.DADOS[r]["chefe_em"]; var sinais: Array = texto().get("sinais", {}).get(palco, [])
+		if sinais.is_empty():   # palco sem sinal próprio: um dos do planeta
+			for m in Planetas.todos():
+				if m["nome"] == mora.call(r): sinais = texto().get("sinais", {}).get(m["id"], [])
+		viagem.append({"mundo": mora.call(r), "palco": palco,
 			"sinal": sinais[rng.randi_range(0, sinais.size() - 1)] if not sinais.is_empty() else ""})
-	for i in ordem.size():
-		if ordem[i] == "": ordem[i] = soltos.pop_front()
-	rivais = ordem
-
-static func _palcos_de(mundo: Dictionary) -> Array:
-	return mundo["lugares"].map(func(l): return l["id"]).filter(func(id): return id != PALCO_CHEFE)
 
 ## mundo, palco e sinal da luta atual ({} no chefe)
 static func parada() -> Dictionary:
@@ -155,13 +122,6 @@ static func dados_lutador(id: String, roupa := "normal") -> Dictionary:
 	var d: Dictionary = texto().get("lutadores", {}).get(id, {})
 	return d.merged(d.get("skins", {}).get(roupa, {}), true)
 
-## fala de rivalidade entre os dois (ordem [quem fala primeiro, fala, quem responde, fala]) ou []
-static func rivalidade(a: String, b: String) -> Array:
-	for r in texto().get("rivalidades", []):
-		if r["a"] == a and r["b"] == b: return [a, r["fala_a"], b, r["fala_b"]]
-		if r["a"] == b and r["b"] == a: return [b, r["fala_a"], a, r["fala_b"]]
-	return []
-
 # ---------------------------------------------------------------- luta
 ## Dificuldade da CPU pela luta: 1ª luta lenta e pouco reativa; chefe agressivo e rápido.
 static func dificuldade(ia: Object, chefe: bool) -> void:
@@ -182,9 +142,9 @@ static func preparar_luta(main: Node) -> void:
 	if p2:
 		dificuldade(p2.get("ia"), chefe)
 		if chefe: p2.set("vida_max", VIDA_CHEFE)
-		elif eh_secundario():   # um degrau acima do rival daquela altura da viagem; no começo ele também tem menos vida
-			var ia = p2.get("ia"); p2.set("vida_max", roundf(float(p2.get("vida_max")) * lerpf(0.85, 1.0, nivel())))
-			if ia: ia.set("agressividade", ia.agressividade + 0.05); ia.set("reacao", ia.reacao + 0.08); ia.set("ritmo", ia.ritmo + 0.08)
+		elif eh_secundario():   # chefe já na primeira luta: ele começa com menos vida e a pressa a mais só chega aos poucos
+			var ia = p2.get("ia"); p2.set("vida_max", roundf(float(p2.get("vida_max")) * lerpf(0.75, 1.0, nivel())))
+			if ia: ia.set("agressividade", ia.agressividade + 0.05 * nivel()); ia.set("reacao", ia.reacao + 0.08 * nivel()); ia.set("ritmo", ia.ritmo + 0.08 * nivel())
 	var cl := CanvasLayer.new(); cl.layer = 11; cl.name = "PlacaHistoria"
 	main.add_child(cl)
 	var placa := Placa.new()
@@ -291,6 +251,6 @@ static func desenhar_escolha(ui: CanvasItem, t: float) -> void:
 	CZ.retrato(ui, retrato(CHEFE, 96), 316, 42, Rect2(0, 0, 96, 96), 1, true, Color(pulso * 0.6, pulso * 0.5, pulso, 1.0), 0)
 	CZ.txt(ui, CZ.X, 475, 34, "???", CZ.OSSO, 1, CZ.TINTA, 1)
 	CZ.etiqueta(ui, CZ.P, 475, 42, "ESPERA NO FIM DA ESCADA", CZ.AMA, CZ.TINTA, 1, 4)
-	var linhas := ["6 RIVAIS SORTEADOS, SEM REPETIR", "A CPU FICA MAIS FORTE A CADA LUTA", "PERDEU? CONTINUE NA MESMA LUTA", "NO FIM, O REI SEM COROA"]
+	var linhas := ["6 CHEFES, UM EM CADA PLANETA", "A CPU FICA MAIS FORTE A CADA LUTA", "PERDEU? CONTINUE NA MESMA LUTA", "NO FIM, O REI SEM COROA"]
 	for i in linhas.size():
 		CZ.txt(ui, CZ.P, 475, 149 + i * 10, linhas[i], CZ.AMA if i == 3 and fmod(t, 1.2) < 0.8 else CZ.OSSO, 1)
