@@ -3,6 +3,7 @@ extends RefCounted
 ## Chefe secundário (ModoHistoria): o estilo de luta dela é o da máscara que está no rosto, e ela troca no meio da luta.
 const DADOS := {
 	"nome": "MÃE",
+	"arquivo": "mae",                       # o nome tem acento, os arquivos não
 	"titulo": "Quem Guarda Todo Mundo",
 	"jogavel": false,                       # para liberar: true aqui e o id em Personagens.ORDEM
 	"chefe_em": "bosque",                   # o palco em que ela espera na história
