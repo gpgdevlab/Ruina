@@ -4,9 +4,11 @@ extends SceneTree
 var main: Node; var q := 0; var t0 := -1
 var log := []
 var guarda := ""
-func _init():
-	Personagens.p1 = "YSOLDE"; Personagens.p2 = "MORROWEN"
-	Personagens.p1_humano = true; Personagens.p2_humano = false
+func _init(): _abrir.call_deferred()
+func _abrir():
+	await process_frame      # os autoloads (Som) só existem depois do primeiro quadro
+	var pe = load("res://scripts/personagens.gd")
+	pe.p1 = "YSOLDE"; pe.p2 = "MORROWEN"; pe.p1_humano = true; pe.p2_humano = false
 	main = load("res://scenes/main.tscn").instantiate(); root.add_child(main)
 	physics_frame.connect(_v)
 var _pronto := false
