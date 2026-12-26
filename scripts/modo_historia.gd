@@ -122,6 +122,15 @@ static func dados_lutador(id: String, roupa := "normal") -> Dictionary:
 	var d: Dictionary = texto().get("lutadores", {}).get(id, {})
 	return d.merged(d.get("skins", {}).get(roupa, {}), true)
 
+## O que dois lutadores com história em comum se dizem na tela de VS, na ordem em que falam:
+## [{"lado": 0 ou 1, "texto"}, {...}]. Vazio quando eles não têm nada a dizer um ao outro.
+static func rivalidade(p1: String, p2: String) -> Array:
+	for r in texto().get("rivalidades", []):
+		for lado in 2:   # quem puxa assunto é sempre o "a", esteja do lado que estiver
+			if r["a"] == [p1, p2][lado] and r["b"] == [p2, p1][lado]:
+				return [{"lado": lado, "texto": r["fala_a"]}, {"lado": 1 - lado, "texto": r["fala_b"]}]
+	return []
+
 ## de onde é o lutador: {"nome", "cor"} do planeta da "casa" dele em data/historia.json. Quem não é de nenhum dos seis
 ## tem "origem" escrita lá e sai com a cor do cristal. A roupa pode mudar a casa.
 static func terra_de(id: String, roupa := "normal") -> Dictionary:

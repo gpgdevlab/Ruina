@@ -12,6 +12,7 @@ const HUD := preload("res://scripts/hud.gd")
 const ModoHistoria := preload("res://scripts/modo_historia.gd")
 const MapaPalcos := preload("res://scripts/mapa_palcos.gd")
 const ORDEM := Personagens.ORDEM
+const VS_CURTO := 2.1     # segundos do VS sem conversa
 const W := 480
 const H := 270
 const COLUNAS := 10
@@ -46,6 +47,8 @@ var t_estado := 0.0
 var t_conf := [0.0, 0.0]
 var captura := ""
 var mundo_captura := 4
+var falas: Array = []       # o que os dois se dizem no VS: [{"lado", "texto", "em"}], vazio se não são rivais
+var vs_dura := VS_CURTO     # segundos de VS até a luta
 var vs_captura: PackedStringArray = []
 
 var ui: Control
@@ -284,7 +287,10 @@ func _process(dt: float) -> void:
 		"vs":
 			# a janela do mapa cresce até o palco tomar a tela; as faixas do VS batem por cima
 			if mapa.abre >= 1.0: mapa.visible = false
-			if t_estado > 2.1 and not _indo:
+			for f in falas:
+				if not f.has("tocou") and t_estado >= f["em"]: f["tocou"] = true; Som.tela("pagina")
+			var pulou := not falas.is_empty() and t_estado > 0.6 and _apertou([KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_J, "j0_ok", "j1_ok"])
+			if (t_estado > vs_dura or pulou) and not _indo:
 				_indo = true
 				get_tree().change_scene_to_file("res://scenes/main.tscn")
 	_mover_palco()
@@ -441,8 +447,17 @@ func _confirmar_palco() -> void:
 	Som.tela("comeca"); Som.parar_musica(1.6); Som.ambiente(id)
 	for i in 2: Som.apresenta(_id(i), Skins.id_de(i + 1, _id(i)), i, -2.0, 0.62 + 0.5 * i)
 	_trocar_palco(id)
-	estado = "vs"; t_estado = 0.0
+	_abrir_vs()
 	_aplicar_visual()
+
+## Rivais trocam uma frase cada no VS, que então dura o tempo de ler as duas (confirmar pula). No treino não: é entrar e bater.
+func _abrir_vs() -> void:
+	estado = "vs"; t_estado = 0.0; vs_dura = VS_CURTO
+	falas = [] if Personagens.treino else ModoHistoria.rivalidade(_id(0), _id(1))
+	var em := 0.75
+	for f in falas:
+		f["em"] = em; em += 0.8 + 0.032 * String(f["texto"]).length()
+	if not falas.is_empty(): vs_dura = em + 0.4
 
 ## o palco marcado no planeta é o que fica vivo atrás da janela do mapa
 func _ver_palco() -> void:
@@ -597,12 +612,33 @@ func _desenhar_vs() -> void:
 		var tremor := 0 if t_estado > 0.55 else randi_range(-2, 2)
 		CZ.letras(ui, W / 2 - CZ.larg_letras("VS") + tremor, 88, "VS", CZ.OSSO, CZ.TINTA, 1.0, PackedInt32Array(), 2)
 	if t_estado > 0.36 and t_estado < 0.42: _r(0, 0, W, H, CZ.LUZ)
-	if t_estado > 0.6:
+	if not falas.is_empty(): _desenhar_falas()
+	elif t_estado > 0.6:
 		var nome_palco := Cenarios.nome(palco_id); var mundo := Planetas.nome_do(palco_id)
 		var w := maxi(CZ.larg(CZ.G, nome_palco), 80) + 40
 		CZ.faixa(ui, W / 2 - w / 2 - 4, 224, w, 34, CZ.TINTA, 9)
 		CZ.txt(ui, CZ.P, W / 2, 233, mundo if mundo != "" else "PALCO", CZ.AMA, 0)
 		CZ.txt(ui, CZ.G, W / 2, 253, nome_palco, CZ.OSSO, 0)
+
+## a conversa dos rivais, no pé da tela: cada fala embaixo de quem diz; o nome do palco sobe, pequeno, para o alto
+func _desenhar_falas() -> void:
+	if t_estado > 0.6:
+		var onde := "%s  ·  %s" % [Planetas.nome_do(palco_id), Cenarios.nome(palco_id)]
+		var w := CZ.larg(CZ.P, onde) + 24
+		CZ.faixa(ui, W / 2 - w / 2, 6, w, 13, CZ.TINTA, 4)
+		CZ.txt(ui, CZ.P, W / 2, 15, onde, CZ.AMA, 0)
+	const LW := 226; const Y := 217
+	for f in falas:
+		var k := clampf((t_estado - f["em"]) / 0.12, 0.0, 1.0)
+		if k <= 0.0: continue
+		var lado: int = f["lado"]; var linhas := CZ.quebra(CZ.M, f["texto"], LW - 30)
+		var h := 13 * linhas.size() + 10; var x := (6 if lado == 0 else W - 6 - LW) + int((k - 1.0) * (40 if lado == 0 else -40))
+		var bico := x + (34 if lado == 0 else LW - 34)
+		for passo in [[1, CZ.LADO[lado]], [0, CZ.TINTA]]:   # fio na cor do lado, e a tinta por dentro
+			var n: int = passo[0]
+			CZ.faixa(ui, x - n, Y - n, LW + 2 * n, h + 2 * n, passo[1], 6 if lado == 0 else -6)
+			ui.draw_colored_polygon(PackedVector2Array([Vector2(bico - 6 - n, Y + 1), Vector2(bico + 6 + n, Y + 1), Vector2(bico + (-3 if lado == 0 else 3), Y - 6 - 2 * n)]), passo[1])
+		for i in linhas.size(): CZ.txt(ui, CZ.M, x + 15, Y + 15 + 13 * i, linhas[i], CZ.OSSO)
 
 # ---- escolha de lutador
 func _quem(lado: int) -> String:
@@ -764,12 +800,12 @@ func _salvar(p: String) -> void:
 func _capturar() -> void:
 	if captura == "": return
 	if not vs_captura.is_empty():
-		if estado == "vs" and t_estado > 1.0:
+		if estado == "vs" and t_estado > (1.0 if falas.is_empty() else vs_dura - 0.3):
 			_salvar("%s_%s_%s.png" % [captura.get_basename(), vs_captura[0].replace(":", ""), vs_captura[1].replace(":", "")]); vs_captura = vs_captura.slice(2); estado = "titulo"
 			if vs_captura.is_empty(): Memoria.fechar(get_tree())
 		elif estado == "titulo" and t > 0.5:
 			for i in 2: var p := vs_captura[i].split(":"); cursor[i] = ORDEM.find(p[0]); skin[i] = int(p[1]) if p.size() > 1 else 0
-			historia = false; Personagens.treino = false; confirmado = [true, true]; estado = "vs"; t_estado = 0.0; _aplicar_visual()
+			historia = false; Personagens.treino = false; confirmado = [true, true]; _abrir_vs(); _aplicar_visual()
 		return
 	if estado == "titulo" and t > 1.6:
 		_salvar(captura)

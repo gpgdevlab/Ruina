@@ -611,13 +611,13 @@
   {
    "a": "YSOLDE",
    "b": "THALLOW",
-   "fala_a": "Você estava na câmara do cristal naquela noite. Minhas runas lembram do seu rastro de fumaça.",
+   "fala_a": "Você estava na câmara do cristal naquela noite. As runas lembram.",
    "fala_b": "Runas lembram demais. Eu só lembro onde fica a saída."
   },
   {
    "a": "YSOLDE",
    "b": "MORROWEN",
-   "fala_a": "Você guardava a mata, eu guardava os portões. Nenhum de nós guardou o que importava.",
+   "fala_a": "Você guardava a mata, e eu, os portões. Nenhum guardou o que importava.",
    "fala_b": "Então hoje guardamos só o próprio orgulho. Em guarda, cavaleira."
   },
   {
@@ -653,7 +653,7 @@
   {
    "a": "VESPERA",
    "b": "GRAEL",
-   "fala_a": "O seu sino me acorda toda vez que o sol tenta se pôr.",
+   "fala_a": "O seu sino me acorda antes da lua.",
    "fala_b": "Então durma depois. Eu não durmo desde a queda."
   },
   {
@@ -666,7 +666,7 @@
    "a": "QUILLON",
    "b": "ODRANE",
    "fala_a": "Água e engrenagens não combinam, mergulhador. Nada pessoal.",
-   "fala_b": "No fundo do abismo há autômatos como você. Enferrujados, esperando corda."
+   "fala_b": "Lá no fundo há autômatos como você. Esperando corda."
   },
   {
    "a": "THALLOW",
@@ -743,8 +743,8 @@
   {
    "a": "NYRA",
    "b": "KESSA",
-   "fala_a": "Você vende silêncio. Eu entrego recado. Vamos brigar pelo cliente?",
-   "fala_b": "Seu recado já estava lido. Cobro só pela tradução."
+   "fala_a": "Você vende o que lê. E numa concha, lê o quê?",
+   "fala_b": "Que ela ainda acha que está no fundo do mar."
   },
   {
    "a": "SAEL",
@@ -767,7 +767,7 @@
   {
    "a": "THOR",
    "b": "OGRUM",
-   "fala_a": "Ferreiro! Dizem que você bate bem no metal. Vamos ver se apanha tão bem quanto bate.",
+   "fala_a": "Ferreiro! Dizem que você bate bem. Vamos ver se apanha igual.",
    "fala_b": "Seu martelo é bonito. O meu tem calo."
   },
   {
@@ -780,7 +780,7 @@
    "a": "KOBAR",
    "b": "LIMIAR",
    "fala_a": "Você abre portas. Eu nunca precisei bater em nenhuma.",
-   "fala_b": "Quem passa sem porta também deixa o caminho aberto. Vim ver quem entrou atrás de você."
+   "fala_b": "Quem passa sem porta deixa o caminho aberto. Alguém entrou atrás de você."
   },
   {
    "a": "CASSIO",
@@ -883,6 +883,66 @@
    "b": "MORROWEN",
    "fala_a": "Vim pedir terra, velho. A do paredão secou.",
    "fala_b": "Terra não se empresta. Fique, e crie raiz."
+  },
+  {
+   "a": "HEXAGOR",
+   "b": "VARKO",
+   "fala_a": "Você veste um lobo. Nós somos seis.",
+   "fala_b": "Seis carcaças inteiras. Sabe quanto tempo eu levo para achar isso no lixão?"
+  },
+  {
+   "a": "VARKO",
+   "b": "VAELOR",
+   "fala_a": "Essa espada derrete sucata? Eu pago em peça.",
+   "fala_b": "Chega mais perto e testa na sua."
+  },
+  {
+   "a": "VAELOR",
+   "b": "KESSA",
+   "fala_a": "O que está escrito nas minhas rachaduras?",
+   "fala_b": "O nome da sua rua. Ela descia até a fenda."
+  },
+  {
+   "a": "TISNE",
+   "b": "ZAHRAK",
+   "fala_a": "Você diz o nome de todo mundo. Já disse o meu?",
+   "fala_b": "Se bebeu do poço, eu disse. Só não sei qual deles é você."
+  },
+  {
+   "a": "TISNE",
+   "b": "THALLOW",
+   "fala_a": "A sua sombra anda sozinha. Eu também comecei assim.",
+   "fala_b": "Então leva. Ela fala demais."
+  },
+  {
+   "a": "THOR",
+   "b": "GRAEL",
+   "fala_a": "Quem bate nesse sino? Parece trovão com sono.",
+   "fala_b": "Ninguém bate. É esse o problema."
+  },
+  {
+   "a": "THOR",
+   "b": "NYRA",
+   "fala_a": "Esse raio nos seus bastões é meu, moça.",
+   "fala_b": "Estava no fundo do mar, sem dono. Vem buscar."
+  },
+  {
+   "a": "CALYX",
+   "b": "TILDE",
+   "fala_a": "O seu braço esvazia, e o meu enche. Quer trocar?",
+   "fala_b": "Quero. Só me lembre depois do que eu aceitei."
+  },
+  {
+   "a": "ODRANE",
+   "b": "NYRA",
+   "fala_a": "Toda concha que você leva deixa uma rua no escuro lá embaixo.",
+   "fala_b": "E toda concha que eu deixo apaga uma torre aqui em cima."
+  },
+  {
+   "a": "ROMA",
+   "b": "LIMIAR",
+   "fala_a": "Por esta ponte ninguém passa.",
+   "fala_b": "Eu não uso a ponte."
   }
  ],
  "solennar": {
