@@ -12,7 +12,9 @@ def rampas(i, skin=None):
     return {c["nome"]: [tuple(p) for p in c["pal"]] for c in m.visual(skin)}
 FORMAS = ("fossil", "enxame", "mare", "hidra")
 PROPRIA = {"hexagor": FORMAS, "kobar": ("futurista", "pescador", "manto", "gelo"), "ilvar": ("verao", "amanha"), "crysse": ("degelo", "antes"), "zahrak": ("cheia", "seco"), "aster": ("papel", "ceu"), "tilde": ("neon", "jovem")}      # skins com modelo próprio: cada uma tem a sua guia, <id>_<skin>.npz
-def guia_de(i, skin): return f"{i}_{skin}" if skin in PROPRIA.get(i, ()) else i
+def guia_de(i, skin):
+    velho = getattr(importlib.import_module("pxchar_" + i), "OUTRO_MODELO", ()) if i != "hexagor" else ()      # Nyra e Sael: o visual anterior e as cores dele usam uma guia só
+    return f"{i}_{velho[0]}" if skin in velho else f"{i}_{skin}" if skin in PROPRIA.get(i, ()) else i
 def skins(i): return ["furtivo", *FORMAS] if i == "hexagor" else list(importlib.import_module("pxchar_" + i).VISUAIS)
 def desenha(i, skin, G, O):
     g = E.Guia(f"{G}/{guia_de(i, skin)}.npz", L.BARBA_RALA.get(i)); E.RET, E.QUEM, E.BANHO = L.RETOQUE, i, L.BANHO.get((i, skin), ()); corte, alma = L.CORTE.get(i, (116, 150, .07)), L.ALMA.get(i, ("iris",)); base = rampas(i)

@@ -35,9 +35,15 @@ func _roda() -> void:
 	for r in MH.secundarios():
 		falas.append(tx["lutadores"][r]["provocacao"])
 		for f in tx["lutadores"][r]["encontro"]: _ok(tela._quebrar(f, 408).size() <= 4, "encontro comprido: " + f)
+	var SK: GDScript = load("res://scripts/skins.gd")   # só agora: ele depende do Som, que ainda não existe quando este arquivo compila
 	for id in ordem:
 		_ok(s["para"].has(id), "o Rei não fala com " + id); falas.append(s["para"].get(id, "")); falas.append(tx["lutadores"][id]["resposta_ao_rei"])
 		var c: String = tx["lutadores"][id].get("casa", ""); _ok(c == "" or mundo_de.has(c), "casa não existe: " + c)
+		_ok(MH.terra_de(id)["nome"] != "", "sem planeta nem origem: " + id); _ok(c == "" or MH.terra_de(id)["nome"] == mundo_de[c], "planeta errado: " + id)
+		for r in tx["lutadores"][id].get("skins", {}): _ok(SK.opcoes(id).any(func(o): return o[0] == r), "texto de roupa que não existe: %s %s" % [id, r])
+		for o in SK.opcoes(id):   # motivo e final cabem na tela com qualquer roupa
+			var dl: Dictionary = MH.dados_lutador(id, o[0]); _ok(tela._quebrar(dl["motivo"], 408).size() <= 6, "motivo comprido: %s %s" % [id, o[0]])
+			for f in dl["final"]: _ok(tela._quebrar(f, 408).size() <= 6, "final comprido: %s %s" % [id, o[0]])
 	for f in falas: _ok(tela._quebrar("\u201c" + f + "\u201d", 432).size() <= 3, "fala não cabe: " + f)
 	for m in tx["sinais"]:
 		for f in tx["sinais"][m]: _ok(tela._quebrar(f, 408).size() <= 4, "sinal comprido: " + f)

@@ -667,7 +667,9 @@ func _painel(lado: int) -> void:
 		var nome: String = d["nome"]
 		CZ.txt(ui, CZ.G, bx, 158, nome, CZ.OSSO, anc)
 		CZ.txt(ui, CZ.P, bx + (CZ.larg(CZ.G, nome) + 7) * -anc, 158, Skins.titulo(id, Skins.opcoes(id)[skin[lado]][0]).to_upper(), CZ.AMA, anc)
-		# estilo de luta e roupa, na beirada
+		# de onde é, estilo de luta e roupa, na beirada
+		var terra: Dictionary = ModoHistoria.terra_de(id, Skins.opcoes(id)[skin[lado]][0])
+		if terra["nome"] != "": CZ.etiqueta(ui, CZ.P, bx, 100, terra["nome"], terra["cor"], CZ.TINTA, anc, 4)
 		CZ.etiqueta(ui, CZ.P, bx, 112, Estilos.de(id).get("nome", ""), CZ.TINTA, CZ.OSSO, anc, 4)
 		if Skins.quantas(id) > 1:
 			# tecla de soco forte de quem troca (segue o que foi remapeado em OPÇÕES)

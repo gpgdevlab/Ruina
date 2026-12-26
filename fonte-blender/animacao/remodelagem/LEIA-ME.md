@@ -18,6 +18,8 @@ dano dos golpes não mudam. Quem luta com arma acerta com ela (osso `arma`), nã
 | `poses/<id>.npz` | as poses prontas de cada lutador, já corrigidas: é daqui que o `pano.py` parte (o lobo do Varko tem as dele: `varko_lobo.npz`) |
 | `<id>.py` | o modelo novo de cada lutador (todos, menos o Hexagor, que já nasceu neste padrão e não tem pano) |
 | `irmas.py` | o corpo que Nyra, Sael e Varko têm em comum |
+| `nyra_mensageira.py`, `sael_sentinela.py` | a primeira roupa das irmãs, que virou skin. As skins FUTURISTA e a própria de cada uma são recolors dela |
+| `irmas_roupa.py`, `nyra.py`, `sael.py` | a roupa normal de agora, da terra de cada uma: mergulhadora de Salmara e guarda da cidadela da chama verde. Parte do modelo da roupa antiga (`modelos/nyra_mensageira.blend`, `sael_sentinela.blend`), tira a roupa e veste a nova no mesmo corpo, com os mesmos ossos: a luta não muda. As skins com a roupa antiga têm folha própria (`<id>_bicho`) |
 | `varko_poses.py` | poses da forma de lobo do Varko, com as ferramentas na palma da mão |
 | `maos.py` | confere se a mão está proporcional à cabeça e ao pulso |
 | `natural.py` | confere, em todos os quadros, pano que atravessa o corpo, volume que não existe, pano que sobe ou treme e olho saltado |

@@ -1,7 +1,7 @@
 """TILDE, a calígrafa da feira de Aureon. Senhora que pintou placa a vida inteira: a tinta tomou os braços e hoje sai deles, corta e não volta.
 Túnica de açafrão sem manga, saia aberta na frente por cima da calça larga, coque atravessado por um pincel. Luta de mãos vazias: a tinta
 solta só existe nos golpes (scripts/esp_tilde.gd), no modelo ela é pintura na pele. Corpo da Sael, sem a roupa dela.
-uso: python tilde.py <sael.blend> <saida.blend>"""
+uso: python tilde.py <sael_sentinela.blend> <saida.blend>"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from irmas import *
 ent, sai = sys.argv[1:3]; ESC = 1.20; corpo("tilde", ent, ESC, {"thigh": 1.05, "upperarm": 1.04})

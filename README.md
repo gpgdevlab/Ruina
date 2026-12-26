@@ -15,8 +15,9 @@ Para Windows 64 bits, sem instalar nada:
 ## O que tem no jogo
 - **28 lutadores**, cada um com dois golpes especiais próprios, um chefe final e seis chefes secundários, que são os inimigos da história: o Vigia Oco, o Colosso de Ferro, o Peregrino Imóvel, o Porteiro Celeste, a Serpente do Sal e a Mãe das Mil Faces
 - **14 estilos de luta**, do boxe à capoeira, à corrente e à pincelada, cada um com as suas sequências e a sua vantagem
-- **Pelo menos três roupas por lutador.** No Varko e no Hexagor, algumas trocam até o bicho ou o robô inteiro; no Kobar, a roupa, o cabelo e a lança; no Ilvar, a roupa, a máscara e o arco; na Crysse, o rosto, a roupa e a glaive; no Zahrak, a máscara, a roupa e o balde; no Aster, a cabeça, a roupa e as lâminas; na Tilde, a roupa, o cabelo e até a idade. A luta continua igual
+- **Pelo menos três roupas por lutador.** No Varko e no Hexagor, algumas trocam até o bicho ou o robô inteiro; no Kobar, a roupa, o cabelo e a lança; no Ilvar, a roupa, a máscara e o arco; na Crysse, o rosto, a roupa e a glaive; no Zahrak, a máscara, a roupa e o balde; no Aster, a cabeça, a roupa e as lâminas; na Tilde, a roupa, o cabelo e até a idade; na Nyra e na Sael, a roupa. A luta continua igual
 - **26 cenários** animados, escolhidos num mapa com 6 planetas
+- **Cada lutador é de um planeta**, que aparece na tela de escolha, na roupa e na história dele. Três não são de nenhum
 - **Especial com recarga curta:** o mesmo golpe leva 2 segundos para voltar, e o outro continua livre. As fichas embaixo da barra de defesa mostram quando
 - **Luz própria:** olhos, runas, lava e armas brilham em cenário escuro, e os especiais iluminam o chão e quem está perto
 - **Sons próprios:** golpes e especiais diferentes para cada lutador, voz gravada por pessoas em 16 deles, um ambiente para cada
@@ -32,7 +33,7 @@ Para Windows 64 bits, sem instalar nada:
 | ![A arma de raio do Cássio acerta Thallow no Bosque de Ouro e Prata, com o Ollo ao lado](docs/bosque.png) | ![Vaelor ergue a espada de fogo contra a defesa da Kessa na Cidadela da Chama Verde](docs/cidadela.png) |
 | ![Thor levanta Roma com o gancho no Monte Olimpo](docs/olimpo.png) | ![Nyra dá uma descarga em Sael no Hangar da Nave-Fortaleza](docs/hangar.png) |
 | ![O Eclipse do Tisne explode em cima do Limiar no Feixe Caído](docs/feixe.png) | ![O rinoceronte de sucata do Varko morde o Hexagor Hidra em Valmaris, a cidade afogada](docs/valmaris.png) |
-| ![Thor acerta o Ogrum de mármore em Brasume, a forja do vulcão](docs/forja.png) | ![Vaelor ataca Sael em Nimbara, a feira nas nuvens](docs/feira.png) |
+| ![Thor acerta o Ogrum de mármore em Brasume, a forja do vulcão](docs/forja.png) | ![Sael acerta Vaelor com o tiro de cristal em Nimbara, a feira nas nuvens](docs/feira.png) |
 | ![A onda chega nos pés de Kessa e Iskra em Salmara, a praia das conchas](docs/praia.png) | ![Sael e Vaelor no Lago dos Reflexos, com a luta de um segundo antes dentro do gelo](docs/lago.png) |
 | ![Vessra chama o verme no Mar Petrificado, com a onda e a tromba d'água viradas em pedra e a barca solar no alto da vaga](docs/marpedra.png) | ![Thor acerta o Cássio no Arquivo dos Sem-Nome: as gavetas saltam acesas e o nome dele perde uma letra](docs/arquivo.png) |
 | ![Kobar acerta o Aster Carta do Céu no Jardim dos Astrolábios: o céu dá um salto e as estrelas riscam](docs/astrolabios.png) | ![O traço de tinta da Tilde seca no ar e corta o Aster em Nimbara, a feira nas nuvens](docs/tilde.png) |

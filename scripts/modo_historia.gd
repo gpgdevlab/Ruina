@@ -122,6 +122,15 @@ static func dados_lutador(id: String, roupa := "normal") -> Dictionary:
 	var d: Dictionary = texto().get("lutadores", {}).get(id, {})
 	return d.merged(d.get("skins", {}).get(roupa, {}), true)
 
+## de onde é o lutador: {"nome", "cor"} do planeta da "casa" dele em data/historia.json. Quem não é de nenhum dos seis
+## tem "origem" escrita lá e sai com a cor do cristal. A roupa pode mudar a casa.
+static func terra_de(id: String, roupa := "normal") -> Dictionary:
+	var d: Dictionary = dados_lutador(id, roupa); var casa: String = d.get("casa", "")
+	for p in Planetas.todos():
+		for l in p["lugares"]:
+			if casa != "" and l["id"] == casa: return {"nome": p["nome"], "cor": Color(String(p["ar"]))}
+	return {"nome": d.get("origem", ""), "cor": Color("c9a6ff")}
+
 # ---------------------------------------------------------------- luta
 ## Dificuldade da CPU pela luta: 1ª luta lenta e pouco reativa; chefe agressivo e rápido.
 static func dificuldade(ia: Object, chefe: bool) -> void:
