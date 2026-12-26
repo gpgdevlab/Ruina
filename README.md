@@ -48,9 +48,9 @@ As cinco versões do Kobar: normal, Futurista, Arpoador, Manto do Reino e Traves
 
 ![As cinco versões do Kobar lado a lado](docs/skins_kobar.png)
 
-Crysse, Ilvar, Zahrak, Aster e Tilde: a roupa normal em cima e duas das outras embaixo.
+Crysse, Ilvar, Zahrak, Aster, Tilde e Cambara: a roupa normal em cima e duas das outras embaixo.
 
-![Três versões de cada um: Crysse, Ilvar, Zahrak, Aster e Tilde](docs/skins_novas.png)
+![Três versões de cada um: Crysse, Ilvar, Zahrak, Aster, Tilde e Cambara](docs/skins_novas.png)
 
 Os seis chefes secundários da história, cada um com um pedaço do cristal do Rei no corpo.
 
