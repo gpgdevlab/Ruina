@@ -22,7 +22,11 @@ const DADOS := {
 			"tipo": "cambara_botao", "altura": "medio", "dano": 78.0, "dano_segurou": 34.0, "fecha_fraco": 0.16, "fecha_forte": 0.52, "raio_fraco": 72.0, "raio_forte": 90.0, "espera_uso": 1.5,
 			"atordoa": 0.55, "defesa": 0.32, "empurra": 190.0, "chip": 9.0, "hitstop": 0.15, "derruba": true},
 	],
-	"skins": {},
+	# as duas têm modelo próprio (remodelagem/cambara_skins.py); aqui, a cor do brilho, o título e o nome dos especiais. O desenho da pétala solta muda em esp_cambara.gd
+	"skins": {
+		"noite": {"cor": Color(0.47, 0.94, 0.77), "titulo": "A que Abre no Escuro", "especiais": {"cambara_petalas": "Pontas Acesas", "cambara_botao": "Meia-noite"}},
+		"chapa": {"cor": Color(1.0, 0.64, 0.30), "titulo": "A Soldada", "especiais": {"cambara_petalas": "Chapa Solta", "cambara_botao": "Rebite"}},
+	},
 	"golpes": {
 		"jab": {"ossos": ["arma"], "dano": 38.0, "raio": 0.07},
 		"soco_baixo": {"ossos": ["arma"], "dano": 36.0, "raio": 0.07},

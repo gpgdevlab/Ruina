@@ -36,6 +36,7 @@ dano dos golpes não mudam. Quem luta com arma acerta com ela (osso `arma`), nã
 | `aster_skins.py` | as skins do Aster com modelo próprio (Rua de Papel, Carta do Céu). Rodar o `aster_aneis.py` de novo em cada uma: a rosa dos ventos e o horizonte giram em volta do próprio eixo, não no eixo dos anéis |
 | `tilde.py` | a Tilde, sobre o corpo da Sael. A saia abre na frente e é larga do lado da câmera (a física precisa de folga para não atravessar a perna); os riscos de tinta dos braços seguem a pele (`pincelada`) |
 | `tilde_skins.py` | as skins da Tilde com modelo próprio (Letreiro Aceso, Primeira Placa). O colete da jovem é uma `casca` da mesma malha da camisa, só mais para fora: assim uma nunca atravessa a outra |
+| `cambara_skins.py` | as skins da Cambara com modelo próprio (Flor da Noite, Flor de Chapa). `asas()` refaz as pétalas em cima dos mesmos ossos, então poses, física e alcance não mudam. Na de chapa a solda corre no comprimento: emenda atravessada deixava a pétala com cara de foguete |
 | `cambara.py` | a Cambara, sobre o corpo da Sael. As cinco pétalas são rígidas com ossos próprios (`petala<p>_<1..5>`), não pano |
 | `cambara_petalas.py` | pose e física das pétalas em cada quadro (roda depois do `assenta.py`): atraso, chão e distância do corpo. As poses vêm de `novos_20_12/golpes_cambara.py` |
 | `zahrak_skins.py` | as skins do Zahrak com modelo próprio (Guardião da Cheia, Poço Seco); a água e a areia que caem do balde são uma tira de pano presa só em cima |

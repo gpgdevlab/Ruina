@@ -11,6 +11,9 @@ const COR := [Color8(98, 26, 34), Color8(206, 78, 72), Color8(255, 140, 112), Co
 const POLEN := Color8(250, 206, 104)
 
 static func cor(l: Lutador) -> Color: return Skins.cor(l, COR[2])
+## a roupa muda a pétala solta e o que voa dela: "noite" (três pontas acesas, pólen de luz), "chapa" (metal soldado, faísca)
+static func jeito(l: Lutador) -> String: return Skins.id_de(l.jogador, l.personagem)
+static func po(j: String) -> Color: return Color8(190, 255, 226) if j == "noite" else (Color8(255, 236, 170) if j == "chapa" else POLEN)
 
 # ================================================================ PLANAR
 const PLANA_MAX := 0.75     # s por pulo
@@ -29,7 +32,7 @@ static func no_ar(l: Lutador, e: Dictionary, dt: float) -> void:
 		l.set_meta("cb_usou", usou + dt)
 		if not planava:
 			l.set_meta("cb_plana", true); Som.esp(l, "plana")
-			FxEsp.tocar(Especiais._pai(l), "cambara_plana", l.position, l.olhando, 0.4, {"cor": cor(l)}, 9)
+			FxEsp.tocar(Especiais._pai(l), "cambara_plana", l.position, l.olhando, 0.4, {"cor": cor(l), "jeito": jeito(l)}, 9)
 		# batendo ela ainda plana, só que desce mais depressa
 		l.vel.y = move_toward(l.vel.y, PLANA_VEL if l.golpe.is_empty() else PLANA_VEL * 2.4, 2600.0 * dt)
 		l.vel.y -= Lutador.GRAVIDADE * dt                          # o _no_ar soma a gravidade logo depois
@@ -43,7 +46,8 @@ static func no_ar(l: Lutador, e: Dictionary, dt: float) -> void:
 # ================================================================ a pétala solta: desenho
 ## p = centro, ang = para onde a ponta aponta, giro = 0..TAU (ela roda sobre o próprio eixo, então fica estreita e larga de novo)
 ## mesma cara das pétalas do corpo: vermelho fundo, nervura e borda claras, duas pontas
-static func petala(ci: CanvasItem, p: Vector2, ang: float, giro: float, comp: float, c: Color, some := 0.0) -> void:
+static func petala(ci: CanvasItem, p: Vector2, ang: float, giro: float, comp: float, c: Color, some := 0.0, j := "") -> void:
+	if j == "noite" or j == "chapa": _petala_outra(ci, p, ang, giro, comp, c, some, j); return
 	var d := Vector2(cos(ang), sin(ang)); var n := d.orthogonal(); var lado := cos(giro); var larg := comp * 0.27 * (0.5 + 0.5 * absf(lado)) * (1.0 - some)
 	var base := Color.from_hsv(fposmod(c.h - 0.04, 1.0), minf(1.0, c.s * 1.22), c.v * 0.68); var luz := Color.from_hsv(fposmod(c.h - 0.03, 1.0), minf(1.0, c.s * 1.12), c.v * 0.84); var fundo := base.darkened(0.3); var esc := base.darkened(0.68); var nerv := c.lightened(0.55)
 	if lado < 0.0: luz = base; base = fundo
@@ -58,6 +62,29 @@ static func petala(ci: CanvasItem, p: Vector2, ang: float, giro: float, comp: fl
 		if i > 1 and i < m - 1: FxEsp.px(ci, eixo[i].x, eixo[i].y, nerv if lado > 0.0 else luz)
 		if i % 4 == 2 and i < m - 3 and comp > 20.0: FxEsp.lin(ci, eixo[i], eixo[i + 2].lerp(baixo[i + 2], 0.7), fundo, 1)
 
+## as pétalas das skins, com a mesma medida da normal. noite: três pontas finas, a luz só na beirada da ponta. chapa: duas folhas de metal de tamanho diferente, soldadas no comprimento
+static func _petala_outra(ci: CanvasItem, p: Vector2, ang: float, giro: float, comp: float, c: Color, some: float, j: String) -> void:
+	var d := Vector2(cos(ang), sin(ang)); var n := d.orthogonal(); var lado := cos(giro); var larg := comp * 0.27 * (0.5 + 0.5 * absf(lado)) * (1.0 - some); var m := int(comp / 1.5); var frente := lado > 0.0
+	if j == "noite":
+		var corpo := Color8(44, 70, 122) if frente else Color8(26, 40, 82); var luz := Color8(90, 128, 178) if frente else corpo; var fundo := Color8(16, 20, 48)
+		for k: Vector2 in [Vector2(-0.62, 0.84), Vector2(0.62, 0.84), Vector2(0.0, 1.0)]:      # as dos lados primeiro, a do meio por cima
+			for passo in 2:
+				for i in int(m * k.y) + 1:
+					var u := float(i) / (m * k.y); var w := larg * 0.60 * pow(sin(PI * pow(minf(1.0, u), 1.15)), 0.8); var o := p + d * comp * (u * k.y - 0.5) + n * larg * k.x * pow(u, 0.7)
+					if passo == 0: FxEsp.lin(ci, o - n * (w + 0.8), o + n * (w + 0.8), fundo, 3); continue
+					FxEsp.lin(ci, o - n * w, o + n * w, luz if u < 0.42 and k.x == 0.0 else corpo, 2)
+					if u > 0.42: FxEsp.r(ci, (o - n * w).x, (o - n * w).y, 1.5, 1.5, c); FxEsp.r(ci, (o + n * w).x, (o + n * w).y, 1.5, 1.5, c)
+				if passo == 1: var q := p + d * comp * (k.y - 0.5) + n * larg * k.x; FxEsp.r(ci, q.x - 1.0, q.y - 1.0, 2.0, 2.0, c.lightened(0.6))
+		return
+	for passo in 2:
+		for i in m + 1:      # inner = a emenda; a folha de baixo acaba antes, e a ponta sai quebrada
+			var u := float(i) / m; var o := p + d * comp * (u - 0.5); var a := larg * minf(u * 3.2, 1.0) * minf(1.0, (1.0 - u) * 1.9); var b := larg * 1.05 * minf(u * 3.0, 1.0) * minf(1.0, (1.02 - u) * 2.4) if u < 0.8 else 0.0
+			if passo == 0: FxEsp.lin(ci, o - n * a, o + n * b, Color8(28, 26, 38), 3)
+			else:
+				FxEsp.lin(ci, o - n * a, o, Color8(222, 228, 234) if frente and u > 0.3 and u < 0.62 else (Color8(154, 162, 176) if frente else Color8(66, 68, 86)), 2)
+				if b > 0.0: FxEsp.lin(ci, o, o + n * b, Color8(104, 110, 128) if frente else Color8(40, 40, 56), 2)
+	for i in range(1, m): var o := p + d * comp * (float(i) / m - 0.5); FxEsp.px(ci, o.x, o.y, c if i % 3 else c.lightened(0.5))
+
 ## a curva: u de 0 a 1. Vai por um lado e volta pelo outro; na volta mira onde a Cambara está
 static func curva(u: float, longe: float, lado: float) -> Vector2:
 	var a := TAU * u
@@ -65,6 +92,7 @@ static func curva(u: float, longe: float, lado: float) -> Vector2:
 
 class Solta extends Projetil:
 	var c: Color
+	var j := ""
 	var u := 0.0
 	var dura := 1.0
 	var longe := 118.0
@@ -77,7 +105,7 @@ class Solta extends Projetil:
 	var ang := 0.0
 	var cai := Vector2.ZERO
 	func iniciar(dono_: Node2D, esp_: Dictionary, dir_: int) -> void:
-		super.iniciar(dono_, esp_, dir_); c = EspCambara.cor(dono_ as Lutador); o0 = position; tipo = "cambara_petalas"
+		super.iniciar(dono_, esp_, dir_); c = EspCambara.cor(dono_ as Lutador); j = EspCambara.jeito(dono_ as Lutador); o0 = position; tipo = "cambara_petalas"
 		longe = float(esp["longe_fraco" if esp.get("_forca", "forte") == "fraco" else "longe_forte"]); dura = 0.55 + longe * 0.0034; caixa = Rect2(-11, -9, 22, 18); z_index = 20
 		lado = float(esp.get("_lado", 1.0)); atraso = float(esp.get("_atraso", 0.0)); fase = "espera" if atraso > 0.0 else "voo"; golpe["som"] = "cambara_petalas"
 	func ativo() -> bool: return vivo and fase == "voo" and _round_valendo() and not (ida if u < 0.5 else volta)
@@ -87,7 +115,7 @@ class Solta extends Projetil:
 	func apos_acerto(_alvo: Node2D) -> void:
 		if u < 0.5: ida = true
 		else: volta = true
-		FxEsp.tocar(get_parent(), "cambara_pega", position, dir if u < 0.5 else -dir, 0.2, {"cor": c})
+		FxEsp.tocar(get_parent(), "cambara_pega", position, dir if u < 0.5 else -dir, 0.2, {"cor": c, "jeito": j})
 	func explodir(fx := true) -> void:      # murcha e cai: não some de repente
 		if not vivo or fase == "cai": return
 		if not fx: vivo = false; queue_free(); return
@@ -110,7 +138,7 @@ class Solta extends Projetil:
 				rastro.append(position)
 				if rastro.size() > 11: rastro.remove_at(0)
 				if u >= 1.0:
-					FxEsp.tocar(get_parent(), "cambara_pousa", position, dir, 0.22, {"cor": c}); Som.esp(dono, "cambara_petalas_pousa", 0.0, 0.05, position.x); vivo = false; queue_free(); return
+					FxEsp.tocar(get_parent(), "cambara_pousa", position, dir, 0.22, {"cor": c, "jeito": j}); Som.esp(dono, "cambara_petalas_pousa", 0.0, 0.05, position.x); vivo = false; queue_free(); return
 			"cai":
 				cai.y = minf(cai.y + 170.0 * dt, 46.0); cai.x = move_toward(cai.x, sin(t_fase * 9.0) * 26.0, 160.0 * dt); ang += dt * 3.0 * dir
 				position += cai * dt
@@ -121,12 +149,12 @@ class Solta extends Projetil:
 		if fase == "espera": return
 		if fase == "cai":
 			if t_fase > 0.55 and int(t_fase * 24.0) % 2 == 0: return
-			EspCambara.petala(self, Vector2.ZERO, ang, t_fase * 7.0, 24.0, c.darkened(0.15), clampf(t_fase * 0.6, 0.0, 0.6)); return
+			EspCambara.petala(self, Vector2.ZERO, ang, t_fase * 7.0, 24.0, c.darkened(0.15), clampf(t_fase * 0.6, 0.0, 0.6), j); return
 		var n := rastro.size()                # rastro: a borda da pétala deixa um fio que afina
 		for i in n - 1:
 			var k := float(i) / n; FxEsp.lin(self, rastro[i] - position, rastro[i + 1] - position, c.darkened(0.5) if k < 0.35 else (c if k < 0.75 else c.lightened(0.55)), 1 if k < 0.5 else 2)
-		for i in 3: var h := FxEsp.h(i + int(tempo * 18.0)); if n > 4: var p := rastro[int(h * (n - 2))] - position; FxEsp.r(self, p.x, p.y + 3.0 + i * 2.0, 1.0, 1.0, EspCambara.POLEN)
-		EspCambara.petala(self, Vector2.ZERO, ang, tempo * 13.0, 32.0, c)
+		for i in 3: var h := FxEsp.h(i + int(tempo * 18.0)); if n > 4: var p := rastro[int(h * (n - 2))] - position; FxEsp.r(self, p.x, p.y + 3.0 + i * 2.0, 1.0, 1.0, EspCambara.po(j))
+		EspCambara.petala(self, Vector2.ZERO, ang, tempo * 13.0, 32.0, c, 0.0, j)
 
 # ================================================================ entrada
 static func iniciar(l: Lutador, vel: float) -> void:
@@ -152,20 +180,20 @@ static func passo(l: Lutador, dt: float) -> int:
 						var e: Dictionary = l.esp.duplicate(); e["classe"] = Solta; e["_lado"] = 1.0 if i == 0 else -1.0; e["_atraso"] = i * 0.13
 						if i == 1: e.erase("slot")
 						l.main_ref.criar_objeto(l, e, saida)
-				FxEsp.tocar(Especiais._pai(l), "cambara_solta", saida, l.olhando, 0.24, {"cor": cor(l)})
+				FxEsp.tocar(Especiais._pai(l), "cambara_solta", saida, l.olhando, 0.24, {"cor": cor(l), "jeito": jeito(l)})
 			return 1 if Especiais._anim_acabou(l) else 0
 		"fecha":
 			if q >= 3.0:
 				ef["fase"] = "botao"; ef["t"] = 0.0; l.boneco.t_max = 5.4 / l.boneco.fps
 				ef["dura"] = float(l.esp["fecha_fraco" if l.forca_esp == "fraco" else "fecha_forte"])
-				FxEsp.tocar(Especiais._pai(l), "cambara_fecha", l.position, l.olhando, 0.22, {"cor": cor(l)})
+				FxEsp.tocar(Especiais._pai(l), "cambara_fecha", l.position, l.olhando, 0.22, {"cor": cor(l), "jeito": jeito(l)})
 		"botao":
 			ef["t"] += dt
 			if ef["t"] >= float(ef["dura"]): _abre(l)
 		"abre":
 			if q >= 7.0 and not ef.has("cortou"):
 				ef["cortou"] = true; ef["t"] = 0.0; l.ja_acertou = false; var r := _raio(l)
-				FxEsp.tocar(Especiais._pai(l), "cambara_abre", l.position + Vector2(0, -44), l.olhando, 0.34, {"cor": cor(l), "raio": r, "forte": float(ef["segurou"]) > 0.0}); Som.esp(l, "cambara_botao_corta")
+				FxEsp.tocar(Especiais._pai(l), "cambara_abre", l.position + Vector2(0, -44), l.olhando, 0.34, {"cor": cor(l), "jeito": jeito(l), "raio": r, "forte": float(ef["segurou"]) > 0.0}); Som.esp(l, "cambara_botao_corta")
 			if ef.has("cortou"):
 				ef["t"] += dt
 				if ef["t"] < 0.13: _corta(l, ef["t"] / 0.10)
@@ -188,19 +216,19 @@ static func interceptar(l: Lutador, _at: Lutador, _g: Dictionary, ponto: Vector2
 	var ef := l.ef
 	if l.esp.get("tipo", "") != "cambara_botao" or ef.get("fase", "") != "botao": return 1 if ef.has("segura_ate") and l.tempo_estado < float(ef["segura_ate"]) else 0
 	ef["segurou"] = float(l.esp["dano_segurou"]); ef["segura_ate"] = l.tempo_estado + 0.14; l.congelado = 0.1
-	FxEsp.tocar(Especiais._pai(l), "cambara_segura", ponto, l.olhando, 0.3, {"cor": cor(l)}); Som.esp(l, "cambara_botao_segura"); _abre(l)
+	FxEsp.tocar(Especiais._pai(l), "cambara_segura", ponto, l.olhando, 0.3, {"cor": cor(l), "jeito": jeito(l)}); Som.esp(l, "cambara_botao_segura"); _abre(l)
 	return 1
 
 static func limpar(l: Lutador) -> void: l.boneco.t_max = -1.0
 
 # ================================================================ DESENHO (olhando para a direita)
 static func desenhar(ci: CanvasItem, nome: String, t: float, p: Dictionary, k: float, _vida: float) -> void:
-	var c: Color = p.get("cor", COR[2]); var claro := c.lightened(0.6); var esc := c.darkened(0.55); var s := 1.0 - k
+	var c: Color = p.get("cor", COR[2]); var claro := c.lightened(0.6); var esc := c.darkened(0.55); var s := 1.0 - k; var j: String = p.get("jeito", ""); var graos := po(j)
 	match nome:
 		"cambara_solta":      # o pólen que sai quando a pétala descola
-			for i in 12: var a := -1.0 + 2.0 * FxEsp.h(i); var o := Vector2(cos(a), sin(a)) * (5.0 + 30.0 * FxEsp.h(i + 3)) * sqrt(k); var z := 2.0 if i % 3 == 0 and k < 0.6 else 1.0; FxEsp.r(ci, o.x, o.y, z, z, POLEN if i % 2 else claro)
+			for i in 12: var a := -1.0 + 2.0 * FxEsp.h(i); var o := Vector2(cos(a), sin(a)) * (5.0 + 30.0 * FxEsp.h(i + 3)) * sqrt(k); var z := 2.0 if i % 3 == 0 and k < 0.6 else 1.0; FxEsp.r(ci, o.x, o.y, z, z, graos if i % 2 else claro)
 		"cambara_pousa":
-			for i in 7: var a := TAU * i / 7.0 + 0.4; var o := Vector2(cos(a), sin(a) * 0.8) * (4.0 + 9.0 * k); FxEsp.lin(ci, o, o * (1.0 + 0.5 * s), claro if i % 2 else POLEN, 1)
+			for i in 7: var a := TAU * i / 7.0 + 0.4; var o := Vector2(cos(a), sin(a) * 0.8) * (4.0 + 9.0 * k); FxEsp.lin(ci, o, o * (1.0 + 0.5 * s), claro if i % 2 else graos, 1)
 		"cambara_pega":       # corte curvo, no rumo da pétala
 			for i in 3: _risco(ci, Vector2(-6.0 + i * 5.0, (i - 1) * 8.0), 24.0 - absf(i - 1.0) * 8.0, -0.5 + i * 0.35, k, c)
 		"cambara_plana":      # o ar que as pétalas empurram para baixo
@@ -213,15 +241,15 @@ static func desenhar(ci: CanvasItem, nome: String, t: float, p: Dictionary, k: f
 				FxEsp.lin(ci, Vector2(0, -30) + d * r0, Vector2(0, -30) + d.rotated(0.14) * (r0 + 14.0 * s), claro if i % 2 else c, 1)
 		"cambara_segura":     # a batida corre pela pétala fechada, e o pólen pula
 			for i in 2: var r := 6.0 + 24.0 * k - i * 5.0; if r > 2.0: _arcos(ci, Vector2.ZERO, r, r * 0.8, claro if i == 0 else c, s)
-			for i in 14: var a := TAU * FxEsp.h(i); var v := Vector2(cos(a), sin(a)) * (14.0 + 32.0 * FxEsp.h(i + 9)) * sqrt(k) + Vector2(0, 26.0 * k * k); FxEsp.r(ci, v.x, v.y, 2.0 if k < 0.5 else 1.0, 2.0 if k < 0.5 else 1.0, POLEN)
+			for i in 14: var a := TAU * FxEsp.h(i); var v := Vector2(cos(a), sin(a)) * (14.0 + 32.0 * FxEsp.h(i + 9)) * sqrt(k) + Vector2(0, 26.0 * k * k); FxEsp.r(ci, v.x, v.y, 2.0 if k < 0.5 else 1.0, 2.0 if k < 0.5 else 1.0, graos)
 		"cambara_abre":       # as cinco pontas cortam o ar: um arco por pétala, em volta dela, e o vento que sai para os lados
 			var r: float = p.get("raio", 80.0); var forte: bool = p.get("forte", false)
 			var e := [[-0.30, 0.95, 1.0], [-2.84, 0.95, -1.0], [-1.57, 0.55, 1.0]]      # frente, costas e por cima
 			for q in e: _meia_lua(ci, q[0], r + (2.0 if q[1] > 0.9 else 14.0), q[1], q[2], minf(1.0, k * 4.0), clampf((k - 0.24) / 0.6, 0.0, 1.0), c, claro, esc, (13.0 if forte else 10.0) * q[1])
 			for i in 20:
 				var a := -PI * FxEsp.h(i + 4); var v := Vector2(cos(a), sin(a) * 0.8) * r * (0.6 + 0.75 * FxEsp.h(i + 40)) * sqrt(k) + Vector2(0, 40.0 * k * k)
-				if i % 5 == 0 and k < 0.92: petala(ci, v, a + t * 9.0, t * 20.0 + i, 11.0, c)
-				else: FxEsp.r(ci, v.x, v.y, 2.0 if k < 0.45 else 1.0, 2.0 if k < 0.45 else 1.0, POLEN if i % 2 else claro)
+				if i % 5 == 0 and k < 0.92: petala(ci, v, a + t * 9.0, t * 20.0 + i, 11.0, c, 0.0, j)
+				else: FxEsp.r(ci, v.x, v.y, 2.0 if k < 0.45 else 1.0, 2.0 if k < 0.45 else 1.0, graos if i % 2 else claro)
 			if k < 0.7: for i in 16: var x := (i - 7.5) / 7.5; if (i + int(t * 40.0)) % 3: FxEsp.r(ci, x * r * minf(1.0, k * 2.6), 43.0 - FxEsp.h(i) * 4.0 * s, 4.0 * s + 1.0, 1.0, claro)
 
 ## um corte em meia-lua na elipse em volta do corpo: nasce numa ponta, corre até a outra e se apaga por onde começou

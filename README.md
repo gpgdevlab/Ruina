@@ -15,7 +15,7 @@ Para Windows 64 bits, sem instalar nada:
 ## O que tem no jogo
 - **29 lutadores**, cada um com dois golpes especiais próprios, um chefe final e seis chefes secundários, que são os inimigos da história: o Vigia Oco, o Colosso de Ferro, o Peregrino Imóvel, o Porteiro Celeste, a Serpente do Sal e a Mãe das Mil Faces
 - **15 estilos de luta**, do boxe à capoeira, à pincelada e ao leque de guerra, cada um com as suas sequências e a sua vantagem
-- **Pelo menos três roupas por lutador** (a Cambara acabou de chegar e ainda tem uma só). No Varko e no Hexagor, algumas trocam até o bicho ou o robô inteiro; no Kobar, a roupa, o cabelo e a lança; no Ilvar, a roupa, a máscara e o arco; na Crysse, o rosto, a roupa e a glaive; no Zahrak, a máscara, a roupa e o balde; no Aster, a cabeça, a roupa e as lâminas; na Tilde, a roupa, o cabelo e até a idade; na Nyra e na Sael, a roupa. A luta continua igual
+- **Pelo menos três roupas por lutador.** No Varko e no Hexagor, algumas trocam até o bicho ou o robô inteiro; no Kobar, a roupa, o cabelo e a lança; no Ilvar, a roupa, a máscara e o arco; na Crysse, o rosto, a roupa e a glaive; no Zahrak, a máscara, a roupa e o balde; no Aster, a cabeça, a roupa e as lâminas; na Tilde, a roupa, o cabelo e até a idade; na Cambara, o elmo, a roupa e as pétalas; na Nyra e na Sael, a roupa. A luta continua igual
 - **26 cenários** animados, escolhidos num mapa com 6 planetas
 - **Cada lutador é de um planeta**, que aparece na tela de escolha, na roupa e na história dele. Três não são de nenhum
 - **Especial com recarga curta:** o mesmo golpe leva 2 segundos para voltar, e o outro continua livre. As fichas embaixo da barra de defesa mostram quando

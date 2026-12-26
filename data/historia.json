@@ -588,7 +588,23 @@
    ],
    "provocacao": "Pisa firme. Você vai precisar do chão.",
    "resposta_ao_rei": "Você só cresceu para baixo, Rei. Lá em casa isso se chama raiz podre.",
-   "casa": "planalto"
+   "casa": "planalto",
+   "skins": {
+    "noite": {
+     "motivo": "Embaixo do Planalto tem um lado do paredão onde o sol não chega. A flor de lá só abre no escuro e cada pétala nasce rasgada em três. Cambara plantou uma e aprendeu a cair sem enxergar o chão. Na noite em que o cristal rachou, a flor dela abriu de dia.",
+     "final": [
+      "Quando o cristal se apaga, não sobra nada para ver. Para todo mundo, menos para Cambara. Ela abre as asas, as pontas acendem e o buraco ganha tamanho.",
+      "Quem mora no pé da cascata agora sai de casa depois que escurece. Lá em cima passa um risco verde, sem barulho. No outro dia, a flor está fechada e Cambara dorme até tarde."
+     ]
+    },
+    "chapa": {
+     "motivo": "Em Karvan nada cresce, então ninguém tinha uma flor para dar a ela. Cambara juntou chapa de casco velho, um maçarico emprestado e abriu cinco pétalas no chão da doca. Voou torto na primeira vez. Na noite em que o cristal rachou, o teto da cidade caiu, e só ela já estava no ar.",
+     "final": [
+      "O cristal se apaga e solta uma lasca do tamanho de uma porta. Cambara bate nela com o nó do dedo, escuta o som e guarda embaixo do braço. Chapa boa não se deixa no chão.",
+      "Na doca, uma fila de gente espera com sucata na mão. Cambara abaixa a máscara e acende o maçarico. A primeira asa do dia é pequena, do tamanho de quem pediu."
+     ]
+    }
+   }
   }
  },
  "rivalidades": [
