@@ -5,7 +5,7 @@ class_name Skins
 ##   res://assets/<id>/pixel/skins/<skin>/<id>_N.png   (rects, origens, ossos e eventos vêm do <id>.json normal)
 ## Por isso a skin não muda nada da luta (alcances, caixas, tempos) e só a página escolhida vai para a memória.
 ## Exceção: folhas próprias da skin, com os ossos e eventos copiados da normal (o golpe continua igual):
-##   skins/<skin>/<id>_bicho.json   troca só as ações que tiver (VARKO vira outro animal em cada skin; HEXAGOR troca o robô inteiro; KOBAR, a roupa, o cabelo e a lança; ILVAR, a roupa, a máscara e o arco; CRYSSE no degelo e antes do gelo, a roupa, o rosto e a glaive)
+##   skins/<skin>/<id>_bicho.json   troca só as ações que tiver (VARKO vira outro animal em cada skin; HEXAGOR troca o robô inteiro; KOBAR, a roupa, o cabelo e a lança; ILVAR, a roupa, a máscara e o arco; CAMBARA, o elmo, a roupa e as pétalas; CRYSSE no degelo e antes do gelo, a roupa, o rosto e a glaive; NYRA e SAEL, a primeira roupa delas)
 ##   skins/<skin>/<nome>.json       no lugar de extra/<nome>.json, para quem pedir por extra()
 ## Índice 0 = roupa normal. A escolha é feita na tela de seleção (P1: K; P2: Num 2) e fica em Skins.p1 / Skins.p2.
 ## Teste pela linha de comando: -- --skins=1,2  (P1, P2; índice ou id da skin, ex. --skins=futurista,vitral)
@@ -29,8 +29,8 @@ const LISTA := {
 	"LIMIAR": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "PORTA DE JADE"]],
 	"VAELOR": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "ENXOFRE"]],
 	"KESSA": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "AMBAR E MUSGO"]],
-	"NYRA": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "TEMPESTADE"]],
-	"SAEL": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "CREPUSCULO"]],
+	"NYRA": [["normal", "NORMAL"], ["mensageira", "MENSAGEIRA"], ["futurista", "FUTURISTA"], ["propria", "TEMPESTADE"]],
+	"SAEL": [["normal", "NORMAL"], ["sentinela", "SENTINELA"], ["futurista", "FUTURISTA"], ["propria", "CREPUSCULO"]],
 	"CASSIO": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "CASO NOTURNO"]],
 	"THOR": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["propria", "INVERNO LONGO"]],
 	"KOBAR": [["normal", "NORMAL"], ["futurista", "FUTURISTA"], ["pescador", "ARPOADOR"], ["manto", "MANTO DO REINO"], ["gelo", "TRAVESSIA NO GELO"]],
@@ -38,6 +38,7 @@ const LISTA := {
 	"ZAHRAK": [["normal", "NORMAL"], ["cheia", "GUARDIÃO DA CHEIA"], ["seco", "POÇO SECO"]],
 	"ASTER": [["normal", "NORMAL"], ["papel", "RUA DE PAPEL"], ["ceu", "CARTA DO CÉU"]],
 	"TILDE": [["normal", "NORMAL"], ["neon", "LETREIRO ACESO"], ["jovem", "PRIMEIRA PLACA"]],
+	"CAMBARA": [["normal", "NORMAL"], ["noite", "FLOR DA NOITE"], ["chapa", "FLOR DE CHAPA"]],
 	"HEXAGOR": [["normal", "NORMAL"], ["furtivo", "MODO FURTIVO"], ["fossil", "FÓSSIL"], ["enxame", "ENXAME"], ["mare", "MARÉ"], ["hidra", "HIDRA"]],
 }
 

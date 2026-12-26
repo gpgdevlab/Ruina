@@ -10,6 +10,7 @@ um() {      # a pose e a largura são as do desenho grande; o giro conta a parti
     [ "${1%%_*}" = ilvar ] && T=sem=arco
     [ "${1%%_*}" = zahrak ] && T=sem=faca
     [ "${1%%_*}" = aster ] && T="sem=facal sem=facar"
+    [ "${1%%_*}" = cambara ] && T="sem=petala0 sem=petala2"      # as pétalas da frente tapam o quadro pequeno
     "$PY" -B guia.py "$M/$1.blend" "${P[@]:0:7}" "$G/$1.npz" "${P[7]}" rosto $T | grep GUIA
 }
 export -f um

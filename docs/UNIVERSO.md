@@ -80,6 +80,23 @@ Não responda sem combinar antes:
 - O que dizia a primeira placa que a Tilde pintou, e quem ensinou uma tinta que se paga com lembrança.
 - Quem falou com a Sael antes de ser o Rei usando a voz da irmã, se é que foi outro.
 
+## De onde é cada lutador
+Fica em `casa` (o id de um palco), no `data/historia.json`, e aparece na tela de escolha. Uma roupa pode ter a própria casa. **[no jogo]**
+
+| Planeta | Lutadores |
+|---|---|
+| A Ruína | Ysolde, Calyx, Grael, Thallow, Quillon |
+| Ossara | Vessra, Iskra, Tisne, Zahrak |
+| Karvan | Ogrum, Varko, Vaelor, Kessa (e a Tilde do Letreiro Aceso) |
+| Selvara | Morrowen, Odrane, Nyra, Cambara |
+| Nocthera | Vespera, Crysse, Sael, Ilvar |
+| Aureon | Thor, Roma, Limiar, Aster, Tilde |
+| Nenhum dos seis | Cássio (a cidade das três luas), Hexagor (seis mundos), Kobar (entre os mundos). O lugar deles fica em `origem` |
+
+- A roupa normal tem que parecer da terra da pessoa. Nyra e Sael são irmãs, mas uma mergulha no mar de Selvara e a outra guarda a cidadela de Nocthera; a primeira roupa de cada uma ficou como skin, com a história de antes.
+- Limiar é de Aureon, mas foi em Karvan que caiu.
+- Conte os lutadores de cada planeta antes de criar outro: quem tem menos gente vem primeiro.
+
 ## Os finais
 Cada final vale só para a história daquele lutador. Eles se excluem: Thallow rouba a coroa, Ogrum a derrete, Crysse congela o Rei.
 Por isso o jogo não tem continuação oficial. Fazer uma obriga a escolher um final verdadeiro.
@@ -89,4 +106,4 @@ Por isso o jogo não tem continuação oficial. Fazer uma obriga a escolher um f
 - Um sinal tem uma ou duas frases, uma coisa concreta e uma coisa errada nela. Sem explicação.
 - O nome do Eco só sai da boca de quem mora lá.
 - Fala do Rei toca na ferida do lutador e deixa a resposta pronta para ele.
-- Antes de criar lutador, compare com os 28: silhueta, arma e pelo menos um golpe que ninguém tenha.
+- Antes de criar lutador, escolha o planeta e compare com os 29: silhueta, arma e pelo menos um golpe que ninguém tenha.

@@ -1,7 +1,7 @@
 extends Node2D
 ## Tela de título, escolha de lutador, escolha de palco e tela VS (base 480x270, coordenadas inteiras), com o céu e as
 ## ruínas do Santuário: as peças do desenho (cores, céus, faixas, letras) vêm de scripts/cartaz.gd.
-## Grade de 15 colunas x 2 linhas; a última casa é "?" (sorteia na hora de confirmar). P1: A/D/W/S escolhem, Enter (ou J/Espaço) confirma.
+## Grade de 10 colunas x 3 linhas, com os golpes de cada lado dela; a última casa é "?" (sorteia na hora de confirmar). P1: A/D/W/S escolhem, Enter (ou J/Espaço) confirma.
 ## P2 entra apertando ←/→ (ou Num 1 / Num Enter), escolhe com as setas e confirma com Num Enter ou Num 1.
 ## Nome, título e especial vêm de Personagens; retrato e sprites têm substitutos se ainda não existirem. Se só o P1 escolher, ele também escolhe o adversário da CPU (modo 1 jogador × CPU).
 ## Controle (joypad): o 1º é do P1 e o 2º do P2 — direcional ou analógico escolhem, A/Start confirma, B volta.
@@ -12,12 +12,14 @@ const HUD := preload("res://scripts/hud.gd")
 const ModoHistoria := preload("res://scripts/modo_historia.gd")
 const MapaPalcos := preload("res://scripts/mapa_palcos.gd")
 const ORDEM := Personagens.ORDEM
+const VS_CURTO := 2.1     # segundos do VS sem conversa
 const W := 480
 const H := 270
-const COLUNAS := 15
-const CEL := Vector2i(32, 34)     # casa da grade: 30 do retrato de 32 + 1 de borda de cada lado (15 casas ocupam a tela toda)
-const PASSO := Vector2i(32, 36)
-const GRADE := Vector2i(0, 188)
+const COLUNAS := 10
+const CEL := Vector2i(32, 32)     # casa da grade: 30 do retrato de 32 + 1 de borda de cada lado
+const PASSO := Vector2i(32, 32)
+const GRADE := Vector2i(80, 163)  # no meio da tela: sobram 80 px de cada lado para os golpes
+const COL_GOLPES := 72            # largura do texto dos golpes ao lado da grade
 const BASE := 184                 # até onde vai a parte colorida da escolha
 const FITA := 138                 # topo da fita de tinta com nome e golpes (os pés pisam nela)
 const CORTE := [268, 212]         # diagonal entre os lados: x no topo e x em y = BASE
@@ -45,6 +47,8 @@ var t_estado := 0.0
 var t_conf := [0.0, 0.0]
 var captura := ""
 var mundo_captura := 4
+var falas: Array = []       # o que os dois se dizem no VS: [{"lado", "texto", "em"}], vazio se não são rivais
+var vs_dura := VS_CURTO     # segundos de VS até a luta
 var vs_captura: PackedStringArray = []
 
 var ui: Control
@@ -283,7 +287,10 @@ func _process(dt: float) -> void:
 		"vs":
 			# a janela do mapa cresce até o palco tomar a tela; as faixas do VS batem por cima
 			if mapa.abre >= 1.0: mapa.visible = false
-			if t_estado > 2.1 and not _indo:
+			for f in falas:
+				if not f.has("tocou") and t_estado >= f["em"]: f["tocou"] = true; Som.tela("pagina")
+			var pulou := not falas.is_empty() and t_estado > 0.6 and _apertou([KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_J, "j0_ok", "j1_ok"])
+			if (t_estado > vs_dura or pulou) and not _indo:
 				_indo = true
 				get_tree().change_scene_to_file("res://scenes/main.tscn")
 	_mover_palco()
@@ -440,8 +447,17 @@ func _confirmar_palco() -> void:
 	Som.tela("comeca"); Som.parar_musica(1.6); Som.ambiente(id)
 	for i in 2: Som.apresenta(_id(i), Skins.id_de(i + 1, _id(i)), i, -2.0, 0.62 + 0.5 * i)
 	_trocar_palco(id)
-	estado = "vs"; t_estado = 0.0
+	_abrir_vs()
 	_aplicar_visual()
+
+## Rivais trocam uma frase cada no VS, que então dura o tempo de ler as duas (confirmar pula). No treino não: é entrar e bater.
+func _abrir_vs() -> void:
+	estado = "vs"; t_estado = 0.0; vs_dura = VS_CURTO
+	falas = [] if Personagens.treino else ModoHistoria.rivalidade(_id(0), _id(1))
+	var em := 0.75
+	for f in falas:
+		f["em"] = em; em += 0.8 + 0.032 * String(f["texto"]).length()
+	if not falas.is_empty(): vs_dura = em + 0.4
 
 ## o palco marcado no planeta é o que fica vivo atrás da janela do mapa
 func _ver_palco() -> void:
@@ -596,12 +612,33 @@ func _desenhar_vs() -> void:
 		var tremor := 0 if t_estado > 0.55 else randi_range(-2, 2)
 		CZ.letras(ui, W / 2 - CZ.larg_letras("VS") + tremor, 88, "VS", CZ.OSSO, CZ.TINTA, 1.0, PackedInt32Array(), 2)
 	if t_estado > 0.36 and t_estado < 0.42: _r(0, 0, W, H, CZ.LUZ)
-	if t_estado > 0.6:
+	if not falas.is_empty(): _desenhar_falas()
+	elif t_estado > 0.6:
 		var nome_palco := Cenarios.nome(palco_id); var mundo := Planetas.nome_do(palco_id)
 		var w := maxi(CZ.larg(CZ.G, nome_palco), 80) + 40
 		CZ.faixa(ui, W / 2 - w / 2 - 4, 224, w, 34, CZ.TINTA, 9)
 		CZ.txt(ui, CZ.P, W / 2, 233, mundo if mundo != "" else "PALCO", CZ.AMA, 0)
 		CZ.txt(ui, CZ.G, W / 2, 253, nome_palco, CZ.OSSO, 0)
+
+## a conversa dos rivais, no pé da tela: cada fala embaixo de quem diz; o nome do palco sobe, pequeno, para o alto
+func _desenhar_falas() -> void:
+	if t_estado > 0.6:
+		var onde := "%s  ·  %s" % [Planetas.nome_do(palco_id), Cenarios.nome(palco_id)]
+		var w := CZ.larg(CZ.P, onde) + 24
+		CZ.faixa(ui, W / 2 - w / 2, 6, w, 13, CZ.TINTA, 4)
+		CZ.txt(ui, CZ.P, W / 2, 15, onde, CZ.AMA, 0)
+	const LW := 226; const Y := 217
+	for f in falas:
+		var k := clampf((t_estado - f["em"]) / 0.12, 0.0, 1.0)
+		if k <= 0.0: continue
+		var lado: int = f["lado"]; var linhas := CZ.quebra(CZ.M, f["texto"], LW - 30)
+		var h := 13 * linhas.size() + 10; var x := (6 if lado == 0 else W - 6 - LW) + int((k - 1.0) * (40 if lado == 0 else -40))
+		var bico := x + (34 if lado == 0 else LW - 34)
+		for passo in [[1, CZ.LADO[lado]], [0, CZ.TINTA]]:   # fio na cor do lado, e a tinta por dentro
+			var n: int = passo[0]
+			CZ.faixa(ui, x - n, Y - n, LW + 2 * n, h + 2 * n, passo[1], 6 if lado == 0 else -6)
+			ui.draw_colored_polygon(PackedVector2Array([Vector2(bico - 6 - n, Y + 1), Vector2(bico + 6 + n, Y + 1), Vector2(bico + (-3 if lado == 0 else 3), Y - 6 - 2 * n)]), passo[1])
+		for i in linhas.size(): CZ.txt(ui, CZ.M, x + 15, Y + 15 + 13 * i, linhas[i], CZ.OSSO)
 
 # ---- escolha de lutador
 func _quem(lado: int) -> String:
@@ -661,13 +698,16 @@ func _painel(lado: int) -> void:
 		CZ.txt(ui, CZ.P, bx + 26 * -anc, 13, CTRL.nome_controle(j), CZ.OSSO, anc)
 	if id == "":
 		CZ.txt(ui, CZ.G, bx, 158, "ALEATÓRIO", CZ.OSSO, anc)
-		CZ.txt(ui, CZ.P, bx, 170, "SORTEADO NA HORA DE CONFIRMAR", CZ.AMA, anc)
+		CZ.txt(ui, CZ.P, bx, 170, "SORTEADO", CZ.AMA, anc)
+		CZ.txt(ui, CZ.P, bx, 179, "AO CONFIRMAR", CZ.AMA, anc)
 	else:
 		var d := Personagens.dados(id)
 		var nome: String = d["nome"]
 		CZ.txt(ui, CZ.G, bx, 158, nome, CZ.OSSO, anc)
 		CZ.txt(ui, CZ.P, bx + (CZ.larg(CZ.G, nome) + 7) * -anc, 158, Skins.titulo(id, Skins.opcoes(id)[skin[lado]][0]).to_upper(), CZ.AMA, anc)
-		# estilo de luta e roupa, na beirada
+		# de onde é, estilo de luta e roupa, na beirada
+		var terra: Dictionary = ModoHistoria.terra_de(id, Skins.opcoes(id)[skin[lado]][0])
+		if terra["nome"] != "": CZ.etiqueta(ui, CZ.P, bx, 100, terra["nome"], terra["cor"], CZ.TINTA, anc, 4)
 		CZ.etiqueta(ui, CZ.P, bx, 112, Estilos.de(id).get("nome", ""), CZ.TINTA, CZ.OSSO, anc, 4)
 		if Skins.quantas(id) > 1:
 			# tecla de soco forte de quem troca (segue o que foi remapeado em OPÇÕES)
@@ -700,19 +740,19 @@ func _roster() -> void:
 				_r(x - 2 + i * w, y - 1, w, CEL.y + 2, CZ.LADO[mostra[i]])
 		else:
 			_r(x, y, CEL.x, CEL.y, CZ.TINTA)
-		if mostra.size() < 1: _r(x + 1, y + 1, 30, 32, CZ.TINTA2)
+		if mostra.size() < 1: _r(x + 1, y + 1, 30, 30, CZ.TINTA2)
 		if k == ORDEM.size():
-			CZ.txt(ui, CZ.X, x + 16, y + 29, "?", CZ.OSSO, 0)
+			CZ.txt(ui, CZ.X, x + 16, y + 27, "?", CZ.OSSO, 0)
 		else:
 			var rt := _ret(ORDEM[k], 32, skin[lados[0]] if not lados.is_empty() else 0)   # a casa marcada mostra a roupa escolhida
-			if rt: ui.draw_texture_rect_region(rt, Rect2(x + 1, y + 1, 30, 32), Rect2(1, 0, 30, 32), Color.WHITE if not lados.is_empty() else Color(0.82, 0.80, 0.80))
+			if rt: ui.draw_texture_rect_region(rt, Rect2(x + 1, y + 1, 30, 30), Rect2(1, 0, 30, 30), Color.WHITE if not lados.is_empty() else Color(0.82, 0.80, 0.80))
 
 func _desenhar_comandos() -> void:
 	_tela = _cmd
 	_comandos()
 	_tela = ui
 
-## os dois especiais: setas do comando + botão + nome (o lado 2 olha para a esquerda)
+## os dois especiais, ao lado da grade: setas do comando + botão e, embaixo, o nome (o lado 2 olha para a esquerda)
 func _comandos() -> void:
 	for lado in 2:
 		if historia and lado == 1 or _id(lado) == "": continue
@@ -723,12 +763,13 @@ func _comandos() -> void:
 			var setas := _setas_comando(String(de.get("comando", "qcf")), frente)
 			var bot := "+ CHUTE" if String(de.get("botao", "P")) == "K" else "+ SOCO"
 			var esp := Skins.nome_especial(_id(lado), Skins.opcoes(_id(lado))[skin[lado]][0], de).to_upper()
-			var y := 162 + k * 11
-			var x := 5 if lado == 0 else W - 5 - (setas.size() * 10 + 4 + CZ.larg(CZ.P, bot) + 6 + CZ.larg(CZ.P, esp))
+			var y := 170 + k * 44
+			var x := 5 if lado == 0 else W - 5 - (setas.size() * 10 + 3 + CZ.larg(CZ.P, bot))
 			for dv in setas:
 				_icone(x, y, dv); x += 10
-			CZ.txt(_cmd, CZ.P, x + 3, y + 7, bot, CZ.CINZA); x += 9 + CZ.larg(CZ.P, bot)
-			CZ.txt(_cmd, CZ.P, x, y + 7, esp, CZ.OSSO)
+			CZ.txt(_cmd, CZ.P, x + 3, y + 7, bot, CZ.CINZA)
+			var linhas := CZ.quebra(CZ.P, esp, COL_GOLPES)
+			for i in linhas.size(): CZ.txt(_cmd, CZ.P, 5 if lado == 0 else W - 5, y + 18 + i * 9, linhas[i], CZ.OSSO, -1 if lado == 0 else 1)
 
 ## setas de cada comando (frente = +1 olhando para a direita)
 func _setas_comando(cmd: String, frente: int) -> Array:
@@ -759,12 +800,12 @@ func _salvar(p: String) -> void:
 func _capturar() -> void:
 	if captura == "": return
 	if not vs_captura.is_empty():
-		if estado == "vs" and t_estado > 1.0:
+		if estado == "vs" and t_estado > (1.0 if falas.is_empty() else vs_dura - 0.3):
 			_salvar("%s_%s_%s.png" % [captura.get_basename(), vs_captura[0].replace(":", ""), vs_captura[1].replace(":", "")]); vs_captura = vs_captura.slice(2); estado = "titulo"
 			if vs_captura.is_empty(): Memoria.fechar(get_tree())
 		elif estado == "titulo" and t > 0.5:
 			for i in 2: var p := vs_captura[i].split(":"); cursor[i] = ORDEM.find(p[0]); skin[i] = int(p[1]) if p.size() > 1 else 0
-			historia = false; Personagens.treino = false; confirmado = [true, true]; estado = "vs"; t_estado = 0.0; _aplicar_visual()
+			historia = false; Personagens.treino = false; confirmado = [true, true]; _abrir_vs(); _aplicar_visual()
 		return
 	if estado == "titulo" and t > 1.6:
 		_salvar(captura)

@@ -122,6 +122,24 @@ static func dados_lutador(id: String, roupa := "normal") -> Dictionary:
 	var d: Dictionary = texto().get("lutadores", {}).get(id, {})
 	return d.merged(d.get("skins", {}).get(roupa, {}), true)
 
+## O que dois lutadores com história em comum se dizem na tela de VS, na ordem em que falam:
+## [{"lado": 0 ou 1, "texto"}, {...}]. Vazio quando eles não têm nada a dizer um ao outro.
+static func rivalidade(p1: String, p2: String) -> Array:
+	for r in texto().get("rivalidades", []):
+		for lado in 2:   # quem puxa assunto é sempre o "a", esteja do lado que estiver
+			if r["a"] == [p1, p2][lado] and r["b"] == [p2, p1][lado]:
+				return [{"lado": lado, "texto": r["fala_a"]}, {"lado": 1 - lado, "texto": r["fala_b"]}]
+	return []
+
+## de onde é o lutador: {"nome", "cor"} do planeta da "casa" dele em data/historia.json. Quem não é de nenhum dos seis
+## tem "origem" escrita lá e sai com a cor do cristal. A roupa pode mudar a casa.
+static func terra_de(id: String, roupa := "normal") -> Dictionary:
+	var d: Dictionary = dados_lutador(id, roupa); var casa: String = d.get("casa", "")
+	for p in Planetas.todos():
+		for l in p["lugares"]:
+			if casa != "" and l["id"] == casa: return {"nome": p["nome"], "cor": Color(String(p["ar"]))}
+	return {"nome": d.get("origem", ""), "cor": Color("c9a6ff")}
+
 # ---------------------------------------------------------------- luta
 ## Dificuldade da CPU pela luta: 1ª luta lenta e pouco reativa; chefe agressivo e rápido.
 static func dificuldade(ia: Object, chefe: bool) -> void:
@@ -252,5 +270,7 @@ static func desenhar_escolha(ui: CanvasItem, t: float) -> void:
 	CZ.txt(ui, CZ.X, 475, 34, "???", CZ.OSSO, 1, CZ.TINTA, 1)
 	CZ.etiqueta(ui, CZ.P, 475, 42, "ESPERA NO FIM DA ESCADA", CZ.AMA, CZ.TINTA, 1, 4)
 	var linhas := ["6 CHEFES, UM EM CADA PLANETA", "A CPU FICA MAIS FORTE A CADA LUTA", "PERDEU? CONTINUE NA MESMA LUTA", "NO FIM, O REI SEM COROA"]
+	var y := 175                       # na coluna ao lado da grade
 	for i in linhas.size():
-		CZ.txt(ui, CZ.P, 475, 149 + i * 10, linhas[i], CZ.AMA if i == 3 and fmod(t, 1.2) < 0.8 else CZ.OSSO, 1)
+		for p in CZ.quebra(CZ.P, linhas[i], 72): CZ.txt(ui, CZ.P, 475, y, p, CZ.AMA if i == 3 and fmod(t, 1.2) < 0.8 else CZ.OSSO, 1); y += 9
+		y += 3

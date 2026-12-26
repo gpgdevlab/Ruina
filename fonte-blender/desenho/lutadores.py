@@ -31,6 +31,7 @@ POSE = {
     "zahrak":   ("idle:0", -38, -4, .98, .05, .04, 0, ""),        # a lâmina curta erguida ao lado da máscara do sol cortado
     "aster":    ("idle:0", -38, -5, .96, .05, .05, 0, "anel_b:-60,0,0"),        # a máscara lisa dentro dos anéis, a meia-lua em pé na frente
     "tilde":    ("special:7", -34, -5, .98, .05, .05, 0, ""),        # o traço acabando de sair da mão, a outra solta atrás
+    "cambara":  ("idle:0", -36, -5, 1.12, .00, .05, 0, ""),        # a flor aberta atrás do elmo, os punhos na guarda
     "vigia":    ("idle:0", -38, -10, .98, .05, .04, 0, ""),        # visto de baixo, o anel atrás do capuz vazio
     "colosso":  ("idle:0", -38, -10, 1.10, .05, .06, 0, ""),       # visto de baixo, a lanterna da cabeça entre os ombros
     "porteiro": ("victory:10", -30, -6, 1.0, .05, .04, 0, ""),       # o rosto é o arco: quase de frente, com a chave fora
@@ -40,9 +41,9 @@ POSE = {
 CORTE = {"cassio": (116, 150, .07), "thor": (116, 146, .07)}      # por onde o golpe do logo corta o desenho: (x, y, inclinação)
 # na tela de fim o lutador fica da cor do céu; só isto guarda a cor própria
 ALMA = {
-    "cassio": ("brasa", "iris", "arma", "cobre"), "nyra": ("iris", "raio"), "thor": ("iris", "raio", "ouro", "bronze"), "varko": ("iris", "brasa", "lona"),
+    "cassio": ("brasa", "iris", "arma", "cobre"), "nyra": ("iris", "raio", "coral", "concha", "concha_e"), "thor": ("iris", "raio", "ouro", "bronze"), "varko": ("iris", "brasa", "lona"),
     "calyx": ("iris", "elixir", "vidro"), "grael": ("espectro",), "ogrum": ("olho",), "crysse": ("geada", "cristal", "gelo"), "quillon": ("veludo", "rubi"), "thallow": ("brasa", "prata"),
-    "vessra": ("iris", "osso"), "iskra": ("iris", "sangue"), "tisne": (), "roma": ("iris", "crista"), "limiar": (), "kobar": ("iris", "jaqueta", "dobra"), "ilvar": ("olho", "osso", "fita", "fita_m", "fita_p"), "zahrak": ("faixa", "bronze_c", "zinabre"), "aster": ("latao", "luz", "coral"), "tilde": ("tinta", "acafrao", "creme"), "vigia": ("luz", "ouro"), "colosso": ("luz", "faixa"), "peregrino": ("olho", "areia"), "porteiro": ("ceu", "ceu_c", "nuvem"), "kessa": ("iris",), "sael": ("iris", "lenco"),
+    "vessra": ("iris", "osso"), "iskra": ("iris", "sangue"), "tisne": (), "roma": ("iris", "crista"), "limiar": (), "kobar": ("iris", "jaqueta", "dobra"), "ilvar": ("olho", "osso", "fita", "fita_m", "fita_p"), "zahrak": ("faixa", "bronze_c", "zinabre"), "aster": ("latao", "luz", "coral"), "tilde": ("tinta", "acafrao", "creme"), "cambara": ("coral", "nervura"), "vigia": ("luz", "ouro"), "colosso": ("luz", "faixa"), "peregrino": ("olho", "areia"), "porteiro": ("ceu", "ceu_c", "nuvem"), "kessa": ("iris",), "sael": ("iris", "lenco", "agua", "fogo"),
     "solennar": ("idle:0", -36, -12, .86, .03, .04, 0, ""),        # visto de baixo, a coroa inteira
 }
 COR = {      # as cores saem da paleta do sprite (modelagem/pxchar_*.py); aqui só o que é textura: um nome da paleta para cada tom, do escuro ao claro
@@ -57,7 +58,7 @@ ALMA_SKIN = {
     ("quillon", "futurista"): ("engrenagem", "engrenagem_n"), ("thallow", "futurista"): ("porcelana",), ("thallow", "tesouro"): ("porcelana",), ("odrane", "futurista"): ("coral", "alga"), ("odrane", "fossa"): ("coral", "alga"),
     ("vessra", "futurista"): ("lenco",), ("vessra", "noite_dunas"): ("lenco",), ("varko", "futurista"): ("pano", "forro"), ("varko", "propria"): ("pano", "forro"), ("sael", "futurista"): ("la",), ("sael", "propria"): ("agua",),
     ("cassio", "futurista"): ("gravata", "forro"), ("cassio", "propria"): ("gravata", "forro"), ("thor", "futurista"): ("barra",), ("thor", "propria"): ("cabelo", "barba", "sobrancelha"),
-    ("kobar", "futurista"): ("jaqueta_e",), ("kobar", "pescador"): ("corda",), ("kobar", "manto"): ("linha", "lamina"), ("kobar", "gelo"): ("lamina", "lente"), ("ilvar", "verao"): ("tinta", "folha", "palha_c"), ("ilvar", "amanha"): ("remendo",), ("zahrak", "cheia"): ("veste", "onda", "escuro"), ("zahrak", "seco"): ("barba", "trapo_c"), ("aster", "papel"): ("risco",), ("aster", "ceu"): ("estrela", "noite_c"), ("tilde", "neon"): ("neon_m", "neon_c"), ("tilde", "jovem"): ("tinta", "coral", "verde", "creme"),
+    ("kobar", "futurista"): ("jaqueta_e",), ("kobar", "pescador"): ("corda",), ("kobar", "manto"): ("linha", "lamina"), ("kobar", "gelo"): ("lamina", "lente"), ("ilvar", "verao"): ("tinta", "folha", "palha_c"), ("ilvar", "amanha"): ("remendo",), ("zahrak", "cheia"): ("veste", "onda", "escuro"), ("zahrak", "seco"): ("barba", "trapo_c"), ("aster", "papel"): ("risco",), ("aster", "ceu"): ("estrela", "noite_c"), ("tilde", "neon"): ("neon_m", "neon_c"), ("tilde", "jovem"): ("tinta", "coral", "verde", "creme"), ("cambara", "noite"): ("lume",), ("cambara", "chapa"): ("brasa", "ferrugem"),
 }
 # quem é feito de um material só não tem detalhe para guardar: a cor da skin entra misturada com a do céu
 BANHO = {

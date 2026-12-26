@@ -1,5 +1,5 @@
 """As skins da TILDE com modelo próprio. Corpo, poses e mãos são os do tilde.py, que é lido em trechos (cada "# ------" dele é um): o golpe acerta igual.
-uso: python tilde_skins.py <neon|jovem> <sael.blend> <saida.blend>"""
+uso: python tilde_skins.py <neon|jovem> <sael_sentinela.blend> <saida.blend>"""
 import sys, re, os
 A = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, A)
 SK, _e, _s = sys.argv[1:4]; sys.argv = ["tilde.py", _e, _s]

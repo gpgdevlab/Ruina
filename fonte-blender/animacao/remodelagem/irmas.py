@@ -1,5 +1,5 @@
 """O que Nyra e Sael têm em comum: o corpo por baixo da roupa. Rosto com olho e boca no lugar, mão, bota e formas que abraçam o corpo.
-Roupa, cabelo e arma ficam em nyra.py e sael.py: é ali que cada uma tem a própria cara."""
+O rosto, o cabelo e as armas ficam em nyra_mensageira.py e sael_sentinela.py (hoje skins); a roupa de agora, em nyra.py e sael.py."""
 from base import *
 MAO = ("hand", "inde", "midd", "ring", "pink", "thum"); DEDO = lambda d: d[:4] in MAO and d[:4] != "hand" and d[-4:-2] in ("02", "03")
 CR = V(0, -.045, 1.605); X_, Y_, Z_ = np.eye(3)

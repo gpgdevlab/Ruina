@@ -14,7 +14,7 @@ from PIL import Image
 from concurrent.futures import ProcessPoolExecutor
 A = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(A, "..", "..", "pipeline"), os.path.join(A, "..", "..", "modelagem")]
 import pixelB_style as ST, pixelB_pack as PK
-cid, ren, jogo, sai = sys.argv[1:5]; OP = dict(a.split("=", 1) for a in sys.argv[5:]); PX = importlib.import_module("pxchar_" + cid); VIS = ("normal", *PX.VISUAIS); PXM, PITCH = 63, math.radians(6)
+cid, ren, jogo, sai = sys.argv[1:5]; OP = dict(a.split("=", 1) for a in sys.argv[5:]); PX = importlib.import_module("pxchar_" + cid); VIS = ("normal", *(v for v in PX.VISUAIS if v not in getattr(PX, "OUTRO_MODELO", ()))); PXM, PITCH = 63, math.radians(6)
 def pinta(x):
     raw, pngs = x; d = ST.load_raw(raw); r = None
     for v in VIS:

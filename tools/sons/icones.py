@@ -257,5 +257,9 @@ def pincel(r, d=.4, f=1900):
     """pincel molhado no papel: encosta, corre mais claro no meio e acaba seco, com as cerdas soltando uma a uma"""
     m = [(0, 0), (d * .06, .9), (d * .35, .6), (d * .7, 1), (d, 0)]; x = varre(ruido(d, r), curva_exp(d, (0, f * .6), (d * .6, f * 1.5), (d, f * 1.1)), 1.1) * curva(d, *m)
     c = alta(ruido(d, r), 4200) * (.55 + .45 * np.sign(np.sin(fase(np.linspace(70, 28, N(d)))))) * curva(d, (0, 0), (d * .55, .1), (d * .85, .8), (d, 0)); return norma(soma((x, 1), (c, .35), (baixa(ruido(.05, r), 500) * env(.05, .003, .04), .5)))
+def leque(r, d=.3, n=5, f=1500, fecha=False):
+    """leque de tecido abrindo: as varetas estalam em fila, cada vez mais perto, e o pano estica no fim. fecha = o contrário"""
+    q = [d * (1 - (1 - i / n) ** 1.6) for i in range(n)]; y = soma(*[(soma((tapa(r, f * (1 + .07 * i), .02), 1), (norma(banda(ruido(.05, r), 500, 2600) * curva(.05, (0, 0), (.008, 1), (.05, 0))), .8)), .5 + .5 * i / n, t) for i, t in enumerate(q)],
+        (norma(banda(ruido(.16, r), 260, 1700) * curva(.16, (0, 0), (.02, 1), (.16, 0))), .9, d * .86)); return norma(inverte(y) if fecha else y)
 def gota(r, f=800): return norma(soma((bolha(r, f, .07), 1), (ressoa(bolha(r, f * 1.5, .05), f * 1.5, 5), .4, .03)))
 def pagina(r, d=.45): return norma(banda(ruido(d, r), 1500, 7500) * curva(d, (0, 0), (d * .25, .5), (d * .45, .12), (d * .7, 1), (d, 0)) * (.6 + .4 * lento(d, r, 40, 0, 1)))

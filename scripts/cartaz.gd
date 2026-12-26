@@ -84,6 +84,15 @@ static func etiqueta(ci: CanvasItem, tipo: int, x: float, y: float, s: String, c
 	txt(ci, tipo, x + folga + int(inc / 2.0), y + h - (3 if tipo == P else 4), s, cor)
 	return w
 
+## parte o texto em linhas que cabem na largura
+static func quebra(fonte, s: String, larg_max: int) -> PackedStringArray:
+	var r := PackedStringArray(); var linha := ""
+	for p in s.split(" "):
+		if linha != "" and larg(fonte, linha + " " + p) > larg_max: r.append(linha); linha = p
+		else: linha = p if linha == "" else linha + " " + p
+	r.append(linha)
+	return r
+
 ## tira de tinta no pé da tela com os comandos
 static func dica(ci: CanvasItem, s: String, cor := OSSO) -> void:
 	ci.draw_rect(Rect2(0, 260, 480, 10), TINTA)
