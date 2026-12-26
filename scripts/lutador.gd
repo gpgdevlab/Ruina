@@ -177,6 +177,7 @@ const EMENDA_JANELA := 0.12  # s depois do golpe esticado em que ainda dá para 
 const JABS_SEGUIDOS := 3
 const SEQUENCIA_MAX := 4     # golpes emendados depois do primeiro
 var estilo := {}             # Estilos.de(personagem)
+var gordo := 1.0             # dados "gordo": engrossa a área em que apanha (corpo mais grosso que o de gente)
 var _usados := []            # golpes que já saíram nesta sequência
 var resiste := 0             # 2 = golpe fraco nunca o para; 1 = só enquanto prepara um golpe (as placas do Colosso, esp_colosso.gd)
 var pele_extra := 1.0        # quanto do dano entra, além da pele do lutador
@@ -350,7 +351,7 @@ func _chamar_parceiro() -> void:
 
 ## Mede no JSON as janelas de acerto de cada golpe (anima substituta incluída) e os tempos da queda.
 func _preparar_golpes() -> void:
-	estilo = Estilos.de(personagem)
+	estilo = Estilos.de(personagem); gordo = float(dados.get("gordo", 1.0))
 	golpes = _montar_golpes(dados.get("golpes", {}), _alcance_de(personagem))
 	_preparar_especial()
 	var fps := boneco.fps
@@ -473,7 +474,7 @@ func frente_corpo() -> float:
 	for c in CAPSULAS:
 		for k in 2:
 			var o := boneco.osso_local(c[k])
-			mx = maxf(mx, o.x * olhando + float(c[2]))
+			mx = maxf(mx, o.x * olhando + float(c[2]) * gordo)
 	return mx * ppm
 
 ## o golpe g alcança o oponente agora? (distância entre os nós vs ponta do golpe + frente do corpo dele)
@@ -696,7 +697,7 @@ func _especial_pedido(b: String, no_ar_ := false) -> int:
 	return melhor
 
 ## especiais que não fecham sequência: armadilha, contra-ataque, armadura e agarrão de comando
-const NAO_LIGA := ["semente", "grade", "espelho", "lanterna", "forja", "armadura", "bolso", "thor_queda", "kobar_dobra", "ilvar_flecha", "ilvar_eco", "zahrak_poco", "vigia_gavetas", "vigia_apaga", "colosso_fogo", "colosso_placas", "peregrino_passo", "peregrino_passos", "porteiro_chave", "porteiro_arcos"]
+const NAO_LIGA := ["semente", "grade", "espelho", "lanterna", "forja", "armadura", "bolso", "thor_queda", "kobar_dobra", "ilvar_flecha", "ilvar_eco", "zahrak_poco", "vigia_gavetas", "vigia_apaga", "colosso_fogo", "colosso_placas", "peregrino_passo", "peregrino_passos", "porteiro_chave", "porteiro_arcos", "serpente_costura", "serpente_onda"]
 
 ## o especial k, emendado neste golpe, chega antes de o rival sair do atordoamento? (é assim que a CPU fecha a sequência)
 func especial_liga(k: int) -> bool:
@@ -1585,10 +1586,10 @@ func contato(p: Vector2, r: float) -> Dictionary:
 	var ponto := global_position
 	for cap in CAPSULAS:
 		var q := Geometry2D.get_closest_point_to_segment(p, pts[cap[0]], pts[cap[1]])
-		var f := p.distance_to(q) - r - float(cap[2]) * ppm
+		var f := p.distance_to(q) - r - float(cap[2]) * gordo * ppm
 		if f < folga: folga = f; ponto = q
 	for o in EXTREMOS_ALVO:
-		var f2 := p.distance_to(pts[o]) - r - float(ALVOS[o]) * ppm
+		var f2 := p.distance_to(pts[o]) - r - float(ALVOS[o]) * gordo * ppm
 		if f2 < folga: folga = f2; ponto = pts[o]
 	return {"folga": folga, "ponto": ponto}
 
@@ -1600,11 +1601,11 @@ func contato_seg(a: Vector2, b: Vector2, r: float) -> Dictionary:
 	var pg := b
 	for cap in CAPSULAS:
 		var par := Geometry2D.get_closest_points_between_segments(a, b, pts[cap[0]], pts[cap[1]])
-		var f := par[0].distance_to(par[1]) - r - float(cap[2]) * ppm
+		var f := par[0].distance_to(par[1]) - r - float(cap[2]) * gordo * ppm
 		if f < folga: folga = f; pg = par[0]; ponto = par[1]
 	for o in EXTREMOS_ALVO:
 		var q := Geometry2D.get_closest_point_to_segment(pts[o], a, b)
-		var f2 := q.distance_to(pts[o]) - r - float(ALVOS[o]) * ppm
+		var f2 := q.distance_to(pts[o]) - r - float(ALVOS[o]) * gordo * ppm
 		if f2 < folga: folga = f2; pg = q; ponto = pts[o]
 	return {"folga": folga, "ponto": ponto, "ponto_golpe": pg}
 
@@ -1615,7 +1616,7 @@ func amostras_corpo() -> Array:
 	if not _amostras.is_empty(): return _amostras
 	for cap in CAPSULAS:
 		for k in 4:
-			_amostras.append([(pts[cap[0]] as Vector2).lerp(pts[cap[1]], k / 3.0), float(cap[2]) * ppm])
+			_amostras.append([(pts[cap[0]] as Vector2).lerp(pts[cap[1]], k / 3.0), float(cap[2]) * gordo * ppm])
 	return _amostras
 
 ## pontos dos ossos-alvo (px do mundo) da pose atual; recalcula só quando quadro/tempo/posição/lado mudam

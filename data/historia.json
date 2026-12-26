@@ -413,6 +413,14 @@
    "provocacao": "Comando... comando... sem resposta. Última ordem ainda vale: não deixar ninguém passar.",
    "casa": "hangar"
   },
+  "SERPENTE": {
+   "encontro": [
+    "A vaga de pedra mais alta da praia respira. O sal racha de cima a baixo, e o que você achou que era espuma abre a boca. Lá no fundo da garganta tem água, e a água tem luz.",
+    "Ela guardava o mar. O mar secou, e ninguém mandou parar. Faz tempo que o pescoço virou pedra, com cristal roxo nascendo entre as placas. Ela ainda sobe e desce duas vezes por dia, igual à maré."
+   ],
+   "provocacao": "Ela não fala. Abre a boca, e lá dentro dá para ouvir onda quebrando. Parece um pedido: volte para a areia.",
+   "casa": "marpedra"
+  },
   "PORTEIRO": {
    "encontro": [
     "No alto da escadaria há alguém no lugar de uma porta. O rosto é um arco dentro de outro arco dentro de outro. Lá no fundo, bem pequeno, você se vê de costas, indo embora.",

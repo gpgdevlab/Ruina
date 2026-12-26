@@ -29,14 +29,16 @@ continuaram trabalhando depois que ninguém mais precisava delas.
 | **O Colosso de Ferro** **[no jogo]** | Hangar da Nave-Fortaleza | A última ordem de um comandante que não voltou. Ninguém avisou que a guerra acabou | Não treme com golpe fraco enquanto está inteiro; cada parte da couraça que cai o deixa mais rápido e mais frágil. Chama tiros da frota e puxa a própria sucata de volta |
 | **O Peregrino Imóvel** **[no jogo]** | Lago dos Reflexos | Um passo que não acabou. Saiu com pressa, numa noite de neve, e para ele ainda é aquela noite | Nunca se vê ele se mexer: está aqui, depois está ali. Uma vez por luta volta alguns segundos e recupera a vida daquela hora |
 | **O Porteiro Celeste** **[no jogo]** | O Monte Olimpo | Três arcos: dois na arena, o terceiro é o rosto dele. Abre qualquer caminho e, em troca da chave, nunca passa por nenhum | O que entra num arco sai no outro: a chave dele, o rival e os golpes do rival |
+| **A Serpente do Sal** **[no jogo]** | O Mar Petrificado | O mar de Ossara. Os guardiões da água foram embora, o mar secou, e ela ficou | Mergulha no sal e costura a arena em arcos; joga uma onda que quebra, vira pedra e segura tiro |
 
 - **O que eles têm em comum:** um cristal roxo, da cor do Cristal-Mãe, nasce no ombro de quem não consegue parar, e o corpo em volta vira pedra escura. É o desejo do Rei ("que nada mais mude") acontecendo com alguém. **[no jogo]**
 - Nenhum deles serve ao Rei, e nenhum o conhece. O preço da marca é ficar: ela não deixa morrer, e também não deixa ir embora. **[guia]**
-- Chefe novo desse grupo leva a mesma marca: cristal num ombro só, pedra em volta, rosto livre. O resto do corpo continua com a cor do planeta dele. **[guia]**
+- Chefe novo desse grupo leva a mesma marca: cristal num ombro só (ou no pescoço, em quem não tem ombro), pedra em volta, rosto livre. O resto do corpo continua com a cor do planeta dele. **[guia]**
 - Não tem ninguém dentro do Vigia: são roupas, folhas em branco e o vazio que se vê na janela do Arquivo.
 - O Colosso tem uma cabine no peito, com um banco vazio e gasto. Ele não era pilotado: tinha companhia.
 - Quem atira quando o Colosso pede fogo também fica sem resposta: a frota dele deveria ter sumido há muito tempo.
 - O Peregrino tem geada só de um lado do corpo: o lado de onde vinha o vento naquela noite. A ampulheta dele é o preço, não a arma.
+- A Serpente não tem olhos: tem a linha de bronze que os guardiões da água desenhavam em quem ia mergulhar fundo. A luz na garganta dela é água do mar antigo, a última. Ela sobe e desce duas vezes por dia, na hora da maré.
 - Quem olha dentro do rosto do Porteiro se vê de costas, indo embora. Os cartógrafos copiam os três arcos dele nos mapas e não gostam de dizer por quê.
 - Quem arrancou a página fica sem resposta (veja as pontas soltas).
 
@@ -62,9 +64,10 @@ Regras:
 ## Pontas soltas (de propósito)
 Não responda sem combinar antes:
 - Quem apagou a linha do juramento da Ysolde.
-- Se o cristal no ombro dos quatro chefes caiu junto com os estilhaços ou se já estava lá antes.
+- Se o cristal no ombro dos chefes caiu junto com os estilhaços ou se já estava lá antes.
 - Quem ainda responde ao rádio do Colosso de Ferro.
 - Quem esperava o Peregrino Imóvel do outro lado do lago, e se ainda espera.
+- Se a Serpente do Sal ainda espera o mar voltar, ou se é ela que não o deixa ir embora de vez.
 - Quem entregou a chave ao Porteiro Celeste, e o que há depois do terceiro arco.
 - Que lembrança o Vigia Oco guardava, e quem arrancou a página.
 - De quem é a sombra do Tisne. O Rei apagou e também esqueceu.

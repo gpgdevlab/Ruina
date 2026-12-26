@@ -739,4 +739,26 @@ def _(r): return [(norma(inverte(_ceu(r, .16, 7))), .5), (voa(r, 2, .4), .7, .1)
 @e("porteiro/porteiro_volta_acerta", -13)
 def _(r): return [(soco(r, .7, .7), .8), (sino(r, 69, .6, .4), .3), (tilinta(r, .3, 1500), .2)]
 
+# SERPENTE DO SAL: crosta de sal que racha e, por baixo, o mar que não existe mais: água presa, longe, que só se ouve por um instante.
+def _sal(r, d=.4, g=.7): return norma(soma((trinca(r, d * .8), .7), (areia(r, d, .25, .16, 5200), .55), (pedra(r, .3, g, d), .4)))
+def _mar(r, d=.9): return norma(soma((baixa(agua(r, d), 1500), .7), (baixa(ruido(d, r), 380) * sino_env(d, d * .45, d * .24), .8)))
+@e("serpente/serpente_costura", -15.5)          # ergue a cabeça e o sal estala por baixo dela
+def _(r): return [(vento(r, .5, 260, 1200, 500, 1, .6, .25, .4), .45), (_sal(r, .3, .5), .5, .2), (_sal(r, .45, .9), .9, .34), (_mar(r, .7), .6, .38)]
+@e("serpente/serpente_costura_salta", -13)      # um arco: rompe a crosta, o corpo corre raspando placa em placa, e entra de novo
+def _(r): return [(_sal(r, .3, .9), .9), (baque(r, 120, 46, .16, .25), .7), (respingo(r, .5, .6), .5, .04), (soma(*[(tapa(r, 700 + 60 * i, .02), .5, i * .045) for i in range(9)]), .35, .08), (_mar(r, .6), .35, .1)]
+@e("serpente/serpente_costura_sai", -14)
+def _(r): return [(_sal(r, .5, 1), .9), (respingo(r, .6, .7), .45, .03), (vento(r, .4, 400, 1500, 600), .3)]
+@e("serpente/serpente_costura_acerta", -12.5)
+def _(r): return [(soco(r, .9, .6), .8), (_sal(r, .4, .8), .6), (respingo(r, .4, .5), .3, .02)]
+@e("serpente/serpente_onda", -17)               # recua, igual à maré antes da onda
+def _(r): return [(norma(inverte(_mar(r, .55))), .8), (areia(r, .5, .3, .2, 3800), .35)]
+@e("serpente/serpente_onda_solta", -11.5)       # o peito bate no chão e o mar volta por um segundo
+def _(r): return [(baque(r, 105, 36, .26, .45, 1.8), 1), (_sal(r, .5, 1), .6), (_mar(r, 1.3), .9, .04), (respingo(r, .9, .8), .4, .12)]
+@e("serpente/serpente_onda_pedra", -14.5)       # a água para no meio da queda: tudo racha e cala
+def _(r): return [(gelo(r, .4, .9), .5), (trinca(r, .4), .7, .03), (pedra(r, .5, .3, .4), .6, .16)]
+@e("serpente/serpente_onda_quebra", -14.5)
+def _(r): return [(_sal(r, .7, 1), .9), (pedra(r, .6, 1, .7), .5), (_mar(r, .6), .25, .1)]
+@e("serpente/serpente_onda_acerta", -12.5)
+def _(r): return [(soco(r, .8, .5), .8), (respingo(r, .6, .8), .6), (baque(r, 95, 42, .18, .3), .5)]
+
 for _n, (_a, _s, _o, _f) in E.items(): junta("lutadores/" + _n, _a, _monta(_a, _s, _f), **_o)
