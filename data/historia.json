@@ -413,6 +413,14 @@
    "provocacao": "Comando... comando... sem resposta. Última ordem ainda vale: não deixar ninguém passar.",
    "casa": "hangar"
   },
+  "MAE": {
+   "encontro": [
+    "No fim do bosque, a árvore do caminho está de pé, no meio da trilha, de saia de folha. Seis raízes seguram seis rostos. Quando você chega perto, todos viram ao mesmo tempo.",
+    "Dizem que ela guarda a cara de quem se perdeu aqui, para ninguém ficar esquecido. Guardou tanta que perdeu a dela. O ombro já é pedra, com cristal roxo no meio da casca, e mesmo assim ela não larga nenhum."
+   ],
+   "provocacao": "Fica. Aqui ninguém se perde de novo. Deixa eu ver o seu rosto direito, ainda tem lugar.",
+   "casa": "bosque"
+  },
   "SERPENTE": {
    "encontro": [
     "A vaga de pedra mais alta da praia respira. O sal racha de cima a baixo, e o que você achou que era espuma abre a boca. Lá no fundo da garganta tem água, e a água tem luz.",

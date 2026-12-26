@@ -125,6 +125,7 @@ Quem espera no meio da viagem usa um dos estilos acima, com golpes e especiais p
 | O Peregrino Imóvel | Bojutsu | 63% ±7 | Anda aos saltos, some e chega batendo; uma vez por luta volta no tempo e recupera vida |
 | O Porteiro Celeste | Bojutsu | 80% ±5 | A chave sai por outro arco, ao lado do rival; com os dois arcos de pé, tiro e golpe do rival voltam contra ele |
 | A Serpente do Sal | Corrente e lâmina | 84% ±5 | Cabeça de perto, rabo de longe; atravessa a arena por baixo do chão; a onda vira pedra e segura um tiro |
+| A Mãe das Mil Faces | Karatê, capoeira ou muay thai | 61% ±7 | Troca de rosto, e de estilo, no meio da luta: fecha as raízes e abre já batendo; o golpe forte cancela a troca |
 
 ## Referências
 - Quadros de vantagem e tempo preso: [Garou: Mark of the Wolves, defesa](https://srk.shib.live/w/Garou:_Mark_of_the_Wolves/Defense)

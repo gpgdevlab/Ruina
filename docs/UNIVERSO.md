@@ -30,6 +30,7 @@ continuaram trabalhando depois que ninguém mais precisava delas.
 | **O Peregrino Imóvel** **[no jogo]** | Lago dos Reflexos | Um passo que não acabou. Saiu com pressa, numa noite de neve, e para ele ainda é aquela noite | Nunca se vê ele se mexer: está aqui, depois está ali. Uma vez por luta volta alguns segundos e recupera a vida daquela hora |
 | **O Porteiro Celeste** **[no jogo]** | O Monte Olimpo | Três arcos: dois na arena, o terceiro é o rosto dele. Abre qualquer caminho e, em troca da chave, nunca passa por nenhum | O que entra num arco sai no outro: a chave dele, o rival e os golpes do rival |
 | **A Serpente do Sal** **[no jogo]** | O Mar Petrificado | O mar de Ossara. Os guardiões da água foram embora, o mar secou, e ela ficou | Mergulha no sal e costura a arena em arcos; joga uma onda que quebra, vira pedra e segura tiro |
+| **A Mãe das Mil Faces** **[no jogo]** | O Bosque de Ouro e Prata | O rosto de quem se perdeu em Selvara. Guardou tantos que perdeu o dela | Luta como a máscara que está usando (karatê, capoeira ou muay thai) e troca no meio da luta; crava as raízes e elas brotam embaixo do rival |
 
 - **O que eles têm em comum:** um cristal roxo, da cor do Cristal-Mãe, nasce no ombro de quem não consegue parar, e o corpo em volta vira pedra escura. É o desejo do Rei ("que nada mais mude") acontecendo com alguém. **[no jogo]**
 - Nenhum deles serve ao Rei, e nenhum o conhece. O preço da marca é ficar: ela não deixa morrer, e também não deixa ir embora. **[guia]**
@@ -39,6 +40,7 @@ continuaram trabalhando depois que ninguém mais precisava delas.
 - Quem atira quando o Colosso pede fogo também fica sem resposta: a frota dele deveria ter sumido há muito tempo.
 - O Peregrino tem geada só de um lado do corpo: o lado de onde vinha o vento naquela noite. A ampulheta dele é o preço, não a arma.
 - A Serpente não tem olhos: tem a linha de bronze que os guardiões da água desenhavam em quem ia mergulhar fundo. A luz na garganta dela é água do mar antigo, a última. Ela sobe e desce duas vezes por dia, na hora da maré.
+- A Mãe não rouba rosto de ninguém: as máscaras são de quem já tinha se perdido. Ela tem seis raízes nas costas, como a árvore do sinal de ELYNDRA, e quem planta diz que é a mesma árvore. Ninguém conferiu.
 - Quem olha dentro do rosto do Porteiro se vê de costas, indo embora. Os cartógrafos copiam os três arcos dele nos mapas e não gostam de dizer por quê.
 - Quem arrancou a página fica sem resposta (veja as pontas soltas).
 
@@ -68,6 +70,7 @@ Não responda sem combinar antes:
 - Quem ainda responde ao rádio do Colosso de Ferro.
 - Quem esperava o Peregrino Imóvel do outro lado do lago, e se ainda espera.
 - Se a Serpente do Sal ainda espera o mar voltar, ou se é ela que não o deixa ir embora de vez.
+- De quem era o primeiro rosto que a Mãe das Mil Faces guardou, e se um deles é o dela.
 - Quem entregou a chave ao Porteiro Celeste, e o que há depois do terceiro arco.
 - Que lembrança o Vigia Oco guardava, e quem arrancou a página.
 - De quem é a sombra do Tisne. O Rei apagou e também esqueceu.

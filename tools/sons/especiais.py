@@ -761,4 +761,22 @@ def _(r): return [(_sal(r, .7, 1), .9), (pedra(r, .6, 1, .7), .5), (_mar(r, .6),
 @e("serpente/serpente_onda_acerta", -12.5)
 def _(r): return [(soco(r, .8, .5), .8), (respingo(r, .6, .8), .6), (baque(r, 95, 42, .18, .3), .5)]
 
+# MÃE DAS MIL FACES: madeira viva. A flor fecha rangendo e abre num estalo; as raízes correm por baixo da terra.
+def _terra(r, d=.4, g=.7): return norma(soma((areia(r, d, .3, .2, 1300), .7), (pedra(r, d, g, d), .4), (baixa(ruido(d, r), 300) * curva(d, (0, 0), (d * .3, 1), (d, 0)), .7)))
+def _coro(r, d=.5): return norma(baixa(soma(*[(esforco(r, "voz_1", f, c, .8, .2), v, a) for f, c, v, a in ((120, .95, .5, 0), (180, 1.1, .45, .03), (252, 1.22, .35, .06))]), 2400))
+@e("mae/mae_troca", -17)                 # seis raízes se fecham em volta da cabeça, uma depois da outra
+def _(r): return [(rangido(r, .42, 64, 1), .7), (soma(*[(madeira(r, 330 + 45 * i, .25), .55, .04 + i * .055) for i in range(6)]), .8), (folhas(r, .45), .5), (puxa(r, .4, -3), .3)]
+@e("mae/mae_troca_abre", -12.5)          # estala, abre e outra voz responde
+def _(r): return [(trinca(r, .5, -2), .7), (madeira(r, 230, 1), .8), (voa(r, 1, .4), .5), (folhas(r, .8), .6, .03), (_coro(r), .5, .05), (tilinta(r, .3, 1500), .12, .04)]
+@e("mae/mae_troca_acerta", -12.5)
+def _(r): return [(soco(r, .9, .7), .85), (madeira(r, 260, 1), .7), (folhas(r, .4), .3)]
+@e("mae/mae_raizes", -17.5)
+def _(r): return [(folhas(r, .4), .5), (rangido(r, .4, 75, 1), .6), (vento(r, .4, 260, 1100, 500, 1, .5, .2, .4), .3)]
+@e("mae/mae_raizes_crava", -13)          # os seis braços entram na terra e seguem por baixo dela
+def _(r): return [(baque(r, 115, 42, .2, .32), .9), (_terra(r, .6), .7, .01), (madeira(r, 210, .7), .5), (norma(inverte(_terra(r, .45))), .4, .14)]
+@e("mae/mae_raizes_brota", -13.5)
+def _(r): return [(_terra(r, .4, .9), .8), (madeira(r, 270, .8), .7, .02), (rangido(r, .35, 90, 1.1), .45, .03), (folhas(r, .4), .45, .04), (baque(r, 125, 52, .12, .2), .5)]
+@e("mae/mae_raizes_acerta", -12.5)
+def _(r): return [(soco(r, .8, .6), .8), (madeira(r, 330, .9), .8), (_terra(r, .3), .35)]
+
 for _n, (_a, _s, _o, _f) in E.items(): junta("lutadores/" + _n, _a, _monta(_a, _s, _f), **_o)

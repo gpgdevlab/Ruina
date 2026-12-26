@@ -3,6 +3,7 @@ uso: python atlas_novo.py <id> <render> <pasta pixel de saída> [skin=<nome>] [v
 Sem skin: <id>.json, extra/<id>_{gancho,passinho,rola}.json, sem/ (mesmo encaixe da folha normal, sem a arma) e extra/<solto>.json.
 Com skin: skins/<nome>/<id>_bicho.json com tudo junto; os ossos e eventos são os da folha normal, para o golpe acertar igual.
 Com punho=1 o render é o de punho_poses.py: grava só sem/<folha>_punho.json, a guarda e os golpes de quem está sem a arma.
+Com skin=<nome> proprio=1 a skin tem movimentos só dela (a Mãe, uma folha por máscara): os ossos são os do render.
 Os eventos das ações vêm de PROPS em novos_20_12/golpes_<id>.py."""
 import sys, os, json, shutil, importlib
 import numpy as np
@@ -33,18 +34,18 @@ if __name__ == "__main__":
     for r in [ren] + ([OP["sem"]] if "sem" in OP else []) + ([soltos[0]] if soltos else []): L += [(f"{r}/raw/{f}", f"{r}/frames/{f[:-4]}.png") for f in sorted(os.listdir(r + "/raw"))]
     if VIS != "normal" or "pinta" in OP:
         with ProcessPoolExecutor(4) as ex: list(ex.map(pinta, L, chunksize=16))
-    todas = sorted(f[:-5] for f in os.listdir(ren + "/meta")); PR = props(); base = f"{sai}/skins/{SK}" if SK else sai
+    todas = sorted(f[:-5] for f in os.listdir(ren + "/meta")); PR = {} if "proprio" in OP else props(); base = f"{sai}/skins/{SK}" if SK else sai
     folhas = [(cid + ("_bicho" if SK else "") + "_punho", todas, base + "/sem")] if "punho" in OP else [(cid + "_bicho", todas, base)] if SK else [(cid, [a for a in todas if a not in EXTRAS], base)] + [(f"{cid}_{a}", [a], base + "/extra") for a in EXTRAS if a in todas]
     velho = {}
     if SK and "punho" in OP: velho = json.load(open(f"{sai}/sem/{cid}_punho.json"))["animacoes"]
-    elif SK:
+    elif SK and "proprio" not in OP:
         for j in [f"{sai}/{cid}.json"] + [f"{sai}/extra/{cid}_{a}.json" for a in EXTRAS]: velho.update(json.load(open(j))["animacoes"])
     for nome, acoes, dst in folhas:
         js = monta(ren, nome, acoes, tmp); D = js["animacoes"]
         for a in acoes:
             for k in ("chao", "origem_zero"): D[a].pop(k, None)
             D[a].update(PR.get(a, {}) if PR is not None else {k: v for k, v in velho[a].items() if k not in ("quadros", "chao", "origem_zero")} if SK else {})
-            if SK:
+            if SK and "proprio" not in OP:
                 assert len(velho[a]["quadros"]) == len(D[a]["quadros"]), a
                 for q, v in zip(D[a]["quadros"], velho[a]["quadros"]): q["ossos"] = v["ossos"]
         n = guarda(tmp, nome, dst, js); print(nome, sum(len(D[a]["quadros"]) for a in acoes), "quadros,", n, "página(s)")

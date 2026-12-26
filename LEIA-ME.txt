@@ -1,4 +1,4 @@
-RUINA (Windows 64 bits): 26 lutadores + o chefe Solennar e cinco chefes secundários só da história (Vigia Oco, Colosso de Ferro, Peregrino Imóvel, Porteiro Celeste e Serpente do Sal), 25 cenários. Novos: Varko, Tisne, Roma, Limiar, Vaelor, Kessa, Nyra, Sael, Cássio, Thor, Hexagor, Kobar, Ilvar e Zahrak.
+RUINA (Windows 64 bits): 26 lutadores + o chefe Solennar e seis chefes secundários só da história (Vigia Oco, Colosso de Ferro, Peregrino Imóvel, Porteiro Celeste, Serpente do Sal e Mãe das Mil Faces), 25 cenários. Novos: Varko, Tisne, Roma, Limiar, Vaelor, Kessa, Nyra, Sael, Cássio, Thor, Hexagor, Kobar, Ilvar e Zahrak.
 Tem skins, modo história, palcos, teclas editáveis e controle de Xbox/PlayStation.
 - Dê dois cliques em Ruina.exe. Não precisa instalar nada.
 - Se o Windows mostrar "O Windows protegeu o computador", clique em "Mais informações" e depois em "Executar assim mesmo"
