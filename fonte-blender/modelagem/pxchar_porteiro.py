@@ -1,5 +1,6 @@
 """Rampas de pixel do PORTEIRO CELESTE (chefe). Marfim e azul-lazúli na roupa, ouro nos arcos e na chave, e um pedaço de céu aceso lá dentro."""
 import numpy as np
+from pxchar_rei import MARCA
 def c(nome, pal, thr=(.18, .48, .80), line=None, **k):
     d = dict(nome=nome, pal=[tuple(p) for p in pal], thr=list(thr), kd=.78, ka=.22, ks=0., sp=1, crev=0., line=line or tuple(int(v * .38) for v in pal[0])); d.update(k); return d
 METAL = dict(kd=.75, ka=.25, ks=.5, sp=24, voto=1.4)
@@ -18,7 +19,7 @@ CATS = [
     c("nuvem", [(224, 246, 255), (255, 255, 255)], (.3,), voto=3.4, glow=True),
     c("escuro", [(14, 12, 40), (28, 26, 66)], (.8,), voto=1.4),
     c("sola", [(38, 22, 30), (66, 42, 42), (98, 66, 54)], (.2, .6)),
-]
+] + MARCA
 def visual(nome): return [dict(k) for k in CATS]
 def classify(matname, alb, emi, cats, idx):
     cat = np.full(alb.shape[:2], -1, np.int16)

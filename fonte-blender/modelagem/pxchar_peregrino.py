@@ -1,5 +1,6 @@
 """Rampas de pixel do PEREGRINO IMÓVEL (chefe). Roupa quente de viagem, e a geada fria só do lado do vento."""
 import numpy as np
+from pxchar_rei import MARCA
 def c(nome, pal, thr=(.18, .48, .80), line=None, **k):
     d = dict(nome=nome, pal=[tuple(p) for p in pal], thr=list(thr), kd=.78, ka=.22, ks=0., sp=1, crev=0., line=line or tuple(int(v * .38) for v in pal[0])); d.update(k); return d
 CATS = [
@@ -25,7 +26,7 @@ CATS = [
     c("madeira_c", [(84, 54, 44), (138, 94, 60), (188, 138, 84), (230, 188, 124)], (.14, .42, .78), voto=1.3),
     c("vidro", [(84, 128, 158), (138, 190, 208), (194, 234, 240), (246, 255, 255)], (.12, .36, .66)),
     c("areia", [(236, 156, 52), (255, 214, 104), (255, 246, 190)], (.3, .75), voto=2.4, glow=True),
-]
+] + MARCA
 def visual(nome): return [dict(k) for k in CATS]
 def classify(matname, alb, emi, cats, idx):
     cat = np.full(alb.shape[:2], -1, np.int16)

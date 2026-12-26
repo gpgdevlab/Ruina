@@ -1,5 +1,6 @@
 """Rampas de pixel do VIGIA OCO (chefe). Manto claro de folhas costuradas por fora, vazio estrelado por dentro."""
 import numpy as np
+from pxchar_rei import MARCA
 def c(nome, pal, thr=(.18, .48, .80), line=None, **k):
     d = dict(nome=nome, pal=[tuple(p) for p in pal], thr=list(thr), kd=.78, ka=.22, ks=0., sp=1, crev=0., line=line or tuple(int(v * .38) for v in pal[0])); d.update(k); return d
 METAL = dict(kd=.75, ka=.25, ks=.5, sp=24, voto=1.4)
@@ -20,7 +21,7 @@ CATS = [
     c("madeira_e", [(30, 15, 26), (54, 28, 36), (84, 46, 46)], (.25, .65)),
     c("luva", [(44, 24, 40), (78, 44, 56), (118, 72, 76), (164, 112, 104)], (.14, .42, .76)),
     c("sola", [(20, 12, 24), (36, 24, 36), (56, 42, 52)], (.2, .6)),
-]
+] + MARCA
 def visual(nome): return [dict(k) for k in CATS]
 def classify(matname, alb, emi, cats, idx):
     cat = np.full(alb.shape[:2], -1, np.int16)

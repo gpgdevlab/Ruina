@@ -30,6 +30,9 @@ continuaram trabalhando depois que ninguém mais precisava delas.
 | **O Peregrino Imóvel** **[no jogo]** | Lago dos Reflexos | Um passo que não acabou. Saiu com pressa, numa noite de neve, e para ele ainda é aquela noite | Nunca se vê ele se mexer: está aqui, depois está ali. Uma vez por luta volta alguns segundos e recupera a vida daquela hora |
 | **O Porteiro Celeste** **[no jogo]** | O Monte Olimpo | Três arcos: dois na arena, o terceiro é o rosto dele. Abre qualquer caminho e, em troca da chave, nunca passa por nenhum | O que entra num arco sai no outro: a chave dele, o rival e os golpes do rival |
 
+- **O que eles têm em comum:** um cristal roxo, da cor do Cristal-Mãe, nasce no ombro de quem não consegue parar, e o corpo em volta vira pedra escura. É o desejo do Rei ("que nada mais mude") acontecendo com alguém. **[no jogo]**
+- Nenhum deles serve ao Rei, e nenhum o conhece. O preço da marca é ficar: ela não deixa morrer, e também não deixa ir embora. **[guia]**
+- Chefe novo desse grupo leva a mesma marca: cristal num ombro só, pedra em volta, rosto livre. O resto do corpo continua com a cor do planeta dele. **[guia]**
 - Não tem ninguém dentro do Vigia: são roupas, folhas em branco e o vazio que se vê na janela do Arquivo.
 - O Colosso tem uma cabine no peito, com um banco vazio e gasto. Ele não era pilotado: tinha companhia.
 - Quem atira quando o Colosso pede fogo também fica sem resposta: a frota dele deveria ter sumido há muito tempo.
@@ -59,6 +62,7 @@ Regras:
 ## Pontas soltas (de propósito)
 Não responda sem combinar antes:
 - Quem apagou a linha do juramento da Ysolde.
+- Se o cristal no ombro dos quatro chefes caiu junto com os estilhaços ou se já estava lá antes.
 - Quem ainda responde ao rádio do Colosso de Ferro.
 - Quem esperava o Peregrino Imóvel do outro lado do lago, e se ainda espera.
 - Quem entregou a chave ao Porteiro Celeste, e o que há depois do terceiro arco.

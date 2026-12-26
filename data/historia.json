@@ -408,7 +408,7 @@
   "COLOSSO": {
    "encontro": [
     "O que parecia um guindaste encostado na parede acende uma lanterna. Rebites estalam, a caldeira tosse. Um estandarte rasgado escorrega do ombro.",
-    "Ele inclina a antena e escuta. Só chiado. No peito há uma cabine com um banco vazio, gasto por alguém que passou anos ali. Ninguém voltou para dizer que a guerra acabou."
+    "Ele inclina a antena e escuta. Só chiado. No peito, um banco vazio, gasto por alguém que passou anos ali. Ninguém voltou para dizer que a guerra acabou. O cristal roxo que fura o ombro dele não deixa a caldeira apagar."
    ],
    "provocacao": "Comando... comando... sem resposta. Última ordem ainda vale: não deixar ninguém passar.",
    "casa": "hangar"
@@ -416,7 +416,7 @@
   "PORTEIRO": {
    "encontro": [
     "No alto da escadaria há alguém no lugar de uma porta. O rosto é um arco dentro de outro arco dentro de outro. Lá no fundo, bem pequeno, você se vê de costas, indo embora.",
-    "Ele abre todos os caminhos e nunca entrou em nenhum. Foi o que pediram em troca da chave. Na época ele disse que não se importava. Pergunte de novo agora."
+    "Ele abre todos os caminhos e nunca entrou em nenhum. Foi o que pediram em troca da chave. Ele disse que não se importava. Desde então um cristal roxo cresce no ombro dele, devagar, feito raiz. Pergunte de novo agora."
    ],
    "provocacao": "Você já passou por aqui. Só não chegou ainda. Mostre com que mão vai bater, e eu devolvo.",
    "casa": "olimpo"
@@ -424,7 +424,7 @@
   "PEREGRINO": {
    "encontro": [
     "Há uma pessoa parada no meio do lago, com um pé no ar. A neve em volta dela também não caiu. Você pisca, e ela está dois passos mais perto.",
-    "A areia da ampulheta não desce. Quem a carrega saiu com pressa, numa noite de neve, e ainda é aquela noite. Já esqueceu quem esperava do outro lado."
+    "A areia da ampulheta não desce. Quem a carrega saiu com pressa, numa noite de neve, e ainda é aquela noite. O ombro já virou pedra, com cristal roxo por dentro. Já esqueceu quem esperava do outro lado."
    ],
    "provocacao": "Só falta um passo. Não sei há quanto tempo só falta um passo. Saia da frente.",
    "casa": "lago"
@@ -432,7 +432,7 @@
   "VIGIA": {
    "encontro": [
     "As gavetas do fundo se abrem sozinhas, uma por uma, e as folhas saem em fila. Juntas, no ar, elas têm ombros. Têm um capuz. Dentro do capuz não tem ninguém.",
-    "Um dia mandaram que ele guardasse uma lembrança. Depois alguém arrancou a página. Ele continua no posto, e não sabe mais de quem era."
+    "Um dia mandaram que ele guardasse uma lembrança. Depois alguém arrancou a página, e um cristal roxo cresceu no ombro da roupa. Ele continua no posto, e não sabe mais de quem era."
    ],
    "provocacao": "Preciso conferir o seu nome. Se não estiver na gaveta, você também não esteve.",
    "casa": "arquivo"
