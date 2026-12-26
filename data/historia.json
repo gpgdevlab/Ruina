@@ -516,7 +516,23 @@
    ],
    "provocacao": "Fique parado. Falta terminar a curva.",
    "resposta_ao_rei": "Você guarda tudo e não usa nada, Rei. Eu gastei até a última, e valeu.",
-   "casa": "feira"
+   "casa": "feira",
+   "skins": {
+    "neon": {
+     "motivo": "Em Karvan a tinta não pega no ferro. Tilde aprendeu a entortar vidro e soprar uma lembrança dentro: enquanto alguém lê, ela fica acesa. Na noite em que o cristal rachou, a cidade inteira apagou de uma vez. Sobrou um tubo, e o que brilha nele é dela.",
+     "final": [
+      "No buraco onde ficava o cristal não dá para ver a própria mão. Tilde tira do cabelo o pincel aceso, quebra a ponta e deixa a lembrança escorrer. Lá no fundo uma letra pisca. Depois outra.",
+      "As naves voltam a achar o porto por um letreiro que ninguém encomendou. Está escrito errado. Tilde passa embaixo dele toda noite, ri da letra torta e não desconfia de quem é."
+     ]
+    },
+    "jovem": {
+     "motivo": "No primeiro dia de feira deram a Tilde uma placa em branco e um balde de tinta que ninguém quis comprar. Pincel era caro, então ela molhou a ponta da trança. Escreveu uma palavra e esqueceu a rua onde morava. Achou barato. Naquela noite o cristal rachou.",
+     "final": [
+      "O cristal se apaga e Tilde olha as mãos: a tinta subiu até o pulso e não sai com água. Dava para parar ali. Ela molha a trança outra vez.",
+      "A placa fica pronta antes do sol. Quem passa lê, sorri e entra. Ninguém conta a ela o que está escrito, achando que ela sabe."
+     ]
+    }
+   }
   }
  },
  "rivalidades": [

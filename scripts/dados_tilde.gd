@@ -21,7 +21,11 @@ const DADOS := {
 			"tipo": "tilde_marca", "altura": "medio", "dano": 30.0, "fica": 2.1, "repete": 0.95, "repete_ate": 90.0, "repete_min": 40.0, "passo": 46.0, "espera_uso": 1.5, "espera_volta": 3.2,
 			"atordoa": 0.42, "defesa": 0.26, "empurra": 40.0, "chip": 4.0, "hitstop": 0.09, "vel_anim": 1.45},
 	],
-	"skins": {},
+	# as duas têm modelo próprio (remodelagem/tilde_skins.py); aqui, a cor do brilho da tinta, o título e o nome dos especiais
+	"skins": {
+		"neon": {"cor": Color(1.0, 0.42, 0.7), "titulo": "A Que Acende", "especiais": {"tilde_traco": "Tubo Quente", "tilde_marca": "Curto-Circuito"}},
+		"jovem": {"cor": Color(1.0, 0.8, 0.46), "titulo": "A Aprendiz", "especiais": {"tilde_traco": "Rascunho", "tilde_marca": "Lição Repetida"}},
+	},
 	"golpes": {
 		"jab": {"ossos": ["hand_l"], "dano": 40.0},
 		"soco_baixo": {"ossos": ["hand_r"], "dano": 38.0},
