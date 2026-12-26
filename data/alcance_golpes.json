@@ -416,5 +416,18 @@
 		"salto_alto": 0.159,
 		"chute_ar": 0.159,
 		"repelir": 0.032
+	},
+	"TILDE": {
+		"jab": 0.095,
+		"direto": 0.127,
+		"chute": 0.175,
+		"chute_alto": 0.159,
+		"soco_baixo": 0.127,
+		"rasteira": 0.095,
+		"gancho": 0.111,
+		"soco_ar": 0.127,
+		"salto_alto": 0.159,
+		"chute_ar": 0.159,
+		"repelir": 0.127
 	}
 }

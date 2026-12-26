@@ -640,6 +640,28 @@ def _(r): return [(soco(r, .7, .85), .9), (lamina(r, .45, 3200, .3), .5), (tilin
 @e("aster/aster_ponto_fim", -20)
 def _(r): return [(_estala(r, 4, .09, 1500), .5), (sombra(r, .35, .2, 900), .35)]
 
+# TILDE: pincel molhado, tinta que pinga, papel esticado. O corte é seco: um risco de tinta que virou lâmina.
+@e("tilde/tilde_traco", -18)
+def _(r): return [(norma(grav("kit:foley/foley-fabric-slide", -1)), .5), (gota(r, 700), .4, .05), (vento(r, .3, 400, 1500, 600, 1, .4), .4)]
+@e("tilde/tilde_traco_solta", -14)
+def _(r): return [(pincel(r, .4, 1600), 1), (respingo(r, .5, .4, 1500), .35, .05), (soma(*[(gota(r, r.uniform(600, 1300)), .5 - .1 * i, .34 + i * .13) for i in range(4)]), .4)]      # a pincelada, e a tinta que fica pingando
+@e("tilde/tilde_traco_corta", -11.5)
+def _(r): return [(lamina(r, .6, 2600, .4), .6), (vento(r, .28, 700, 5200, 900, 1.5, .2, .1, .8), 1), (pincel(r, .22, 3200), .5), (baque(r, 140, 55, .14, .25), .5), (respingo(r, .6, .7, 1700), .45, .06)]
+@e("tilde/tilde_traco_acerta", -12)
+def _(r): return [(soco(r, .8, .8), .9), (lamina(r, .4, 2900, .3), .5), (respingo(r, .5, .7), .4, .02)]
+@e("tilde/tilde_traco_borra", -17.5)
+def _(r): return [(respingo(r, .6, .5, 1100), .8), (soma(*[(gota(r, 900 * .8 ** i), .6 - .1 * i, .05 + i * .06) for i in range(4)]), .5)]      # a forma se desmancha e escorre
+@e("tilde/tilde_marca", -18)
+def _(r): return [(norma(grav("kit:foley/foley-fabric-slide", 1)), .5), (vento(r, .24, 500, 2200, 800, 1, .4), .5)]
+@e("tilde/tilde_marca_acerta", -13.5)
+def _(r): return [(soco(r, .35, .7), .7), (pincel(r, .12, 2100), .7), (pincel(r, .11, 2500), .7, .11), (pincel(r, .2, 1800), .85, .22), (gota(r, 1000), .3, .42)]      # três riscos, como quem assina depressa
+@e("tilde/tilde_marca_aprende", -17)
+def _(r): return [(pincel(r, .16, 2400), .8), (nota(r, 81, 86, instr=106, d=.4), .35, .03)]      # a marca muda de desenho
+@e("tilde/tilde_marca_seca", -16)
+def _(r): return [(inverte(pincel(r, .24, 2000)), .8), (inverte(nota(r, 74, 81, instr=106, d=.24)), .5)]
+@e("tilde/tilde_marca_repete", -12)
+def _(r): return [(pincel(r, .3, 2200), .9), (vento(r, .3, 500, 4200, 800, 1.3, .3, .12, .8), .9), (nota(r, 62, 74, instr=106, d=.6), .35, .02), (respingo(r, .6, .7, 1500), .45, .05), (baque(r, 120, 48, .16, .25), .5, .02)]
+
 # SOLENNAR: o rei no trono de cristal. Órgão e estilhaço.
 @e("solennar/pilar", -15)
 def _(r): return [(_acorde((26, 38, 45, 50, 53), 19, 1.1, 112).mean(1), .8), (sobe(r, .53, -4), .45), (gelo(r, .5, .6), .3)]

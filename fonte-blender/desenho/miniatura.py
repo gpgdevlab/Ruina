@@ -10,7 +10,7 @@ import estilo as E, lutadores as L, desenha as D
 # enquadramento na guia (0 a 1): meio do rosto na largura, linha de cima do quadro, tamanho do quadro. A cabeça de todos fica com uns 18 pixels
 QUADRO = {
     "nyra": (.545, .300, .52), "crysse": (.525, .215, .47), "calyx": (.530, .315, .51), "cassio": (.550, .225, .55), "grael": (.520, .315, .53), "iskra": (.525, .335, .50),
-    "kessa": (.535, .240, .54), "kobar": (.530, .255, .50), "ilvar": (.530, .255, .50), "zahrak": (.530, .255, .50), "aster": (.530, .225, .52), "vigia": (.545, .215, .56), "colosso": (.530, .250, .52), "peregrino": (.530, .235, .54), "porteiro": (.520, .250, .52), "limiar": (.510, .265, .42), "morrowen": (.530, .235, .53), "odrane": (.490, .290, .43), "quillon": (.510, .265, .52),
+    "kessa": (.535, .240, .54), "kobar": (.530, .255, .50), "ilvar": (.530, .255, .50), "zahrak": (.530, .255, .50), "aster": (.530, .225, .52), "tilde": (.530, .235, .52), "vigia": (.545, .215, .56), "colosso": (.530, .250, .52), "peregrino": (.530, .235, .54), "porteiro": (.520, .250, .52), "limiar": (.510, .265, .42), "morrowen": (.530, .235, .53), "odrane": (.490, .290, .43), "quillon": (.510, .265, .52),
     "roma": (.525, .240, .50), "sael": (.535, .320, .50), "solennar": (.540, .245, .45), "thallow": (.525, .335, .47), "thor": (.520, .215, .58), "tisne": (.490, .205, .53),
     "vaelor": (.512, .310, .49), "varko": (.555, .240, .52), "vespera": (.470, .192, .52), "vessra": (.52, .30, .52), "ysolde": (.52, .30, .52), "hexagor": (.480, .265, .45),
     "hexagor_enxame": (.490, .250, .46), "hexagor_fossil": (.540, .190, .46), "hexagor_hidra": (.520, .270, .44), "hexagor_mare": (.530, .260, .44),

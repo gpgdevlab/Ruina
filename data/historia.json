@@ -507,6 +507,16 @@
      ]
     }
    }
+  },
+  "TILDE": {
+   "motivo": "Tilde pintou toda placa da feira das nuvens. Cada traço sai do braço dela e leva uma lembrança junto: já foram o gosto do pêssego, o nome da mãe, o caminho de casa. Na noite em que o cristal rachou, as placas acordaram em branco. Sobrou tinta para uma só, e ela não lembra qual.",
+   "final": [
+    "Falta um risco, no pulso. Tilde se ajoelha na beira do buraco onde ficava o cristal e escreve no chão, devagar, a palavra que está nele. Quando termina, o braço está limpo, e ela não sabe mais ler o que escreveu.",
+    "Uma menina da feira, que veio atrás dela, lê em voz alta: \"aberto\". Nas nuvens, as lonas se levantam uma por uma. Tilde acha a letra bonita e pergunta quem foi que fez."
+   ],
+   "provocacao": "Fique parado. Falta terminar a curva.",
+   "resposta_ao_rei": "Você guarda tudo e não usa nada, Rei. Eu gastei até a última, e valeu.",
+   "casa": "feira"
   }
  },
  "rivalidades": [
@@ -749,6 +759,24 @@
    "b": "LIMIAR",
    "fala_a": "Porta sem rua não leva ninguém.",
    "fala_b": "Rua sem porta não chega. Bata antes de entrar."
+  },
+  {
+   "a": "TILDE",
+   "b": "ASTER",
+   "fala_a": "Fui eu que pintei o nome das suas ruas. Só não me pergunte quais.",
+   "fala_b": "Eu tenho o mapa, mestra. Está tudo assinado."
+  },
+  {
+   "a": "TILDE",
+   "b": "ILVAR",
+   "fala_a": "Você persegue o que já passou. Eu já perdi o que já passou.",
+   "fala_b": "Então ande na frente. Eu recolho."
+  },
+  {
+   "a": "TILDE",
+   "b": "KESSA",
+   "fala_a": "Runa bonita. Quem te ensinou a cortar antes de secar?",
+   "fala_b": "A pressa. A senhora devia experimentar."
   }
  ],
  "solennar": {
@@ -787,7 +815,8 @@
    "CASSIO": "Detetive. Tudo o que a sua rua esqueceu está comigo. Vai me prender por isso?",
    "THOR": "Trovão pequeno. Quando o céu rachou, a voz era minha.",
    "HEXAGOR": "Seis feras fingindo que são uma só. Eu sei como se quebra uma coisa dessas.",
-   "ASTER": "Cartógrafo. As ruas que você inventou são um erro, e eu corrijo erros. Largue a pena e fique parado."
+   "ASTER": "Cartógrafo. As ruas que você inventou são um erro, e eu corrijo erros. Largue a pena e fique parado.",
+   "TILDE": "Pintora. A cada traço você esquece um pouco, e eu nunca esqueci nada. Largue o pincel antes que esqueça por que veio."
   },
   "derrota": "A coroa... nunca fechou. Nem quando o cristal ainda era inteiro."
  },
