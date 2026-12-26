@@ -146,6 +146,7 @@ def aureon(d, p, lon, lat, r):
     o = dist(p, *onde(d, "olimpo")) + (r.fbm(p + 4, 7) - 0.5) * 14; t[o < 13] = 5; t[(o < 13) & (r.crista(p + 2, 7, 3) > 0.76)] = 6; alt = np.where(o < 13, alt + r.crista(p + 2, 7, 3), alt)
     s = dist(p, *onde(d, "orbe")); t[(s > 5) & (s < 6.6)] = 12; t[s < 2] = 12
     f_ = dist(p, *onde(d, "feira")); t[(f_ < 13) & (r.valor(p * 40 + 5) > 0.80)] = 12; t[f_ < 2] = 12                                              # as lanternas da feira
+    j_ = dist(p, *onde(d, "astrolabios")) + (r.fbm(p + 6, 8) - 0.5) * 6; t[j_ < 9] = 7; t[(j_ < 8) & (r.valor(p * 34 + 3) > 0.84)] = 12; t[j_ < 1.6] = 12           # o jardim, com as árvores de latão
     return t, alt, np.where((np.sin(lat * 9 + r.fbm(p + 2, 2.5) * 7) * 0.13 + r.fbm((p + 40) * np.array([1, 2.6, 1])[:, None, None], 3) > 0.605) & (o > 12) & (s > 8), 1.0, 0.0)
 
 
@@ -176,7 +177,7 @@ CORES = {
                  12: "1a9a5c 26b468 38cc76 54e088 7ceea0 a8f8bc d0ffd8 ffffff", 15: "121230 20224a 323664 4a507e 687098 8a92b0 b0b8cc d8dee8"},
     "aureon": {1: "30203e 5a4056 886a70 b09688 d0bca2 e8dabe f8eed8 ffffff", 2: "3a1c3c 6a3a50 9a6064 c08a7a dcb296 eed2b6 f9e8d4 fffaf0",
                3: "382438 604248 8c6a54 b4925e d0b276 e6ce98 f5e6c0 fffbe8", 4: "2e1430 5a2c30 8c4e2c b67630 d8a040 eec45e fae08c fff6c8",
-               5: "242848 40486e 646e92 8e98b2 b4bccc d4d8de ecece8 ffffff", 6: "4a5690 7484b4 a0b0d0 c6d2e4 e0e8f0 f2f6f8 ffffff ffffff",
+               5: "242848 40486e 646e92 8e98b2 b4bccc d4d8de ecece8 ffffff", 6: "4a5690 7484b4 a0b0d0 c6d2e4 e0e8f0 f2f6f8 ffffff ffffff", 7: "10283a 1a4048 285c54 3e7c60 64a070 94c088 c8dca4 f0f0cc",
                12: "d88a28 e6a034 f0b444 f8c85c fcda7c fee8a4 fff4cc ffffff", 15: "5a4878 8a7098 b498ae d6bcc0 ecd8d0 f8ece2 fffaf4 ffffff"},
 }
 

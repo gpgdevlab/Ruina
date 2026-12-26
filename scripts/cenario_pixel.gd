@@ -63,6 +63,9 @@ const POVO_VE := 2
 const POVO_VIBRA := 3
 var mare: MarePalco = null    # água que sobe pela areia (chave opcional "mare")
 var espelho: EspelhoPalco = null   # gelo que reflete a luta com atraso (chave opcional "espelho")
+var ceu_gira: CeuPalco = null      # estrelas que giram (chave opcional "ceu_gira")
+var _frutas: Array = []       # {it, no, d, a}: planetinhas que rodam num anel (chave opcional "frutas")
+var _corda := 0.0              # as frutas correm depois de um golpe forte
 var _andam: Array = []        # {it, vx, x0, x1}: animados que andam (chave opcional "anda": [vx, x_min, x_max])
 
 func _ready() -> void:
@@ -113,6 +116,8 @@ func impacto(_ponto: Vector2, dano: float, defendeu: bool) -> void:
 	_disparar_brilho(); _disparar_brilho()
 	for v in _vida: v.agitar(k)
 	if not defendeu and dano >= 40.0: _abrir_gavetas(1 + int(k * 2.0))
+	if not _frutas.is_empty() and not defendeu: _corda = maxf(_corda, k * 1.6)
+	if ceu_gira and not defendeu and dano >= 60.0: ceu_gira.girar(k); Som.tocar("palcos/astrolabios_ceu", -5.0, 0.08)
 
 ## Arquivo dos Sem-Nome: o golpe sacode os armários e algumas gavetas saltam, com a memória acesa dentro
 func _abrir_gavetas(n: int) -> void:
@@ -187,6 +192,13 @@ func _montar() -> void:
 			_andam.append({"it": ita, "vx": float(an[0]), "x0": float(an[1]), "x1": float(an[2])})
 		_registrar(a["tex"], s)
 	_montar_povo()
+	if _lay.has("ceu_gira"):
+		var cg: Dictionary = _lay["ceu_gira"]; ceu_gira = CeuPalco.new(); ceu_gira.preparar(cg)
+		_item(ceu_gira, _v2(cg["centro"]), float(cg["f"]), float(cg["fy"]), int(cg["z"]))
+	for fr_ in _lay.get("frutas", []):   # {centro, a, b: eixos do anel (x, y, para a câmera), volta: s (negativo = ao contrário)}
+		var s := _sprite(_tex(fr_["tex"]), int(fr_["quadros"])); s.centered = true
+		var itf := _item(s, _v2(fr_["centro"]), float(fr_["f"]), 1.0, int(fr_["z"])); itf["din"] = true
+		_frutas.append({"it": itf, "no": s, "d": fr_, "a": float(fr_["fase"]) * TAU})
 	for pu in _lay.get("pulsos", []):
 		var s := _sprite(_tex(pu["tex"]))
 		var mat := CanvasItemMaterial.new(); mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
@@ -418,6 +430,14 @@ func _atualizar(dt: float) -> void:
 		it["extra"] = Vector2(roundf(sin(_t * v["w1"] + v["p1"]) * v["ax"]), roundf(sin(_t * v["w2"] + v["p2"]) * v["ay"]))
 		var ph := fmod(_t * float(v["pisca"]) + float(v["fase"]), 1.0)
 		(it["no"] as Sprite2D).frame = 0 if ph < 0.3 else (1 if ph < 0.42 else (2 if ph < 0.52 else 3))
+	if ceu_gira: ceu_gira.atualizar(dt)
+	_corda = maxf(0.0, _corda - dt * (0.5 + _corda * 0.6))
+	for fr in _frutas:
+		var d: Dictionary = fr["d"]; fr["a"] = fposmod(float(fr["a"]) + dt * TAU / float(d["volta"]) * (1.0 + 5.0 * _corda), TAU)
+		var ca := cos(float(fr["a"])); var sa := sin(float(fr["a"])); var s: Sprite2D = fr["no"]
+		(fr["it"] as Dictionary)["extra"] = Vector2(roundf(float(d["a"][0]) * ca + float(d["b"][0]) * sa), roundf(float(d["a"][1]) * ca + float(d["b"][1]) * sa))
+		s.z_index = int(d["z"]) + (1 if float(d["a"][2]) * ca + float(d["b"][2]) * sa > 0.0 else -1)   # passa por trás da árvore e volta pela frente
+		s.frame = int(_t_anim * 5.0 + float(d["fase"]) * 12.0) % int(d["quadros"])
 	for an in _andam:
 		var ia: Dictionary = an["it"]
 		var lar: float = float(an["x1"]) - float(an["x0"])

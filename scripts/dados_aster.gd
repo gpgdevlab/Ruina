@@ -21,6 +21,11 @@ const DADOS := {
 			"tipo": "aster_ponto", "slot": "armadilha", "altura": "medio", "dano": 66.0, "alcance": 120.0, "longe_forte": 84.0,
 			"fica": 6.0, "espera_volta": 2.4, "atordoa": 0.5, "defesa": 0.28, "empurra": 110.0, "chip": 7.0, "hitstop": 0.12},
 	],
+	# as duas têm modelo próprio (remodelagem/aster_skins.py); aqui, a cor da linha, o título e o nome dos especiais
+	"skins": {
+		"papel": {"cor": Color(0.42, 0.76, 0.84), "titulo": "O Boneco da Margem", "especiais": {"aster_rota": "Vinco", "aster_ponto": "Página Marcada"}},
+		"ceu": {"cor": Color(0.78, 0.8, 1.0), "titulo": "O Que Mede a Noite", "especiais": {"aster_rota": "Estrela Cadente", "aster_ponto": "Estrela Fixa"}},
+	},
 	"golpes": {
 		# quem acerta é a ponta da meia-lua ("arma" = mão direita, "arma_l" = esquerda); nos chutes, o pé
 		"jab": {"ossos": ["arma"], "dano": 36.0},

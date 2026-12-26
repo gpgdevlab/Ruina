@@ -41,6 +41,9 @@
   "arquivo": [
    "Você abre uma gaveta qualquer. Lá dentro há uma folha em branco e a certeza de que ela já foi sua."
   ],
+  "astrolabios": [
+   "Os jardineiros regam os astrolábios toda noite. Um deles deu fruta: um planeta do tamanho de uma maçã. Está chovendo nele."
+  ],
   "valmaris": [
    "Um lume se apagou quando você chegou. Três bolhas depois ele nasceu de novo, com olhos."
   ],
@@ -487,7 +490,23 @@
    ],
    "provocacao": "Você não está no meu mapa. Dá para corrigir.",
    "resposta_ao_rei": "Erro com gente dentro não se apaga, Rei. Se passa a limpo.",
-   "casa": "feira"
+   "casa": "feira",
+   "skins": {
+    "papel": {
+     "motivo": "Na margem de todo mapa o Aster desenhava um boneco de papel, para quem olhasse saber o tamanho das coisas. Na noite em que o cristal rachou, o boneco se dobrou para fora da folha e ficou de pé. Do outro lado da margem não tem mais rua nenhuma, só o lugar onde elas estavam.",
+     "final": [
+      "O boneco para na beira do buraco onde ficava o cristal e olha para baixo. Depois olha para si: ele tem quatro vincos que ainda não usou. Abre o primeiro.",
+      "De longe, quem chega às ruínas vê uma folha enorme estendida no chão, com ruas, telhados e janelas acesas. Na margem, no canto de baixo, falta o boneco. Alguém já começou a desenhar outro."
+     ]
+    },
+    "ceu": {
+     "motivo": "Cansado de rua, Aster foi mapear a noite, e no meio das estrelas certas pôs uma que não existia. Na noite em que o cristal rachou, ela acendeu. Agora falta uma estrela por noite, sempre uma das certas, e a falsa continua lá, cada vez mais sozinha.",
+     "final": [
+      "No buraco onde ficava o cristal o céu está inteiro, do lado do avesso, com todas as estrelas que faltavam. Aster marca uma por uma no globo antes de deixar subir.",
+      "Quando termina, conta de novo e sobra uma. É a dele. Ninguém nunca vai saber qual, porque agora ela também serve para voltar para casa."
+     ]
+    }
+   }
   }
  },
  "rivalidades": [

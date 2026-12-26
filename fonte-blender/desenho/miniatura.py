@@ -20,6 +20,7 @@ GROSSO = {**dict.fromkeys(PERFIL, 0), "morrowen": 3, "crysse": 3, "vespera": 4, 
 OLHO = {      # olho que não é íris: (peças ou material, cor, quanto do pixel precisa cobrir), de trás para a frente
     "zahrak": ((("escuro",), E.TINTA, .30),),
     "aster": ((("escuro", "luz"), E.TINTA, .16),),
+    "aster_ceu": ((("luz",), (255, 238, 176), .10),),
     "vigia": ((("vazio",), (14, 9, 30), .30), (("luz",), (226, 206, 255), .03)),
     "colosso": ((("luz",), (255, 214, 120), .10),),
     "peregrino": ((("olho",), (150, 240, 250), .05),),

@@ -3,6 +3,7 @@ Guia para escrever história, palco e lutador novo sem contradizer o que já exi
 O Lago dos Reflexos, em Nocthera, já está no jogo: o gelo congelou tão depressa que guardou o que refletia, e mostra tudo com um segundo de atraso. As pessoas dizem que é SYLTH; o jogo não confirma.
 O Mar Petrificado, em Ossara, também: as ondas viraram pedra no meio do movimento, mas o mar não foi embora de todo: a luz da água volta nos golpes fortes. A barca de concha e bronze no alto da vaga era dos guardiões da água; o sol dela canta quando venta. Ninguém explica. O sol cortado no chão é o sinal dos guardiões da água.
 O Arquivo dos Sem-Nome, na Ruína, também: um poço de gavetas sem nome, as mesmas do final do Cássio. Os Sem-Nome guardam ali o que ninguém lembra. Quem apanha feio perde uma letra do nome, que volta sozinha. A janela é o círculo que não fecha.
+O Jardim dos Astrolábios, em Aureon, também: astrolábios plantados e regados toda noite, e a fruta deles são planetas pequenos, com nuvem e tudo. Ninguém no jogo pergunta se mora alguém neles. Os três arcos de cerca viva são o sinal de ORYND; do outro lado do terceiro é sempre de manhã, e ninguém disse onde. O céu gira em volta de uma estrela só e dá um salto quando alguém apanha forte.
 
 Os textos que aparecem no jogo ficam em `data/historia.json`. Se este arquivo e o jogo discordarem, vale o jogo.
 

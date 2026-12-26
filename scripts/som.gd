@@ -23,7 +23,7 @@ const PALCOS := {
 	"aurora": ["mato", "selvara", 0.25, 0.8, 0.05], "bosque": ["mato", "selvara", 0.45, 0.6, 0.1], "planalto": ["mato", "selvara", 0.3, 0.7, 0.06],
 	"valmaris": ["fundo", "selvara", 0.7, 0.8, 0.18], "praia": ["areia", "selvara", 0.25, 0.85, 0.05],
 	"invertido": ["neve", "nocthera", 0.7, 0.3, 0.18], "cidadela": ["pedra", "nocthera", 0.7, 0.5, 0.18], "lago": ["cristal", "nocthera", 0.8, 0.2, 0.2],
-	"orbe": ["pedra", "aureon", 0.75, 0.25, 0.18], "olimpo": ["pedra", "aureon", 0.6, 0.35, 0.14], "feira": ["pedra", "aureon", 0.35, 0.55, 0.08]}
+	"orbe": ["pedra", "aureon", 0.75, 0.25, 0.18], "olimpo": ["pedra", "aureon", 0.6, 0.35, 0.14], "feira": ["pedra", "aureon", 0.35, 0.55, 0.08], "astrolabios": ["pedra", "aureon", 0.4, 0.5, 0.12]}
 ## do que é o corpo de quem apanha (sem nada aqui = gente) e com o que ele se defende (sem nada = a arma)
 const CORPO := {"ROMA": "metal", "HEXAGOR": "metal", "COLOSSO": "metal", "GRAEL": "metal", "QUILLON": "metal", "LIMIAR": "metal", "VARKO": "metal", "VAELOR": "metal",
 	"OGRUM": "pedra", "SERPENTE": "pedra", "MORROWEN": "madeira", "MAE": "madeira", "SOLENNAR": "cristal", "CRYSSE": "cristal", "VIGIA": "madeira"}

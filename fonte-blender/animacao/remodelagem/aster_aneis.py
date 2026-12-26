@@ -1,5 +1,6 @@
 """Os anéis do astrolábio do Aster em cada quadro: giroscópio com atraso. Quando a cabeça vira, eles ficam um pouco para trás e voltam balançando;
 nos golpes que dão a volta e nos especiais giram de verdade, sempre um número inteiro de voltas, para o último quadro casar com a guarda.
+Nas skins, "gira" (em cfg["aneis"]) diz em volta de que eixo a peça roda.
 uso: python aster_aneis.py <modelo.blend> <poses já assentadas.npz> <saida.npz>"""
 import bpy, sys, json, math
 import numpy as np
@@ -31,7 +32,7 @@ for a in [k[:-2] for k in Z if k.endswith("|L")]:
         elif laco: f = 2 * math.pi * k / n; fim = 1.
         for i, (nome, e, voltas) in enumerate((("anel_a", CFG["a"], na), ("anel_b", CFG["b"], nb))):
             bal = .10 * math.sin(2 * math.pi * k / n + 1.9 * i) if a == "idle" else 0.
-            M = np.eye(4); M[:3, :3] = rot((1, 0, 0), (ANG[k, i, 0] * fim + bal)) @ rot((0, 1, 0), ANG[k, i, 1] * fim) @ rot((0, 0, 1) if i else (1, 0, 0), 2 * math.pi * voltas * u) @ rot(e, 0); B = R0[nome]; P = np.eye(4); P[:3, 3] = B[:3, 3]      # gira em volta do centro da cabeça
+            M = np.eye(4); M[:3, :3] = rot((1, 0, 0), (ANG[k, i, 0] * fim + bal)) @ rot((0, 1, 0), ANG[k, i, 1] * fim) @ rot(CFG.get("gira", ((1, 0, 0), (0, 0, 1))[i]), 2 * math.pi * voltas * u) @ rot(e, 0); B = R0[nome]; P = np.eye(4); P[:3, 3] = B[:3, 3]      # gira em volta do centro da cabeça
             E[k, i] = inv(B) @ P @ M @ inv(P) @ B
     Z[a + "|L"] = np.concatenate([L, E], 1)
 Z["ossos"] = np.array(BASE + ["anel_a", "anel_b"]); np.savez_compressed(sai, **Z); print("ANEIS OK", len([k for k in Z if k.endswith("|L")]), "ações")

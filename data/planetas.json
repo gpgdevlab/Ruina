@@ -24,6 +24,6 @@
     {"id": "aureon", "nome": "AUREON", "cor": "d9a514", "frase": "MÁRMORE E OURO ACIMA DAS NUVENS",
      "mapa": [442, 160], "raio": 23, "raio_grande": 64, "inclina": 13, "tomba": 10, "giro": 6, "nuvens": 3,
      "ar": "ffe2a0", "palcos": {
-       "orbe": {"lon": -26, "lat": 6}, "feira": {"lon": 2, "lat": -30}, "olimpo": {"lon": 28, "lat": 28}}}
+       "orbe": {"lon": -26, "lat": 6}, "feira": {"lon": 2, "lat": -30}, "olimpo": {"lon": 28, "lat": 28}, "astrolabios": {"lon": -20, "lat": 40}}}
   ]
 }

@@ -282,6 +282,20 @@ def _(r, d): return soma((brisa(r, d, 150, 1000), .9), (fogueira(r, d, 7), .6))
 def _(c, r):
     for t, L, p in ((5, (50, 57, 62, 64, 65, 69), -.4), (27, (69, 65, 64, 62, 57), .4)): c.poe(toca([(i * .3, n, 1.4, 82) for i, n in enumerate(L)], 46, d=4.0, cauda=2), .35, t, p, .55, 3.6)                   # lira
     c.poe(toca([(0, 50, 4, 74), (0, 57, 4, 74), (0, 62, 4, 72), (0, 65, 4, 66)], 52, d=5.2, cauda=2), .28, 16, 0, .7, 5); c.poe(trovao(r, 4.0, .25), .5, 37, .6, .85, 4); c.espalha(3, lambda r: norma(canto(r, 2)), (.15, .28), longe=(.6, .75), t60=3); c.espalha(4, lambda r: vento(r, 3.0, 300, 1300, 380, 1.1, .5, .22, .3), (.35, .6)); c.espalha(3, pano, (.2, .3), longe=(.2, .5))
+@leito("astrolabios", 32)
+def _(r, d):   # noite de jardim: folha que mal se mexe, a água da esfera e o relógio de latão das árvores
+    q = np.zeros((N(d), 2))
+    for i in range(int(d * 2)): t = i * .5; g = lado(soma((metal(r, 2600 if i % 2 else 2150, .05), .5), (estalo(r, .03, 1500 if i % 2 else 1200), .6)), -.45 if i % 2 else .45) * (1 if i % 8 else 1.5); a = int(t * SR); m = min(len(g), len(q) - a); q[a:a + m] += g[:m]
+    return soma((brisa(r, d, 130, 620, 1.6, 1.0, .4, .45, .3, .05), .7), (cachoeira(r, d, .2), .10), (norma(q), .16), (acorde_vidro(r, d, (50, 57, 64), (1, .6, .4)), .13))
+@vida("astrolabios", 47)
+def _(c, r):   # fruta que canta quando passa, corda de relógio sendo dada, coruja de lugar nenhum
+    c.espalha(9, lambda r: soma(*[(norma(modos(2.6, [(hz(n) * k, v, t) for k, v, t in ((1, 1, 2.6), (2.76, .35, 1.4), (5.4, .16, .7))], r, .002)), 1 - i * .22, i * .34) for i, n in enumerate(r.choice((69, 72, 76, 79, 81, 84), 3, replace=False))]), (.08, .17), longe=(.25, .6), t60=4)
+    c.espalha(3, lambda r: soma(*[(metal(r, r.uniform(1500, 1900), .08), .5 + .05 * i, i * .085) for i in range(9)]), (.10, .18), longe=(.3, .55)); c.espalha(3, lambda r: norma(canto(r, 2)), (.12, .22), longe=(.65, .8), t60=4)
+def _gira(r):   # o céu salta: catraca grande, o ar que roda junto e um acorde que fica
+    cat = [(metal(r, 900 - 28 * i, .10), .55 * .9 ** i, .02 + .05 * i * (1 + i * .10)) for i in range(11)]; sopro = varre(ruido(1.5, r), np.linspace(1500, 260, N(1.5)), 2.2) * np.linspace(1, 0, N(1.5)) ** 1.6
+    return sala(soma((norma(sopro), .7), (grito_grave(r), .5), *cat, *[(norma(modos(2.6, [(hz(n), 1, 2.6), (hz(n) * 2.76, .3, 1.2)], r, .002)), .26, .55 + .09 * i) for i, n in enumerate((62, 69, 74, 78))]), 3.0, .3, .3)
+def grito_grave(r): return norma(baixa(modos(1.6, [(58, 1, 1.4), (87, .6, 1.0), (131, .35, .7)], r, .01), 400))
+junta("palcos/astrolabios_ceu", -20, _gira)
 @leito("feira", 32)
 def _(r, d):   # gente conversando longe, sem palavra nenhuma, e a água da fonte. Nada de vento
     g = soma((vazio(d), 1), *[(norma(sussurro(r, r.uniform(.8, 1.6))), r.uniform(.3, 1), r.uniform(0, d - 1.8)) for _ in range(int(d * 2.2))]); return soma((largo(baixa(g, 1700), r), 1), (cachoeira(r, d, .3), .14), (tigela(r, d, 57), .06))

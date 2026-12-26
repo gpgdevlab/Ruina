@@ -31,6 +31,7 @@ dano dos golpes não mudam. Quem luta com arma acerta com ela (osso `arma`), nã
 | `ilvar_skins.py` | as skins do Ilvar com roupa, máscara e arco próprios (Caçador de Verão, O de Amanhã) |
 | `crysse_skins.py` | as skins da Crysse com modelo próprio (Degelo, Antes do Gelo); a entrada é a Crysse de antes da remodelagem |
 | `aster.py`, `aster_aneis.py` | o Aster. Os dois anéis da cabeça têm osso próprio (`anel_a`, `anel_b`): o segundo script, rodado depois do `assenta.py`, faz os anéis atrasarem quando a cabeça vira e darem voltas inteiras nos especiais |
+| `aster_skins.py` | as skins do Aster com modelo próprio (Rua de Papel, Carta do Céu). Rodar o `aster_aneis.py` de novo em cada uma: a rosa dos ventos e o horizonte giram em volta do próprio eixo, não no eixo dos anéis |
 | `zahrak_skins.py` | as skins do Zahrak com modelo próprio (Guardião da Cheia, Poço Seco); a água e a areia que caem do balde são uma tira de pano presa só em cima |
 | `vigia.py`, `vigia_gaveta.py` | o Vigia Oco (chefe): roupa sem ninguém dentro, luvas e botas soltas. O segundo tira a gaveta e faz a folha dela girando |
 | `colosso.py`, `colosso_apaga.py`, `colosso_obus.py` | o Colosso de Ferro (chefe). As peças `p1_*` e `p2_*` somem nas etapas desmontadas: renderize o mesmo .blend três vezes (inteiro, sem `p1_*`, sem as duas) e monte as outras com `skin=placas1` e `skin=placas2`. `colosso_apaga.py` apaga a lanterna no começo da apresentação; `colosso_obus.py` faz a folha da explosão |
