@@ -478,6 +478,16 @@
      ]
     }
    }
+  },
+  "ASTER": {
+   "motivo": "Todo mapa do Aster tem um erro de propósito: uma rua que não existe, para pegar quem copia. Na noite em que o cristal rachou, as ruas falsas apareceram de verdade, e tinha gente morando nelas. Agora alguém está apagando uma por uma, com os moradores dentro. A última linha que sobrou vai dar nas ruínas.",
+   "final": [
+    "Aster desenrola o mapa sobre o buraco onde ficava o cristal e passa a limpo as ruas que inventou, à tinta, uma por uma. Desta vez ele mede antes. Onde a pena passa, uma janela se acende.",
+    "Numa esquina que ele desenhou aos doze anos, por preguiça, uma senhora varre a calçada e pergunta se ele está perdido. Ele diz que sim. Ela aponta o caminho, e está certo."
+   ],
+   "provocacao": "Você não está no meu mapa. Dá para corrigir.",
+   "resposta_ao_rei": "Erro com gente dentro não se apaga, Rei. Se passa a limpo.",
+   "casa": "feira"
   }
  },
  "rivalidades": [
@@ -702,6 +712,24 @@
    "b": "KESSA",
    "fala_a": "Corrente é para tirar água do fundo, não gente.",
    "fala_b": "Depende de quem você deixou cair lá."
+  },
+  {
+   "a": "ASTER",
+   "b": "KOBAR",
+   "fala_a": "Você dobra o chão e as minhas ruas amassam.",
+   "fala_b": "Rua amassada chega antes."
+  },
+  {
+   "a": "ILVAR",
+   "b": "ASTER",
+   "fala_a": "Segui as suas pegadas até o lugar de onde você vai sair.",
+   "fala_b": "Então já sabe que eu não passei por lá."
+  },
+  {
+   "a": "ASTER",
+   "b": "LIMIAR",
+   "fala_a": "Porta sem rua não leva ninguém.",
+   "fala_b": "Rua sem porta não chega. Bata antes de entrar."
   }
  ],
  "solennar": {
@@ -739,7 +767,8 @@
    "SAEL": "Abre o portão, mana. Está tão frio aqui fora.",
    "CASSIO": "Detetive. Tudo o que a sua rua esqueceu está comigo. Vai me prender por isso?",
    "THOR": "Trovão pequeno. Quando o céu rachou, a voz era minha.",
-   "HEXAGOR": "Seis feras fingindo que são uma só. Eu sei como se quebra uma coisa dessas."
+   "HEXAGOR": "Seis feras fingindo que são uma só. Eu sei como se quebra uma coisa dessas.",
+   "ASTER": "Cartógrafo. As ruas que você inventou são um erro, e eu corrijo erros. Largue a pena e fique parado."
   },
   "derrota": "A coroa... nunca fechou. Nem quando o cristal ainda era inteiro."
  },

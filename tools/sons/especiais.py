@@ -619,6 +619,27 @@ def _(r): return [(metal(r, 240, .4, .8), .55), (soco(r, .8, .8), .9), (corrente
 @e("zahrak/zahrak_roda_quebra", -14)
 def _(r): return [(metal(r, 520, .5, .9), .7), (lamina(r, .3, 3000, .2), .4), (corrente(r, .2, 60, 2600), .4)]
 
+# ASTER: ponta de lâmina no mapa, anéis de latão que estalam e o ar passando depressa.
+def _estala(r, n, passo, f=2300): return soma(*[(tapa(r, f * (1 + .05 * i), .012), 1 - .4 * i / n, i * passo) for i in range(n)])
+@e("aster/aster_rota", -17)
+def _(r): return [(raspa(r, .34, 1500, 4200, 2.2), .7), (lamina(r, .4, 4300, .3), .25), (_estala(r, 6, .055), .4)]          # a ponta risca o ar e os anéis correm junto
+@e("aster/aster_rota_passa", -13)
+def _(r): return [(vento(r, .3, 500, 4400, 900, 1.3, .35, .14, .7), 1), (lamina(r, .5, 3700, .35), .4, .03), (raspa(r, .2, 3800, 1200, 1.6), .4), (tilinta(r, .5, 1396.9), .2, .16)]
+@e("aster/aster_rota_acerta", -12)
+def _(r): return [(soco(r, .75, .9), .9), (lamina(r, .55, 3000, .4), .55), (lamina(r, .35, 4600, .2), .3, .03), (boom(r, 2, .7), .4)]
+@e("aster/aster_ponto", -18)
+def _(r): return [(lamina(r, .3, 3600, .2), .4), (vento(r, .3, 400, 1900, 600, 1, .3), .6)]
+@e("aster/aster_ponto_abre", -14.5)
+def _(r): return [(metal(r, 460, .7, .5), .5), (pedra(r, .3, .4, .4), .5), (_estala(r, 5, .04, 1700), .5, .05), (nota(r, 69, 76, instr=11, d=1.0), .5, .18)]      # finca, o ponteiro acha o norte e trava
+@e("aster/aster_ponto_volta", -13.5)
+def _(r): return [(inverte(nota(r, 69, 76, instr=11, d=.35)), .5), (vento(r, .3, 700, 4600, 800, 1.4, .3, .12, .7), 1), (_estala(r, 5, .03, 2600), .35)]
+@e("aster/aster_ponto_corta", -14)
+def _(r): return [(lamina(r, .5, 3300, .35), .55), (lamina(r, .4, 4400, .25), .35, .05), (vento(r, .3, 500, 2600, 700, 1.1, .3, .16, .7), .8), (metal(r, 460, .5, .4), .25, .02)]
+@e("aster/aster_ponto_acerta", -12.5)
+def _(r): return [(soco(r, .7, .85), .9), (lamina(r, .45, 3200, .3), .5), (tilinta(r, .4, 1396.9), .25)]
+@e("aster/aster_ponto_fim", -20)
+def _(r): return [(_estala(r, 4, .09, 1500), .5), (sombra(r, .35, .2, 900), .35)]
+
 # SOLENNAR: o rei no trono de cristal. Órgão e estilhaço.
 @e("solennar/pilar", -15)
 def _(r): return [(_acorde((26, 38, 45, 50, 53), 19, 1.1, 112).mean(1), .8), (sobe(r, .53, -4), .45), (gelo(r, .5, .6), .3)]

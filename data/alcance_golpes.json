@@ -403,5 +403,18 @@
 		"salto_alto": 0.19,
 		"chute_ar": 0.19,
 		"repelir": 0.159
+	},
+	"ASTER": {
+		"jab": 0.032,
+		"direto": 0.032,
+		"chute": 0.175,
+		"chute_alto": 0.159,
+		"soco_baixo": 0.063,
+		"rasteira": 0.127,
+		"gancho": 0.048,
+		"soco_ar": 0.143,
+		"salto_alto": 0.159,
+		"chute_ar": 0.159,
+		"repelir": 0.032
 	}
 }

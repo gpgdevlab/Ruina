@@ -87,7 +87,7 @@ const DE := {
 	"QUILLON": "esgrima", "VAELOR": "esgrima",
 	"THOR": "pesado", "OGRUM": "pesado", "HEXAGOR": "pesado",
 	"THALLOW": "kali", "VESSRA": "kali", "NYRA": "kali",
-	"VESPERA": "kung_fu",
+	"VESPERA": "kung_fu", "ASTER": "kung_fu",
 	"KOBAR": "lanca",
 	"ILVAR": "arco",
 	"ZAHRAK": "corrente",
@@ -124,6 +124,7 @@ const AJUSTE := {
 	"VESSRA": [0.954, 1.049],
 	"YSOLDE": [0.940, 1.064],
 	"ZAHRAK": [0.860, 1.160],
+	"ASTER": [0.970, 1.037],
 }
 
 static func forca(id: String) -> float: return float(AJUSTE[id][0]) if AJUSTE.has(id) else 1.0

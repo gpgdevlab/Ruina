@@ -16,7 +16,7 @@ const CORPO := ["espelho", "armadura", "cupula", "sino", "voo", "forja", "duelo"
 	"mergulho", "nado", "geracoes", "muralha"]
 
 ## (20/12) lutadores novos: tipo "<id>_<golpe>" -> scripts/esp_<id>.gd (iniciar, passo, interceptar, limpar, desenhar, vale)
-const NOVOS := ["varko", "tisne", "roma", "limiar", "vaelor", "kessa", "nyra", "sael", "cassio", "thor", "hexagor", "kobar", "ilvar", "zahrak", "vigia", "colosso", "peregrino", "porteiro", "serpente", "mae"]
+const NOVOS := ["varko", "tisne", "roma", "limiar", "vaelor", "kessa", "nyra", "sael", "cassio", "thor", "hexagor", "kobar", "ilvar", "zahrak", "aster", "vigia", "colosso", "peregrino", "porteiro", "serpente", "mae"]
 static var _esp_novos := {}
 
 static func novo(t: String) -> GDScript:

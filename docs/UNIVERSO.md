@@ -87,4 +87,4 @@ Por isso o jogo não tem continuação oficial. Fazer uma obriga a escolher um f
 - Um sinal tem uma ou duas frases, uma coisa concreta e uma coisa errada nela. Sem explicação.
 - O nome do Eco só sai da boca de quem mora lá.
 - Fala do Rei toca na ferida do lutador e deixa a resposta pronta para ele.
-- Antes de criar lutador, compare com os 26: silhueta, arma e pelo menos um golpe que ninguém tenha.
+- Antes de criar lutador, compare com os 27: silhueta, arma e pelo menos um golpe que ninguém tenha.

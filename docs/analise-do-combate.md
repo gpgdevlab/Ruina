@@ -108,7 +108,7 @@ Margem de cada porcentagem: uns 7 pontos. Só estes três foram medidos de novo,
 | **Esgrima** (novo) | Quillon, Vaelor | Acertou, salta para trás e sai do troco |
 | **Peso-pesado** (novo) | Thor, Ogrum, Hexagor | Golpe forte atravessa um golpe fraco |
 | **Kali** (novo) | Thallow, Vessra, Nyra | Acertou, avança colado e continua |
-| **Kung fu** (novo) | Vespera | Golpe fraco que acertou vira pulo |
+| **Kung fu** (novo) | Vespera, Aster | Golpe fraco que acertou vira pulo |
 | **Lança** (novo) | Kobar | Alcance longo, passo junto com o golpe e o arranque mais longo; dano baixo |
 | **Arco-lâmina** (novo) | Ilvar | Corta com as duas pontas, recua meio passo e deixa golpe armado para depois |
 | **Corrente e lâmina** (novo) | Zahrak | Lâmina curta de perto, balde na corrente de longe; pega na ponta e gasta mais a guarda |

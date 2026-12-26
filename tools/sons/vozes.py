@@ -38,6 +38,7 @@ def mascara(x, corte=2000, f=(420, 1150)):
 V, C, D, P = "megaglest/valquiria/valkyrie_", "megaglest/clava/cudgel_", "megaglest/tecnica/technician_", "zeroad/persa/civ_female_"
 G, W, M = "zeroad/grega/civ_female_", "zeroad/napata/civ_female_", "zeroad/morte/female_death_"
 S, A, Q, B = "openclonk/steampunk/", "openclonk/aventureiro/", "openclonk/alquimista/", "megaglest/behemoth/behemoth_"
+LM = "zeroad/latim/"
 PH, MH = "zeroad/persa_h/civ_male_", "zeroad/persa_h/male_death_"
 N1, N2, AR = "megaglest/lanca/swordman_", "megaglest/machado/daemon_", "ccsounds/male_heavy_breathing_1.ogg"
 K1, K2 = "ccsounds/female_mad_whisper_1.ogg", "ccsounds/female_mad_whisper_2.ogg"
@@ -81,6 +82,9 @@ ELENCO = {
     # o guardião do poço: fala persa como a Vessra, seca e contida, abafada pela máscara de bronze
     "zahrak": {"voz": [(PH + "attack_1.ogg", 0, None, -2.5), (PH + "forward_1.ogg", 0, None, -2.5), (PH + "yes_1.ogg", 0, None, -2.5), (PH + "repair_1.ogg", 0, .8, -2.5)], "dor": [(MH + "02.ogg", .1, .55, -2), (MH + "05.ogg", 0, .5, -4), (MH + "06.ogg", .1, .52, -4)],
                "grito": [(PH + "to_war_1.ogg", 0, None, -2.5)], "ko": [(MH + "12.ogg", .35, 1.15, 0)]},
+    # o cartógrafo: ordens curtas em latim, a língua dos mapas velhos, saindo de trás da máscara lisa
+    "aster": {"voz": [(LM + "civ_male_attack_1.ogg", .05, .62, .5), (LM + "civ_male_retreat_1.ogg", 0, .62, .5), (LM + "civ_male_walk_1.ogg", 0, .62, .5), (LM + "civ_male_march_1.ogg", 0, .62, .5)],
+              "dor": [(LM + "male_death_07.ogg", .2, .62, 1), (LM + "male_death_01.ogg", .3, .72, 1), (LM + "male_death_08.ogg", .5, .98, 1)], "grito": [(LM + "civ_male_go_out_against_1.ogg", 0, None, .5), (LM + "civ_male_repair_1.ogg", 0, None, .5)], "ko": [(LM + "male_death_03.ogg", .75, 1.6, 0)]},
     # o ferreiro de basalto: gigante
     "ogrum": {"voz": [(B + "select1.wav", .1, .75, -3), (B + "select4.wav", .03, .97, -3), (B + "ack1.wav", 0, .8, -3)], "dor": [(B + "die1.wav", 0, .6, -3), (B + "die2.wav", 0, .5, -2)], "grito": [(B + "ack1.wav", 0, 1.45, -3), (B + "die2.wav", 0, 1.3, -2)], "ko": [(B + "die4.wav", .1, None, -3)]},
     # o ladrão de sombra: cada som é um gesto de boca diferente
@@ -100,7 +104,7 @@ JEITO = {
     "ysolde": lambda x, r, t: sala(pico(firme(x, .35), 2900, 1, 2), .35, .14), "calyx": lambda x, r, t: sala(pico(sopra(x, .1), 4300, 1, 3), .3, .12, .8), "roma": lambda x, r, t: sala(firme(x, .35), .4, .13),
     "kessa": lambda x, r, t: sala(pico(firme(x, .3), 2500, 1, 2), .25, .12), "nyra": lambda x, r, t: sala(pico(firme(x, .3), 3600, 1, 3), .25, .12, .8), "sael": lambda x, r, t: sala(baixa(x, 7000), .3, .12),
     "vessra": lambda x, r, t: sala(sopra(rasga(firme(x, .3), .3, 52), .14, (1500, 5500)), .2, .06), "crysse": lambda x, r, t: sala(pico(sopra(firme(x, .3), .1, (4000, 9000)), 3300, 1, 3), .9, .18, .9), "iskra": lambda x, r, t: sala(firme(x, .35), .5, .14),
-    "cassio": lambda x, r, t: sala(pico(firme(x, .2), 170, 1, 3), .2, .05), "kobar": lambda x, r, t: sala(pico(firme(x, .35), 190, 1, 2), .3, .1), "ilvar": lambda x, r, t: sala(ecos(baixa(soma((firme(x, .3), 1), (ressoa(x, 760, 4), .4)), 4200), .13, .16, 1, 2200), .5, .14), "zahrak": lambda x, r, t: sala(soma((firme(x, .35), 1), (mascara(x, 2600, (520, 1350)), .5)), .4, .12), "thor": _thor, "ogrum": _ogrum, "thallow": _thallow, "vaelor": lambda x, r, t: sala(mascara(x), .35, .15, .3), "vespera": _vespera,
+    "cassio": lambda x, r, t: sala(pico(firme(x, .2), 170, 1, 3), .2, .05), "kobar": lambda x, r, t: sala(pico(firme(x, .35), 190, 1, 2), .3, .1), "ilvar": lambda x, r, t: sala(ecos(baixa(soma((firme(x, .3), 1), (ressoa(x, 760, 4), .4)), 4200), .13, .16, 1, 2200), .5, .14), "zahrak": lambda x, r, t: sala(soma((firme(x, .35), 1), (mascara(x, 2600, (520, 1350)), .5)), .4, .12), "aster": lambda x, r, t: sala(ecos(soma((firme(x, .35), 1), (mascara(x, 3400, (700, 1900)), .4)), .07, .2, 1, 3000), .6, .13), "thor": _thor, "ogrum": _ogrum, "thallow": _thallow, "vaelor": lambda x, r, t: sala(mascara(x), .35, .15, .3), "vespera": _vespera,
 }
 def tomada(p): return fala(*p)
 def _junto(id_, L):

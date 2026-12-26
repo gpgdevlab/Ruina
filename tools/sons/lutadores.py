@@ -41,6 +41,7 @@ GOLPE = {
     "kobar": lambda r, F: (.65, .7, .95, [(lamina(r, .4, 3000, .3), .42), (madeira(r, 300, .3), .4)]) if F else (.2, .6, .85, [(lamina(r, .22, 3600, .16), .38), (madeira(r, 420, .1), .3)]),
     "ilvar": lambda r, F: (.55, .7, .95, [(lamina(r, .4, 3300, .3), .45), (nota(r, 74, instr=9, d=.5), .14)]) if F else (.2, .6, .85, [(lamina(r, .2, 4100, .15), .4), (madeira(r, 480, .08), .2)]),
     "zahrak": lambda r, F: (.9, .7, .95, [(metal(r, 260, .35, .7), .42), (madeira(r, 170, .4), .45), (corrente(r, .3, 40, 2300), .3)]) if F else (.2, .6, .85, [(lamina(r, .2, 3800, .16), .42), (tapa(r, 900, .03), .25)]),
+    "aster": lambda r, F: (.55, .65, .95, [(lamina(r, .45, 3500, .3), .45), (lamina(r, .3, 4700, .15), .2, .04), (nota(r, 81, instr=11, d=.5), .12)]) if F else (.18, .55, .85, [(lamina(r, .22, 4400, .14), .42), (tapa(r, 1200, .03), .2)]),
     "vigia": lambda r, F: (.8, .6, .8, [(gaveta(r, .3, 190), .5), (madeira(r, 210, .8), .6), (folhas(r, .4), .3, .05)]) if F else (.25, .45, .6, [(madeira(r, 330, .1), .5), (pagina(r, .22), .4)]),
     "colosso": lambda r, F: (1, .4, .95, [(metal(r, 92, .8), .55), (pistao(r, .4), .4), (baque(r, 90, 36, .25, .35), .5)]) if F else (.7, .4, .85, [(metal(r, 170, .22), .5), (trava(r, 190), .3)]),
     "peregrino": lambda r, F: (.5, .6, .9, [(madeira(r, 230, .5), .5), (gelo(r, .3, .6), .3), (tique(r, .7), .3)]) if F else (.2, .55, .8, [(madeira(r, 360, .12), .42), (neve(r, .15), .3)]),
@@ -69,6 +70,7 @@ AR = {   # (duração, começa, passa, termina, fino, grave), o que vai junto
     "kobar": ((.22, 520, 3000, 900, 1.3, .3), lambda r, F: [(madeira(r, 240, 0, .1), .08)]),
     "ilvar": ((.2, 700, 3700, 1100, 1.4, .15), lambda r, F: [(folhas(r, .22), .16)]),
     "zahrak": ((.3, 380, 2100, 600, 1, .5), lambda r, F: [(corrente(r, .28, 34, 2400), .3 if F else .1)]),
+    "aster": ((.22, 640, 3300, 1000, 1.4, .2), lambda r, F: [(lamina(r, .25, 5200, .2), .1 if F else .05), (norma(grav("kit:foley/foley-fabric-slide", 0)), .16 if F else .08)]),
     "vigia": ((.3, 420, 1900, 620, .9, .3), lambda r, F: [(pagina(r, .3), .4 if F else .28)]),
     "colosso": ((.46, 110, 620, 150, .9, 1.0), lambda r, F: [(servo(r, .36, 85, 190), .32), (vapor(r, .25), .15, .1)]),
     "peregrino": ((.24, 480, 2600, 800, 1.2, .3), lambda r, F: [(neve(r, .2), .3 if F else .2), (tilinta(r, .3, 2100), .06)]),
@@ -203,6 +205,7 @@ ASSINA = {
     "kobar": lambda r: [(inverte(norma(vento(r, .5, 300, 2600, 700, peso=.8))), .5), (norma(grav("kit:foley/foley-fabric-slide", -4)), .5, .32), (madeira(r, 190, .3), .7, .5), (lamina(r, .8, 2600, .6), .3, .52), (_acorde((50, 57, 60, 67), 12, 1.4, 104, .09), .5, .5)],   # o espaço dobra, o cabo bate no chão, marimba
     "ilvar": lambda r: [(neve(r, .5), .5), (norma(inverte(norma(_acorde((50, 57, 62, 65), 9, 1.4, 100, .12)))), .5, .1), (norma(grav("real:coisas/corda_zune.wav", 0)), .4, 1.1), (_acorde((50, 57, 62, 69), 9, 1.6, 104, .1), .5, 1.2)],   # um passo na neve, a mesma frase de trás para a frente e depois direito
     "zahrak": lambda r: [(corrente(r, .7, 26, 1700), .5), (madeira(r, 150, .4), .5, .62), (metal(r, 230, .8, .7), .3, .63), (respingo(r), .4, .8), (norma(_acorde((50, 57, 58, 62), 15, 1.5, 104, .11)), .5, .75)],   # a corrente desce, o balde bate na água, santur
+    "aster": lambda r: [(soma(*[(tapa(r, 2300, .012), 1 - .06 * i, i * .075) for i in range(9)]), .4), (tilinta(r, 1.0, 1396.9), .28, .68), (metal(r, 420, .8, .4), .2, .68), (_acorde((57, 62, 64, 69), 11, 1.6, 100, .1), .5, .72)],   # os anéis correm estalando, travam no lugar, e a rota soa
     "vigia": lambda r: [(gaveta(r, .55, 190), .6), (gaveta(r, .6, 150), .5, .3), (norma(sussurro(r, 1.1)), .35, .35), (_acorde((38, 45, 50, 56), 49, 1.9, 96), .45, .5), (pagina(r, .5), .35, .85)],      # duas gavetas, alguém cochicha e um acorde que não resolve
     "colosso": lambda r: [(pistao(r, .6), .8), (pistao(r, .6), .7, .5), (servo(r, .7, 45, 120), .45, .2), (norma(toca([(0, 38, 1.1, 110), (0, 26, 1.1, 110), (.02, 45, 1.0, 85)], 58, d=1.6)), .6, .7), (banda(ruido(.5, r), 900, 3200) * curva(.5, (0, 0), (.03, .7), (.3, .5), (.5, 0)), .18, .1)],      # dois passos de pistão, chiado de rádio e a buzina da frota
     "peregrino": lambda r: [(neve(r, .3), .6), (tique(r, .8), .6, .5), (tique(r, .8), .6, .75), (tique(r, .8), .6, 1.0), (norma(inverte(neve(r, .3))), .6, 1.0), (_acorde((50, 57, 62, 64), 14, 1.6, 98, .0), .5, 1.0), (areia(r, .5, .3, .2, 4500), .25, .2)],   # um passo na neve, três tiques, e o segundo passo nunca chega inteiro
