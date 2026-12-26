@@ -85,6 +85,8 @@ ELENCO = {
     # o cartógrafo: ordens curtas em latim, a língua dos mapas velhos, saindo de trás da máscara lisa
     "aster": {"voz": [(LM + "civ_male_attack_1.ogg", .05, .62, .5), (LM + "civ_male_retreat_1.ogg", 0, .62, .5), (LM + "civ_male_walk_1.ogg", 0, .62, .5), (LM + "civ_male_march_1.ogg", 0, .62, .5)],
               "dor": [(LM + "male_death_07.ogg", .2, .62, 1), (LM + "male_death_01.ogg", .3, .72, 1), (LM + "male_death_08.ogg", .5, .98, 1)], "grito": [(LM + "civ_male_go_out_against_1.ogg", 0, None, .5), (LM + "civ_male_repair_1.ogg", 0, None, .5)], "ko": [(LM + "male_death_03.ogg", .75, 1.6, 0)]},
+    # o pote de barro: homem de voz funda, ouvida pela boca do jarro. No grito, a palavra que ele guarda responde lá do fundo
+    "orlo": {"voz": varias("fmaudio/male2_attack_%d.wav", (1, 2, 4, 5), -3), "dor": [(Q + "Hurt3.wav", 0, .5, -3), (Q + "Hurt5.wav", 0, .5, -3), (Q + "Hurt6.wav", 0, .5, -3)], "grito": [[("fmaudio/male2_cry_1.wav", 0, 1.1, -3), (K2, 0, 1.1)], [("fmaudio/male2_cry_2.wav", 0, 1.1, -3), (K1, .68, 1.7)]], "ko": [(Q + "Die3.wav", 0, 1.7, -3)]},
     # o ferreiro de basalto: gigante
     "ogrum": {"voz": [(B + "select1.wav", .1, .75, -3), (B + "select4.wav", .03, .97, -3), (B + "ack1.wav", 0, .8, -3)], "dor": [(B + "die1.wav", 0, .6, -3), (B + "die2.wav", 0, .5, -2)], "grito": [(B + "ack1.wav", 0, 1.45, -3), (B + "die2.wav", 0, 1.3, -2)], "ko": [(B + "die4.wav", .1, None, -3)]},
     # o ladrão de sombra: cada som é um gesto de boca diferente
@@ -99,12 +101,13 @@ def _ogrum(x, r, t): return sala(soma((pico(peito(firme(x, .35), .25, -5), 110, 
 def _thallow(x, r, t):
     if t != "dor": x = norma(soma((x, .8), (cochicho(x, 0), .45)))      # a sombra cochicha junto
     return ecos(x, .085, .3, 2, 2600)
+def _orlo(x, r, t): return sala(soma((baixa(firme(x, .3), 3000), .8), (ressoa(x, 165, 5), .8), (ressoa(x, 430, 5), .45), (ecos(baixa(x, 900), .031, .45, 4, 900), .35)), .25, .08)      # o oco do pote responde grave e curto
 def _vespera(x, r, t): return sala(ecos(soma((firme(x, .35), 1), (norma(asas(r, len(x) / SR + .1, 12, 800)), .1)), .11, .22, 2, 3500), .9, .16, .8)
 JEITO = {
     "ysolde": lambda x, r, t: sala(pico(firme(x, .35), 2900, 1, 2), .35, .14), "calyx": lambda x, r, t: sala(pico(sopra(x, .1), 4300, 1, 3), .3, .12, .8), "roma": lambda x, r, t: sala(firme(x, .35), .4, .13),
     "kessa": lambda x, r, t: sala(pico(firme(x, .3), 2500, 1, 2), .25, .12), "nyra": lambda x, r, t: sala(pico(firme(x, .3), 3600, 1, 3), .25, .12, .8), "sael": lambda x, r, t: sala(baixa(x, 7000), .3, .12),
     "vessra": lambda x, r, t: sala(sopra(rasga(firme(x, .3), .3, 52), .14, (1500, 5500)), .2, .06), "crysse": lambda x, r, t: sala(pico(sopra(firme(x, .3), .1, (4000, 9000)), 3300, 1, 3), .9, .18, .9), "iskra": lambda x, r, t: sala(firme(x, .35), .5, .14),
-    "cassio": lambda x, r, t: sala(pico(firme(x, .2), 170, 1, 3), .2, .05), "kobar": lambda x, r, t: sala(pico(firme(x, .35), 190, 1, 2), .3, .1), "ilvar": lambda x, r, t: sala(ecos(baixa(soma((firme(x, .3), 1), (ressoa(x, 760, 4), .4)), 4200), .13, .16, 1, 2200), .5, .14), "zahrak": lambda x, r, t: sala(soma((firme(x, .35), 1), (mascara(x, 2600, (520, 1350)), .5)), .4, .12), "aster": lambda x, r, t: sala(ecos(soma((firme(x, .35), 1), (mascara(x, 3400, (700, 1900)), .4)), .07, .2, 1, 3000), .6, .13), "thor": _thor, "ogrum": _ogrum, "thallow": _thallow, "vaelor": lambda x, r, t: sala(mascara(x), .35, .15, .3), "vespera": _vespera,
+    "cassio": lambda x, r, t: sala(pico(firme(x, .2), 170, 1, 3), .2, .05), "kobar": lambda x, r, t: sala(pico(firme(x, .35), 190, 1, 2), .3, .1), "ilvar": lambda x, r, t: sala(ecos(baixa(soma((firme(x, .3), 1), (ressoa(x, 760, 4), .4)), 4200), .13, .16, 1, 2200), .5, .14), "zahrak": lambda x, r, t: sala(soma((firme(x, .35), 1), (mascara(x, 2600, (520, 1350)), .5)), .4, .12), "aster": lambda x, r, t: sala(ecos(soma((firme(x, .35), 1), (mascara(x, 3400, (700, 1900)), .4)), .07, .2, 1, 3000), .6, .13), "thor": _thor, "ogrum": _ogrum, "orlo": _orlo, "thallow": _thallow, "vaelor": lambda x, r, t: sala(mascara(x), .35, .15, .3), "vespera": _vespera,
 }
 def tomada(p): return fala(*p)
 def _junto(id_, L):

@@ -36,6 +36,16 @@ def ossos(r, n=9, f=1000):
     L = []; t = 0
     for i in range(n): L.append((madeira(r, f * 2 ** r.uniform(-.7, .5), .12 if i % 3 == 0 else 0, .3), r.uniform(.5, 1) * (1 - .05 * i), t)); t += r.uniform(.03, .13) * (1 + .05 * i)
     return soma(*L)
+def barro(r, f=420, t60=0.3, oco=0.6, d=None):
+    """nó de dedo num pote de barro: toque curto, poucos modos que morrem logo e o ar de dentro respondendo grave (oco = quanto)"""
+    d = d or t60 * 1.6 + .08; t = np.arange(N(d)) / SR
+    x = sum(a * np.sin(2 * np.pi * f * m * r.uniform(.99, 1.01) * t) * np.exp(-6.9 * t / (t60 / (1 + .55 * i))) for i, (m, a) in enumerate(((1, 1), (2.32, .55), (3.9, .3), (5.6, .16))))
+    g = np.sin(2 * np.pi * f * .31 * t * (1 + .06 * np.exp(-t * 30))) * np.exp(-6.9 * t / (t60 * 1.5)); return norma(soma((x, .8), (g, oco), (tapa(r, f * 3.2, .012), .35)))
+def cacos(r, d=0.7, n=16, f=900):
+    """pote quebrando: o estouro seco e os cacos caindo, cada um com a sua nota"""
+    L = [(barro(r, 260, .16, .9), .9), (pedra(r, .35, .7, d), .5), (alta(ruido(.05, r), 1500) * env(.05, .001, .04), .5)]
+    for i in range(n): u = i / n; L.append((barro(r, f * r.uniform(.7, 2.4), r.uniform(.04, .1), .1), .5 * (1 - u) ** 1.2 + .05, .02 + d * .85 * u ** 1.3 + r.uniform(0, .03)))
+    return norma(soma(*L))
 def metal(r, f=520, t60=0.7, duro=0.6, d=None):
     """"clang": chapa grossa batendo"""
     d = d or min(1.6, t60 * 1.2 + .1); L = []

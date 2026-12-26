@@ -358,7 +358,7 @@ def main():
             rgba = ST.stylize(raw, style_cfg)
             ST.save_png(os.path.join(out, "frames", name + ".png"), rgba)
             ossos = {}
-            for b in list(BONES) + [b.name for b in arm.pose.bones if b.name in ("arma", "arma_l")]:      # ponta da arma da mão direita e da esquerda, se o esqueleto tiver
+            for b in list(BONES) + [b.name for b in arm.pose.bones if b.name in ("arma", "arma_l", "testa")]:      # ponta da arma da mão direita e da esquerda, ou a testa que bate (Orlo), se o esqueleto tiver
                 pb = arm.pose.bones[b]
                 p = (pb.head + pb.tail) / 2 if b in MID else pb.head
                 q = pr.px4([tuple(arm.matrix_world @ p)])[0] / ss
