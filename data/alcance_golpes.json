@@ -416,18 +416,5 @@
 		"salto_alto": 0.159,
 		"chute_ar": 0.159,
 		"repelir": 0.032
-	},
-	"ORLO": {
-		"jab": 0.127,
-		"direto": 0.159,
-		"chute": 0.19,
-		"chute_alto": 0.222,
-		"soco_baixo": 0.127,
-		"rasteira": 0.159,
-		"gancho": 0.238,
-		"soco_ar": 0.127,
-		"salto_alto": 0.175,
-		"chute_ar": 0.175,
-		"repelir": 0.143
 	}
 }

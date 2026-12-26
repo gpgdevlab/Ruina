@@ -640,51 +640,6 @@ def _(r): return [(soco(r, .7, .85), .9), (lamina(r, .45, 3200, .3), .5), (tilin
 @e("aster/aster_ponto_fim", -20)
 def _(r): return [(_estala(r, 4, .09, 1500), .5), (sombra(r, .35, .2, 900), .35)]
 
-# ORLO: barro cozido, tampa que bate na borda e o ar preso lá dentro. O que ele guarda se ouve abafado; quando solta, abre. "_ferro" é a Chaleira.
-def _gole(r, n=5, f=170): return soma(*[(ressoa(bolha(r, f * 1.17 ** i, .11), f * 1.17 ** i, 4), .9, i * .055) for i in range(n)])      # garganta de jarro enchendo: cada gole sobe
-def _tampa(r, f=880, n=3): return soma(*[(barro(r, f * (1 + .04 * i), .07, .15), 1 - .28 * i, i * .055 * (1 - .12 * i)) for i in range(n)])      # a tampa bate, bate menos, para
-def _dentro(x, f=210): return norma(soma((baixa(x, 700), 1), (ressoa(x, f, 5), .9)))      # o mesmo som, ouvido de fora do pote
-def _panela(r, f=210, t=.9): return soma((metal(r, f, t, .7), 1), (metal(r, f * 1.51, t * .6, .5), .4))
-def _apito(r, d, f0=900, f1=2300): t = np.arange(N(d)) / SR; g = f0 + (f1 - f0) * np.minimum(1, t / (d * .6)) ** 1.6; return bordas(soma((np.sin(fase(g * (1 + .012 * np.sin(2 * np.pi * 27 * t)))), .6), (np.sin(fase(g * 1.507)), .25), (varre(ruido(d, r), g, 9), 1.2)), d * .3, .05)
-@e("orlo/orlo_pote", -18)
-def _(r): return [(_tampa(r, 760, 2), .6), (areia(r, .3, .5, .2, 1400), .35), (_dentro(vento(r, .4, 300, 1500, 500, 1, .4)), .5, .06)]
-@e("orlo/orlo_pote_solta", -16)
-def _(r): return [(voa(r, -4, .45), .8), (barro(r, 330, .3, .9), .35), (_dentro(ruido(.35, r) * env(.35, .02, .3)), .2)]
-@e("orlo/orlo_pote_quebra", -13)
-def _(r): return [(cacos(r, .7, 16), 1), (baque(r, 130, 60, .12, .2), .5)]
-@e("orlo/orlo_pote_monta", -13)
-def _(r): return [(inverte(cacos(r, .45, 14)), .8), (barro(r, 190, .5, 1), .9, .42), (_tampa(r, 620, 3), .6, .5), (baque(r, 95, 55, .15, .25), .5, .42)]      # os cacos voltam e a tampa fecha
-@e("orlo/orlo_pote_acerta", -14)
-def _(r): return [(barro(r, 240, .35, 1), .9), (soco(r, .5, .8), .7)]
-@e("orlo/orlo_pote_estoura", -11.5)
-def _(r): return [(cacos(r, .9, 22, 800), .8), (boom(r, 0, 1.0), .8), (vento(r, .5, 1900, 400, 200, 1, .05, .1, .9), .5), (nota(r, 50, 57, 64, instr=52, d=.8), .3, .04)]
-@e("orlo/orlo_jarro", -17.5)
-def _(r): return [(tapa(r, 420, .09, .2), .8), (_dentro(pedra(r, .5, .4, .5), 120), .7, .05), (areia(r, .4, .3, .2, 900), .3)]
-@e("orlo/orlo_jarro_chao", -15)
-def _(r): return [(baque(r, 140, 70, .1, .18), .8), (tapa(r, 520, .07), .6), (areia(r, .3, .1, .2, 1500), .5)]
-@e("orlo/orlo_jarro_solta", -13)
-def _(r): return [(pedra(r, .6, .8, .6), .7), (barro(r, 170, .5, 1), .8, .08), (areia(r, .5, .2, .25, 1700), .5), (_tampa(r, 540, 3), .45, .2)]
-@e("orlo/orlo_jarro_acerta", -13)
-def _(r): return [(barro(r, 210, .4, 1), 1), (soco(r, .7, .7), .8)]
-@e("orlo/orlo_jarro_engole", -13)
-def _(r): return [(puxa(r, .22, 2), .5), (_gole(r, 6), .9, .12), (_tampa(r, 600, 4), .7, .42), (barro(r, 150, .6, 1), .5, .42)]      # puxa, engole, tampa
-@e("orlo/orlo_jarro_devolve", -11.5)
-def _(r): return [(barro(r, 230, .3, 1), .7), (boom(r, 1, .9), .8), (vento(r, .5, 260, 2600, 700, 1, .15, .08, .8), .8), (_gole(r, 4, 420), .3, .02), (_tampa(r, 700, 4), .4, .3)]
-@e("orlo/orlo_jarro_some", -19)
-def _(r): return [(_dentro(pedra(r, .5, .5, .6), 130), .8), (areia(r, .6, .2, .3, 1200), .5), (_tampa(r, 640, 2), .3)]
-@e("orlo/orlo_pote_quebra_ferro", -13)
-def _(r): return [(_panela(r, 230, .7), .8), (pedra(r, .3, .5, .5), .4), (soma(*[(metal(r, r.uniform(600, 1900), .18, .6), .4 - .03 * i, .03 + i * .045) for i in range(10)]), .8), (baque(r, 130, 60, .12, .2), .5)]
-@e("orlo/orlo_pote_monta_ferro", -13)
-def _(r): return [(inverte(_panela(r, 330, .4)), .5), (_panela(r, 160, .8), .8, .40), (trava(r, 260), .7, .5), (vapor(r, .35, 5200), .3, .55)]
-@e("orlo/orlo_pote_estoura_ferro", -11.5)
-def _(r): return [(boom(r, 1, 1.0), .8), (_panela(r, 140, 1.1), .6), (vapor(r, .9, 4300), .8), (_apito(r, .5, 1500, 2600), .16)]
-@e("orlo/orlo_jarro_engole_ferro", -13)
-def _(r): return [(puxa(r, .22, 0), .5), (_gole(r, 6, 210), .6, .12), (_panela(r, 250, .6), .7, .42), (_apito(r, .6, 700, 1900), .14, .5)]
-@e("orlo/orlo_jarro_devolve_ferro", -11.5)
-def _(r): return [(boom(r, 1, .9), .8), (vapor(r, .8, 4000), .9), (_panela(r, 190, .8), .5), (_apito(r, .45, 1900, 2500), .15)]
-@e("orlo/orlo_jarro_some_ferro", -19)
-def _(r): return [(_panela(r, 170, .5), .5), (vapor(r, .7, 3600), .6)]
-
 # SOLENNAR: o rei no trono de cristal. Órgão e estilhaço.
 @e("solennar/pilar", -15)
 def _(r): return [(_acorde((26, 38, 45, 50, 53), 19, 1.1, 112).mean(1), .8), (sobe(r, .53, -4), .45), (gelo(r, .5, .6), .3)]

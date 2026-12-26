@@ -507,32 +507,6 @@
      ]
     }
    }
-  },
-  "ORLO": {
-   "motivo": "Em Selvara, uma oleira que morava sozinha conversava com o barro. Um dia o barro respondeu, e ela fez uma tampa para ele. Orlo só sabe um feitiço: guardar. Na noite em que a cidade caiu, ela disse uma última palavra, e ele abriu a boca para não deixar cair. Tudo o que ele guardou na vida já saiu, menos ela.",
-   "final": [
-    "No buraco onde ficava o cristal o eco volta inteiro. Orlo tira a tampa, se vira de cabeça para baixo e espera. Caem um trovão, três invernos, o latido de um bicho que ele nem lembrava, um punhado de chuva. Por último, a voz dela.",
-    "Era o nome dele. Ela só estava chamando para jantar. Orlo põe a tampa de volta devagar, com cuidado para não prender nada, e vai."
-   ],
-   "provocacao": "Pode bater. Eu guardo, e devolvo quando você já tiver esquecido.",
-   "resposta_ao_rei": "Guardar é devolver depois, Rei. O que você faz é prender.",
-   "casa": "aurora",
-   "skins": {
-    "chaleira": {
-     "motivo": "A frota de Karvan não gosta de barro: racha com o tiro. Fundiram um Orlo de ferro e puseram fogo dentro, para guardar batalha. Funcionou por cem anos. Só que coisa guardada em cima do fogo não fica parada, e na noite em que o cristal rachou ele começou a apitar. Ninguém da frota quer estar perto quando ferver.",
-     "final": [
-      "Orlo se senta na beira do buraco onde ficava o cristal e levanta a tampa um dedo. Sai um assobio, depois um canto, depois cem anos de canhão, tudo fino, tudo pelo bico, durante sete dias.",
-      "No oitavo dia ele está morno. Um soldado sem frota chega perto, de caneca na mão, e pergunta se ainda tem água quente. Tem."
-     ]
-    },
-    "queda": {
-     "motivo": "O teto da oficina caiu em cima dele. Orlo catou os cacos que achou, e só metade era dele: o resto era dos pratos e vasos que ela não tinha vendido. Amarrou tudo com arame e corda. Desde então a palavra dela escapa pelas frestas, uma letra por vez, e ele tem medo de não estar ouvindo quando sair a última.",
-     "final": [
-      "Na beira do buraco onde ficava o cristal, Orlo tapa as frestas com as duas mãos e fica bem quieto. A última letra sai mesmo assim. Ele junta com as outras e lê: é o nome dele.",
-      "Agora que não tem mais nada para segurar, os rachos não incomodam. À noite, a luz sai por todos, e as crianças das ilhas vêm sentar em volta para enxergar o caminho de casa."
-     ]
-    }
-   }
   }
  },
  "rivalidades": [
@@ -775,24 +749,6 @@
    "b": "LIMIAR",
    "fala_a": "Porta sem rua não leva ninguém.",
    "fala_b": "Rua sem porta não chega. Bata antes de entrar."
-  },
-  {
-   "a": "ORLO",
-   "b": "MORROWEN",
-   "fala_a": "Eu também vim da terra. Você brotou, eu fui para o forno.",
-   "fala_b": "Então falta água em você. Eu trago."
-  },
-  {
-   "a": "ORLO",
-   "b": "ZAHRAK",
-   "fala_a": "Você tira a água do poço. Eu fico com ela.",
-   "fala_b": "Jarro que não derrama não mata a sede de ninguém."
-  },
-  {
-   "a": "ORLO",
-   "b": "OGRUM",
-   "fala_a": "Nós dois saímos do fogo. Só um saiu oco.",
-   "fala_b": "Oco faz mais barulho quando eu bato."
   }
  ],
  "solennar": {
@@ -831,8 +787,7 @@
    "CASSIO": "Detetive. Tudo o que a sua rua esqueceu está comigo. Vai me prender por isso?",
    "THOR": "Trovão pequeno. Quando o céu rachou, a voz era minha.",
    "HEXAGOR": "Seis feras fingindo que são uma só. Eu sei como se quebra uma coisa dessas.",
-   "ASTER": "Cartógrafo. As ruas que você inventou são um erro, e eu corrijo erros. Largue a pena e fique parado.",
-   "ORLO": "Jarro. Nós dois fazemos a mesma coisa: guardamos. Só que eu nunca precisei devolver."
+   "ASTER": "Cartógrafo. As ruas que você inventou são um erro, e eu corrijo erros. Largue a pena e fique parado."
   },
   "derrota": "A coroa... nunca fechou. Nem quando o cristal ainda era inteiro."
  },

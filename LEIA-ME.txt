@@ -1,4 +1,4 @@
-RUINA (Windows 64 bits): 28 lutadores + o chefe Solennar e seis chefes secundários só da história (Vigia Oco, Colosso de Ferro, Peregrino Imóvel, Porteiro Celeste, Serpente do Sal e Mãe das Mil Faces), 26 cenários. Novos: Varko, Tisne, Roma, Limiar, Vaelor, Kessa, Nyra, Sael, Cássio, Thor, Hexagor, Kobar, Ilvar, Zahrak, Aster e Orlo.
+RUINA (Windows 64 bits): 27 lutadores + o chefe Solennar e seis chefes secundários só da história (Vigia Oco, Colosso de Ferro, Peregrino Imóvel, Porteiro Celeste, Serpente do Sal e Mãe das Mil Faces), 26 cenários. Novos: Varko, Tisne, Roma, Limiar, Vaelor, Kessa, Nyra, Sael, Cássio, Thor, Hexagor, Kobar, Ilvar, Zahrak e Aster.
 Tem skins, modo história, palcos, teclas editáveis e controle de Xbox/PlayStation.
 - Dê dois cliques em Ruina.exe. Não precisa instalar nada.
 - Se o Windows mostrar "O Windows protegeu o computador", clique em "Mais informações" e depois em "Executar assim mesmo"
@@ -55,7 +55,6 @@ ESTILOS DE LUTA (aparecem na tela de escolha)
 - Lança (Kobar): fura de longe, passo curto junto com o golpe e o arranque mais longo; cada golpe tira pouco.
 - Arco-lâmina (Ilvar): corta com as duas pontas do arco e recua meio passo depois de acertar; a ponta tira um pouco mais.
 - Corrente e lâmina (Zahrak): de perto corta com a lâmina curta; de longe bate com o balde na corrente, que gasta mais a defesa e tira mais quando pega na ponta.
-- Mão de barro (Orlo): bate avançando; a cabeçada (soco forte) atravessa um golpe fraco do rival, e o agarrão dele pega um pouco mais longe.
 
 ESPECIAIS (cada lutador tem dois; os comandos valem olhando para a direita, do outro lado inverta)
 - Meia-lua p/ frente = baixo, baixo+frente, frente. Meia-lua p/ trás = baixo, baixo+trás, trás.
@@ -89,7 +88,6 @@ ESPECIAIS (cada lutador tem dois; os comandos valem olhando para a direita, do o
 - Ilvar: Flecha de Ontem (meia-lua frente + soco) a flecha para no ar e só depois voa, para onde o rival estiver; soco fraco para perto e por pouco tempo, soco forte para longe e por mais | Eco (meia-lua trás + soco) um eco repete, com menos dano, o que ele acabou de fazer: com soco fraco, só o último golpe, na hora; com soco forte, o último segundo inteiro, no lugar onde aconteceu. Bater nele desfaz os dois. Sem ter atacado há pouco, o eco não machuca. As skins Caçador de Verão e O de Amanhã trocam a roupa, a máscara e o arco (os golpes são os mesmos).
 - Zahrak: Poço Aberto (meia-lua frente + soco) o balde bate no chão e abre um poço, perto com soco fraco e longe com soco forte. Ele espera uns 5 s; quem pisa ouve a água subir, tem um instante para sair e leva a coluna. Bater no Zahrak seca o poço | Roda da Corrente (meia-lua trás + soco) gira a corrente em volta dele, uma volta com soco fraco e duas com soco forte: acerta dos dois lados e quebra o projétil que encostar. As skins Guardião da Cheia e Poço Seco trocam a máscara, a roupa e o balde (os golpes são os mesmos; na Poço Seco sobe areia no lugar da água).
 - Aster: Rota Impossível (meia-lua frente + soco) risca uma linha no ar e atravessa por ela, cortando quem estiver no caminho. Com soco fraco a linha é curta e baixa (dá para pular); com soco forte é longa e sobe no meio (dá para agachar embaixo). Ele sai do outro lado: quem defendeu pode dar o troco | Ponto de Retorno (meia-lua trás + soco) deixa uma marca no chão por uns 6 s, ali mesmo com soco fraco e adiante com soco forte. Repetir o comando leva Aster de volta à marca, cortando na chegada: vale solto, no ar ou logo depois de qualquer golpe que acertou. As skins Rua de Papel e Carta do Céu trocam a cabeça, a roupa e as lâminas (os golpes são os mesmos).
-- Orlo: Pote Fechado (meia-lua frente + soco) joga um pote que quebra no chão: os cacos se juntam em volta do rival, tampa fechada, e o pote estoura com ele dentro. Soco fraco cai perto, soco forte cai longe. Defendido, não prende | Jarro Guardador (meia-lua trás + soco) um jarro sobe do chão (batendo em quem estiver em cima) e fica ali por uns 5 s: engole um golpe ou um projétil que ia pegar no Orlo. Repetir o comando solta o que ele guardou, mais forte do que entrou; se esquecer, ele solta sozinho. Agarrão ele não engole. As skins Chaleira de Karvan e Remendado trocam a cabeça e o corpo (os golpes são os mesmos).
 - Os comandos aparecem também na tela de escolha.
 
 PALCO NOVO: O FEIXE CAÍDO

@@ -77,7 +77,6 @@ Não responda sem combinar antes:
 - De quem é a sombra do Tisne. O Rei apagou e também esqueceu.
 - O que mais atravessou a porta do Limiar além do Rei.
 - Por que a runa com o nome da Kessa tinha data.
-- Por que o barro respondeu à oleira do Orlo, se ela falava com todos os potes.
 - Quem falou com a Sael antes de ser o Rei usando a voz da irmã, se é que foi outro.
 
 ## Os finais
@@ -89,4 +88,4 @@ Por isso o jogo não tem continuação oficial. Fazer uma obriga a escolher um f
 - Um sinal tem uma ou duas frases, uma coisa concreta e uma coisa errada nela. Sem explicação.
 - O nome do Eco só sai da boca de quem mora lá.
 - Fala do Rei toca na ferida do lutador e deixa a resposta pronta para ele.
-- Antes de criar lutador, compare com os 28: silhueta, arma e pelo menos um golpe que ninguém tenha.
+- Antes de criar lutador, compare com os 27: silhueta, arma e pelo menos um golpe que ninguém tenha.

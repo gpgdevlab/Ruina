@@ -1,7 +1,7 @@
 extends Node2D
 ## Tela de título, escolha de lutador, escolha de palco e tela VS (base 480x270, coordenadas inteiras), com o céu e as
 ## ruínas do Santuário: as peças do desenho (cores, céus, faixas, letras) vêm de scripts/cartaz.gd.
-## Grade de 15 colunas x 2 linhas; a última casa é "?" (sorteia na hora de confirmar). P1: A/D/W/S escolhem, Enter (ou J/Espaço) confirma.
+## Grade de 14 colunas x 2 linhas; a última casa é "?" (sorteia na hora de confirmar). P1: A/D/W/S escolhem, Enter (ou J/Espaço) confirma.
 ## P2 entra apertando ←/→ (ou Num 1 / Num Enter), escolhe com as setas e confirma com Num Enter ou Num 1.
 ## Nome, título e especial vêm de Personagens; retrato e sprites têm substitutos se ainda não existirem. Se só o P1 escolher, ele também escolhe o adversário da CPU (modo 1 jogador × CPU).
 ## Controle (joypad): o 1º é do P1 e o 2º do P2 — direcional ou analógico escolhem, A/Start confirma, B volta.
@@ -14,10 +14,10 @@ const MapaPalcos := preload("res://scripts/mapa_palcos.gd")
 const ORDEM := Personagens.ORDEM
 const W := 480
 const H := 270
-const COLUNAS := 15
-const CEL := Vector2i(32, 34)     # casa da grade: 30 do retrato de 32 + 1 de borda de cada lado (15 casas ocupam a tela toda)
-const PASSO := Vector2i(32, 36)
-const GRADE := Vector2i(0, 188)
+const COLUNAS := 14
+const CEL := Vector2i(34, 34)     # casa da grade: retrato de 32 + 1 de borda
+const PASSO := Vector2i(34, 36)
+const GRADE := Vector2i(2, 188)
 const BASE := 184                 # até onde vai a parte colorida da escolha
 const FITA := 138                 # topo da fita de tinta com nome e golpes (os pés pisam nela)
 const CORTE := [268, 212]         # diagonal entre os lados: x no topo e x em y = BASE
@@ -700,12 +700,12 @@ func _roster() -> void:
 				_r(x - 2 + i * w, y - 1, w, CEL.y + 2, CZ.LADO[mostra[i]])
 		else:
 			_r(x, y, CEL.x, CEL.y, CZ.TINTA)
-		if mostra.size() < 1: _r(x + 1, y + 1, 30, 32, CZ.TINTA2)
+		if mostra.size() < 1: _r(x + 1, y + 1, 32, 32, CZ.TINTA2)
 		if k == ORDEM.size():
-			CZ.txt(ui, CZ.X, x + 16, y + 29, "?", CZ.OSSO, 0)
+			CZ.txt(ui, CZ.X, x + 17, y + 29, "?", CZ.OSSO, 0)
 		else:
 			var rt := _ret(ORDEM[k], 32, skin[lados[0]] if not lados.is_empty() else 0)   # a casa marcada mostra a roupa escolhida
-			if rt: ui.draw_texture_rect_region(rt, Rect2(x + 1, y + 1, 30, 32), Rect2(1, 0, 30, 32), Color.WHITE if not lados.is_empty() else Color(0.82, 0.80, 0.80))
+			if rt: ui.draw_texture(rt, Vector2(x + 1, y + 1), Color.WHITE if not lados.is_empty() else Color(0.82, 0.80, 0.80))
 
 func _desenhar_comandos() -> void:
 	_tela = _cmd

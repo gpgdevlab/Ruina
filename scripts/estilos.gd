@@ -67,10 +67,6 @@ const LISTA := {
 		"cadeias": {"jab": ["jab", "soco_baixo", "direto"], "soco_baixo": ["jab", "direto", "gancho"], "chute": ["direto", "rasteira"], "direto": ["chute_alto"]},
 		"levanta": {"golpe": "chute_alto", "min": 2}, "ponta": 1.15, "guarda": 1.15, "arranque": 0.95, "cancela": ["direto"],
 		"cpu": {"pesos": {"jab": 1.3, "soco_baixo": 1.0, "direto": 1.8, "chute": 0.9, "chute_alto": 0.7, "rasteira": 1.1}, "agarra": 0.6, "pulo": 0.7, "recuo": 1.5}},
-	"barro": {"nome": "MÃO DE BARRO", "resumo": "ENTRA BAIXO, GRUDA E DÁ CABEÇADA",
-		"cadeias": {"jab": ["jab", "direto", "soco_baixo"], "soco_baixo": ["direto", "rasteira", "gancho"], "chute": ["direto"], "direto": ["gancho"]},
-		"levanta": {"golpe": "direto", "min": 3}, "couraca": ["direto"], "agarra": {"dist": 6.0, "dano": 1.12}, "passo": 1, "arranque": 1.05, "guarda": 1.1, "cancela": ["direto"],
-		"cpu": {"pesos": {"jab": 1.4, "soco_baixo": 1.1, "direto": 1.7, "chute": 0.8, "chute_alto": 0.8, "rasteira": 0.9}, "agarra": 1.5, "pulo": 0.7, "recuo": 0.8}},
 	"kali": {"nome": "KALI", "resumo": "CORTA, GRUDA E CONTINUA",
 		"cadeias": {"jab": ["jab", "soco_baixo", "chute", "direto"], "soco_baixo": ["jab", "chute", "direto", "gancho"], "chute": ["direto"], "direto": ["rasteira"]},
 		"na_defesa": true, "passo": 1, "arranque": 1.1,
@@ -95,7 +91,6 @@ const DE := {
 	"KOBAR": "lanca",
 	"ILVAR": "arco",
 	"ZAHRAK": "corrente",
-	"ORLO": "barro",
 }
 
 ## as sequências ficaram maiores: menos dano por golpe mantém o round em uns 40 s
@@ -117,7 +112,6 @@ const AJUSTE := {
 	"NYRA": [0.952, 1.051],
 	"ODRANE": [1.102, 0.907],
 	"OGRUM": [1.145, 0.873],
-	"ORLO": [0.885, 1.130],
 	"QUILLON": [1.018, 0.983],
 	"ROMA": [1.123, 0.890],
 	"SAEL": [0.931, 1.075],

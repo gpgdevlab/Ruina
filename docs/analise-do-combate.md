@@ -112,7 +112,6 @@ Margem de cada porcentagem: uns 7 pontos. Só estes três foram medidos de novo,
 | **Lança** (novo) | Kobar | Alcance longo, passo junto com o golpe e o arranque mais longo; dano baixo |
 | **Arco-lâmina** (novo) | Ilvar | Corta com as duas pontas, recua meio passo e deixa golpe armado para depois |
 | **Corrente e lâmina** (novo) | Zahrak | Lâmina curta de perto, balde na corrente de longe; pega na ponta e gasta mais a guarda |
-| **Mão de barro** (novo) | Orlo | Bate avançando, a cabeçada atravessa um golpe fraco e o agarrão pega um pouco mais longe |
 
 ### Chefes da história
 
