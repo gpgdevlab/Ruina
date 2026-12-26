@@ -31,6 +31,8 @@ var _linhas_chao: Array = []  # {no, x0, f}
 var _chao_h := 0
 var _chao_quadro := -1
 var _anims: Array = []        # {no, n, fps, fase}
+const GAVETA_T := 2.2
+var _gavetas: Array = []      # {no, it, luz, t}: t = quanto falta para fechar
 var _runas_arco: Array = []   # {no, glifo, i}
 var _olhos: Array = []
 var _frags: Array = []        # {it, fase}
@@ -60,6 +62,10 @@ const POVO_PARA := 1
 const POVO_VE := 2
 const POVO_VIBRA := 3
 var mare: MarePalco = null    # água que sobe pela areia (chave opcional "mare")
+var espelho: EspelhoPalco = null   # gelo que reflete a luta com atraso (chave opcional "espelho")
+var ceu_gira: CeuPalco = null      # estrelas que giram (chave opcional "ceu_gira")
+var _frutas: Array = []       # {it, no, d, a}: planetinhas que rodam num anel (chave opcional "frutas")
+var _corda := 0.0              # as frutas correm depois de um golpe forte
 var _andam: Array = []        # {it, vx, x0, x1}: animados que andam (chave opcional "anda": [vx, x_min, x_max])
 
 func _ready() -> void:
@@ -92,6 +98,13 @@ func luz() -> Color:
 	var c: Array = _lay.get("luz", LUZ_PADRAO.get(dir.trim_suffix("/").get_file(), [255, 255, 255]))
 	return Color8(int(c[0]), int(c[1]), int(c[2]))
 
+## x da câmera na janela do mapa: em volta de "vitrine" (layout.json), se o palco tiver; senão o passeio normal
+func vitrine(x: float) -> float:
+	return roundf(float(_lay["vitrine"]) + x * 0.12) if _lay.has("vitrine") else x
+
+## palco de NHEVAR: o nome de quem apanha perde uma letra (hud.gd)
+func esquece() -> bool: return _lay.get("esquece", false)
+
 func configurar(cam: Camera2D) -> void:
 	camera = cam
 
@@ -102,6 +115,17 @@ func impacto(_ponto: Vector2, dano: float, defendeu: bool) -> void:
 	_tranco = maxf(_tranco, k)
 	_disparar_brilho(); _disparar_brilho()
 	for v in _vida: v.agitar(k)
+	if not defendeu and dano >= 40.0: _abrir_gavetas(1 + int(k * 2.0))
+	if not _frutas.is_empty() and not defendeu: _corda = maxf(_corda, k * 1.6)
+	if ceu_gira and not defendeu and dano >= 60.0: ceu_gira.girar(k); Som.tocar("palcos/astrolabios_ceu", -5.0, 0.08)
+
+## Arquivo dos Sem-Nome: o golpe sacode os armários e algumas gavetas saltam, com a memória acesa dentro
+func _abrir_gavetas(n: int) -> void:
+	var fechadas := _gavetas.filter(func(g): return g["t"] <= 0.0 and absf((g["it"]["base"] as Vector2).x - (_centro().x - CAM0.x) * float(g["it"]["f"])) < 260.0)
+	if fechadas.is_empty(): return
+	fechadas.shuffle()
+	for g in fechadas.slice(0, n): g["t"] = GAVETA_T + _rnd.randf() * 0.8
+	Som.tocar("palcos/arquivo_gaveta", -4.0, 0.12)
 
 func pulsar_runas(forca: float = 1.5) -> void:
 	_runas = maxf(_runas, clampf(forca * 2.0, 0.0, 3.4))
@@ -156,6 +180,8 @@ func _montar() -> void:
 	_montar_chao()
 	if _lay.has("mare"):
 		mare = MarePalco.new(); add_child(mare); mare.preparar(_lay["mare"], int(_lay["chao"].get("z", -40)) + 1)
+	if _lay.has("espelho") and not Particulas.desligado:
+		espelho = EspelhoPalco.new(); add_child(espelho); espelho.preparar(_lay["espelho"], _tex(_lay["espelho"]["dentro"]), int(_lay["chao"].get("z", -40)) + 1)
 	for a in _lay.get("animados", []):
 		var n := int(a["quadros"])
 		var s := _sprite(_tex(a["tex"]), n)
@@ -166,6 +192,13 @@ func _montar() -> void:
 			_andam.append({"it": ita, "vx": float(an[0]), "x0": float(an[1]), "x1": float(an[2])})
 		_registrar(a["tex"], s)
 	_montar_povo()
+	if _lay.has("ceu_gira"):
+		var cg: Dictionary = _lay["ceu_gira"]; ceu_gira = CeuPalco.new(); ceu_gira.preparar(cg)
+		_item(ceu_gira, _v2(cg["centro"]), float(cg["f"]), float(cg["fy"]), int(cg["z"]))
+	for fr_ in _lay.get("frutas", []):   # {centro, a, b: eixos do anel (x, y, para a câmera), volta: s (negativo = ao contrário)}
+		var s := _sprite(_tex(fr_["tex"]), int(fr_["quadros"])); s.centered = true
+		var itf := _item(s, _v2(fr_["centro"]), float(fr_["f"]), 1.0, int(fr_["z"])); itf["din"] = true
+		_frutas.append({"it": itf, "no": s, "d": fr_, "a": float(fr_["fase"]) * TAU})
 	for pu in _lay.get("pulsos", []):
 		var s := _sprite(_tex(pu["tex"]))
 		var mat := CanvasItemMaterial.new(); mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
@@ -173,6 +206,12 @@ func _montar() -> void:
 		_item(s, _v2(pu["pos"]), float(pu["f"]), float(pu.get("fy", 1.0)), int(pu.get("z", 0)))
 		_pulsos.append({"no": s, "a0": float(pu["a0"]), "a1": float(pu["a1"]), "per": float(pu.get("periodo", 2.0))})
 		_registrar(pu["tex"], s)
+	for g in _lay.get("gavetas", []):   # [tex de 2 quadros: saindo, aberta]
+		var s := _sprite(_tex(g["tex"]), 2); s.visible = false
+		var itg := _item(s, _v2(g["pos"]), float(g["f"]), 1.0, int(g["z"]))
+		var luz_g := _sprite(_tex("clarao_gaveta.png")); luz_g.position = _v2(g["centro"]) - luz_g.texture.get_size() * 0.5
+		var mg := CanvasItemMaterial.new(); mg.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD; luz_g.material = mg; s.add_child(luz_g)
+		_gavetas.append({"no": s, "it": itg, "luz": luz_g, "t": 0.0})
 	var fr: float = float(_lay.get("ruinas_f", 0.5))
 	var t_runa := _tex("runas_arco.png")
 	var i := 0
@@ -350,6 +389,12 @@ func _atualizar(dt: float) -> void:
 		k = clampf(roundf(k * 4.0) / 4.0 + pulso_extra, 0.0, 1.6)
 		(pu["no"] as Sprite2D).modulate.a = lerpf(float(pu["a0"]), float(pu["a1"]), k)
 	pulso_extra = maxf(0.0, pulso_extra - dt * 0.7)
+	for g in _gavetas:
+		if g["t"] <= 0.0: continue
+		g["t"] -= dt
+		var sg: Sprite2D = g["no"]; sg.visible = g["t"] > 0.0
+		sg.frame = 1 if g["t"] > 0.22 else 0
+		(g["luz"] as Sprite2D).modulate.a = clampf(roundf(float(g["t"]) / GAVETA_T * 4.0) / 4.0, 0.0, 1.0)
 	var olho := 2 if (_runas > 1.0 or fmod(_t, 3.7) < 0.25) else (1 if fmod(_t, 3.7) < 2.6 else 0)
 	for o in _olhos:
 		(o as Sprite2D).frame = olho
@@ -385,6 +430,14 @@ func _atualizar(dt: float) -> void:
 		it["extra"] = Vector2(roundf(sin(_t * v["w1"] + v["p1"]) * v["ax"]), roundf(sin(_t * v["w2"] + v["p2"]) * v["ay"]))
 		var ph := fmod(_t * float(v["pisca"]) + float(v["fase"]), 1.0)
 		(it["no"] as Sprite2D).frame = 0 if ph < 0.3 else (1 if ph < 0.42 else (2 if ph < 0.52 else 3))
+	if ceu_gira: ceu_gira.atualizar(dt)
+	_corda = maxf(0.0, _corda - dt * (0.5 + _corda * 0.6))
+	for fr in _frutas:
+		var d: Dictionary = fr["d"]; fr["a"] = fposmod(float(fr["a"]) + dt * TAU / float(d["volta"]) * (1.0 + 5.0 * _corda), TAU)
+		var ca := cos(float(fr["a"])); var sa := sin(float(fr["a"])); var s: Sprite2D = fr["no"]
+		(fr["it"] as Dictionary)["extra"] = Vector2(roundf(float(d["a"][0]) * ca + float(d["b"][0]) * sa), roundf(float(d["a"][1]) * ca + float(d["b"][1]) * sa))
+		s.z_index = int(d["z"]) + (1 if float(d["a"][2]) * ca + float(d["b"][2]) * sa > 0.0 else -1)   # passa por trás da árvore e volta pela frente
+		s.frame = int(_t_anim * 5.0 + float(d["fase"]) * 12.0) % int(d["quadros"])
 	for an in _andam:
 		var ia: Dictionary = an["it"]
 		var lar: float = float(an["x1"]) - float(an["x0"])
@@ -392,6 +445,7 @@ func _atualizar(dt: float) -> void:
 		ia["extra"] = Vector2(roundf(fposmod(bx - float(an["x0"]) + _t_anim * float(an["vx"]), lar) + float(an["x0"]) - bx), 0)
 	if not _povo.is_empty(): _mover_povo(dt)
 	if mare: mare.atualizar(dt, off.x)
+	if espelho: espelho.atualizar(dt, off.x)
 	# paralaxe. Node2D.position não confere se o valor mudou (cada atribuição manda a transformação ao
 	# RenderingServer e avisa os filhos), então só reposiciona o que de fato mudou: com a câmera parada, só os
 	# itens que se mexem sozinhos (vagalumes, fragmentos, brilhos) e as faixas que rolam.

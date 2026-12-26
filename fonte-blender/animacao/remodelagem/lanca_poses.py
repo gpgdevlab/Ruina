@@ -17,7 +17,7 @@ un = lambda v: v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-9); q3 = lamb
 def rots(e, g):
     """giros de g graus (vetor) em volta do eixo e"""
     e = un(np.asarray(e, float)); g = np.radians(np.asarray(g, float)); k = np.array([[0, -e[2], e[1]], [e[2], 0, -e[0]], [-e[1], e[0], 0]]); return np.eye(3) + np.sin(g)[..., None, None] * k + (1 - np.cos(g))[..., None, None] * (k @ k)
-PEGA = {"r": {k: np.array(v) if isinstance(v, list) else v for k, v in CFG["lanca"].items()}, "l": {k: np.array(v) if isinstance(v, list) else v for k, v in CFG["lanca_l"].items()}}; D0 = PEGA["r"]["la"]; PA0 = PEGA["r"]["pa"]
+PEGA = {"r": {k: np.array(v) if isinstance(v, list) else v for k, v in CFG["lanca"].items()}, "l": {k: np.array(v) if isinstance(v, list) else v for k, v in CFG["lanca_l"].items()}}; ME = CFG.get("mestre", "r"); D0 = PEGA[ME]["la"]; PA0 = PEGA[ME]["pa"]      # mestre: a mão que carrega a arma ("l" = lâmina curta na mão de lá; a outra mão fica livre, em "hr")
 TH, PH, PS = np.arange(-180, 180, 12.), np.array([-24., -12, 0, 12, 24]), np.arange(-60, 61, 20.); E3 = np.array([(a, b, e) for a in TH for b in PH for e in PS]); dif = np.abs(E3[:, None, 0] - E3[None, :, 0]); dif = np.minimum(dif, 360 - dif)
 TR = (dif / 22) ** 2 + ((E3[:, None, 1] - E3[None, :, 1]) / 22) ** 2 + ((E3[:, None, 2] - E3[None, :, 2]) / 26) ** 2
 def direcao(sp): a, b = math.radians(sp[0]), math.radians(sp[1]); return W((math.cos(a) * math.cos(b), math.cos(a) * math.sin(b), math.sin(a)))
@@ -46,7 +46,7 @@ def corpo_em(P):
     _, _, H = rig.solve(P); X = np.empty_like(_V)
     for b, k in _I.items(): X[k] = (_V[k] - np.array(rig.H0[b])) @ m3(rig.D[b]).T + np.array(H[b])
     return BVHTree.FromPolygons([tuple(x) for x in X], _F)
-FORA = np.array(eval(OP.get("fora", "(0, -1, 0)")), float); SAIU = {}      # sai para o lado da câmera: a ponta continua onde estava no sprite
+FORA = np.array(eval(OP.get("fora", "(0, -1, 0)" if ME == "r" else "(0, 1, 0)")), float); SAIU = {}      # sai para o lado da câmera: a ponta continua onde estava no sprite
 def livre(T, c, d, de, ate):
     """a menor distância da haste até a pele (negativa = por dentro)"""
     r = 9.
@@ -55,7 +55,7 @@ def livre(T, c, d, de, ate):
     return r
 def afasta(nome, Ps):
     """quanto a haste sai para o lado em cada quadro. Entra e sai aos poucos: o maior desvio da vizinhança, alisado, sem mexer na lâmina para a frente ou para cima"""
-    n = len(Ps); q = np.zeros(n); de, ate = CFG["lanca"]["cabo"] - .02, .72; u = W(FORA)
+    n = len(Ps); q = np.zeros(n); de, ate = CFG["lanca"]["cabo"] - .02, .72 if ME == "r" else CFG["lanca"]["ponta"] + .02; u = W(FORA)
     for k, P in enumerate(Ps):
         T = corpo_em(P); d = direcao(P["sp"]); c = W(P["pel"]) + W(P["c"])
         while q[k] < .32 and livre(T, c + u * q[k], d, de, ate) < FOLGA: q[k] += .01
@@ -81,7 +81,7 @@ def faz(nome):
     for P in Ps: _, _, H = rig.solve(P); HH.append({k: np.array(v) for k, v in H.items()})
     esc = {}
     for l in "rl":
-        C = [lado(P, l, H["upperarm_" + l], H) for P, H in zip(Ps, HH)]; Q = np.array([c["custo"] for c in C]) * (np.array([1. if l == "r" else max(.02, P["two"]) for P in Ps])[:, None])
+        C = [lado(P, l, H["upperarm_" + l], H) for P, H in zip(Ps, HH)]; Q = np.array([c["custo"] for c in C]) * (np.array([1. if l == ME else max(.02, P["two"]) for P in Ps])[:, None])
         for k in (0, n - 1):
             for gu in ("idle", "crouch"):
                 if (gu, l) in GUARDA and igual(Ps[k], GUARDA[gu][0]): Q[k] = Q[k] + TR[GUARDA[(gu, l)]] * 8
@@ -99,7 +99,7 @@ def faz(nome):
     for k, P in enumerate(Ps):
         two = P["two"]; P = dict(P); alvo = {}
         for l in "rl":
-            C, cam = esc[l]; c, j = C[k], cam[k]; w = 1. if l == "r" else two; hw = np.array([-c["W"][j][1], c["W"][j][0], c["W"][j][2]]); po = c["E"][j] - .5 * (c["S"] + c["W"][j]); po = np.array([-po[1], po[0], po[2]]) / (np.linalg.norm(po) + 1e-9)
+            C, cam = esc[l]; c, j = C[k], cam[k]; w = 1. if l == ME else two; hw = np.array([-c["W"][j][1], c["W"][j][0], c["W"][j][2]]); po = c["E"][j] - .5 * (c["S"] + c["W"][j]); po = np.array([-po[1], po[0], po[2]]) / (np.linalg.norm(po) + 1e-9)
             P["h" + l] = tuple(hw * w + np.array(P["h" + l]) * (1 - w)); P["e" + l] = tuple(po * w + np.array(P["e" + l]) * (1 - w)); alvo[l] = (c["R"][j], w)
             if w > .5: av.append((c["falta"][j] * 100, c["b"][j], abs(c["tau"][j]), l, k))
         basis, loc, H = rig.solve(P); Dw = rig.D
@@ -109,9 +109,9 @@ def faz(nome):
             basis[a] = rig.R0[a].inverted() @ Dw["upperarm_" + l].inverted() @ Da @ rig.R0[a]; basis[m] = rig.R0[m].inverted() @ Da.inverted() @ Dh @ rig.R0[m]; Dw[m] = Dh
         T[k] = np.array(H["pelvis"] - rig.H0["pelvis"])
         for i, b in enumerate(BASE): L[k, i, :3, :3] = m3(basis[b])
-        Gh = np.eye(4); Gh[:3, :3] = m3(Dw["hand_r"]) @ O0["hand_r"][:3, :3]; Gh[:3, 3] = np.array(H["hand_r"]); d = direcao(P["sp"]); c = W(P["pel"]) + W(P["c"]); v = np.cross(D0, d); cs = float(D0 @ d); kx = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); R1 = np.eye(3) + kx + kx @ kx / max(1e-6, 1 + cs)
+        Gh = np.eye(4); Gh[:3, :3] = m3(Dw["hand_" + ME]) @ O0["hand_" + ME][:3, :3]; Gh[:3, 3] = np.array(H["hand_" + ME]); d = direcao(P["sp"]); c = W(P["pel"]) + W(P["c"]); v = np.cross(D0, d); cs = float(D0 @ d); kx = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); R1 = np.eye(3) + kx + kx @ kx / max(1e-6, 1 + cs)
         pr = R1 @ PA0; alvo_ = np.array([0, 0, 1.]) if abs(d[2]) < .9 else np.array([0, -1., 0]); alvo_ = un(alvo_ - d * (alvo_ @ d)); R1 = rots(d, math.degrees(math.atan2(np.cross(pr, alvo_) @ d, pr @ alvo_)) + 90. + P.get("rl", 0.)) @ R1      # a lâmina mostra sempre a mesma face
-        Gl = np.eye(4); Gl[:3, :3] = R1 @ R0L[:3, :3]; Gl[:3, 3] = c; e = ESC["hand_r"]; E_ = np.diag([e, e, e, 1.]); X = np.linalg.inv(Gh @ E_ @ np.linalg.inv(O0["hand_r"]) @ R0L) @ Gl; X[:3, :3] *= e; L[k, -1] = X
+        Gl = np.eye(4); Gl[:3, :3] = R1 @ R0L[:3, :3]; Gl[:3, 3] = c; e = ESC["hand_" + ME]; E_ = np.diag([e, e, e, 1.]); X = np.linalg.inv(Gh @ E_ @ np.linalg.inv(O0["hand_" + ME]) @ R0L) @ Gl; X[:3, :3] *= e; L[k, -1] = X
         pal.append(({b: np.array(H[b]) for b in H}, c + d * CFG["lanca"]["cabo"], c + d * CFG["lanca"]["ponta"]))
     SAI[nome + "|L"], SAI[nome + "|T"] = L, T; FOLHA[nome] = pal; w = max(av) if av else (0, 0, 0, "", 0); b = max(av, key=lambda x: x[1]); print("LANCA %-14s %2d quadros | mão longe %.1f cm (%s%d) | punho dobra %.0f (%s%d) | ponta: %s" % (nome, n, w[0], w[3], w[4], b[1], b[3], b[4], " ".join("%.2f,%.2f" % (-p[2][1], p[2][2]) for p in pal[:: max(1, n // 7)])))
 for a in ["idle", "crouch"] + [x for x in M if x not in ("idle", "crouch")]:

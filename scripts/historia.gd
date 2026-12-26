@@ -128,18 +128,18 @@ func _montar_pre_luta() -> void:
 			paginas.append({"tipo": "narra", "titulo": "O REI SEM COROA", "texto": d, "tom": tom})
 		cab = "LUTA FINAL"
 		paginas.append({"tipo": "fala", "quem": op, "texto": s.get("fala", ""), "esq": j, "dir": op, "titulo": cab, "tom": tom})
+		if s.get("motivo", "") != "": paginas.append({"tipo": "fala", "quem": op, "texto": s["motivo"], "esq": j, "dir": op, "titulo": cab, "tom": tom})
 		var para: String = s.get("para", {}).get(j, "")
 		if para != "": paginas.append({"tipo": "fala", "quem": op, "texto": para, "esq": j, "dir": op, "titulo": cab, "tom": tom})
 		var resp: String = MH.dados_lutador(j).get("resposta_ao_rei", "")
 		if resp != "": paginas.append({"tipo": "fala", "quem": j, "texto": resp, "esq": j, "dir": op, "titulo": cab, "tom": tom})
 		return
-	var riv := MH.rivalidade(j, op)
-	if riv.size() == 4:
-		paginas.append({"tipo": "fala", "quem": riv[0], "texto": riv[1], "esq": j, "dir": op, "titulo": cab})
-		paginas.append({"tipo": "fala", "quem": riv[2], "texto": riv[3], "esq": j, "dir": op, "titulo": cab})
-	else:
-		paginas.append({"tipo": "fala", "quem": op, "texto": MH.dados_lutador(op).get("provocacao", "..."),
-			"esq": j, "dir": op, "titulo": cab})
+	var onde := MH.parada()   # chegada no mundo: um sinal do Eco de lá, sem explicar
+	if onde.get("sinal", "") != "":
+		paginas.append({"tipo": "narra", "titulo": onde["mundo"], "sub": Cenarios.nome(onde["palco"]), "texto": onde["sinal"]})
+	var tom2 := Color(0.34, 0.28, 0.48); cab = "%s  ·  %s" % [cab, _nome(op)]   # quem ele é e a fala dele; a resposta fica para a luta
+	for d in MH.dados_lutador(op).get("encontro", []): paginas.append({"tipo": "narra", "titulo": _nome(op), "sub": _titulo_de(op).to_upper(), "texto": d, "tom": tom2})
+	paginas.append({"tipo": "fala", "quem": op, "texto": MH.dados_lutador(op).get("provocacao", "..."), "esq": j, "dir": op, "titulo": cab, "tom": tom2})
 
 func _montar_final() -> void:
 	var j := MH.jogador
@@ -277,7 +277,7 @@ func _cabecalho(y: int, s: String, rei := false) -> void:
 
 ## cor de quem aparece: o jogador é o pôr do sol, os rivais são o cristal e o Rei é o roxo escuro
 func _cor(id: String) -> Color:
-	if id == MH.CHEFE: return CZ.ROXO
+	if id == MH.CHEFE or id in MH.secundarios(): return CZ.ROXO
 	return CZ.SOL if id == MH.jogador else CZ.CRISTAL
 
 ## id da roupa que ele veste nesta história (a mesma da luta)
@@ -369,7 +369,7 @@ func _escada() -> void:
 		var atual := i == MH.luta
 		var oculto := id == MH.CHEFE and i > MH.luta
 		if atual: _r(x - 2, y - 2, cel + 4, cel + 4, CZ.AMA if fmod(t, 0.5) < 0.33 else CZ.OSSO)
-		_r(x, y, cel, cel, (CZ.ROXO if id == MH.CHEFE else CZ.CRISTAL) if atual or oculto else CZ.TINTA2)
+		_r(x, y, cel, cel, (_cor(id) if id != MH.jogador else CZ.CRISTAL) if atual or oculto else CZ.TINTA2)
 		var mod := Color.WHITE
 		if i < MH.luta: mod = Color(0.4, 0.38, 0.38)
 		elif i > MH.luta: mod = Color(0.75, 0.72, 0.72)

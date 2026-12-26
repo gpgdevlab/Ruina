@@ -91,7 +91,7 @@ def ruina(d, p, lon, lat, r):
     t[(r.valor(p * 46 + 9) > 0.87) & (borda > 0.05)] = 12                    # janelas acesas
     t[borda < 0.075] = 5                                                    # a beirada quebrada de cada placa
     vazio = (borda < 0.042) | (sorte[ids] < 0.17)
-    for k in ("santuario", "jardins", "campanario", "vidraria"): vazio &= dist(p, *onde(d, k)) > 9
+    for k in ("santuario", "jardins", "campanario", "vidraria", "arquivo"): vazio &= dist(p, *onde(d, k)) > 9
     vazio |= dist(q, *onde(d, "coracao")) < 23                              # o rombo por onde se vê o cristal
     t[vazio] = 0; t[(dist(p, *onde(d, "jardins")) < 12) & ~vazio & (t != 5)] = 2; t[(dist(p, *onde(d, "vidraria")) < 5) & ~vazio] = 12
     return t, alt * 1.3, np.where(r.fbm(p + 80, 7, 3) > 0.685, 1.0, 0.0)
@@ -103,6 +103,7 @@ def ossara(d, p, lon, lat, r):
     mar = dist(p, *onde(d, "dunas")) + (r.fbm(p + 5, 5) - 0.5) * 50; t[mar < 27] = 4; t[(mar >= 27) & (mar < 30)] = 5    # o fundo do mar que secou
     t[(mar < 27) & (r.crista(p + 3, 9, 2) > 0.90)] = 5; alt = np.where(mar < 27, rel * 0.5, alt)
     s = dist(p, *onde(d, "salao")); t[(s > 6) & (s < 7.6)] = 3; t[s < 2.2] = 12
+    v = dist(p, *onde(d, "marpedra")) + (r.fbm(p + 9, 6) - 0.5) * 10; on = np.sin(lat * 60 + 5 * r.fbm(p + 2, 5)); t[v < 15] = 4; t[(v < 14) & (on > 0.35)] = 5; alt = np.where(v < 14, rel * 0.5 + on * 0.07, alt)      # as ondas de pedra
     return t, alt, (espiral(p, *onde(d, "tempestade"), 1.15, 30) > 0.34) * 1.0
 
 
@@ -134,7 +135,8 @@ def nocthera(d, p, lon, lat, r):
     t = np.where(rel > 0.49, 2, 1); t[cr > 0.80] = 3; t[(cr > 0.86) & (rel > 0.46)] = 2; t[(rel < 0.40)] = 4
     s = dist(p, *onde(d, "cidadela")); luz = r.valor(p * 44); t[(s < 13) & (luz > 0.80)] = 12; t[s < 2.4] = 12; t[(luz > 0.93) & (rel > 0.5)] = 12
     a = dist(p, *onde(d, "invertido")) + (r.fbm(p + 4, 6) - 0.5) * 16; t[a < 16] = 5; t[a < 11] = 6; t[(a < 24) & (r.crista(p + 1, 5, 2) > 0.90)] = 5   # o abismo
-    return t, alt, np.where((r.fbm((p + 12) * np.array([1, 1.7, 1])[:, None, None], 2.6) > 0.585) & (s > 9) & (a > 14), 1.0, 0.0)
+    g = dist(p, *onde(d, "lago")) + (r.fbm(p + 6, 6) - 0.5) * 9; t[g < 13] = 2; t[g < 11] = 4; t[(g < 10) & (r.crista(p + 8, 9, 2) > 0.86)] = 2; alt = np.where(g < 11, 0.9, alt)      # o lago liso, com as rachaduras
+    return t, alt, np.where((r.fbm((p + 12) * np.array([1, 1.7, 1])[:, None, None], 2.6) > 0.585) & (s > 9) & (a > 14) & (g > 14), 1.0, 0.0)
 
 
 def aureon(d, p, lon, lat, r):
@@ -144,6 +146,7 @@ def aureon(d, p, lon, lat, r):
     o = dist(p, *onde(d, "olimpo")) + (r.fbm(p + 4, 7) - 0.5) * 14; t[o < 13] = 5; t[(o < 13) & (r.crista(p + 2, 7, 3) > 0.76)] = 6; alt = np.where(o < 13, alt + r.crista(p + 2, 7, 3), alt)
     s = dist(p, *onde(d, "orbe")); t[(s > 5) & (s < 6.6)] = 12; t[s < 2] = 12
     f_ = dist(p, *onde(d, "feira")); t[(f_ < 13) & (r.valor(p * 40 + 5) > 0.80)] = 12; t[f_ < 2] = 12                                              # as lanternas da feira
+    j_ = dist(p, *onde(d, "astrolabios")) + (r.fbm(p + 6, 8) - 0.5) * 6; t[j_ < 9] = 7; t[(j_ < 8) & (r.valor(p * 34 + 3) > 0.84)] = 12; t[j_ < 1.6] = 12           # o jardim, com as árvores de latão
     return t, alt, np.where((np.sin(lat * 9 + r.fbm(p + 2, 2.5) * 7) * 0.13 + r.fbm((p + 40) * np.array([1, 2.6, 1])[:, None, None], 3) > 0.605) & (o > 12) & (s > 8), 1.0, 0.0)
 
 
@@ -174,7 +177,7 @@ CORES = {
                  12: "1a9a5c 26b468 38cc76 54e088 7ceea0 a8f8bc d0ffd8 ffffff", 15: "121230 20224a 323664 4a507e 687098 8a92b0 b0b8cc d8dee8"},
     "aureon": {1: "30203e 5a4056 886a70 b09688 d0bca2 e8dabe f8eed8 ffffff", 2: "3a1c3c 6a3a50 9a6064 c08a7a dcb296 eed2b6 f9e8d4 fffaf0",
                3: "382438 604248 8c6a54 b4925e d0b276 e6ce98 f5e6c0 fffbe8", 4: "2e1430 5a2c30 8c4e2c b67630 d8a040 eec45e fae08c fff6c8",
-               5: "242848 40486e 646e92 8e98b2 b4bccc d4d8de ecece8 ffffff", 6: "4a5690 7484b4 a0b0d0 c6d2e4 e0e8f0 f2f6f8 ffffff ffffff",
+               5: "242848 40486e 646e92 8e98b2 b4bccc d4d8de ecece8 ffffff", 6: "4a5690 7484b4 a0b0d0 c6d2e4 e0e8f0 f2f6f8 ffffff ffffff", 7: "10283a 1a4048 285c54 3e7c60 64a070 94c088 c8dca4 f0f0cc",
                12: "d88a28 e6a034 f0b444 f8c85c fcda7c fee8a4 fff4cc ffffff", 15: "5a4878 8a7098 b498ae d6bcc0 ecd8d0 f8ece2 fffaf4 ffffff"},
 }
 

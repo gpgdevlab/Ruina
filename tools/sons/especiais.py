@@ -564,6 +564,104 @@ def _(r): return [(vento(r, .22, 600, 3600, 1000, 1.4, .3, .16, .6), 1), (lamina
 @e("kobar/kobar_dobra_acerta", -11.5)
 def _(r): return [(soco(r, 1, .9), .9), (lamina(r, .6, 2700, .4), .5), (madeira(r, 240, .6), .5), (boom(r, 0, .8), .55)]
 
+# ILVAR: corda, pena e o som ao contrário. O que ele deixa para trás volta de trás para a frente.
+def _ontem(r, d=.4, s=0): return dura(norma(inverte(arpejo(r, (86 + s, 81 + s, 74 + s), .05, 9, .8))), d, .06)
+@e("ilvar/ilvar_flecha", -18)
+def _(r): return [(norma(grav("real:coisas/corda_mao_1.wav", 3, d=.4)), .7), (rangido(r, .3, 90, 1.3), .5, .05), (_ontem(r, .4), .3)]
+@e("ilvar/ilvar_flecha_solta", -13.5)
+def _(r): return [(tapa(r, 420, .05), .7), (norma(grav("real:coisas/corda_zune.wav", 2, d=.35)), .6), (vento(r, .3, 900, 4200, 1200, 1.5, .2, .1, .6), .9, .01)]
+@e("ilvar/ilvar_flecha_para", -17)
+def _(r): return [(inverte(vento(r, .22, 1200, 3800, 700, 1.5, .2)), .6), (nota(r, 86, 93, instr=9, d=.9), .6, .16), (soma(*[(tapa(r, 1900, .015), 1 - i * .25, i * .11) for i in range(3)]), .4, .2)]
+@e("ilvar/ilvar_flecha_volta", -14.5)
+def _(r): return [(_ontem(r, .22, 5), .6), (vento(r, .32, 1000, 4800, 1400, 1.6, .2, .1, .6), 1, .05), (lamina(r, .3, 3900, .2), .25, .06)]
+@e("ilvar/ilvar_flecha_acerta", -12.5)
+def _(r): return [(soco(r, .65, .8), .9), (lamina(r, .35, 3300, .25), .4), (nota(r, 74, 81, instr=9, d=.7), .45), (boom(r, 4, .5), .3)]
+@e("ilvar/ilvar_flecha_fim", -20)
+def _(r): return [(tilinta(r, .35, 2300), .5), (sombra(r, .3, .2, 1200), .3)]
+@e("ilvar/ilvar_eco", -18)
+def _(r): return [(vento(r, .3, 300, 1300, 500, 1, .3), .6), (_ontem(r, .32, -5), .5)]
+@e("ilvar/ilvar_eco_solta", -14)
+def _(r): return [(_ontem(r, .3, -12), .6), (sussurro(r, .4), .5, .1), (nota(r, 62, 69, 74, instr=9, d=1.1), .6, .22), (sombra(r, .4, .1, 900), .4, .2)]
+@e("ilvar/ilvar_eco_acerta", -13.5)
+def _(r): return [(soco(r, .5, .6), .8), (lamina(r, .3, 3000, .2), .35), (inverte(lamina(r, .25, 3000, .2)), .3, .08), (nota(r, 74, instr=9, d=.6), .4)]
+
+# ZAHRAK: corrente, balde de bronze e água funda.
+@e("zahrak/zahrak_poco", -18)
+def _(r): return [(corrente(r, .35, 36, 2100), .6), (vento(r, .4, 260, 1700, 500, 1, .35), .6)]
+@e("zahrak/zahrak_poco_bate", -12.5)
+def _(r): return [(metal(r, 185, .6, .8), .6), (baque(r, 120, 40, .3, .4, 2), .9), (madeira(r, 150, .4), .4), (corrente(r, .3, 40, 1900), .35, .04)]
+@e("zahrak/zahrak_poco_abre", -16)
+def _(r): return [(pedra(r, .5, .5, .5), .6), (areia(r, .5, .2, .2, 1500), .6), (bolhas(r, .5, 9, 160, 520), .6, .15)]
+@e("zahrak/zahrak_poco_aviso", -14.5)
+def _(r): return [(bolhas(r, .3, 14, 200, 900), .9), (sobe(r, .24, -8), .4), (baque(r, 90, 50, .1, .2), .4)]          # a água sobe: dá para ouvir antes de ver
+@e("zahrak/zahrak_poco_sobe", -11.5)
+def _(r): return [(respingo(r), 1), (agua(r, .7), .7), (vento(r, .5, 300, 2600, 700, 1, .15, .1, .7), .7), (boom(r, -3, .9), .7)]
+@e("zahrak/zahrak_poco_acerta", -13)
+def _(r): return [(soco(r, .8, .6), .8), (respingo(r), .7), (baque(r, 140, 50, .2, .3), .5)]
+@e("zahrak/zahrak_poco_fim", -21)
+def _(r): return [(areia(r, .5, .2, .2, 1200), .7), (bolhas(r, .4, 6, 140, 400), .5)]
+@e("zahrak/zahrak_roda", -17)
+def _(r): return [(corrente(r, .4, 60, 2400), .8), (vento(r, .3, 300, 1600, 600, 1, .3), .6)]
+for _n in ("solta", "volta"): e(f"zahrak/zahrak_roda_{_n}", -15)(lambda r, n=_n: [(vento(r, .4, 260, 1500 if n == "solta" else 1800, 320, 1.1, .5, .22, .8), 1), (corrente(r, .4, 48, 2200), .55), (respingo(r), .12, .1)])
+# na roupa Poço Seco sobe areia em vez de água
+@e("zahrak/zahrak_poco_abre_seco", -16)
+def _(r): return [(pedra(r, .6, .8, .6), .7), (areia(r, .6, .25, .25, 1300), .8)]
+@e("zahrak/zahrak_poco_aviso_seco", -14.5)
+def _(r): return [(areia(r, .3, .22, .16, 1700), .9), (sobe(r, .24, -10), .35), (baque(r, 80, 45, .1, .2), .5)]
+@e("zahrak/zahrak_poco_sobe_seco", -11.5)
+def _(r): return [(areia(r, .8, .12, .3, 2600), 1), (vento(r, .6, 220, 1900, 500, 1, .15, .1, .8), .8), (pedra(r, .4, .9, .6), .5, .05), (boom(r, -4, .9), .75)]
+@e("zahrak/zahrak_poco_fim_seco", -21)
+def _(r): return [(areia(r, .7, .15, .3, 1000), .9)]
+@e("zahrak/zahrak_roda_volta_seco", -15)
+def _(r): return [(vento(r, .4, 260, 1700, 320, 1.1, .5, .22, .8), .9), (corrente(r, .4, 38, 1500), .7), (areia(r, .35, .2, .16, 2800), .3, .08)]
+@e("zahrak/zahrak_roda_acerta", -12.5)
+def _(r): return [(metal(r, 240, .4, .8), .55), (soco(r, .8, .8), .9), (corrente(r, .25, 50, 2300), .4), (respingo(r), .25)]
+@e("zahrak/zahrak_roda_quebra", -14)
+def _(r): return [(metal(r, 520, .5, .9), .7), (lamina(r, .3, 3000, .2), .4), (corrente(r, .2, 60, 2600), .4)]
+
+# ASTER: ponta de lâmina no mapa, anéis de latão que estalam e o ar passando depressa.
+def _estala(r, n, passo, f=2300): return soma(*[(tapa(r, f * (1 + .05 * i), .012), 1 - .4 * i / n, i * passo) for i in range(n)])
+@e("aster/aster_rota", -17)
+def _(r): return [(raspa(r, .34, 1500, 4200, 2.2), .7), (lamina(r, .4, 4300, .3), .25), (_estala(r, 6, .055), .4)]          # a ponta risca o ar e os anéis correm junto
+@e("aster/aster_rota_passa", -13)
+def _(r): return [(vento(r, .3, 500, 4400, 900, 1.3, .35, .14, .7), 1), (lamina(r, .5, 3700, .35), .4, .03), (raspa(r, .2, 3800, 1200, 1.6), .4), (tilinta(r, .5, 1396.9), .2, .16)]
+@e("aster/aster_rota_acerta", -12)
+def _(r): return [(soco(r, .75, .9), .9), (lamina(r, .55, 3000, .4), .55), (lamina(r, .35, 4600, .2), .3, .03), (boom(r, 2, .7), .4)]
+@e("aster/aster_ponto", -18)
+def _(r): return [(lamina(r, .3, 3600, .2), .4), (vento(r, .3, 400, 1900, 600, 1, .3), .6)]
+@e("aster/aster_ponto_abre", -14.5)
+def _(r): return [(metal(r, 460, .7, .5), .5), (pedra(r, .3, .4, .4), .5), (_estala(r, 5, .04, 1700), .5, .05), (nota(r, 69, 76, instr=11, d=1.0), .5, .18)]      # finca, o ponteiro acha o norte e trava
+@e("aster/aster_ponto_volta", -13.5)
+def _(r): return [(inverte(nota(r, 69, 76, instr=11, d=.35)), .5), (vento(r, .3, 700, 4600, 800, 1.4, .3, .12, .7), 1), (_estala(r, 5, .03, 2600), .35)]
+@e("aster/aster_ponto_corta", -14)
+def _(r): return [(lamina(r, .5, 3300, .35), .55), (lamina(r, .4, 4400, .25), .35, .05), (vento(r, .3, 500, 2600, 700, 1.1, .3, .16, .7), .8), (metal(r, 460, .5, .4), .25, .02)]
+@e("aster/aster_ponto_acerta", -12.5)
+def _(r): return [(soco(r, .7, .85), .9), (lamina(r, .45, 3200, .3), .5), (tilinta(r, .4, 1396.9), .25)]
+@e("aster/aster_ponto_fim", -20)
+def _(r): return [(_estala(r, 4, .09, 1500), .5), (sombra(r, .35, .2, 900), .35)]
+
+# TILDE: pincel molhado, tinta que pinga, papel esticado. O corte é seco: um risco de tinta que virou lâmina.
+@e("tilde/tilde_traco", -18)
+def _(r): return [(norma(grav("kit:foley/foley-fabric-slide", -1)), .5), (gota(r, 700), .4, .05), (vento(r, .3, 400, 1500, 600, 1, .4), .4)]
+@e("tilde/tilde_traco_solta", -14)
+def _(r): return [(pincel(r, .4, 1600), 1), (respingo(r, .5, .4, 1500), .35, .05), (soma(*[(gota(r, r.uniform(600, 1300)), .5 - .1 * i, .34 + i * .13) for i in range(4)]), .4)]      # a pincelada, e a tinta que fica pingando
+@e("tilde/tilde_traco_corta", -11.5)
+def _(r): return [(lamina(r, .6, 2600, .4), .6), (vento(r, .28, 700, 5200, 900, 1.5, .2, .1, .8), 1), (pincel(r, .22, 3200), .5), (baque(r, 140, 55, .14, .25), .5), (respingo(r, .6, .7, 1700), .45, .06)]
+@e("tilde/tilde_traco_acerta", -12)
+def _(r): return [(soco(r, .8, .8), .9), (lamina(r, .4, 2900, .3), .5), (respingo(r, .5, .7), .4, .02)]
+@e("tilde/tilde_traco_borra", -17.5)
+def _(r): return [(respingo(r, .6, .5, 1100), .8), (soma(*[(gota(r, 900 * .8 ** i), .6 - .1 * i, .05 + i * .06) for i in range(4)]), .5)]      # a forma se desmancha e escorre
+@e("tilde/tilde_marca", -18)
+def _(r): return [(norma(grav("kit:foley/foley-fabric-slide", 1)), .5), (vento(r, .24, 500, 2200, 800, 1, .4), .5)]
+@e("tilde/tilde_marca_acerta", -13.5)
+def _(r): return [(soco(r, .35, .7), .7), (pincel(r, .12, 2100), .7), (pincel(r, .11, 2500), .7, .11), (pincel(r, .2, 1800), .85, .22), (gota(r, 1000), .3, .42)]      # três riscos, como quem assina depressa
+@e("tilde/tilde_marca_aprende", -17)
+def _(r): return [(pincel(r, .16, 2400), .8), (nota(r, 81, 86, instr=106, d=.4), .35, .03)]      # a marca muda de desenho
+@e("tilde/tilde_marca_seca", -16)
+def _(r): return [(inverte(pincel(r, .24, 2000)), .8), (inverte(nota(r, 74, 81, instr=106, d=.24)), .5)]
+@e("tilde/tilde_marca_repete", -12)
+def _(r): return [(pincel(r, .3, 2200), .9), (vento(r, .3, 500, 4200, 800, 1.3, .3, .12, .8), .9), (nota(r, 62, 74, instr=106, d=.6), .35, .02), (respingo(r, .6, .7, 1500), .45, .05), (baque(r, 120, 48, .16, .25), .5, .02)]
+
 # SOLENNAR: o rei no trono de cristal. Órgão e estilhaço.
 @e("solennar/pilar", -15)
 def _(r): return [(_acorde((26, 38, 45, 50, 53), 19, 1.1, 112).mean(1), .8), (sobe(r, .53, -4), .45), (gelo(r, .5, .6), .3)]
@@ -579,4 +677,149 @@ def _monta(alvo, eco, f):
     def g(r):
         L = [tuple(c) if isinstance(c, tuple) else (c,) for c in f(r)]; return bordas(sala(soma(*L), eco[0], eco[1], .6), .001, .04)
     return g
+
+# VIGIA OCO: gaveta de madeira correndo no trilho e papel. Nada de magia: é um arquivo que se mexe.
+@e("vigia/vigia_gavetas", -18)
+def _(r): return [(gaveta(r, .5, 200), .8), (sombra(r, .5, .6, 420), .25)]
+@e("vigia/vigia_gavetas_solta", -15)
+def _(r): return [(voa(r, -3, .45), .7), (madeira(r, 230, .3), .55), (pagina(r, .4), .4, .05)]
+@e("vigia/vigia_gavetas_volta", -14)          # o trilho corre antes de ela voltar: dá para ouvir que vem pelas costas
+def _(r): return [(gaveta(r, .3, 260), .7), (vento(r, .45, 300, 1900, 420, 1, .55, .2, .6), .8, .06), (pagina(r, .4), .3, .1)]
+@e("vigia/vigia_gavetas_acerta", -12.5)
+def _(r): return [(soco(r, .8, .7), .8), (madeira(r, 190, 1), .7), (folhas(r, .4), .35, .04)]
+@e("vigia/vigia_gavetas_fecha", -18)
+def _(r): return [(gaveta(r, .32, 170), .9), (baque(r, 110, 48, .12, .2), .4, .2)]
+@e("vigia/vigia_gavetas_quebra", -14)
+def _(r): return [(madeira(r, 210, 1), .9), (madeira(r, 330, 1), .5, .05), (folhas(r, .7), .5, .06)]
+@e("vigia/vigia_apaga", -18)
+def _(r): return [(norma(sussurro(r, .8, .85)), .5), (pagina(r, .5), .5, .1)]
+@e("vigia/vigia_apaga_solta", -14.5)          # 0,62 s de folhas chegando, cada vez mais perto: é o tempo de sair
+def _(r): return [(soma(*[(pagina(r, .2), .35 + i * .1, i * .075) for i in range(7)]), .9), (puxa(r, .6, -4), .5), (areia(r, .62, .5, .2, 3800), .3)]
+@e("vigia/vigia_apaga_fecha", -11.5)
+def _(r): return [(baque(r, 130, 42, .28, .4, 2), .9), (madeira(r, 150, .3), .5), (pagina(r, .25), .8), (folhas(r, .7), .5, .1)]
+@e("vigia/vigia_apaga_acerta", -13)
+def _(r): return [(soco(r, .9, .6), .8), (folhas(r, .4), .4)]
+@e("vigia/vigia_apaga_some", -15)             # o nome sai da página: cochicho ao contrário que é cortado
+def _(r): return [(inverte(norma(sussurro(r, .7, 1.0))), .8), (tilinta(r, .8, 1500), .2, .55), (inverte(pagina(r, .5)), .5, .1)]
+
+# COLOSSO DE FERRO: chapa grossa, rádio velho e artilharia de longe.
+def _radio(r, d): return banda(ruido(d, r), 900, 3000) * curva(d, (0, 0), (.02, .7), (d * .7, .5), (d, 0)) * (.55 + .45 * np.sign(np.sin(2 * np.pi * 11 * T(d))))
+@e("colosso/colosso_cai", -11.5)              # os rebites estouram e a couraça se solta
+def _(r): return [(metal(r, 88, 1.1), .8), (baque(r, 130, 40, .25, .4, 2), .7), (vapor(r, .7), .5, .05), (metal(r, 210, .5), .4, .09), (metal(r, 160, .6), .4, .17)]
+@e("colosso/colosso_chao", -17)               # chapa batendo no chão do hangar
+def _(r): return [(metal(r, 150, .4), .8), (metal(r, 233, .25), .4, .06), (baque(r, 120, 55, .1, .16), .5)]
+@e("colosso/colosso_fogo", -17)               # pede apoio pela antena
+def _(r): return [(_radio(r, .55), .5), (sonar(r, .8, 620), .35, .1), (servo(r, .4, 80, 170), .4)]
+@e("colosso/colosso_fogo_mira", -18)          # a mira acende e o tiro já vem: assobio que desce em 0,62 s
+def _(r):
+    d = .74; f = curva(d, (0, 1500), (d, 420)); return [(np.sin(fase(f)) * curva(d, (0, 0), (.08, .25), (d * .8, .7), (d, .9)), .32), (vento(r, d, 1700, 900, 400, 2, .8, .3, .4), .6), (tique(r, .8), .5), (tique(r, .8), .5, .16)]
+@e("colosso/colosso_fogo_estoura", -10.5)
+def _(r): return [(baque(r, 105, 30, .4, .6, 2.4), 1), (trovao(r, 1.1, .8), .5), (pedra(r, .7, .8), .4, .06), (fogo(r, .6, .05), .3, .04)]
+@e("colosso/colosso_fogo_acerta", -13)
+def _(r): return [(soco(r, 1, .5), .8), (metal(r, 120, .4), .35)]
+@e("colosso/colosso_placas", -15)             # os punhos fincam e o ímã liga
+def _(r): return [(baque(r, 100, 38, .25, .35, 2), .8), (zumbido(r, .9, 31, .7), .6, .1), (metal(r, 110, .5), .4)]
+@e("colosso/colosso_placas_solta", -18.5)     # a sucata treme no chão antes de subir: é o aviso
+def _(r): return [(soma(*[(metal(r, 210 + 34 * (i % 3), .09), .35 + i * .08, i * .045) for i in range(8)]), .9), (zumbido(r, .45, 36, .5), .35)]
+@e("colosso/colosso_placas_voa", -15)
+def _(r): return [(voa(r, -6, .5), .9), (corrente(r, .4, 26, 1300), .25), (zumbido(r, .5, 38, .5), .3)]
+@e("colosso/colosso_placas_acerta", -12)
+def _(r): return [(soco(r, .9, .6), .8), (metal(r, 140, .6), .6)]
+@e("colosso/colosso_placas_quebra", -15)
+def _(r): return [(metal(r, 190, .4), .8), (metal(r, 270, .3), .5, .05), (metal(r, 160, .3), .45, .12)]
+@e("colosso/colosso_placas_encaixa", -12)     # bate no lugar e trava: três ferrolhos
+def _(r): return [(metal(r, 98, .7), .8), (trava(r, 190), .7, .05), (trava(r, 215), .6, .14), (trava(r, 240), .6, .22), (vapor(r, .4), .35, .24)]
+
+# PEREGRINO IMÓVEL: neve seca, relógio parado e areia de vidro. Quase tudo começa ou acaba num corte: ele não chega, ele já está.
+def _parou(r, d=.3): return norma(soma((tique(r, .8), 1), (inverte(neve(r, d)), .55)))
+@e("peregrino/peregrino_estala", -23)          # cada salto do andar: gelo fino que quebra, sem passo nenhum
+def _(r): return [(gelo(r, .12, .35), .8), (tique(r, 1.0 + .12 * r.random()), .45)]
+@e("peregrino/peregrino_passo", -17)           # a ampulheta vira
+def _(r): return [(madeira(r, 330, .25), .5), (areia(r, .35, .5, .15, 4600), .5), (tique(r, .8), .6), (tique(r, .8), .7, .16)]
+@e("peregrino/peregrino_passo_neve", -16)      # 0,46 s de neve se juntando, cada vez mais perto: é o tempo de sair
+def _(r): return [(soma(*[(neve(r, .12), .3 + i * .13, i * .072) for i in range(6)]), .9), (puxa(r, .46, 2), .45), (tilinta(r, .4, 1900), .16)]
+@e("peregrino/peregrino_passo_chega", -13.5)
+def _(r): return [(gelo(r, .4, 1), .7), (neve(r, .35), .6), (madeira(r, 250, .4), .6), (tique(r, .7), .5)]
+@e("peregrino/peregrino_passo_acerta", -12.5)
+def _(r): return [(soco(r, .7, .7), .8), (madeira(r, 300, .5), .55), (vidro(r, .3, .25), .25)]
+@e("peregrino/peregrino_passos", -16)          # o cajado bate no gelo
+def _(r): return [(madeira(r, 210, .5), .7, .24), (gelo(r, .5, .7), .5, .24), (baque(r, 110, 48, .16, .25), .5, .24), (vento(r, .3, 400, 1500, 700), .3)]
+@e("peregrino/peregrino_passos_solta", -19)
+def _(r): return [(gelo(r, .4, .8), .7), (tilinta(r, .4, 1500), .2)]
+@e("peregrino/peregrino_passos_pisa", -15.5)   # bota pesada na neve funda, com o gelo por baixo
+def _(r): return [(neve(r, .22), .9), (baque(r, 120, 58, .08, .14), .6), (gelo(r, .16, .4), .35, .02)]
+@e("peregrino/peregrino_passos_acerta", -13)
+def _(r): return [(soco(r, .8, .5), .8), (gelo(r, .4, .8), .5), (neve(r, .3), .4)]
+@e("peregrino/peregrino_volta", -11.5)         # tudo o que acabou de acontecer, de trás para a frente, até o relógio dar um tique só
+def _(r):
+    x = soma((soco(r, .8, .6), .7), (neve(r, .25), .6, .2), (madeira(r, 260, .4), .6, .34), (soco(r, .6, .7), .6, .5), (neve(r, .25), .5, .66), (arpejo(r, (86, 81, 77, 74, 69), .09, 9, .9), .5))
+    return [(norma(inverte(x)), .9), (areia(r, .8, .3, .5, 4200), .35), (tique(r, .6), .9, .84)]
+@e("peregrino/peregrino_volta_fim", -14)
+def _(r): return [(gelo(r, .45, 1), .6), (tique(r, .7), .8), (nota(r, 62, 69, instr=14, d=1.0), .35), (neve(r, .3), .4)]
+
+# PORTEIRO CELESTE: fechadura grande, porta de mármore correndo e o ar de um lugar muito aberto do outro lado.
+def _volta_da_chave(r, s=0.0): return norma(soma((trava(r, 210), .8), (metal(r, 640, .1, .5), .4, .03), (trava(r, 170), .9, .11), (baque(r, 120, 60, .07, .12), .6, .12)))
+def _porta(r, d=.5): return norma(soma((baixa(ruido(d, r), 420) * curva(d, (0, 0), (.05, .8), (d * .8, .6), (d, 0)), .9), (pedra(r, .3, .5, d), .4)))
+def _ceu(r, d=.5, s=0): return norma(soma((vento(r, d, 500, 1500, 900, .8, .5, .3, .2), .7), (nota(r, 74 + s, 81 + s, 86 + s, instr=89, d=d), .5)))
+@e("porteiro/porteiro_chave", -16)            # o arco pequeno se abre
+def _(r): return [(_porta(r, .3), .6), (_ceu(r, .5), .4, .08), (metal(r, 520, .25, .4), .2)]
+@e("porteiro/porteiro_chave_solta", -16.5)    # o outro arco, ao lado do rival: o mesmo som um pouco mais agudo, para dar tempo de sair
+def _(r): return [(_porta(r, .26), .5), (_ceu(r, .55, 5), .6, .05), (puxa(r, .4, 4), .35)]
+@e("porteiro/porteiro_chave_fura", -12.5)     # a chave entra aqui, sai lá e dá a volta
+def _(r): return [(lamina(r, .3, 2300, .25), .5), (metal(r, 330, .3, .7), .5), (_volta_da_chave(r), .9, .12)]
+@e("porteiro/porteiro_chave_acerta", -12.5)
+def _(r): return [(soco(r, .8, .7), .8), (metal(r, 290, .4, .8), .5), (trava(r, 180), .4, .05)]
+@e("porteiro/porteiro_arcos", -16)            # a volta no alto
+def _(r): return [(_volta_da_chave(r), .7, .18), (vento(r, .5, 260, 1300, 420, 1, .5, .3, .4), .4)]
+@e("porteiro/porteiro_arcos_solta", -11.5)    # três batidas, uma por arco; duas sobem do chão
+def _(r): return [(baque(r, 130, 44, .22, .35, 2), .9), (metal(r, 210, .5, .7), .4), (_porta(r, .5), .7, .05), (sino(r, 50, 1.6, .5), .35, .12), (sino(r, 57, 1.6, .5), .3, .24)]
+@e("porteiro/porteiro_arcos_passa", -15)      # entra por uma orelha e sai pela outra
+def _(r): x = _ceu(r, .3, 3); return [(norma(inverte(x)), .7), (x, .7, .26), (tilinta(r, .3, 1600), .15, .26)]
+@e("porteiro/porteiro_arcos_quebra", -13)
+def _(r): return [(pedra(r, .8, .9, .9), .8), (trinca(r, .4), .4), (vidro(r, .6, .3), .25, .05), (metal(r, 250, .5, .6), .25, .1)]
+@e("porteiro/porteiro_volta_solta", -14)
+def _(r): return [(norma(inverte(_ceu(r, .16, 7))), .5), (voa(r, 2, .4), .7, .1), (tilinta(r, .3, 1800), .15, .12)]
+@e("porteiro/porteiro_volta_acerta", -13)
+def _(r): return [(soco(r, .7, .7), .8), (sino(r, 69, .6, .4), .3), (tilinta(r, .3, 1500), .2)]
+
+# SERPENTE DO SAL: crosta de sal que racha e, por baixo, o mar que não existe mais: água presa, longe, que só se ouve por um instante.
+def _sal(r, d=.4, g=.7): return norma(soma((trinca(r, d * .8), .7), (areia(r, d, .25, .16, 5200), .55), (pedra(r, .3, g, d), .4)))
+def _mar(r, d=.9): return norma(soma((baixa(agua(r, d), 1500), .7), (baixa(ruido(d, r), 380) * sino_env(d, d * .45, d * .24), .8)))
+@e("serpente/serpente_costura", -15.5)          # ergue a cabeça e o sal estala por baixo dela
+def _(r): return [(vento(r, .5, 260, 1200, 500, 1, .6, .25, .4), .45), (_sal(r, .3, .5), .5, .2), (_sal(r, .45, .9), .9, .34), (_mar(r, .7), .6, .38)]
+@e("serpente/serpente_costura_salta", -13)      # um arco: rompe a crosta, o corpo corre raspando placa em placa, e entra de novo
+def _(r): return [(_sal(r, .3, .9), .9), (baque(r, 120, 46, .16, .25), .7), (respingo(r, .5, .6), .5, .04), (soma(*[(tapa(r, 700 + 60 * i, .02), .5, i * .045) for i in range(9)]), .35, .08), (_mar(r, .6), .35, .1)]
+@e("serpente/serpente_costura_sai", -14)
+def _(r): return [(_sal(r, .5, 1), .9), (respingo(r, .6, .7), .45, .03), (vento(r, .4, 400, 1500, 600), .3)]
+@e("serpente/serpente_costura_acerta", -12.5)
+def _(r): return [(soco(r, .9, .6), .8), (_sal(r, .4, .8), .6), (respingo(r, .4, .5), .3, .02)]
+@e("serpente/serpente_onda", -17)               # recua, igual à maré antes da onda
+def _(r): return [(norma(inverte(_mar(r, .55))), .8), (areia(r, .5, .3, .2, 3800), .35)]
+@e("serpente/serpente_onda_solta", -11.5)       # o peito bate no chão e o mar volta por um segundo
+def _(r): return [(baque(r, 105, 36, .26, .45, 1.8), 1), (_sal(r, .5, 1), .6), (_mar(r, 1.3), .9, .04), (respingo(r, .9, .8), .4, .12)]
+@e("serpente/serpente_onda_pedra", -14.5)       # a água para no meio da queda: tudo racha e cala
+def _(r): return [(gelo(r, .4, .9), .5), (trinca(r, .4), .7, .03), (pedra(r, .5, .3, .4), .6, .16)]
+@e("serpente/serpente_onda_quebra", -14.5)
+def _(r): return [(_sal(r, .7, 1), .9), (pedra(r, .6, 1, .7), .5), (_mar(r, .6), .25, .1)]
+@e("serpente/serpente_onda_acerta", -12.5)
+def _(r): return [(soco(r, .8, .5), .8), (respingo(r, .6, .8), .6), (baque(r, 95, 42, .18, .3), .5)]
+
+# MÃE DAS MIL FACES: madeira viva. A flor fecha rangendo e abre num estalo; as raízes correm por baixo da terra.
+def _terra(r, d=.4, g=.7): return norma(soma((areia(r, d, .3, .2, 1300), .7), (pedra(r, d, g, d), .4), (baixa(ruido(d, r), 300) * curva(d, (0, 0), (d * .3, 1), (d, 0)), .7)))
+def _coro(r, d=.5): return norma(baixa(soma(*[(esforco(r, "voz_1", f, c, .8, .2), v, a) for f, c, v, a in ((120, .95, .5, 0), (180, 1.1, .45, .03), (252, 1.22, .35, .06))]), 2400))
+@e("mae/mae_troca", -17)                 # seis raízes se fecham em volta da cabeça, uma depois da outra
+def _(r): return [(rangido(r, .42, 64, 1), .7), (soma(*[(madeira(r, 330 + 45 * i, .25), .55, .04 + i * .055) for i in range(6)]), .8), (folhas(r, .45), .5), (puxa(r, .4, -3), .3)]
+@e("mae/mae_troca_abre", -12.5)          # estala, abre e outra voz responde
+def _(r): return [(trinca(r, .5, -2), .7), (madeira(r, 230, 1), .8), (voa(r, 1, .4), .5), (folhas(r, .8), .6, .03), (_coro(r), .5, .05), (tilinta(r, .3, 1500), .12, .04)]
+@e("mae/mae_troca_acerta", -12.5)
+def _(r): return [(soco(r, .9, .7), .85), (madeira(r, 260, 1), .7), (folhas(r, .4), .3)]
+@e("mae/mae_raizes", -17.5)
+def _(r): return [(folhas(r, .4), .5), (rangido(r, .4, 75, 1), .6), (vento(r, .4, 260, 1100, 500, 1, .5, .2, .4), .3)]
+@e("mae/mae_raizes_crava", -13)          # os seis braços entram na terra e seguem por baixo dela
+def _(r): return [(baque(r, 115, 42, .2, .32), .9), (_terra(r, .6), .7, .01), (madeira(r, 210, .7), .5), (norma(inverte(_terra(r, .45))), .4, .14)]
+@e("mae/mae_raizes_brota", -13.5)
+def _(r): return [(_terra(r, .4, .9), .8), (madeira(r, 270, .8), .7, .02), (rangido(r, .35, 90, 1.1), .45, .03), (folhas(r, .4), .45, .04), (baque(r, 125, 52, .12, .2), .5)]
+@e("mae/mae_raizes_acerta", -12.5)
+def _(r): return [(soco(r, .8, .6), .8), (madeira(r, 330, .9), .8), (_terra(r, .3), .35)]
+
 for _n, (_a, _s, _o, _f) in E.items(): junta("lutadores/" + _n, _a, _monta(_a, _s, _f), **_o)

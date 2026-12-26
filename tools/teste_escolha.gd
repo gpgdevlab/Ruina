@@ -55,4 +55,4 @@ func _rodar() -> void:
 	await tecla(KEY_ENTER); await tecla(KEY_KP_ENTER)
 	await create_timer(1.0).timeout
 	ok("os dois confirmados vão para o mapa", ti.estado == "palco" and Personagens.p1 == ti.ORDEM[ti.cursor[0]] and Personagens.p2_humano)
-	print("FALHAS ", falhas); quit(falhas)
+	print("FALHAS ", falhas); load("res://scripts/memoria.gd").fechar(self, falhas)

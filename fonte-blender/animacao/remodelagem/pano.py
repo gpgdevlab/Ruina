@@ -144,7 +144,7 @@ if "empunha" in CFG:
     for a_ in ["idle"] + [x for x in POSE if x != "idle"]:
         if SO and a_ not in SO and a_ != "idle" and not (a_ == "crouch" and any(x.startswith("crouch") for x in SO)): continue
         L_, HASTE[a_] = empunha(a_, *POSE[a_], CFG["empunha"]); POSE[a_] = (L_, POSE[a_][1])
-CORPO = CO.mede(bpy, arm, ESC, IX, CFG.get("empunha", {}).get("osso")); FORCA = np.array([-1 if x["grupo"] == "arma" else 0 for x in CORPO["R"]], np.int64); FM = min([p["folga"] for p in PANOS if not p["fio"]] or [.012])
+CORPO = CO.mede(bpy, arm, ESC, IX, CFG.get("empunha", {}).get("osso"), CFG.get("pendura", ())); FORCA = np.array([-1 if x["grupo"] == "arma" else 0 for x in CORPO["R"]], np.int64); FM = min([p["folga"] for p in PANOS if not p["fio"]] or [.012])
 for p in PANOS:
     X = p["G"].reshape(-1, 3); p["ID"], p["BE"] = CO.amostras(p["nl"], p["nc"], p["G"], p["fecha"], p["fio"]); f_ = min(.014, max(.004, p["folga"])) if p["fio"] else min(.034, .014 + (p["folga"] - FM))      # panos por cima dos outros guardam a distância entre as camadas
     p["MG"], p["COBRE"] = CO.folgas(CORPO, p, X, p["ID"], p["BE"], f_, ("tronco", "pernas", "arma") if p["nome"] in CFG.get("solta_do_braco", []) else ("tronco", "pernas", "bracos", "arma") if not p["fio"] or p["bate"] else ("tronco", "bracos"))
@@ -381,13 +381,13 @@ def simula_(nome, L, T):
         if d1 < .07:      # termina na pose parada: o pano acaba como a pose parada começa
             x1, f1 = parado(volta_a); dp = E[-1]["pelvis"][:3, 3] - f1["pelvis"][:3, 3]; alvo_ = {s: x1[s] + dp for s in F_}; virou = [s for s in F_ if longe(F_[s], alvo_[s]) > .08]; F_ = alvo_
         if virou:      # ficou preso ou virado do avesso: simula de trás para a frente, a partir da pose parada, e troca de um para o outro no quadro em que os dois estão mais perto
-            k1 = max(1, n // 3); T_ = {n - 1: {s: F_[s].copy() for s in F_}}; ant = E[-1]
+            cedo = CFG.get("volta_em", {}).get(nome); k1 = max(1, cedo - 1 if cedo else n // 3); T_ = {n - 1: {s: F_[s].copy() for s in F_}}; ant = E[-1]
             VA.clear()
             for s in F_: EST[s] = (F_[s].copy(), np.zeros_like(F_[s]))
             for k in range(n - 1, k1, -1):
                 for s in range(1, SUB + 1): e = {b: mistura(E[k][b], E[k - 1][b], s / SUB) for b in E[k]}; passo(e, ant, vento(nome, k - 1, n), tt); ant = e; tt += dt
                 T_[k - 1] = foto()
-            k0 = min(range(k1 + 1, max(k1 + 2, n - 2)), key=lambda k: sum(longe(R[k][s], T_[k][s]) for s in virou)); print("VOLTA %-12s troca no quadro %d de %d:" % (nome, k0, n), " ".join("%s %.0f cm" % (s, 100 * longe(R[k0][s], T_[k0][s])) for s in virou), flush=True)
+            k0 = cedo + 1 if cedo else min(range(k1 + 1, max(k1 + 2, n - 2)), key=lambda k: sum(longe(R[k][s], T_[k][s]) for s in virou)); print("VOLTA %-12s troca no quadro %d de %d:" % (nome, k0, n), " ".join("%s %.0f cm" % (s, 100 * longe(R[k0][s], T_[k0][s])) for s in virou), flush=True)
             for k in range(k0 - 1, n):
                 w = min(1, (k - k0 + 2) / 4)
                 for s in virou: R[k][s] = R[k][s] * (1 - w) + T_[k][s] * w

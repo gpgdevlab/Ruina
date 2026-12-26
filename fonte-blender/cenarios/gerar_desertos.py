@@ -138,7 +138,7 @@ def areia_vento(w, h, cores, seed, dens):
 
 # ================================================================ 1. MAR DE DUNAS
 def dunas():
-    P = Palco("dunas", "O MAR SEM ÁGUA", 6, [214, 150, 100], [255, 232, 206])
+    P = Palco("dunas", "O NINHO DO VERME", 6, [214, 150, 100], [255, 232, 206])
     ceu = hexs("8a4a3c a05a42 b66c4a c98054 d99762 e6ae76 f0c48e f6d6a8 fae4c0")
     x, y = malha(520, 300)
     v = (y / 255) ** 1.15 + (fbm(x / 130, y / 26, 3) - 0.5) * 0.16

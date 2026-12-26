@@ -70,6 +70,7 @@ LISO = ("crista", "sangue", "veludo", "lenco", "folha_c")      # alma que é pan
 CLAREIA = {"crysse": .22}      # máscara com relevo demais: sobe a luz do rosto
 ROSTO = ("pele", "mascara_n", "mascara", "porcelana")
 PEQ = ("iris", "olho", "escuro", "cilio", "sobrancelha", "boca", "sombra", "pupila")
+MIUDO = ("flor", "flor_c", "miolo_f")      # peça miúda demais para nanquim: sem isto o traço de uma flor cobre a flor inteira
 def reduz_mat(g, peso=2.2):
     """cada pixel fica com o material que mais ocupa; traço pequeno do rosto pesa mais para não sumir"""
     B = bloco(g.sub); n = len(g.nomes); c = np.stack([(B == i).sum(2) * (peso if i and g.nomes[i - 1] in PEQ else 1.) for i in range(n + 1)], 2); return c.argmax(2)
@@ -125,7 +126,7 @@ def traco(g):
     for ax in (0,1): A=np.roll(M,2,ax); tro|=(A!=M)
     tro&=~pq&g.alfa
     for ax in (0,1): tro&=~np.isin(np.roll(M,2,ax),[i+1 for i,n in enumerate(g.pnomes) if n in PEQ])
-    return out&g.alfa&~pq, tro
+    mi=g.m(*MIUDO); return out&g.alfa&~pq&~mi, tro&~mi
 def mancha(g,cor,r):
     """luz em manchas de recorte: média dentro da região e corte seco"""
     v=np.zeros(g.mat.shape)
@@ -212,7 +213,7 @@ def contraluz(g,corte=None,ac=(),noite=False):
         if not r.any(): continue
         c=g.cor[k]; fr_=mistura(mistura(c,TINTA,.42),(176,48,112),.34) if n in('pele','barba') else mistura(mistura(c,TINTA,.55),(74,42,140),.28); R=np.array([TINTA,fr_,c,aquece(c,(176,128,250) if noite else (255,186,104),.26,1.35),aquece(c,(232,214,255) if noite else (255,226,170),.52,1.7)]); x=np.clip(fr*3.1-.35,0,2.); x=np.where(sol>.22,3.+(sol>.62),x); i=np.clip(grau(x,g,m),0,4)
         if n in ('pele','barba'): i=np.clip(i,1,4); i=i if g.rala is None else ilha(i,r,g.rala,2,1)
-        if n in PEQ: i=np.clip(i,2,4)
+        if n in PEQ or n in MIUDO: i=np.clip(i,2 if n!='flor' else 1,4)
         if n=='brilho': out[r,:3]=c; out[r,3]=255; continue
         if n in ac and n not in LISO: i=np.clip(i+(i<2),2 if n in LUME else 1,4)
         out[r,:3]=R[i][r]; out[r,3]=255

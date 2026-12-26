@@ -177,7 +177,10 @@ const EMENDA_JANELA := 0.12  # s depois do golpe esticado em que ainda dá para 
 const JABS_SEGUIDOS := 3
 const SEQUENCIA_MAX := 4     # golpes emendados depois do primeiro
 var estilo := {}             # Estilos.de(personagem)
+var gordo := 1.0             # dados "gordo": engrossa a área em que apanha (corpo mais grosso que o de gente)
 var _usados := []            # golpes que já saíram nesta sequência
+var resiste := 0             # 2 = golpe fraco nunca o para; 1 = só enquanto prepara um golpe (as placas do Colosso, esp_colosso.gd)
+var pele_extra := 1.0        # quanto do dano entra, além da pele do lutador
 var _aguentou := false       # a couraça já segurou um golpe neste ataque
 var _levantou := false       # o golpe atual jogou o rival para o alto (dá para pular atrás)
 var bateu_parede := false     # o último golpe forte me jogou contra a parede
@@ -315,6 +318,8 @@ func _ready() -> void:
 		if e1.has("catalisador"): e1["catalisador"]["esp_id"] = "%s:%s" % [personagem, e1["catalisador"].get("nome", "?")]
 		especiais.append(e1)
 	esp = especiais[0] if not especiais.is_empty() else {}
+	var nv := Especiais.novo(esp.get("tipo", ""))
+	if nv and nv.has_method("preparar"): nv.preparar(self)      # especial que precisa acompanhar o lutador a luta toda
 	sombra = Sombra.new(); add_child(sombra)
 	var fo := Personagens.folha(personagem)
 	boneco = Sprites.Boneco.new(fo["caminho"])
@@ -346,7 +351,7 @@ func _chamar_parceiro() -> void:
 
 ## Mede no JSON as janelas de acerto de cada golpe (anima substituta incluída) e os tempos da queda.
 func _preparar_golpes() -> void:
-	estilo = Estilos.de(personagem)
+	estilo = Estilos.de(personagem); gordo = float(dados.get("gordo", 1.0))
 	golpes = _montar_golpes(dados.get("golpes", {}), _alcance_de(personagem))
 	_preparar_especial()
 	var fps := boneco.fps
@@ -469,7 +474,7 @@ func frente_corpo() -> float:
 	for c in CAPSULAS:
 		for k in 2:
 			var o := boneco.osso_local(c[k])
-			mx = maxf(mx, o.x * olhando + float(c[2]))
+			mx = maxf(mx, o.x * olhando + float(c[2]) * gordo)
 	return mx * ppm
 
 ## o golpe g alcança o oponente agora? (distância entre os nós vs ponta do golpe + frente do corpo dele)
@@ -677,7 +682,7 @@ func _especial_pedido(b: String, no_ar_ := false) -> int:
 	for k in especiais.size():
 		var e: Dictionary = especiais[k]
 		if e.get("botao", "P") != tipo_b: continue
-		if no_ar_ and not e.get("no_ar", false): continue
+		if no_ar_ and not e.get("no_ar", false) and not EspAster.pode_voltar(self, k): continue
 		var cm: String = e.get("comando", "qcf")
 		var pr := int(COMANDOS.get(cm, {}).get("prio", 0))
 		if pr > prio and (_comando(cm) or (e.get("sem_diagonal", false) and _comando(cm + "_seco"))): melhor = k; prio = pr
@@ -692,7 +697,7 @@ func _especial_pedido(b: String, no_ar_ := false) -> int:
 	return melhor
 
 ## especiais que não fecham sequência: armadilha, contra-ataque, armadura e agarrão de comando
-const NAO_LIGA := ["semente", "grade", "espelho", "lanterna", "forja", "armadura", "bolso", "thor_queda", "kobar_dobra"]
+const NAO_LIGA := ["semente", "grade", "espelho", "lanterna", "forja", "armadura", "bolso", "thor_queda", "kobar_dobra", "ilvar_flecha", "ilvar_eco", "zahrak_poco", "aster_ponto", "vigia_gavetas", "vigia_apaga", "colosso_fogo", "colosso_placas", "peregrino_passo", "peregrino_passos", "porteiro_chave", "porteiro_arcos", "serpente_costura", "serpente_onda", "mae_troca", "mae_raizes"]
 
 ## o especial k, emendado neste golpe, chega antes de o rival sair do atordoamento? (é assim que a CPU fecha a sequência)
 func especial_liga(k: int) -> bool:
@@ -1057,7 +1062,7 @@ func _no_ar(e: Dictionary, dt: float) -> void:
 	if golpe.is_empty() and not ataque_ar_usado:
 		var b := _botao()
 		var si := _especial_pedido(b, true)
-		if si >= 0 and pode_especial(si) and especiais[si].get("no_ar", false) and position.y < -12.0:
+		if si >= 0 and pode_especial(si) and (especiais[si].get("no_ar", false) or EspAster.pode_voltar(self, si)) and position.y < -12.0:
 			_consumir(); _comecar_especial(si); return
 		if b.begins_with("esp"): _consumir(); b = ""
 		if b in ["jab", "direto", "chute", "chute_alto"]:
@@ -1123,7 +1128,7 @@ func _emendar() -> bool:
 	var b := _botao()
 	if b == "": return false
 	var si := _especial_pedido(b)
-	if si >= 0 and pode_especial(si) and (golpe.get("forca", "") == "fraco" or golpe_nome in estilo.get("cancela", [])):
+	if si >= 0 and pode_especial(si) and (golpe.get("forca", "") == "fraco" or golpe_nome in estilo.get("cancela", []) or EspAster.pode_voltar(self, si)):
 		_consumir()
 		var pegou_e := contato_golpe == "acertou"
 		golpe = {}; golpe_nome = ""; corrente += 1
@@ -1531,6 +1536,7 @@ func _checar_acerto() -> void:
 	var janela: Array = golpe["ativo"]
 	if t < janela[0]: return
 	if not golpe.get("ar", false) and t > janela[1]: return
+	if is_instance_valid(oponente.armadilha) and oponente.armadilha.has_method("desvia") and oponente.armadilha.desvia(self): return      # o arco do Porteiro engole o golpe antes do corpo
 	var c := testar_golpe_em(oponente, golpe)
 	var sg := _segmento_golpe()
 	if _dbg_acerto:
@@ -1580,10 +1586,10 @@ func contato(p: Vector2, r: float) -> Dictionary:
 	var ponto := global_position
 	for cap in CAPSULAS:
 		var q := Geometry2D.get_closest_point_to_segment(p, pts[cap[0]], pts[cap[1]])
-		var f := p.distance_to(q) - r - float(cap[2]) * ppm
+		var f := p.distance_to(q) - r - float(cap[2]) * gordo * ppm
 		if f < folga: folga = f; ponto = q
 	for o in EXTREMOS_ALVO:
-		var f2 := p.distance_to(pts[o]) - r - float(ALVOS[o]) * ppm
+		var f2 := p.distance_to(pts[o]) - r - float(ALVOS[o]) * gordo * ppm
 		if f2 < folga: folga = f2; ponto = pts[o]
 	return {"folga": folga, "ponto": ponto}
 
@@ -1595,11 +1601,11 @@ func contato_seg(a: Vector2, b: Vector2, r: float) -> Dictionary:
 	var pg := b
 	for cap in CAPSULAS:
 		var par := Geometry2D.get_closest_points_between_segments(a, b, pts[cap[0]], pts[cap[1]])
-		var f := par[0].distance_to(par[1]) - r - float(cap[2]) * ppm
+		var f := par[0].distance_to(par[1]) - r - float(cap[2]) * gordo * ppm
 		if f < folga: folga = f; pg = par[0]; ponto = par[1]
 	for o in EXTREMOS_ALVO:
 		var q := Geometry2D.get_closest_point_to_segment(pts[o], a, b)
-		var f2 := q.distance_to(pts[o]) - r - float(ALVOS[o]) * ppm
+		var f2 := q.distance_to(pts[o]) - r - float(ALVOS[o]) * gordo * ppm
 		if f2 < folga: folga = f2; pg = q; ponto = pts[o]
 	return {"folga": folga, "ponto": ponto, "ponto_golpe": pg}
 
@@ -1610,7 +1616,7 @@ func amostras_corpo() -> Array:
 	if not _amostras.is_empty(): return _amostras
 	for cap in CAPSULAS:
 		for k in 4:
-			_amostras.append([(pts[cap[0]] as Vector2).lerp(pts[cap[1]], k / 3.0), float(cap[2]) * ppm])
+			_amostras.append([(pts[cap[0]] as Vector2).lerp(pts[cap[1]], k / 3.0), float(cap[2]) * gordo * ppm])
 	return _amostras
 
 ## pontos dos ossos-alvo (px do mundo) da pose atual; recalcula só quando quadro/tempo/posição/lado mudam
@@ -1685,10 +1691,12 @@ func receber(atacante: Lutador, g: Dictionary, ponto: Vector2, de_x: float) -> b
 	# gancho subindo: quem vem de cima não o acerta
 	if estado == "golpe" and golpe.get("anti_ar", false) and g.get("ar", false) and boneco.t <= float(golpe["ativo"][1]): return false
 	# couraça (Peso-Pesado): enquanto prepara um golpe forte aguenta um golpe fraco sem parar (leva o dano reduzido)
-	if estado == "golpe" and not _aguentou and golpe_nome in estilo.get("couraca", []) and g.get("forca", "") == "fraco" \
-			and not g.get("projetil", false) and boneco.t < float(golpe["ativo"][0]) and vida > 60.0:
+	var prepara: bool = estado == "golpe" and boneco.t < float(golpe["ativo"][0])
+	var segura: bool = prepara and not _aguentou and (resiste > 0 or golpe_nome in estilo.get("couraca", []))
+	if resiste > 1 and estado in ["parado", "andando", "agachado", "golpe", "especial"]: segura = true
+	if segura and g.get("forca", "") == "fraco" and not g.get("projetil", false) and vida > 60.0:
 		_aguentou = true
-		var tira := minf(float(g["dano"]) * 0.6 * (Estilos.forca(atacante.personagem) if atacante else 1.0) * Estilos.pele(personagem), vida - 1.0)
+		var tira := minf(float(g["dano"]) * 0.6 * (Estilos.forca(atacante.personagem) if atacante else 1.0) * Estilos.pele(personagem) * pele_extra, vida - 1.0)
 		vida -= tira; flash = 0.8; congelado = 0.06; _tremor = 1.0
 		if atacante: atacante.congelado = 0.12; atacante.contato_golpe = ""
 		aviso_luta.emit(self, "AGUENTOU")
@@ -1765,7 +1773,7 @@ func receber(atacante: Lutador, g: Dictionary, ponto: Vector2, de_x: float) -> b
 			mult *= _bonus_estilo(atacante, g)
 		dano = g["dano"] * (float(atacante.estilo.get("contra", 1.25)) if foi_contra and do_golpe else (1.25 if foi_contra else 1.0)) * mult
 		if atacante: dano *= Estilos.forca(atacante.personagem)
-		dano *= Estilos.pele(personagem)
+		dano *= Estilos.pele(personagem) * pele_extra
 		var seguido := estado_ant in ["atordoado", "queda", "preso", "agarrado"]
 		sofridos = sofridos + 1 if seguido else 1
 		_dano_sofrido = _dano_sofrido + dano if seguido else dano

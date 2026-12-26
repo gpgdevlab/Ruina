@@ -9,7 +9,7 @@ const DADOS := {
 	"cor": Color(0.46, 0.94, 0.83),         # o vinco aberto no espaço
 	"cor_escura": Color(0.09, 0.1, 0.2),    # traje
 	"tom_alt": Color(0.86, 0.94, 1.1),
-	"vida": 940.0,
+	"vida": 980.0,
 	"vel_andar": 1.14,
 	# cada roupa tem modelo próprio (remodelagem/kobar_skins.py); aqui, a cor do vinco, o título e o nome dos especiais
 	"skins": {
@@ -31,19 +31,19 @@ const DADOS := {
 	],
 	"golpes": {
 		# a ponta da lança é que acerta (osso "arma", sai do modelo 3D junto com os sprites)
-		"jab": {"ossos": ["arma"], "dano": 36.0},
+		"jab": {"ossos": ["arma"], "dano": 40.0},
 		"direto": {"ossos": ["arma"], "dano": 74.0},
 		"chute_alto": {"dano": 104.0},
-		"soco_baixo": {"ossos": ["arma"], "dano": 34.0},
+		"soco_baixo": {"ossos": ["arma"], "dano": 37.0},
 		"rasteira": {"ossos": ["arma"], "dano": 66.0},
 		"soco_ar": {"ossos": ["arma"]},
 	},
 	# enquanto a lança está cravada (scripts/arma_solta.gd): punho alcança menos, tira um pouco menos e recolhe mais depressa
 	"golpes_sem": {
-		"jab": {"dano": 32.0, "recup": 0.1},
+		"jab": {"dano": 35.0, "recup": 0.1},
 		"direto": {"dano": 70.0, "recup": 0.22},
 		"chute_alto": {"dano": 104.0},
-		"soco_baixo": {"ossos": ["hand_r"], "dano": 32.0, "recup": 0.11},
+		"soco_baixo": {"ossos": ["hand_r"], "dano": 34.0, "recup": 0.11},
 		"rasteira": {"dano": 66.0},
 		"soco_ar": {"ossos": ["hand_r"], "quadros": [3, 4]},
 	},

@@ -59,10 +59,22 @@ const LISTA := {
 		"cadeias": {"jab": ["jab", "soco_baixo", "direto"], "soco_baixo": ["direto", "chute", "gancho"], "chute": ["direto", "rasteira"], "direto": ["chute_alto"]},
 		"levanta": {"golpe": "chute_alto", "min": 2}, "passo": 1, "arranque": 1.25, "cancela": ["direto"],
 		"cpu": {"pesos": {"jab": 1.6, "soco_baixo": 1.1, "direto": 1.3, "chute": 1.0, "chute_alto": 0.6, "rasteira": 0.8}, "agarra": 0.5, "pulo": 0.9, "recuo": 1.6}},
+	"arco": {"nome": "ARCO-LÂMINA", "resumo": "CORTA, RECUA E DEIXA ARMADO",
+		"cadeias": {"jab": ["jab", "soco_baixo", "direto"], "soco_baixo": ["direto", "rasteira", "gancho"], "chute": ["direto", "chute_alto"], "direto": ["chute_alto"]},
+		"levanta": {"golpe": "chute_alto", "min": 2}, "passo": -1, "ponta": 1.1, "cancela": ["direto", "chute_alto"], "arranque": 1.1, "esquiva": 0.06,
+		"cpu": {"pesos": {"jab": 1.4, "soco_baixo": 1.1, "direto": 1.4, "chute": 1.2, "chute_alto": 0.8, "rasteira": 0.9}, "agarra": 0.4, "pulo": 0.9, "recuo": 1.8}},
+	"corrente": {"nome": "CORRENTE E LÂMINA", "resumo": "CORTA DE PERTO, ESMAGA DE LONGE",
+		"cadeias": {"jab": ["jab", "soco_baixo", "direto"], "soco_baixo": ["jab", "direto", "gancho"], "chute": ["direto", "rasteira"], "direto": ["chute_alto"]},
+		"levanta": {"golpe": "chute_alto", "min": 2}, "ponta": 1.15, "guarda": 1.15, "arranque": 0.95, "cancela": ["direto"],
+		"cpu": {"pesos": {"jab": 1.3, "soco_baixo": 1.0, "direto": 1.8, "chute": 0.9, "chute_alto": 0.7, "rasteira": 1.1}, "agarra": 0.6, "pulo": 0.7, "recuo": 1.5}},
 	"kali": {"nome": "KALI", "resumo": "CORTA, GRUDA E CONTINUA",
 		"cadeias": {"jab": ["jab", "soco_baixo", "chute", "direto"], "soco_baixo": ["jab", "chute", "direto", "gancho"], "chute": ["direto"], "direto": ["rasteira"]},
 		"na_defesa": true, "passo": 1, "arranque": 1.1,
 		"cpu": {"pesos": {"jab": 2.0, "soco_baixo": 1.7, "direto": 0.9, "chute": 1.0, "chute_alto": 0.3, "rasteira": 0.9}, "pulo": 0.7, "recuo": 0.6}},
+	"pincelada": {"nome": "PINCELADA", "resumo": "ARMA A TINTA E EMPURRA O RIVAL NELA",
+		"cadeias": {"jab": ["jab", "chute", "direto"], "soco_baixo": ["direto", "gancho"], "chute": ["direto", "rasteira"], "direto": ["chute_alto"]},
+		"levanta": {"golpe": "chute_alto", "min": 2}, "passo": -1, "cancela": ["direto", "rasteira"], "arranque": 1.05, "esquiva": 0.06, "perfeita": 0.11,
+		"cpu": {"pesos": {"jab": 1.8, "soco_baixo": 1.2, "direto": 2.0, "chute": 1.2, "chute_alto": 0.4, "rasteira": 1.1}, "agarra": 0.9, "defesa": 1.2, "pulo": 0.7, "recuo": 1.2}},
 	"kung_fu": {"nome": "KUNG FU", "resumo": "GOLPE FRACO VIRA PULO",
 		"cadeias": {"jab": ["jab", "chute"], "soco_baixo": ["chute", "gancho"], "chute": ["chute_alto", "direto"], "direto": ["chute_alto"]},
 		"levanta": {"golpe": "chute_alto", "min": 2}, "pula": true, "arranque": 1.15, "esquiva": 0.06,
@@ -70,7 +82,7 @@ const LISTA := {
 }
 
 const DE := {
-	"YSOLDE": "muay_thai", "LIMIAR": "muay_thai", "SOLENNAR": "muay_thai",
+	"YSOLDE": "muay_thai", "LIMIAR": "muay_thai", "SOLENNAR": "muay_thai", "VIGIA": "pesado", "COLOSSO": "pesado", "PEREGRINO": "haste", "PORTEIRO": "haste", "SERPENTE": "corrente", "MAE": "karate",
 	"MORROWEN": "agarrada", "GRAEL": "agarrada", "ODRANE": "agarrada",
 	"CASSIO": "boxe", "VARKO": "boxe", "ROMA": "boxe", "KESSA": "boxe",
 	"CALYX": "capoeira", "TISNE": "capoeira",
@@ -79,8 +91,11 @@ const DE := {
 	"QUILLON": "esgrima", "VAELOR": "esgrima",
 	"THOR": "pesado", "OGRUM": "pesado", "HEXAGOR": "pesado",
 	"THALLOW": "kali", "VESSRA": "kali", "NYRA": "kali",
-	"VESPERA": "kung_fu",
+	"VESPERA": "kung_fu", "ASTER": "kung_fu",
 	"KOBAR": "lanca",
+	"ILVAR": "arco",
+	"ZAHRAK": "corrente",
+	"TILDE": "pincelada",
 }
 
 ## as sequências ficaram maiores: menos dano por golpe mantém o round em uns 40 s
@@ -93,6 +108,7 @@ const AJUSTE := {
 	"CRYSSE": [0.825, 1.212],
 	"GRAEL": [0.987, 1.014],
 	"HEXAGOR": [1.017, 0.984],
+	"ILVAR": [0.896, 1.116],
 	"ISKRA": [1.056, 0.947],
 	"KESSA": [1.098, 0.911],
 	"KOBAR": [0.845, 1.185],
@@ -112,6 +128,9 @@ const AJUSTE := {
 	"VESPERA": [0.942, 1.061],
 	"VESSRA": [0.954, 1.049],
 	"YSOLDE": [0.940, 1.064],
+	"ZAHRAK": [0.860, 1.160],
+	"ASTER": [0.970, 1.037],
+	"TILDE": [1.070, 0.935],
 }
 
 static func forca(id: String) -> float: return float(AJUSTE[id][0]) if AJUSTE.has(id) else 1.0

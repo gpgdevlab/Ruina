@@ -17,17 +17,17 @@ const PES := ["chute", "chute_alto", "rasteira", "chute_ar", "salto_alto"]
 ## palco: [chão, música, eco (tamanho, abafa, quanto)]. Ossara luta sem música: lá só se ouve o deserto
 const PALCOS := {
 	"santuario": ["pedra", "ruina", 0.55, 0.5, 0.12], "jardins": ["mato", "ruina", 0.35, 0.7, 0.06], "coracao": ["cristal", "ruina", 0.75, 0.2, 0.2],
-	"campanario": ["pedra", "ruina", 0.6, 0.5, 0.14], "vidraria": ["pedra", "ruina", 0.5, 0.35, 0.14],
-	"dunas": ["areia", "", 0.2, 0.9, 0.04], "salao": ["areia", "", 0.85, 0.4, 0.22], "tempestade": ["pedra", "", 0.45, 0.7, 0.08],
+	"campanario": ["pedra", "ruina", 0.6, 0.5, 0.14], "vidraria": ["pedra", "ruina", 0.5, 0.35, 0.14], "arquivo": ["pedra", "ruina", 0.85, 0.55, 0.2],
+	"dunas": ["areia", "", 0.2, 0.9, 0.04], "marpedra": ["pedra", "", 0.5, 0.75, 0.12], "salao": ["areia", "", 0.85, 0.4, 0.22], "tempestade": ["pedra", "", 0.45, 0.7, 0.08],
 	"feixe": ["terra", "karvan", 0.4, 0.6, 0.08], "canion": ["terra", "karvan", 0.6, 0.5, 0.13], "hangar": ["metal", "karvan", 0.8, 0.25, 0.2], "forja": ["pedra", "karvan", 0.75, 0.35, 0.18],
 	"aurora": ["mato", "selvara", 0.25, 0.8, 0.05], "bosque": ["mato", "selvara", 0.45, 0.6, 0.1], "planalto": ["mato", "selvara", 0.3, 0.7, 0.06],
 	"valmaris": ["fundo", "selvara", 0.7, 0.8, 0.18], "praia": ["areia", "selvara", 0.25, 0.85, 0.05],
-	"invertido": ["neve", "nocthera", 0.7, 0.3, 0.18], "cidadela": ["pedra", "nocthera", 0.7, 0.5, 0.18],
-	"orbe": ["pedra", "aureon", 0.75, 0.25, 0.18], "olimpo": ["pedra", "aureon", 0.6, 0.35, 0.14], "feira": ["pedra", "aureon", 0.35, 0.55, 0.08]}
+	"invertido": ["neve", "nocthera", 0.7, 0.3, 0.18], "cidadela": ["pedra", "nocthera", 0.7, 0.5, 0.18], "lago": ["cristal", "nocthera", 0.8, 0.2, 0.2],
+	"orbe": ["pedra", "aureon", 0.75, 0.25, 0.18], "olimpo": ["pedra", "aureon", 0.6, 0.35, 0.14], "feira": ["pedra", "aureon", 0.35, 0.55, 0.08], "astrolabios": ["pedra", "aureon", 0.4, 0.5, 0.12]}
 ## do que é o corpo de quem apanha (sem nada aqui = gente) e com o que ele se defende (sem nada = a arma)
-const CORPO := {"ROMA": "metal", "HEXAGOR": "metal", "GRAEL": "metal", "QUILLON": "metal", "LIMIAR": "metal", "VARKO": "metal", "VAELOR": "metal",
-	"OGRUM": "pedra", "MORROWEN": "madeira", "SOLENNAR": "cristal", "CRYSSE": "cristal"}
-const GUARDA := {"MORROWEN": "madeira", "ISKRA": "madeira", "KOBAR": "madeira", "OGRUM": "pedra", "SOLENNAR": "cristal", "CALYX": "cristal", "CRYSSE": "cristal", "SAEL": "cristal", "TISNE": "corpo",
+const CORPO := {"ROMA": "metal", "HEXAGOR": "metal", "COLOSSO": "metal", "GRAEL": "metal", "QUILLON": "metal", "LIMIAR": "metal", "VARKO": "metal", "VAELOR": "metal",
+	"OGRUM": "pedra", "SERPENTE": "pedra", "MORROWEN": "madeira", "MAE": "madeira", "SOLENNAR": "cristal", "CRYSSE": "cristal", "VIGIA": "madeira"}
+const GUARDA := {"MORROWEN": "madeira", "MAE": "madeira", "VIGIA": "madeira", "PEREGRINO": "madeira", "ISKRA": "madeira", "KOBAR": "madeira", "OGRUM": "pedra", "SERPENTE": "pedra", "SOLENNAR": "cristal", "CALYX": "cristal", "CRYSSE": "cristal", "SAEL": "cristal", "TISNE": "corpo",
 	"CASSIO": "corpo", "NYRA": "corpo", "VESPERA": "corpo", "KESSA": "corpo", "THALLOW": "corpo"}
 
 static var vol_musica := 0.7
@@ -79,7 +79,7 @@ func _bus(nome: String, para: String) -> int:
 	AudioServer.set_bus_name(i, nome); AudioServer.set_bus_send(i, para)
 	return i
 
-## Luta: abafador (só debaixo d'água) e eco do palco. Musica: abaixa um tico quando a luta bate forte. Master: nunca estoura.
+## Luta: abafador (só debaixo d'água) e eco do palco. Musica: recua uns 5 dB por um instante a cada golpe, senão a guitarra encobre a pancada. Master: nunca estoura.
 func _efeitos_de_canal() -> void:
 	if AudioServer.get_bus_effect_count(_bus_luta) == 0:
 		var f := AudioEffectLowPassFilter.new(); f.cutoff_hz = 2400.0; f.resonance = 0.4
@@ -87,7 +87,7 @@ func _efeitos_de_canal() -> void:
 		var e := AudioEffectReverb.new(); e.predelay_msec = 22.0; e.predelay_feedback = 0.1; e.hipass = 0.25
 		AudioServer.add_bus_effect(_bus_luta, e)
 	if AudioServer.get_bus_effect_count(bus_mus) == 0:
-		var c := AudioEffectCompressor.new(); c.sidechain = "Luta"; c.threshold = -10.0; c.ratio = 1.7; c.attack_us = 12000.0; c.release_ms = 220.0
+		var c := AudioEffectCompressor.new(); c.sidechain = "Luta"; c.threshold = -18.0; c.ratio = 1.6; c.attack_us = 2000.0; c.release_ms = 100.0
 		AudioServer.add_bus_effect(bus_mus, c)
 	if AudioServer.get_bus_effect_count(0) == 0:
 		var m := AudioEffectHardLimiter.new(); m.ceiling_db = -0.5; m.release = 0.12

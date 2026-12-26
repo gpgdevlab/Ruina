@@ -1,7 +1,7 @@
 extends Node2D
 ## Tela de título, escolha de lutador, escolha de palco e tela VS (base 480x270, coordenadas inteiras), com o céu e as
 ## ruínas do Santuário: as peças do desenho (cores, céus, faixas, letras) vêm de scripts/cartaz.gd.
-## Grade de 12 colunas x 2 linhas; a última casa é "?" (sorteia na hora de confirmar). P1: A/D/W/S escolhem, Enter (ou J/Espaço) confirma.
+## Grade de 15 colunas x 2 linhas; a última casa é "?" (sorteia na hora de confirmar). P1: A/D/W/S escolhem, Enter (ou J/Espaço) confirma.
 ## P2 entra apertando ←/→ (ou Num 1 / Num Enter), escolhe com as setas e confirma com Num Enter ou Num 1.
 ## Nome, título e especial vêm de Personagens; retrato e sprites têm substitutos se ainda não existirem. Se só o P1 escolher, ele também escolhe o adversário da CPU (modo 1 jogador × CPU).
 ## Controle (joypad): o 1º é do P1 e o 2º do P2 — direcional ou analógico escolhem, A/Start confirma, B volta.
@@ -14,10 +14,10 @@ const MapaPalcos := preload("res://scripts/mapa_palcos.gd")
 const ORDEM := Personagens.ORDEM
 const W := 480
 const H := 270
-const COLUNAS := 13
-const CEL := Vector2i(34, 34)     # casa da grade: retrato de 32 + 1 de borda
-const PASSO := Vector2i(35, 36)
-const GRADE := Vector2i(13, 188)
+const COLUNAS := 15
+const CEL := Vector2i(32, 34)     # casa da grade: 30 do retrato de 32 + 1 de borda de cada lado (15 casas ocupam a tela toda)
+const PASSO := Vector2i(32, 36)
+const GRADE := Vector2i(0, 188)
 const BASE := 184                 # até onde vai a parte colorida da escolha
 const FITA := 138                 # topo da fita de tinta com nome e golpes (os pés pisam nela)
 const CORTE := [268, 212]         # diagonal entre os lados: x no topo e x em y = BASE
@@ -142,6 +142,7 @@ func _trocar_palco(id: String) -> void:
 func _mover_palco() -> void:
 	if palco_fundo == null: return
 	var c := Vector2(roundf(sin(t * 0.06) * 200.0), -110.0)
+	if estado == "palco": c.x = palco_fundo.vitrine(c.x)   # a janela do mapa é estreita: fica no que o palco tem de seu
 	palco_fundo.centro_fixo = c
 	# no mapa, o palco aparece por uma janela: o centro da câmera vai para o meio dela
 	var meio := mapa.centro_palco() if mapa and mapa.visible else Vector2(240.0, 135.0)
@@ -268,7 +269,7 @@ func _process(dt: float) -> void:
 				var item: String = MENU[opcao]
 				Som.tela("ok" if item != "SAIR" else "voltar")
 				if item == "SAIR":
-					get_tree().quit(); return
+					Memoria.fechar(get_tree()); return
 				if item == "OPÇÕES":
 					get_tree().change_scene_to_file("res://scenes/opcoes.tscn"); return
 				historia = item == "HISTÓRIA"
@@ -301,7 +302,6 @@ func _process(dt: float) -> void:
 ## Lê em segundo plano as folhas de quem está perto de cada cursor e a biblioteca de FX, depois que o logotipo já entrou:
 ## andar pela grade não engasga ao chegar num lutador novo. Passou de GUARDA folhas (cada roupa conta), esquece quem ficou longe.
 const GUARDA := 16
-func _exit_tree() -> void: Memoria.esperar_leitura()
 var _fx_lido := false
 func _pre_carregar() -> void:
 	if t < 0.6: return
@@ -700,12 +700,12 @@ func _roster() -> void:
 				_r(x - 2 + i * w, y - 1, w, CEL.y + 2, CZ.LADO[mostra[i]])
 		else:
 			_r(x, y, CEL.x, CEL.y, CZ.TINTA)
-		if mostra.size() < 1: _r(x + 1, y + 1, 32, 32, CZ.TINTA2)
+		if mostra.size() < 1: _r(x + 1, y + 1, 30, 32, CZ.TINTA2)
 		if k == ORDEM.size():
-			CZ.txt(ui, CZ.X, x + 17, y + 29, "?", CZ.OSSO, 0)
+			CZ.txt(ui, CZ.X, x + 16, y + 29, "?", CZ.OSSO, 0)
 		else:
 			var rt := _ret(ORDEM[k], 32, skin[lados[0]] if not lados.is_empty() else 0)   # a casa marcada mostra a roupa escolhida
-			if rt: ui.draw_texture(rt, Vector2(x + 1, y + 1), Color.WHITE if not lados.is_empty() else Color(0.82, 0.80, 0.80))
+			if rt: ui.draw_texture_rect_region(rt, Rect2(x + 1, y + 1, 30, 32), Rect2(1, 0, 30, 32), Color.WHITE if not lados.is_empty() else Color(0.82, 0.80, 0.80))
 
 func _desenhar_comandos() -> void:
 	_tela = _cmd
@@ -761,7 +761,7 @@ func _capturar() -> void:
 	if not vs_captura.is_empty():
 		if estado == "vs" and t_estado > 1.0:
 			_salvar("%s_%s_%s.png" % [captura.get_basename(), vs_captura[0].replace(":", ""), vs_captura[1].replace(":", "")]); vs_captura = vs_captura.slice(2); estado = "titulo"
-			if vs_captura.is_empty(): get_tree().quit()
+			if vs_captura.is_empty(): Memoria.fechar(get_tree())
 		elif estado == "titulo" and t > 0.5:
 			for i in 2: var p := vs_captura[i].split(":"); cursor[i] = ORDEM.find(p[0]); skin[i] = int(p[1]) if p.size() > 1 else 0
 			historia = false; Personagens.treino = false; confirmado = [true, true]; estado = "vs"; t_estado = 0.0; _aplicar_visual()
@@ -775,7 +775,7 @@ func _capturar() -> void:
 		t_conf[0] = t - 1.0
 	elif estado == "escolha" and t_estado > 1.5:
 		_salvar(captura.get_basename() + "_escolha.png")
-		if historia: get_tree().quit(); return
+		if historia: Memoria.fechar(get_tree()); return
 		confirmado = [true, true]; estado = "palco"; t_estado = 0.0
 		mapa.reiniciar(); mapa.cursor = mundo_captura; _aplicar_visual()
 	elif estado == "palco" and mapa.nivel == "sistema" and t_estado > 1.2:
@@ -786,4 +786,4 @@ func _capturar() -> void:
 		_confirmar_palco()
 	elif estado == "vs" and t_estado > 1.0:
 		_salvar(captura.get_basename() + "_vs.png")
-		get_tree().quit()
+		Memoria.fechar(get_tree())

@@ -4,9 +4,62 @@
   "Antes de ser ruína, a cidade girava no céu em volta do Cristal-Mãe. Suas pontes eram de luz trançada, seus sinos tocavam sozinhos e o pôr do sol durava o dia inteiro.",
   "O cristal tinha um guardião: SOLENNAR. Mil anos de vigília lhe ensinaram cada veio da pedra viva. Na noite em que ele pousou as duas mãos sobre o cristal, não foi para protegê-lo. Foi para tê-lo.",
   "O Cristal-Mãe rachou. A cidade despencou e parou no meio do ar, torta, presa ao pouco de luz que restava. Os estilhaços atravessaram o céu e choveram sobre outros mundos, e o guardião afundou no próprio silêncio, com a coroa partida flutuando em volta da cabeça.",
-  "Cada estilhaço achou alguém: uma armadura, uma semente, um braço de vidro, um sino caído, uma lâmina na sombra. E cada portador ouviu o mesmo chamado: seguir a luz de um mundo a outro, até as ruínas, e tomar os estilhaços dos outros.",
-  "Nenhum deles sabe que cada vitória devolve um fio de luz ao cristal... e acorda quem ainda o chama de seu. No círculo de runas, sob o pôr do sol que nunca acaba, a primeira luta começa."
+  "Cada estilhaço achou alguém: uma armadura, uma semente, um braço de vidro, um sino caído, uma lâmina na sombra. Os seis maiores se cravaram em quem guardava cada mundo e cresceram, roxos, no corpo deles. E cada portador ouviu o mesmo chamado: seguir a luz de um mundo a outro, até as ruínas, e trazer esses seis.",
+  "Nenhum deles sabe que cada vitória devolve um fio de luz ao cristal... e acorda quem ainda o chama de seu. Longe das ruínas, sob o céu de outro mundo, a primeira luta começa."
  ],
+ "sinais": {
+  "ossara": [
+   "Um velho mede a água do poço e diz em voz alta o nome de cada morto da aldeia. Quando ele esquece um, a água desce um dedo.",
+   "No leito do mar seco há pegadas indo para o horizonte. São de pedra. As últimas ainda estão quentes.",
+   "Os guardiões da água derramam o último gole na areia. É a parte de DURAM, dizem, que não deixa nada acabar de todo."
+  ],
+  "karvan": [
+   "Uma nave abatida há cem anos trocou as próprias placas durante a noite. Ninguém da frota assinou o conserto.",
+   "O ferro de Karvan esfria sempre no mesmo desenho: um martelo dentro de uma chama. Os ferreiros derretem de novo, e ele volta.",
+   "Quem quebra uma ferramenta pede desculpa a VULKAR. Quem conserta, também."
+  ],
+  "selvara": [
+   "Uma flor se fechou quando você passou. Na volta, ela tinha dentes.",
+   "A árvore do caminho tem seis raízes, e cada uma bebe de um rio. Um deles secou faz tempo. A raiz continua bebendo.",
+   "As crianças plantam um dente de leite e pedem a ELYNDRA que nasça outra coisa. Às vezes nasce."
+  ],
+  "nocthera": [
+   "As suas pegadas já estavam na neve quando você chegou. Elas param bem no lugar da luta.",
+   "A ampulheta da torre congelou com um grão no ar. Os vigias se revezam para olhar, porque juram que ele já caiu uma vez.",
+   "O vigia pede desculpas pelo que aconteceu amanhã. SYLTH vive adiantando as notícias, ele explica."
+  ],
+  "aureon": [
+   "O mapa do cais mostra uma ponte que não existe. Todo dia alguém atravessa por ela.",
+   "São três arcos de mármore, um atrás do outro. Quem passa pelo primeiro ouve os próprios passos saindo do terceiro.",
+   "Antes de partir, os cartógrafos rasgam um pedaço do mapa e soltam no vento. É a parte de ORYND."
+  ],
+  "ruina": [
+   "Na entrada das ruínas, uma lista de moradores está gravada na pedra. Um dos nomes some enquanto você lê. Você já não lembra qual.",
+   "Os Sem-Nome acendem velas diante de uma porta murada. Quem morava ali? Todos respondem a mesma coisa: ninguém, ainda.",
+   "O círculo de runas tem um vão. Ele não quebrou: quem talhou a pedra parou antes de fechar, e assinou NHEVAR."
+  ],
+  "arquivo": [
+   "Você abre uma gaveta qualquer. Lá dentro há uma folha em branco e a certeza de que ela já foi sua."
+  ],
+  "astrolabios": [
+   "Os jardineiros regam os astrolábios toda noite. Um deles deu fruta: um planeta do tamanho de uma maçã. Está chovendo nele."
+  ],
+  "valmaris": [
+   "Um lume se apagou quando você chegou. Três bolhas depois ele nasceu de novo, com olhos."
+  ],
+  "praia": [
+   "A casa de concha cresceu um quarto durante a noite. A família só mudou os móveis de lugar."
+  ],
+  "hangar": [
+   "O oficial conta as armaduras em fila: trinta. Conta de novo: trinta e uma. A última ainda está morna."
+  ],
+  "marpedra": [
+   "Encoste o ouvido na onda de pedra: o mar está lá dentro. A maré ainda sobe duas vezes por dia, e a pedra fica molhada."
+  ],
+  "lago": [
+   "O gelo mostra você chegando. Só que você já chegou faz um tempo, e ele ainda não terminou de mostrar."
+  ]
+ },
  "lutadores": {
   "YSOLDE": {
    "motivo": "Última da ordem que guardava os portões da cidade, Ysolde carrega um estilhaço fundido à ponta da lança. As runas da armadura repetem um juramento que mais ninguém lembra. Ela luta para reunir os estilhaços e descobrir por que, na noite da queda, os portões ficaram de pé enquanto todo o resto caía.",
@@ -15,7 +68,8 @@
     "A ordem dela não falhou por fraqueza. Falhou por obediência. Ysolde crava a lança no centro do círculo de runas e grava ali a linha esquecida, para que o próximo guardião a leia antes de qualquer outra coisa."
    ],
    "provocacao": "Pelo juramento das runas: entregue o seu estilhaço e saia do círculo inteiro.",
-   "resposta_ao_rei": "Então vou reescrevê-lo. Começando por você."
+   "resposta_ao_rei": "Então vou reescrevê-lo. Começando por você.",
+   "casa": "santuario"
   },
   "MORROWEN": {
    "motivo": "Morrowen era uma semente dos jardins suspensos quando a cidade caiu; o estilhaço que se cravou no seu cerne fez dele um guardião de casca e seiva. Sem raízes, as ilhas da ruína se afastam umas das outras um pouco a cada ano. Ele quer os estilhaços para plantá-los e costurar a ruína de volta.",
@@ -24,7 +78,8 @@
     "Ele cria raiz no meio do círculo de runas e adormece. O musgo vai cobrindo, devagar, a coroa partida de Solennar."
    ],
    "provocacao": "Tudo o que cai vira semente. Você também vai virar.",
-   "resposta_ao_rei": "Raiz nenhuma pede licença à luz para crescer."
+   "resposta_ao_rei": "Raiz nenhuma pede licença à luz para crescer.",
+   "casa": "jardins"
   },
   "CALYX": {
    "motivo": "No dia em que um estilhaço caiu pela chaminé da sua oficina, o braço direito de Calyx virou vidro. Desde então, as veias âmbar avançam um dedo por mês em direção ao ombro. Ela luta para destilar uma cura dos estilhaços dos outros antes que o vidro chegue ao coração.",
@@ -33,7 +88,8 @@
     "Ela decide ficar com o braço, agora claro como água, e abre uma oficina nas ruínas para ensinar quem foi tocado por estilhaços a controlar o que virou. O primeiro frasco da prateleira tem uma etiqueta escrita à mão: \"não beber\"."
    ],
    "provocacao": "Fique paradinho. Eu só preciso de uma amostra.",
-   "resposta_ao_rei": "Eu tenho seis frascos e pouquíssima paciência. Vamos testar."
+   "resposta_ao_rei": "Eu tenho seis frascos e pouquíssima paciência. Vamos testar.",
+   "casa": "vidraria"
   },
   "GRAEL": {
    "motivo": "Na queda, o grande sino da torre de vigia desabou sobre o próprio sentinela. Grael saiu dos escombros com o sino em volta da cabeça e um estilhaço badalando lá dentro, sem parar. Cada estilhaço, em qualquer mundo, responde ao dobre, e ele luta para calar todos, um por um.",
@@ -42,7 +98,8 @@
     "Ele pendura as correntes na torre de vigia e toca o sino uma última vez, para marcar a hora em que a cidade parou de cair. Ainda não tirou o elmo. Diz que vai tirar quando alguém lhe perguntar as horas."
    ],
    "provocacao": "Seu estilhaço toca alto demais. Vou abafá-lo.",
-   "resposta_ao_rei": "Então ele vai dobrar por você. Pela última vez."
+   "resposta_ao_rei": "Então ele vai dobrar por você. Pela última vez.",
+   "casa": "campanario"
   },
   "VESPERA": {
    "motivo": "Vespera nasceu na noite da rachadura, do pó das mariposas atraídas pela luz do cristal. Todas as suas irmãs voaram para o brilho e viraram cinza. Ela luta pelos estilhaços porque quer chegar perto da luz sem queimar.",
@@ -60,7 +117,8 @@
     "A cada golpe, uma rachadura de magma do seu corpo se apaga, porque o calor vai todo para a obra. No fim, pedra fria, ele se senta ao lado do cristal como uma estátua, e só volta a acender quando alguém chega perto demais."
    ],
    "provocacao": "Pedra, fogo e martelo. Você é a parte que fica na bigorna.",
-   "resposta_ao_rei": "Então hoje eu forjo outra coisa. Com o seu metal."
+   "resposta_ao_rei": "Então hoje eu forjo outra coisa. Com o seu metal.",
+   "casa": "forja"
   },
   "CRYSSE": {
    "motivo": "O estilhaço de Crysse não brilha: congela. Ela acredita que a ruína só continua desmoronando porque o tempo continua passando por ela. Luta para reunir os estilhaços e prender a cidade inteira num inverno sem fim, intacta como uma joia.",
@@ -69,7 +127,24 @@
     "Ela entende que uma cidade parada é só um túmulo bonito e passa a deixar o gelo derreter um pouco a cada primavera, o bastante para a ruína respirar. A cada degelo, a coroa dentro do pilar estala, e ela está lá, esperando."
    ],
    "provocacao": "Respire fundo. Vai ser a última respiração quente desta luta.",
-   "resposta_ao_rei": "Então espere. Eu tenho o inverno inteiro."
+   "resposta_ao_rei": "Então espere. Eu tenho o inverno inteiro.",
+   "casa": "lago",
+   "skins": {
+    "degelo": {
+     "motivo": "Crysse deixou o gelo derreter um pouco, só para ver. Do lado que descongelou nasceu um galho, e ela esperou que ele morresse. Não morreu. Agora luta com metade da máscara no rosto e quer saber o que mais o inverno estava escondendo.",
+     "final": [
+      "O pilar de gelo racha no meio da praça, e o que sai de dentro é só água. Ela corre pelas runas, entra nas frestas da ruína, e de manhã há musgo em todas.",
+      "O resto da coroa cai sozinho, sem barulho. Crysse guarda o último cristal na sombra, embrulhado em folhas. Alguém ainda vai sentir falta do inverno."
+     ]
+    },
+    "antes": {
+     "motivo": "Antes da coroa e da máscara, Crysse guardava o portão da cidade nas noites de neve. Conhecia todo mundo pelo passo. Na noite em que o cristal rachou, as casas começaram a cair com gente dentro, e ela saiu com a glaive na mão e um pedido só: que parasse.",
+     "final": [
+      "O estilhaço cabe na palma e está frio. Ela pede que nada mais caia, e nada mais cai. O telhado para no ar. A neve também.",
+      "Pela manhã ela bate de porta em porta. Ninguém atende, ninguém envelhece, ninguém se machuca. Crysse fecha o casaco, senta no portão e espera que acordem."
+     ]
+    }
+   }
   },
   "QUILLON": {
    "motivo": "Quillon foi montado pelos relojoeiros da cidade para duelar nas cerimônias do cristal. Quando a cidade caiu, sua corda acabou, até que um estilhaço se encaixou no peito e virou um coração-rubi. Agora cada luta dá corda à chave das suas costas: se parar de lutar, ele para de vez.",
@@ -105,7 +180,8 @@
     "Ela volta para o poço antes da lua nascer. Iskra a espera na beira da água e diz só uma coisa: os ancestrais já sabiam que ela voltaria."
    ],
    "provocacao": "Eu andei três desertos até aqui. Você não vai ser o mais difícil.",
-   "resposta_ao_rei": "Seu cristal deu água a quem não tinha. É a única coisa boa que você já fez."
+   "resposta_ao_rei": "Seu cristal deu água a quem não tinha. É a única coisa boa que você já fez.",
+   "casa": "tempestade"
   },
   "ISKRA": {
    "motivo": "Iskra ouve as vozes de quem veio antes dela. Na noite em que o cristal rachou, todos os ancestrais gritaram ao mesmo tempo, e desde então pedem a mesma coisa: que o estilhaço que deu água ao seu povo nunca seja usado para acordar o Rei.",
@@ -114,7 +190,8 @@
     "Ela volta ao deserto com Vessra. No poço, as vozes enfim se calam, e Iskra dorme sem sonhar pela primeira vez em muitos anos."
    ],
    "provocacao": "Os meus ancestrais já viram esta luta. Eles dizem que você cansa primeiro.",
-   "resposta_ao_rei": "Os mortos se lembram de você, Rei. E nenhum deles sente saudade."
+   "resposta_ao_rei": "Os mortos se lembram de você, Rei. E nenhum deles sente saudade.",
+   "casa": "dunas"
   },
   "VARKO": {
    "motivo": "Varko cresceu nos lixões sob a cidade caída, catando o que os deuses jogavam fora. Numa carcaça de máquina achou um estilhaço que uivava. Desde então a sucata obedece a ele, e de noite a alcateia pede que ele fareje o resto do cristal.",
@@ -166,7 +243,8 @@
     "Na planície do Feixe Caído, o chão ainda está morno. De vez em quando o céu se risca de ouro, uma vez só, e quem vê entende: a porta está fechada, mas alguém ainda toma conta dela."
    ],
    "provocacao": "Toda distância é uma cortesia minha.",
-   "resposta_ao_rei": "Você atravessou sem bater. Agora volte por onde veio."
+   "resposta_ao_rei": "Você atravessou sem bater. Agora volte por onde veio.",
+   "casa": "feixe"
   },
   "VAELOR": {
    "motivo": "Vaelor nasceu na beira da fenda que o cristal abriu no chão. Ela queimou a casa dele e deixou a pele feita de pedra. Desde então cada dor acende mais uma rachadura, e ele quer que o Rei sinta todas.",
@@ -175,7 +253,8 @@
     "Ele apaga a espada, finca o cabo na beira da fenda e senta ao lado. O calor que sobra aquece o vale inteiro, e a primeira horta em cem anos brota na cinza."
    ],
    "provocacao": "Pode bater. Eu acendo.",
-   "resposta_ao_rei": "Esta fenda é sua, Rei. Vim devolver."
+   "resposta_ao_rei": "Esta fenda é sua, Rei. Vim devolver.",
+   "casa": "canion"
   },
   "KESSA": {
    "motivo": "Kessa vive de achar runas perdidas e vender o silêncio delas. A lente do elmo lê o que está escrito por baixo das coisas. No Cristal-Mãe ela leu o próprio nome, com uma data que ainda não chegou.",
@@ -193,7 +272,8 @@
     "Chove no litoral pela primeira vez em onze anos. Uma a uma as torres acendem, e na mais alta há duas xícaras na mesa: a dela e a da irmã."
    ],
    "provocacao": "Fica parado. Ah, já ficou.",
-   "resposta_ao_rei": "Trouxe a conta de luz, Majestade."
+   "resposta_ao_rei": "Trouxe a conta de luz, Majestade.",
+   "casa": "praia"
   },
   "SAEL": {
    "motivo": "Sael guarda o passo da neve, onde o cristal cresce dentro do gelo. Ela lapida cada lasca que atira. Há um mês o gelo começou a falar com a voz da irmã, e pediu que ela abrisse o portão.",
@@ -202,7 +282,8 @@
     "Ela tranca o passo e desce para o litoral, seguindo as torres acesas. Leva a lasca no bolso, sem polir. Algumas coisas não precisam de fio."
    ],
    "provocacao": "Eu contei o vento. Você não.",
-   "resposta_ao_rei": "Essa voz não é sua. Devolva."
+   "resposta_ao_rei": "Essa voz não é sua. Devolva.",
+   "casa": "cidadela"
   },
   "CASSIO": {
    "motivo": "Na cidade de onde ele vem, a rua tem três luas e metade dos vizinhos tem mais de um corpo. Alguém daqui anda roubando lembranças de lá. Ollo, o dragão-azul que dorme no bolso do casaco, acordou sem lembrar o próprio nome, e Cássio pegou o casaco.",
@@ -220,7 +301,8 @@
     "Ele sobe de volta pela tempestade, mas deixa um raio preso no topo do campanário. Se alguém trovejar de novo sem pedir, ele vai ouvir."
    ],
    "provocacao": "Bate mais forte. Ainda nem trovejou.",
-   "resposta_ao_rei": "Rei sem coroa? Pois eu tenho martelo."
+   "resposta_ao_rei": "Rei sem coroa? Pois eu tenho martelo.",
+   "casa": "olimpo"
   },
   "HEXAGOR": {
    "motivo": "Quando os estilhaços choveram, seis feras-máquina de seis mundos se fecharam em volta do mesmo pedaço. Sozinha, cada uma guardava só a própria terra. Juntas viraram um gigante, que marcha até as ruínas para que nenhum mundo caia como a cidade caiu.",
@@ -296,6 +378,158 @@
      "final": [
       "Kobar bate a lança no cristal como quem quebra o gelo de um lago. A nevasca racha ao meio, e pelo corredor vêm os trenós, os cães e uma menina reclamando de fome.",
       "Ele conta as cabeças duas vezes. Estão todos. Só então tira o capuz, senta na neve e deixa a fogueira dos outros esquentar as suas mãos."
+     ]
+    }
+   }
+  },
+  "ILVAR": {
+   "motivo": "Ilvar segue pegadas na neve que são do tamanho das suas. Toda manhã elas já estão lá, frescas, um dia à frente dele. Na noite em que o cristal rachou, as pegadas mudaram de rumo: entram nas ruínas e, pela primeira vez, não saem. Ele quer chegar antes de si mesmo.",
+   "final": [
+    "O cristal se apaga e a neve começa a cair para cima. Ilvar vê a última pegada, põe o pé em cima e serve. Do outro lado da praça, alguém de máscara ergue o arco para ele, e ele ergue o seu.",
+    "Na volta não há rastro nenhum para seguir. Ele anda devagar, escolhendo onde pisar, porque amanhã alguém vai ter de passar por ali."
+   ],
+   "provocacao": "Você cai para a esquerda. Eu vi ontem.",
+   "resposta_ao_rei": "Já ouvi esse discurso. Da outra vez você também terminou no chão.",
+   "casa": "lago",
+   "skins": {
+    "verao": {
+     "motivo": "Varyn tem um verão só, de onze dias. Ilvar conhece todos eles de cor, menos este: na noite em que o cristal rachou, o décimo segundo dia amanheceu e não foi embora. As sombras já não andam, e a caça parou no meio do passo. Ele pôs o chapéu e foi atrás do relógio.",
+     "final": [
+      "O cristal se apaga e a sombra do trono anda um dedo. Depois outro. Ilvar espera sentado até ela chegar no pé dele, para ter certeza.",
+      "Em casa a primeira neve já cobre o telhado. Ele pendura o chapéu na porta, do lado de fora, onde alguém vai precisar dele no ano que vem."
+     ]
+    },
+    "amanha": {
+     "motivo": "Ilvar é quem deixa as pegadas. Faz tanto tempo que anda na frente que já esqueceu de quem. Só lembra do dia em que elas acabam, porque foi o dia em que ganhou o remendo na máscara: nas ruínas, diante do cristal. Ele volta lá para não faltar ao encontro.",
+     "final": [
+      "O cristal se apaga. Do outro lado da praça, um rapaz de máscara inteira ergue o arco para ele, e o velho ergue o seu. O gesto sai igual. O braço, nem tanto.",
+      "Agora são as pegadas do outro que vão na frente. Ele tira a máscara, senta no degrau e, pela primeira vez, não sabe o que acontece amanhã."
+     ]
+    }
+   }
+  },
+  "COLOSSO": {
+   "encontro": [
+    "O que parecia um guindaste encostado na parede acende uma lanterna. Rebites estalam, a caldeira tosse. Um estandarte rasgado escorrega do ombro.",
+    "Ele inclina a antena e escuta. Só chiado. No peito, um banco vazio, gasto por alguém que passou anos ali. Ninguém voltou para dizer que a guerra acabou. O cristal roxo que fura o ombro dele não deixa a caldeira apagar."
+   ],
+   "provocacao": "Comando... comando... sem resposta. Última ordem ainda vale: não deixar ninguém passar.",
+   "casa": "hangar"
+  },
+  "MAE": {
+   "encontro": [
+    "No fim do bosque, a árvore do caminho está de pé, no meio da trilha, de saia de folha. Seis raízes seguram seis rostos. Quando você chega perto, todos viram ao mesmo tempo.",
+    "Dizem que ela guarda a cara de quem se perdeu aqui, para ninguém ficar esquecido. Guardou tanta que perdeu a dela. O ombro já é pedra, com cristal roxo no meio da casca, e mesmo assim ela não larga nenhum."
+   ],
+   "provocacao": "Fica. Aqui ninguém se perde de novo. Deixa eu ver o seu rosto direito, ainda tem lugar.",
+   "casa": "bosque"
+  },
+  "SERPENTE": {
+   "encontro": [
+    "A vaga de pedra mais alta da praia respira. O sal racha de cima a baixo, e o que você achou que era espuma abre a boca. Lá no fundo da garganta tem água, e a água tem luz.",
+    "Ela guardava o mar. O mar secou, e ninguém mandou parar. Faz tempo que o pescoço virou pedra, com cristal roxo nascendo entre as placas. Ela ainda sobe e desce duas vezes por dia, igual à maré."
+   ],
+   "provocacao": "Ela não fala. Abre a boca, e lá dentro dá para ouvir onda quebrando. Parece um pedido: volte para a areia.",
+   "casa": "marpedra"
+  },
+  "PORTEIRO": {
+   "encontro": [
+    "No alto da escadaria há alguém no lugar de uma porta. O rosto é um arco dentro de outro arco dentro de outro. Lá no fundo, bem pequeno, você se vê de costas, indo embora.",
+    "Ele abre todos os caminhos e nunca entrou em nenhum. Foi o que pediram em troca da chave. Ele disse que não se importava. Desde então um cristal roxo cresce no ombro dele, devagar, feito raiz. Pergunte de novo agora."
+   ],
+   "provocacao": "Você já passou por aqui. Só não chegou ainda. Mostre com que mão vai bater, e eu devolvo.",
+   "casa": "olimpo"
+  },
+  "PEREGRINO": {
+   "encontro": [
+    "Há uma pessoa parada no meio do lago, com um pé no ar. A neve em volta dela também não caiu. Você pisca, e ela está dois passos mais perto.",
+    "A areia da ampulheta não desce. Quem a carrega saiu com pressa, numa noite de neve, e ainda é aquela noite. O ombro já virou pedra, com cristal roxo por dentro. Já esqueceu quem esperava do outro lado."
+   ],
+   "provocacao": "Só falta um passo. Não sei há quanto tempo só falta um passo. Saia da frente.",
+   "casa": "lago"
+  },
+  "VIGIA": {
+   "encontro": [
+    "As gavetas do fundo se abrem sozinhas, uma por uma, e as folhas saem em fila. Juntas, no ar, elas têm ombros. Têm um capuz. Dentro do capuz não tem ninguém.",
+    "Um dia mandaram que ele guardasse uma lembrança. Depois alguém arrancou a página, e um cristal roxo cresceu no ombro da roupa. Ele continua no posto, e não sabe mais de quem era."
+   ],
+   "provocacao": "Preciso conferir o seu nome. Se não estiver na gaveta, você também não esteve.",
+   "casa": "arquivo"
+  },
+  "ZAHRAK": {
+   "motivo": "Zahrak guarda um poço mais velho que a aldeia. Toda noite ele desce o balde e diz os nomes dos que já beberam ali, e o balde sobe cheio. Na noite em que o cristal rachou, ele disse todos os nomes e o balde subiu seco. Enrolou a corrente no braço e foi atrás da água.",
+   "final": [
+    "Zahrak desce o balde no buraco onde ficava o cristal. A corrente chega ao fim. Ele desenrola as voltas que tinha no braço, solta mais um pouco e então escuta: água, muito longe, no fundo.",
+    "Ele volta a pé, sem beber, e derrama o balde inteiro no poço. Naquela noite a aldeia diz os nomes em voz alta, um por um. Não falta nenhum."
+   ],
+   "provocacao": "Eu bebo por último. Você cai primeiro.",
+   "resposta_ao_rei": "A água não é sua, Rei. Nem minha. Eu só fico na porta.",
+   "casa": "marpedra",
+   "skins": {
+    "cheia": {
+     "motivo": "Na noite em que o cristal rachou, o poço de Zahrak não secou: subiu. A água passou da boca, da porta e do telhado, e a aldeia inteira remou para longe. Ele ficou, de máscara inteira e manto encharcado, tirando a cheia de dentro de casa um balde por vez.",
+     "final": [
+      "Zahrak desce o balde no buraco onde ficava o cristal e, desta vez, ele não puxa de volta. Vira. A água da aldeia inteira cai lá dentro, sem fazer barulho no fundo.",
+      "Quando os barcos voltam, as ruas estão secas e o poço está no lugar, cheio até a marca antiga. Ele conta quem desembarca. Falta tirar o manto, que nunca mais secou."
+     ]
+    },
+    "seco": {
+     "motivo": "Zahrak dormiu uma noite só. Quando acordou, o poço tinha virado areia e a aldeia já tinha ido embora. A máscara ele mesmo quebrou, contra a pedra da boca. Continua descendo o balde furado toda noite, e toda noite ele sobe vazio.",
+     "final": [
+      "No buraco onde ficava o cristal não há água. Zahrak desce o balde assim mesmo, por costume. Ele sobe vazio, e no furo do fundo tem uma coisa verde, do tamanho de uma unha.",
+      "Ele planta o broto na boca do poço e senta do lado, na sombra que ainda não existe. De manhã a areia em volta está escura. Está molhada."
+     ]
+    }
+   }
+  },
+  "ASTER": {
+   "motivo": "Todo mapa do Aster tem um erro de propósito: uma rua que não existe, para pegar quem copia. Na noite em que o cristal rachou, as ruas falsas apareceram de verdade, e tinha gente morando nelas. Agora alguém está apagando uma por uma, com os moradores dentro. A última linha que sobrou vai dar nas ruínas.",
+   "final": [
+    "Aster desenrola o mapa sobre o buraco onde ficava o cristal e passa a limpo as ruas que inventou, à tinta, uma por uma. Desta vez ele mede antes. Onde a pena passa, uma janela se acende.",
+    "Numa esquina que ele desenhou aos doze anos, por preguiça, uma senhora varre a calçada e pergunta se ele está perdido. Ele diz que sim. Ela aponta o caminho, e está certo."
+   ],
+   "provocacao": "Você não está no meu mapa. Dá para corrigir.",
+   "resposta_ao_rei": "Erro com gente dentro não se apaga, Rei. Se passa a limpo.",
+   "casa": "feira",
+   "skins": {
+    "papel": {
+     "motivo": "Na margem de todo mapa o Aster desenhava um boneco de papel, para quem olhasse saber o tamanho das coisas. Na noite em que o cristal rachou, o boneco se dobrou para fora da folha e ficou de pé. Do outro lado da margem não tem mais rua nenhuma, só o lugar onde elas estavam.",
+     "final": [
+      "O boneco para na beira do buraco onde ficava o cristal e olha para baixo. Depois olha para si: ele tem quatro vincos que ainda não usou. Abre o primeiro.",
+      "De longe, quem chega às ruínas vê uma folha enorme estendida no chão, com ruas, telhados e janelas acesas. Na margem, no canto de baixo, falta o boneco. Alguém já começou a desenhar outro."
+     ]
+    },
+    "ceu": {
+     "motivo": "Cansado de rua, Aster foi mapear a noite, e no meio das estrelas certas pôs uma que não existia. Na noite em que o cristal rachou, ela acendeu. Agora falta uma estrela por noite, sempre uma das certas, e a falsa continua lá, cada vez mais sozinha.",
+     "final": [
+      "No buraco onde ficava o cristal o céu está inteiro, do lado do avesso, com todas as estrelas que faltavam. Aster marca uma por uma no globo antes de deixar subir.",
+      "Quando termina, conta de novo e sobra uma. É a dele. Ninguém nunca vai saber qual, porque agora ela também serve para voltar para casa."
+     ]
+    }
+   }
+  },
+  "TILDE": {
+   "motivo": "Tilde pintou toda placa da feira das nuvens. Cada traço sai do braço dela e leva uma lembrança junto: já foram o gosto do pêssego, o nome da mãe, o caminho de casa. Na noite em que o cristal rachou, as placas acordaram em branco. Sobrou tinta para uma só, e ela não lembra qual.",
+   "final": [
+    "Falta um risco, no pulso. Tilde se ajoelha na beira do buraco onde ficava o cristal e escreve no chão, devagar, a palavra que está nele. Quando termina, o braço está limpo, e ela não sabe mais ler o que escreveu.",
+    "Uma menina da feira, que veio atrás dela, lê em voz alta: \"aberto\". Nas nuvens, as lonas se levantam uma por uma. Tilde acha a letra bonita e pergunta quem foi que fez."
+   ],
+   "provocacao": "Fique parado. Falta terminar a curva.",
+   "resposta_ao_rei": "Você guarda tudo e não usa nada, Rei. Eu gastei até a última, e valeu.",
+   "casa": "feira",
+   "skins": {
+    "neon": {
+     "motivo": "Em Karvan a tinta não pega no ferro. Tilde aprendeu a entortar vidro e soprar uma lembrança dentro: enquanto alguém lê, ela fica acesa. Na noite em que o cristal rachou, a cidade inteira apagou de uma vez. Sobrou um tubo, e o que brilha nele é dela.",
+     "final": [
+      "No buraco onde ficava o cristal não dá para ver a própria mão. Tilde tira do cabelo o pincel aceso, quebra a ponta e deixa a lembrança escorrer. Lá no fundo uma letra pisca. Depois outra.",
+      "As naves voltam a achar o porto por um letreiro que ninguém encomendou. Está escrito errado. Tilde passa embaixo dele toda noite, ri da letra torta e não desconfia de quem é."
+     ]
+    },
+    "jovem": {
+     "motivo": "No primeiro dia de feira deram a Tilde uma placa em branco e um balde de tinta que ninguém quis comprar. Pincel era caro, então ela molhou a ponta da trança. Escreveu uma palavra e esqueceu a rua onde morava. Achou barato. Naquela noite o cristal rachou.",
+     "final": [
+      "O cristal se apaga e Tilde olha as mãos: a tinta subiu até o pulso e não sai com água. Dava para parar ali. Ela molha a trança outra vez.",
+      "A placa fica pronta antes do sol. Quem passa lê, sorri e entra. Ninguém conta a ela o que está escrito, achando que ela sabe."
      ]
     }
    }
@@ -487,6 +721,78 @@
    "b": "YSOLDE",
    "fala_a": "Belo portão. Passei por trás dele três vezes hoje.",
    "fala_b": "Então a quarta vai ser pela frente, lança contra lança."
+  },
+  {
+   "a": "ILVAR",
+   "b": "SAEL",
+   "fala_a": "A sua neve tem as minhas marcas. Eu ainda não passei por lá.",
+   "fala_b": "Então passe agora, onde eu possa ver. Já me enganaram com menos."
+  },
+  {
+   "a": "ILVAR",
+   "b": "KOBAR",
+   "fala_a": "Você pula o caminho. Eu li cada passo que você não deu.",
+   "fala_b": "Boa leitura. Quando terminar, eu já voltei."
+  },
+  {
+   "a": "CRYSSE",
+   "b": "ILVAR",
+   "fala_a": "Parado. Comigo o tempo espera.",
+   "fala_b": "Espera, sim. A minha flecha aprendeu com ele."
+  },
+  {
+   "a": "ZAHRAK",
+   "b": "VESSRA",
+   "fala_a": "O seu poço nasceu ontem e ninguém o vigia.",
+   "fala_b": "Vigiam com sede. Costuma funcionar."
+  },
+  {
+   "a": "ISKRA",
+   "b": "ZAHRAK",
+   "fala_a": "O meu avô mandou dizer que você esqueceu o nome dele.",
+   "fala_b": "Esqueci. A água desceu um dedo naquela noite."
+  },
+  {
+   "a": "ZAHRAK",
+   "b": "KESSA",
+   "fala_a": "Corrente é para tirar água do fundo, não gente.",
+   "fala_b": "Depende de quem você deixou cair lá."
+  },
+  {
+   "a": "ASTER",
+   "b": "KOBAR",
+   "fala_a": "Você dobra o chão e as minhas ruas amassam.",
+   "fala_b": "Rua amassada chega antes."
+  },
+  {
+   "a": "ILVAR",
+   "b": "ASTER",
+   "fala_a": "Segui as suas pegadas até o lugar de onde você vai sair.",
+   "fala_b": "Então já sabe que eu não passei por lá."
+  },
+  {
+   "a": "ASTER",
+   "b": "LIMIAR",
+   "fala_a": "Porta sem rua não leva ninguém.",
+   "fala_b": "Rua sem porta não chega. Bata antes de entrar."
+  },
+  {
+   "a": "TILDE",
+   "b": "ASTER",
+   "fala_a": "Fui eu que pintei o nome das suas ruas. Só não me pergunte quais.",
+   "fala_b": "Eu tenho o mapa, mestra. Está tudo assinado."
+  },
+  {
+   "a": "TILDE",
+   "b": "ILVAR",
+   "fala_a": "Você persegue o que já passou. Eu já perdi o que já passou.",
+   "fala_b": "Então ande na frente. Eu recolho."
+  },
+  {
+   "a": "TILDE",
+   "b": "KESSA",
+   "fala_a": "Runa bonita. Quem te ensinou a cortar antes de secar?",
+   "fala_b": "A pressa. A senhora devia experimentar."
   }
  ],
  "solennar": {
@@ -496,7 +802,8 @@
    "O círculo de runas se apaga de uma vez. Dos estilhaços que você venceu escorre uma luz violeta que sobe, fio por fio, até o Cristal-Mãe.",
    "Do centro da ruína se levanta algo alto e sem rosto, de obsidiana rachada, com um manto de fumaça que virou pedra e uma coroa de estilhaços que não fecha."
   ],
-  "fala": "Seis estilhaços. Você os trouxe até mim, um por um, exatamente como eu esperava. O cristal é meu. Sempre foi.",
+  "fala": "Seis estilhaços, de seis mundos. Você os trouxe até mim, um por um, exatamente como eu esperava. O cristal é meu. Sempre foi.",
+  "motivo": "Por mil anos eu vi tudo secar, cair e ser esquecido. Com os seis juntos, nada mais muda. Nem cai.",
   "para": {
    "YSOLDE": "Cavaleira dos portões. O seu juramento fui eu que escrevi, para que ninguém tocasse no que é meu.",
    "MORROWEN": "Semente teimosa. Tudo o que cresce nestas pedras cresce na minha luz.",
@@ -508,7 +815,24 @@
    "QUILLON": "Brinquedo de corda. O seu coração é um pedaço meu, e eu o quero de volta.",
    "THALLOW": "Eu vi você naquela noite, ladrão. Escondido, tremendo. Achou que eu não tinha visto?",
    "ODRANE": "Mergulhador. As vozes do abismo gritam o meu nome. Venha ouvi-las de perto.",
-   "KOBAR": "Andarilho. Toda estrada que você dobrou passava por dentro de mim."
+   "KOBAR": "Andarilho. Toda estrada que você dobrou passava por dentro de mim.",
+   "ILVAR": "Rastreador. As pegadas que você segue terminam aqui. Nenhuma delas volta.",
+   "ZAHRAK": "Guardião. Você vigiou aquele poço a vida inteira. Quem bebia dele era eu.",
+   "VESSRA": "Andarilha. A água que o seu povo bebe é minha. Vou cobrar cada gole.",
+   "ISKRA": "Você ouve os mortos. Diga a eles que eu não me lembro de nenhum.",
+   "VARKO": "Catador. Você passou a vida juntando o que eu jogava fora. Veio buscar mais?",
+   "TISNE": "Uma mancha no meu chão. Fui eu que apaguei quem fazia essa sombra, e nem eu lembro o nome.",
+   "ROMA": "Cem soldados guardavam a minha ponte. Só sobrou uma. Onde foram parar os outros?",
+   "LIMIAR": "Eu também passei por uma porta sua. Foi você quem esqueceu de fechar.",
+   "VAELOR": "Eu abri o chão, e você saiu dele em brasa. Devia me agradecer.",
+   "KESSA": "Caçadora de runas. Você leu o seu nome no cristal, com uma data. A data é hoje.",
+   "NYRA": "Eu sequei as nuvens, e as suas torres se apagaram uma por uma. Ninguém veio reclamar.",
+   "SAEL": "Abre o portão, mana. Está tão frio aqui fora.",
+   "CASSIO": "Detetive. Tudo o que a sua rua esqueceu está comigo. Vai me prender por isso?",
+   "THOR": "Trovão pequeno. Quando o céu rachou, a voz era minha.",
+   "HEXAGOR": "Seis feras fingindo que são uma só. Eu sei como se quebra uma coisa dessas.",
+   "ASTER": "Cartógrafo. As ruas que você inventou são um erro, e eu corrijo erros. Largue a pena e fique parado.",
+   "TILDE": "Pintora. A cada traço você esquece um pouco, e eu nunca esqueci nada. Largue o pincel antes que esqueça por que veio."
   },
   "derrota": "A coroa... nunca fechou. Nem quando o cristal ainda era inteiro."
  },

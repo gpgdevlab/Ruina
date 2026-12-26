@@ -8,6 +8,8 @@ def neve(r, d): return norma(banda(ruido(d, r), 3500, 11000) * curva(d, (0, 0), 
 def R(n, s=0.0, **k): return norma(no_ataque(grav("real:coisas/" + n, s, **k)))                                   # gravação de uma coisa de verdade
 def cristal(r, *n, d=0.9): return norma(toca([(i * .02, k, d * .8, 95) for i, k in enumerate(n)], 98, d=d))
 
+def trinca_sal(r, d=.26): return soma((gelo(r, d, .9), .6), (areia(r, d, d * .3, d * .22, 5400), .6))      # crosta de sal que racha
+
 # ---------------------------------------------------------------- o golpe da arma: camadas somadas ao soco. (peso, brilho) do soco e o que vai por cima
 def _golpe(id, forte):
     def f(r):
@@ -37,6 +39,16 @@ GOLPE = {
     "cassio": lambda r, F: (1, .9, 1, [(metal(r, 900, .2, .7), .24)]) if F else (.4, .9, 1, [(metal(r, 1250, .1, .8), .2)]),
     "thor": lambda r, F: (1, .7, .95, [(metal(r, 290, .8, .8), .45), (trovao(r, .9, .5), .4), (raio(r, .3, 70, .8), .25)]) if F else (.5, .6, .9, [(metal(r, 430, .25), .42), (raio(r, .15, 100, .4), .25)]),
     "kobar": lambda r, F: (.65, .7, .95, [(lamina(r, .4, 3000, .3), .42), (madeira(r, 300, .3), .4)]) if F else (.2, .6, .85, [(lamina(r, .22, 3600, .16), .38), (madeira(r, 420, .1), .3)]),
+    "ilvar": lambda r, F: (.55, .7, .95, [(lamina(r, .4, 3300, .3), .45), (nota(r, 74, instr=9, d=.5), .14)]) if F else (.2, .6, .85, [(lamina(r, .2, 4100, .15), .4), (madeira(r, 480, .08), .2)]),
+    "zahrak": lambda r, F: (.9, .7, .95, [(metal(r, 260, .35, .7), .42), (madeira(r, 170, .4), .45), (corrente(r, .3, 40, 2300), .3)]) if F else (.2, .6, .85, [(lamina(r, .2, 3800, .16), .42), (tapa(r, 900, .03), .25)]),
+    "aster": lambda r, F: (.55, .65, .95, [(lamina(r, .45, 3500, .3), .45), (lamina(r, .3, 4700, .15), .2, .04), (nota(r, 81, instr=11, d=.5), .12)]) if F else (.18, .55, .85, [(lamina(r, .22, 4400, .14), .42), (tapa(r, 1200, .03), .2)]),
+    "tilde": lambda r, F: (.5, .6, .95, [(pincel(r, .34), .55), (respingo(r, .45, .5, 1900), .3), (tapa(r, 760, .05), .3)]) if F else (.16, .55, .85, [(tapa(r, 980, .035), .4), (pincel(r, .16, 2600), .28)]),
+    "vigia": lambda r, F: (.8, .6, .8, [(gaveta(r, .3, 190), .5), (madeira(r, 210, .8), .6), (folhas(r, .4), .3, .05)]) if F else (.25, .45, .6, [(madeira(r, 330, .1), .5), (pagina(r, .22), .4)]),
+    "colosso": lambda r, F: (1, .4, .95, [(metal(r, 92, .8), .55), (pistao(r, .4), .4), (baque(r, 90, 36, .25, .35), .5)]) if F else (.7, .4, .85, [(metal(r, 170, .22), .5), (trava(r, 190), .3)]),
+    "peregrino": lambda r, F: (.5, .6, .9, [(madeira(r, 230, .5), .5), (gelo(r, .3, .6), .3), (tique(r, .7), .3)]) if F else (.2, .55, .8, [(madeira(r, 360, .12), .42), (neve(r, .15), .3)]),
+    "porteiro": lambda r, F: (.7, .6, .9, [(metal(r, 270, .5, .8), .48), (trava(r, 190), .3, .02), (pedra(r, .4, .3), .2)]) if F else (.25, .55, .85, [(metal(r, 420, .2, .6), .42), (trava(r, 260), .2)]),
+    "mae": lambda r, F: (.72, .5, .6, [(madeira(r, 280, .9), 1.0), (rangido(r, .3, 85, 1), .3, .04), (folhas(r, .4), .3, .03)]) if F else (.28, .45, .55, [(madeira(r, 390, .3), .95), (folhas(r, .22), .3)]),
+    "serpente": lambda r, F: (.8, .55, .95, [(pedra(r, .4, .6, .35), .5), (norma(trinca_sal(r)), .4), (baque(r, 100, 44, .14, .25), .35)]) if F else (.3, .6, .85, [(norma(trinca_sal(r)), .45), (tapa(r, 800, .03), .3)]),
     "hexagor": lambda r, F: (1, .6, .9, [(trava(r, 220), .55), (metal(r, 180, .5), .4), (zumbido(r, .5, 38, .4), .25)]) if F else (.45, .6, .85, [(metal(r, 300, .14), .5), (servo(r, .16, 300, 520), .22)]),
     "solennar": lambda r, F: (.9, .6, .9, [(vidro(r, .8, .9), .45), (pedra(r, .6, .5), .4), (cristal(r, 38, 50, 57), .3)]) if F else (.45, .6, .85, [(tilinta(r, .4, 1200), .32), (gelo(r, .3, .3), .2)]),
 }
@@ -57,6 +69,16 @@ AR = {   # (duração, começa, passa, termina, fino, grave), o que vai junto
     "vaelor": ((.32, 300, 1600, 420, .9, .6), lambda r, F: [(fogo(r, .34, .4, 900, .3), .55)]), "kessa": ((.25, 600, 2700, 850, 1.1, .3), lambda r, F: [(corrente(r, .22, 30, 3200), .2)]), "nyra": ((.23, 600, 2600, 900, 1.1, .2), lambda r, F: [(raio(r, .18, 120, .2), .16)]),
     "sael": ((.24, 600, 2700, 900, 1.1, .2), _nada), "cassio": ((.24, 420, 2000, 600, .9, .4), lambda r, F: [(norma(grav("kit:foley/foley-fabric-slide", 1)), .22)]), "thor": ((.44, 150, 850, 190, .8, 1.1), _nada),
     "kobar": ((.22, 520, 3000, 900, 1.3, .3), lambda r, F: [(madeira(r, 240, 0, .1), .08)]),
+    "ilvar": ((.2, 700, 3700, 1100, 1.4, .15), lambda r, F: [(folhas(r, .22), .16)]),
+    "zahrak": ((.3, 380, 2100, 600, 1, .5), lambda r, F: [(corrente(r, .28, 34, 2400), .3 if F else .1)]),
+    "aster": ((.22, 640, 3300, 1000, 1.4, .2), lambda r, F: [(lamina(r, .25, 5200, .2), .1 if F else .05), (norma(grav("kit:foley/foley-fabric-slide", 0)), .16 if F else .08)]),
+    "tilde": ((.24, 560, 2500, 800, 1, .25), lambda r, F: [(norma(grav("kit:foley/foley-fabric-slide", 1)), .2 if F else .12), (pincel(r, .2, 2400), .16 if F else .07)]),
+    "vigia": ((.3, 420, 1900, 620, .9, .3), lambda r, F: [(pagina(r, .3), .4 if F else .28)]),
+    "colosso": ((.46, 110, 620, 150, .9, 1.0), lambda r, F: [(servo(r, .36, 85, 190), .32), (vapor(r, .25), .15, .1)]),
+    "peregrino": ((.24, 480, 2600, 800, 1.2, .3), lambda r, F: [(neve(r, .2), .3 if F else .2), (tilinta(r, .3, 2100), .06)]),
+    "porteiro": ((.3, 300, 1800, 480, 1, .6), lambda r, F: [(norma(grav("kit:foley/foley-fabric-slide", 0)), .2), (metal(r, 760, .12, .2), .07 if F else .04)]),
+    "mae": ((.27, 380, 2000, 620, 1, .4), lambda r, F: [(folhas(r, .28), .42 if F else .28)]),
+    "serpente": ((.32, 300, 1700, 420, 1, .7), lambda r, F: [(areia(r, .28, .14, .1, 4600), .4 if F else .25)]),
     "hexagor": ((.4, 170, 900, 220, .9, .9), lambda r, F: [(servo(r, .3, 150, 330), .25)]), "solennar": ((.38, 220, 1300, 300, .9, .7), lambda r, F: [(tilinta(r, .4, 1400), .08)]),
 }
 
@@ -88,6 +110,34 @@ def _voz(id, t):
         elif id == "tisne":
             y = esforco(r, t, 95, .82, .8, .5); y = soma((inverte(y), .6), (y, .5)); x = soma((baixa(y, 1700), .9), (bolhas(r, len(y) / SR + .1, 18 if ko else 8, 120, 520), .6), (gosma(r, .4, 420, 1), .4 if dor or ko else .15))
         elif id == "hexagor": x = _fera_robo(r, t, "normal")
+        elif id == "colosso":     # caldeira, buzina de navio e chapa: a máquina não tem voz, tem sirene
+            um = t[-1] == "1"; buzina = lambda d, n, v=105: baixa(norma(toca([(0, n, d * .8, v), (0, n - 12, d * .8, v), (.01, n + 7, d * .7, v - 25)], 58, d=d)), 1500)
+            if ko: x = soma((buzina(1.0, 38), .8), (desliga(r, 1.7, 36), .7, .3), (metal(r, 74, 1.4), .6, .9), (vapor(r, 1.0), .35, .7), (pedra(r, .8, .5), .35, 1.1))
+            elif dor: x = soma((metal(r, 118 if um else 96, .6), .9), (rangido(r, .4, 44, 1.2), .45, .04), (vapor(r, .22), .25, .05))
+            else: x = soma((buzina(.42, 41 if um else 38), .75), (servo(r, .4, 70, 150), .4), (vapor(r, .3), .3, .08))
+        elif id == "peregrino":   # fala com o ar preso: a voz para no meio, como ele
+            y = esforco(r, t, 118, .95, .55, .35); n = len(y)
+            if ko: x = soma((baixa(y, 2600), .8), (norma(inverte(baixa(y, 2000))), .3, .1), (neve(r, .5), .5, .5), (vidro(r, .7, .5), .35, .8), (areia(r, .7, .2, .5, 4300), .4, .8))      # a ampulheta quebra e a areia, enfim, corre
+            elif dor: x = soma((baixa(y, 2800), .9), (neve(r, .2), .35), (tique(r, .9), .35))
+            else: x = soma((baixa(y, 3000)[:int(n * .72)] * 1.0, .85), (tique(r, .8), .4, n * .72 / SR), (vento(r, .3, 500, 1600, 700), .15))
+        elif id == "porteiro":    # a voz vem de longe, por dentro do arco, e chega três vezes: uma por porta
+            y = norma(baixa(esforco(r, t, 92, .85, .45, .3), 2600)); x = soma((y, .75), (baixa(y, 1700), .4, .11), (baixa(y, 1000), .26, .23))
+            if ko: x = soma((x, .8), (pedra(r, .9, .8, 1.1), .5, .4), (metal(r, 240, .9, .6), .35, .75), (vento(r, .8, 900, 500, 200, .8, .3, .4, .2), .3, .7))      # as três portas batem
+            elif dor: x = soma((x, .9), (metal(r, 300, .25, .5), .3), (pedra(r, .3, .4, .3), .25))
+        elif id == "serpente":    # sopro grosso com água no fundo da garganta; a dor racha a crosta
+            um = t[-1] == "1"
+            if ko: x = soma((fera(r, 1.5, [(0, 105), (.3, 120), (1.5, 38)], (300, 700, 1700, 2600, 3500), .9, .8, 22), .9), (trinca_sal(r, .6), .5, .5), (baixa(agua(r, 1.1), 1100), .5, .6), (pedra(r, .8, .9, 1.0), .5, .9))
+            elif dor: x = soma((fera(r, .42, [(0, 170 if um else 140), (.1, 190), (.42, 90)], (380, 950, 2100, 3000, 3900), .7, .7, 34), .85), (trinca_sal(r, .25), .5))
+            else: x = soma((fera(r, .6, [(0, 70), (.18, 105 if um else 88), (.6, 60)], (300, 700, 1700, 2600, 3500), .8, .8, 26), .85), (alta(ruido(.6, r), 2600) * curva(.6, (0, 0), (.15, .6), (.6, 0)), .35), (baixa(agua(r, .5), 1200), .3))
+        elif id == "mae":         # todo mundo que ela guarda fala junto, cada um com a sua altura, por trás da madeira
+            um = t[-1] == "1"; coro = [(esforco(r, t, f, c, .5, .3), v, a) for f, c, v, a in ((108, .95, .55, 0), (163, 1.08, .5, .018), (228, 1.18, .42, .035), (300, 1.3, .3, .055))]; x = baixa(norma(soma(*(coro if um else coro[::-1]))), 3300)
+            if ko: x = soma((x, .85), (rangido(r, 1.2, 38, .8), .5, .2), (madeira(r, 170, 1), .7, .7), (folhas(r, .9), .5, .7), (madeira(r, 420, .5), .4, 1.0), (madeira(r, 520, .4), .35, 1.12))      # as máscaras caem uma a uma
+            elif dor: x = soma((x, .85), (madeira(r, 400 if um else 320, .7), .45), (rangido(r, .25, 90, 1), .25))
+            else: x = soma((x, .9), (folhas(r, .4), .4), (rangido(r, .3, 70, .9), .15, .05))
+        elif id == "vigia":       # não tem ninguém dentro: só cochicho e papel, sem corda vocal nenhuma
+            if ko: x = soma((baixa(norma(sussurro(r, 1.3, .8)), 3200) * np.linspace(1, .15, N(1.3)), .8), (pagina(r, .6), .5, .1), (folhas(r, .9), .5, .5), (madeira(r, 140, .6), .6, .9))
+            elif dor: x = soma((folhas(r, .3), .7), (baixa(norma(sussurro(r, .32, 1.15)), 4200), .7), (madeira(r, 260 if t[-1] == "1" else 210, .5), .45))
+            else: x = soma((baixa(norma(sussurro(r, .55, .9 if t[-1] == "1" else 1.0)), 3800), .9), (inverte(baixa(norma(sussurro(r, .45, .8)), 2400)), .45, .05), (pagina(r, .3), .3))
         return sala(x, .22, .14, .5) if id not in ("solennar", "grael") else x
     return f
 def _fera_robo(r, t, roupa):
@@ -155,6 +205,16 @@ ASSINA = {
     "cassio": lambda r: [(_acorde((38, 41, 44, 45), 32, 1.9, 112, .17), .8), (_acorde((65, 68, 69, 72), 59, 1.9, 84, .0), .38, .55), (grav("sp:drum_cymbal_soft", -2), .16, .0), (grav("sp:perc_snap"), .22, .17), (grav("sp:perc_snap"), .22, .51)],   # contrabaixo e trompete de filme noir
     "thor": lambda r: [(trovao(r, 2.2, 1), .85), (_acorde((50, 57, 62), 60, 1.7, 116), .5, .12), (metal(r, 294, 1.1, .8), .3)],                                                                 # trovão e trompa
     "kobar": lambda r: [(inverte(norma(vento(r, .5, 300, 2600, 700, peso=.8))), .5), (norma(grav("kit:foley/foley-fabric-slide", -4)), .5, .32), (madeira(r, 190, .3), .7, .5), (lamina(r, .8, 2600, .6), .3, .52), (_acorde((50, 57, 60, 67), 12, 1.4, 104, .09), .5, .5)],   # o espaço dobra, o cabo bate no chão, marimba
+    "ilvar": lambda r: [(neve(r, .5), .5), (norma(inverte(norma(_acorde((50, 57, 62, 65), 9, 1.4, 100, .12)))), .5, .1), (norma(grav("real:coisas/corda_zune.wav", 0)), .4, 1.1), (_acorde((50, 57, 62, 69), 9, 1.6, 104, .1), .5, 1.2)],   # um passo na neve, a mesma frase de trás para a frente e depois direito
+    "zahrak": lambda r: [(corrente(r, .7, 26, 1700), .5), (madeira(r, 150, .4), .5, .62), (metal(r, 230, .8, .7), .3, .63), (respingo(r), .4, .8), (norma(_acorde((50, 57, 58, 62), 15, 1.5, 104, .11)), .5, .75)],   # a corrente desce, o balde bate na água, santur
+    "aster": lambda r: [(soma(*[(tapa(r, 2300, .012), 1 - .06 * i, i * .075) for i in range(9)]), .4), (tilinta(r, 1.0, 1396.9), .28, .68), (metal(r, 420, .8, .4), .2, .68), (_acorde((57, 62, 64, 69), 11, 1.6, 100, .1), .5, .72)],   # os anéis correm estalando, travam no lugar, e a rota soa
+    "tilde": lambda r: [(pincel(r, .42, 1700), .7), (pincel(r, .26, 2300), .6, .46), (pincel(r, .5, 1500), .75, .76), (gota(r, 900), .4, 1.3), (_acorde((50, 57, 60, 64), 106, 1.6, 100, .13), .5, .7)],   # três pinceladas, a gota que cai do pincel e um shamisen
+    "vigia": lambda r: [(gaveta(r, .55, 190), .6), (gaveta(r, .6, 150), .5, .3), (norma(sussurro(r, 1.1)), .35, .35), (_acorde((38, 45, 50, 56), 49, 1.9, 96), .45, .5), (pagina(r, .5), .35, .85)],      # duas gavetas, alguém cochicha e um acorde que não resolve
+    "colosso": lambda r: [(pistao(r, .6), .8), (pistao(r, .6), .7, .5), (servo(r, .7, 45, 120), .45, .2), (norma(toca([(0, 38, 1.1, 110), (0, 26, 1.1, 110), (.02, 45, 1.0, 85)], 58, d=1.6)), .6, .7), (banda(ruido(.5, r), 900, 3200) * curva(.5, (0, 0), (.03, .7), (.3, .5), (.5, 0)), .18, .1)],      # dois passos de pistão, chiado de rádio e a buzina da frota
+    "peregrino": lambda r: [(neve(r, .3), .6), (tique(r, .8), .6, .5), (tique(r, .8), .6, .75), (tique(r, .8), .6, 1.0), (norma(inverte(neve(r, .3))), .6, 1.0), (_acorde((50, 57, 62, 64), 14, 1.6, 98, .0), .5, 1.0), (areia(r, .5, .3, .2, 4500), .25, .2)],   # um passo na neve, três tiques, e o segundo passo nunca chega inteiro
+    "porteiro": lambda r: [(metal(r, 640, .1, .5), .3, .1), (trava(r, 210), .8, .3), (trava(r, 170), .9, .42), (baixa(ruido(.8, r), 420) * curva(.8, (0, 0), (.1, .8), (.65, .6), (.8, 0)), .5, .5), (sino(r, 50, 2.0, .6), .4, .62), (norma(_acorde((62, 69, 74, 78), 89, 1.6, 96)), .4, .7)],      # a chave entra, dá a volta, a porta corre e o céu aparece
+    "mae": lambda r: [(rangido(r, .9, 52, .9), .5), (folhas(r, 1.0), .5, .1), (soma(*[(madeira(r, 300 + 70 * i, .4), .5, .38 + i * .085) for i in range(6)]), .8), (_acorde((45, 52, 57, 60), 49, 1.7, 92), .4, .5)],   # a flor range, abre, e as seis máscaras viram uma depois da outra
+    "serpente": lambda r: [(baixa(agua(r, 1.6), 900) * curva(1.6, (0, 0), (.5, 1), (1.0, .8), (1.6, 0)), .6), (norma(trinca_sal(r, .5)), .6, .62), (pedra(r, .6, .9, .7), .5, .66), (fera(r, .9, [(0, 62), (.25, 92), (.9, 48)], (300, 700, 1700, 2600, 3500), .8, .7, 24), .55, .8), (_acorde((38, 45, 50, 53), 49, 1.8, 96), .4, .7)],   # o mar por baixo, a crosta que racha e ela abrindo a boca
     "hexagor": lambda r: [(trava(r, 190), .7), (trava(r, 230), .6, .24), (servo(r, .3, 140, 380), .35, .08), (zumbido(r, 1.1, 38, 1), .7, .35), (_acorde((50, 57, 62, 65), 62, 1.2, 104), .4, .62), (rugido(r, ((0, -4), (.3, 0), (.9, -7)), .4), .4, .65)],   # peças se encaixando e o rugido
     "solennar": lambda r: [(_acorde((26, 38, 50, 53, 57, 62), 19, 2.4, 108), .75), (vidro(r, 1.0, .8), .3), (_tam(r, 38, 1.6), .5), (cristal(r, 74, 77, 81, d=1.6), .25, .1)],                              # órgão de catedral e cristal
 }
@@ -169,7 +229,7 @@ def _assina(id, roupa=None):
     return f
 
 # ---------------------------------------------------------------- catálogo
-IDS = list(GOLPE); FALA_AQUI = ("morrowen", "grael", "quillon", "odrane", "varko", "tisne", "hexagor", "solennar")
+IDS = list(GOLPE); FALA_AQUI = ("morrowen", "grael", "quillon", "odrane", "varko", "tisne", "hexagor", "solennar", "vigia", "colosso", "peregrino", "porteiro", "serpente", "mae")
 ROUPAS = {"varko": ["futurista", "propria"], "hexagor": ["furtivo", "fossil", "enxame", "mare", "hidra"]}     # roupas que são outro bicho
 VOL_VOZ = {"voz_1": -21, "voz_2": -21, "dor_1": -20.5, "dor_2": -20, "ko": -16}
 for _id in IDS:

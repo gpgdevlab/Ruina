@@ -125,6 +125,17 @@ def _(r, d):   # forno rugindo e vidro mole borbulhando
 def _(c, r):
     c.espalha(11, lambda r: tilinta(r, .7, r.uniform(1400, 2900)), (.2, .5), longe=(.2, .55), t60=2.2); c.espalha(3, lambda r: vapor(r, r.uniform(.6, 1.2), 4200), (.25, .4), longe=(.3, .5)); c.espalha(4, lambda r: soma(*[(metal(r, 620, .25, .8), 1, i * .42) for i in range(3)]), (.12, .22), longe=(.6, .75)); c.espalha(3, lambda r: norma(grav("sp:ambi_glass_rub", r.uniform(-4, 2), d=2.5)), (.12, .25), t60=3); c.poe(vidro(r, 1.0, .8), .25, 27, -.7, .6)
 
+@leito("arquivo", 32)
+def _(r, d):   # o ar parado de um poço muito alto: um sopro grave, as velas e, bem no fundo, gente falando sem palavra nenhuma
+    fala = soma((vazio(d), 1), *[(baixa(norma(sussurro(r, r.uniform(.9, 1.8))), 1900), r.uniform(.2, 1), r.uniform(0, d - 2)) for _ in range(int(d * .8))])
+    return soma((brisa(r, d, 80, 380, 2.2, .7, .35, .4, .5, .05), .95), (acorde_vidro(r, d, (33, 40, 45), (1, .6, .35)), .30), (largo(fala, r), .30), (fogueira(r, d, 2), .16))
+@vida("arquivo", 49)
+def _(c, r):   # alguém guarda e procura: gavetas perto e longe, folha virada, a escada correndo no trilho
+    c.espalha(6, lambda r: gaveta(r, r.uniform(.7, 1.2), r.uniform(150, 240)), (.25, .6), longe=(.3, .8), t60=4); c.espalha(7, pagina, (.16, .36), longe=(.1, .5), t60=3)
+    c.poe(soma(*[(trava(r, 210, .2), r.uniform(.4, .8), i * .24 + r.uniform(-.02, .02)) for i in range(9)]), .28, 13, -.6, .6, 4.5); c.espalha(2, lambda r: geme(r, 1.8), (.25, .4), longe=(.6, .75), t60=5)
+    c.poe(tigela(r, 7.0, 40) * sino_env(7.0, 1.6, 2.2)[:, None], .26, 27, .3, .75, 7); c.espalha(3, lambda r: norma(sussurro(r, 1.3)), (.14, .24), longe=(.4, .6), t60=4)
+junta("palcos/arquivo_gaveta", -22, lambda r: sala(soma((gaveta(r, .55, 215), 1), (gaveta(r, .7, 165), .6, .07), (tilinta(r, .5, 2300), .14, .3)), 1.6, .22, .3))
+
 # ================================================================ OSSARA
 @leito("dunas", 32)
 def _(r, d): return soma((brisa(r, d, 110, 850, 2.2, .8, .6, .2, .4, .2), 1), (assobio(r, d, 520, 900, 11), .22), (par(lambda: banda(ruido(d, r), 3200, 9500) * lento(d, r, .35, .05, .6) ** 2), .5))
@@ -138,6 +149,16 @@ def _(r, d): return soma((par(lambda: baixa(ruido(d, r, 1.6), 130) * lento(d, r,
 def _(c, r):
     c.poe(toca([(0, 38, 5, 84), (0, 45, 5, 78), (2.6, 39, 2.4, 80), (5, 38, 4, 84), (5, 50, 4, 70)], 52, d=9, cauda=2), .55, 8, 0, .72, 6); c.poe(toca([(0, 45, 3, 78), (2.4, 46, 2, 80), (4.4, 45, 4, 80), (4.4, 38, 4, 80)], 52, d=8, cauda=2), .45, 32, .3, .78, 6)      # vozes atrás da parede
     c.espalha(5, lambda r: fio_de_areia(r, r.uniform(1.8, 3.5)), (.25, .5), longe=(.1, .4), t60=4); c.espalha(3, lambda r: soma((pedra(r, .8, 1, 1.4), 1), (geme(r, 1.6), .4)), (.4, .6), longe=(.6, .8), t60=5); c.espalha(5, lambda r: pingos(r, .5, 5, 1500, 4500, .01, .03), (.12, .25), t60=5)
+@leito("marpedra", 32)
+def _(r, d):   # o mar que se ouve com o ouvido numa concha: ondas abafadas, sem agudo nenhum, e o oco soando
+    x = np.zeros((N(d), 2))
+    for i in range(5):
+        o = baixa(onda_mar(r, 9.0, .9), 420) * r.uniform(.6, 1); k = (N(i * d / 5 + r.uniform(-.6, .6)) + np.arange(len(o))) % N(d); np.add.at(x, k, lado(o, r.uniform(-.6, .6)))
+    return soma((norma(x), .95), (par(lambda: banda(ruido(d, r, 1.2), 240, 520) * lento(d, r, .15, .4, 1)), .3), (brisa(r, d, 130, 620, 2.2, .7, .4, .2, .3, .1), .3))
+@vida("marpedra", 48)
+def _(c, r):   # a pedra estala, o sol de bronze da barca zumbe com o vento e o ar sopra dentro da tromba de pedra
+    c.poe(tigela(r, 7.0, 45) * sino_env(7.0, 3.2, 1.5)[:, None], .30, 10, .5, .6, 6); c.poe(tigela(r, 6.0, 50) * sino_env(6.0, 2.8, 1.3)[:, None], .22, 33, .3, .7, 6)
+    c.espalha(3, lambda r: assobio(r, 4.0, 150, 330, 12) * sino_env(4.0, 1.8, .9)[:, None], (.16, .28), longe=(.4, .7), t60=5); c.espalha(3, lambda r: norma(modos(3.0, [(hz(62) * k, v, t) for k, v, t in ((1, 1, 3), (2.4, .5, 2), (4.1, .25, 1))], r, .003)), (.08, .15), longe=(.4, .6), t60=4); c.espalha(5, lambda r: pedra(r, .7, 1, 1.3), (.16, .32), longe=(.3, .6), t60=3); c.espalha(4, lambda r: pingos(r, .6, 4, 900, 2600, .02, .04), (.10, .2), longe=(.2, .5), t60=4); c.espalha(3, lambda r: fio_de_areia(r, 2.4), (.12, .22), longe=(.2, .4))
 @leito("tempestade", 32)
 def _(r, d): return soma((brisa(r, d, 90, 1000, 2, .85, 1.0, .15, .9), 1.1), (par(lambda: banda(ruido(d, r), 2300, 8500) * lento(d, r, .6, .15, .9)), .45), (par(lambda: baixa(ruido(d, r, 1.5), 110) * lento(d, r, .4, .4, 1)), 1), (assobio(r, d, 420, 1000, 9), .25))
 @vida("tempestade", 44)
@@ -231,6 +252,20 @@ def _(r, d): return soma((brisa(r, d, 100, 640, 2.5), .9), (fogueira(r, d, 6), .
 def _(c, r):
     c.poe(toca([(0, 38, 5, 82), (0, 45, 5, 78), (0, 53, 5, 70), (4.4, 39, 3.6, 82), (4.4, 46, 3.6, 78)], 52, d=9, cauda=2), .4, 6, -.2, .72, 6); c.poe(sino(r, 38, 6.0, .7), .4, 23, .5, .7, 6); c.espalha(5, pano, (.25, .45), longe=(.15, .45)); c.espalha(4, lambda r: norma(sussurro(r, 1.0)), (.08, .16), longe=(.2, .5), t60=4); c.espalha(3, lambda r: corrente(r, 1.0, 10, 1300), (.15, .3), longe=(.4, .6)); c.espalha(3, lambda r: norma(fogo(r, 1.4, .3, 600, .6)), (.25, .4), longe=(.2, .4)); c.poe(SP("misc_crow", -5), .22, 38, -.8, .7, 4)
 
+def canto_gelo(r, d=1.8, f=1900):
+    """lago congelado estalando ao longe: o "piu" que despenca do agudo para o grave, correndo por baixo do gelo"""
+    ff = 90 + (f - 90) * np.exp(-T(d) * r.uniform(9, 14)); x = np.sin(fase(ff)) * cai(d, .5) + .4 * np.sin(fase(ff * 1.51)) * cai(d, .25); return norma(soma((bordas(x, .001, .1), 1), (estalo(r, .02, 2400), .35), (baque(r, 95, 38, .5, .7), .4)))
+@leito("lago", 32)
+def _(r, d):   # quase silêncio: o vidro soando, o peso do gelo e um sopro bem baixo
+    return soma((acorde_vidro(r, d, (38, 45, 50, 57), (.8, .5, .5, .25)), .55), (par(lambda: baixa(ruido(d, r, 1.6), 120) * lento(d, r, .12, .2, 1)), .45), (brisa(r, d, 160, 760, 2.4, .8, .5, .15, .3, .08), .22))
+@vida("lago", 48)
+def _(c, r):   # tudo o que soa aqui soa de novo um segundo depois, mais baixo e abafado
+    for t, f, v, p in ((4, 2100, .42, -.6), (15, 1500, .34, .7), (26, 2400, .4, .2), (38, 1700, .36, -.3)):
+        x = canto_gelo(r, 1.8, f); c.poe(x, v, t, p, .5, 5); c.poe(baixa(x, 900), v * .6, t + 1.0, -p, .8, 6)
+    for t, n in ((9, 62), (31, 57)):
+        x = sino(r, n, 4.0, .5); c.poe(x, .2, t, -.5, .7, 6); c.poe(baixa(x, 700), .13, t + 1.0, .5, .85, 6)
+    c.espalha(5, lambda r: gelo(r, 1.0, .5), (.12, .24), longe=(.2, .5), t60=4); c.espalha(3, lambda r: geme(r, 2.4), (.16, .28), longe=(.6, .85), t60=5)
+
 # ================================================================ AUREON
 def tigela(r, d, n=50):   # tigela que canta: harmônicos batendo devagar
     return norma(par(lambda: sum(np.sin(fase(np.full(N(d), hz(n) * k * (1 + r.uniform(-.0009, .0009)))) + r.uniform(0, 6)) * v * lento(d, r, .35, .35, 1) for k, v in ((1, 1), (2.76, .5), (5.4, .2), (8.9, .07)))))
@@ -247,6 +282,20 @@ def _(r, d): return soma((brisa(r, d, 150, 1000), .9), (fogueira(r, d, 7), .6))
 def _(c, r):
     for t, L, p in ((5, (50, 57, 62, 64, 65, 69), -.4), (27, (69, 65, 64, 62, 57), .4)): c.poe(toca([(i * .3, n, 1.4, 82) for i, n in enumerate(L)], 46, d=4.0, cauda=2), .35, t, p, .55, 3.6)                   # lira
     c.poe(toca([(0, 50, 4, 74), (0, 57, 4, 74), (0, 62, 4, 72), (0, 65, 4, 66)], 52, d=5.2, cauda=2), .28, 16, 0, .7, 5); c.poe(trovao(r, 4.0, .25), .5, 37, .6, .85, 4); c.espalha(3, lambda r: norma(canto(r, 2)), (.15, .28), longe=(.6, .75), t60=3); c.espalha(4, lambda r: vento(r, 3.0, 300, 1300, 380, 1.1, .5, .22, .3), (.35, .6)); c.espalha(3, pano, (.2, .3), longe=(.2, .5))
+@leito("astrolabios", 32)
+def _(r, d):   # noite de jardim: folha que mal se mexe, a água da esfera e o relógio de latão das árvores
+    q = np.zeros((N(d), 2))
+    for i in range(int(d * 2)): t = i * .5; g = lado(soma((metal(r, 2600 if i % 2 else 2150, .05), .5), (estalo(r, .03, 1500 if i % 2 else 1200), .6)), -.45 if i % 2 else .45) * (1 if i % 8 else 1.5); a = int(t * SR); m = min(len(g), len(q) - a); q[a:a + m] += g[:m]
+    return soma((brisa(r, d, 130, 620, 1.6, 1.0, .4, .45, .3, .05), .7), (cachoeira(r, d, .2), .10), (norma(q), .16), (acorde_vidro(r, d, (50, 57, 64), (1, .6, .4)), .13))
+@vida("astrolabios", 47)
+def _(c, r):   # fruta que canta quando passa, corda de relógio sendo dada, coruja de lugar nenhum
+    c.espalha(9, lambda r: soma(*[(norma(modos(2.6, [(hz(n) * k, v, t) for k, v, t in ((1, 1, 2.6), (2.76, .35, 1.4), (5.4, .16, .7))], r, .002)), 1 - i * .22, i * .34) for i, n in enumerate(r.choice((69, 72, 76, 79, 81, 84), 3, replace=False))]), (.08, .17), longe=(.25, .6), t60=4)
+    c.espalha(3, lambda r: soma(*[(metal(r, r.uniform(1500, 1900), .08), .5 + .05 * i, i * .085) for i in range(9)]), (.10, .18), longe=(.3, .55)); c.espalha(3, lambda r: norma(canto(r, 2)), (.12, .22), longe=(.65, .8), t60=4)
+def _gira(r):   # o céu salta: catraca grande, o ar que roda junto e um acorde que fica
+    cat = [(metal(r, 900 - 28 * i, .10), .55 * .9 ** i, .02 + .05 * i * (1 + i * .10)) for i in range(11)]; sopro = varre(ruido(1.5, r), np.linspace(1500, 260, N(1.5)), 2.2) * np.linspace(1, 0, N(1.5)) ** 1.6
+    return sala(soma((norma(sopro), .7), (grito_grave(r), .5), *cat, *[(norma(modos(2.6, [(hz(n), 1, 2.6), (hz(n) * 2.76, .3, 1.2)], r, .002)), .26, .55 + .09 * i) for i, n in enumerate((62, 69, 74, 78))]), 3.0, .3, .3)
+def grito_grave(r): return norma(baixa(modos(1.6, [(58, 1, 1.4), (87, .6, 1.0), (131, .35, .7)], r, .01), 400))
+junta("palcos/astrolabios_ceu", -20, _gira)
 @leito("feira", 32)
 def _(r, d):   # gente conversando longe, sem palavra nenhuma, e a água da fonte. Nada de vento
     g = soma((vazio(d), 1), *[(norma(sussurro(r, r.uniform(.8, 1.6))), r.uniform(.3, 1), r.uniform(0, d - 1.8)) for _ in range(int(d * 2.2))]); return soma((largo(baixa(g, 1700), r), 1), (cachoeira(r, d, .3), .14), (tigela(r, d, 57), .06))

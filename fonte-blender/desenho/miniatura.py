@@ -10,7 +10,7 @@ import estilo as E, lutadores as L, desenha as D
 # enquadramento na guia (0 a 1): meio do rosto na largura, linha de cima do quadro, tamanho do quadro. A cabeça de todos fica com uns 18 pixels
 QUADRO = {
     "nyra": (.545, .300, .52), "crysse": (.525, .215, .47), "calyx": (.530, .315, .51), "cassio": (.550, .225, .55), "grael": (.520, .315, .53), "iskra": (.525, .335, .50),
-    "kessa": (.535, .240, .54), "kobar": (.530, .255, .50), "limiar": (.510, .265, .42), "morrowen": (.530, .235, .53), "odrane": (.490, .290, .43), "quillon": (.510, .265, .52),
+    "kessa": (.535, .240, .54), "kobar": (.530, .255, .50), "ilvar": (.530, .255, .50), "zahrak": (.530, .255, .50), "aster": (.530, .225, .52), "tilde": (.530, .235, .52), "vigia": (.545, .215, .56), "colosso": (.530, .250, .52), "peregrino": (.530, .235, .54), "porteiro": (.520, .250, .52), "limiar": (.510, .265, .42), "morrowen": (.530, .235, .53), "odrane": (.490, .290, .43), "quillon": (.510, .265, .52),
     "roma": (.525, .240, .50), "sael": (.535, .320, .50), "solennar": (.540, .245, .45), "thallow": (.525, .335, .47), "thor": (.520, .215, .58), "tisne": (.490, .205, .53),
     "vaelor": (.512, .310, .49), "varko": (.555, .240, .52), "vespera": (.470, .192, .52), "vessra": (.52, .30, .52), "ysolde": (.52, .30, .52), "hexagor": (.480, .265, .45),
     "hexagor_enxame": (.490, .250, .46), "hexagor_fossil": (.540, .190, .46), "hexagor_hidra": (.520, .270, .44), "hexagor_mare": (.530, .260, .44),
@@ -18,6 +18,17 @@ QUADRO = {
 PERFIL = ("nyra", "sael", "cassio", "thor", "kobar")      # estes olham de lado, com a luz dos desenhos grandes: noite de um lado do contorno, sol do outro
 GROSSO = {**dict.fromkeys(PERFIL, 0), "morrowen": 3, "crysse": 3, "vespera": 4, "limiar": 0, "tisne": 0}
 OLHO = {      # olho que não é íris: (peças ou material, cor, quanto do pixel precisa cobrir), de trás para a frente
+    "zahrak": ((("escuro",), E.TINTA, .30),),
+    "aster": ((("escuro", "luz"), E.TINTA, .16),),
+    "aster_ceu": ((("luz",), (255, 238, 176), .10),),
+    "tilde_neon": ((("neon_c",), (120, 236, 250), .20),),
+    "vigia": ((("vazio",), (14, 9, 30), .30), (("luz",), (226, 206, 255), .03)),
+    "colosso": ((("luz",), (255, 214, 120), .10),),
+    "peregrino": ((("olho",), (150, 240, 250), .05),),
+    "porteiro": ((("ceu", "ceu_c", "nuvem"), (150, 220, 255), .05),),
+    "ilvar": ((("escuro",), E.TINTA, .30), (("olho",), (150, 248, 212), .04)),
+    "ilvar_verao": ((("escuro",), E.TINTA, .30), (("olho",), (255, 226, 130), .04)),
+    "ilvar_amanha": ((("escuro",), E.TINTA, .30), (("olho",), (200, 226, 250), .04)),
     "limiar": ((("orbita_l", "orbita_r"), (58, 30, 16), .30), (("olho_l", "olho_r"), None, .10)), "solennar": ((("orbita_l", "orbita_r"), E.TINTA, .30), (("olho_l", "olho_r"), (226, 176, 255), .10)),
     "thallow": ((("escuro",), E.TINTA, .34), (("olho", "brasa"), (255, 206, 72), .34)), "crysse": ((("sombra-1", "sombra1"), (22, 44, 92), .30),), "vespera": ((("lua-1", "lua1", "aro-1", "aro1"), (246, 246, 255), .38), (("eclipse-1", "eclipse1"), (16, 12, 36), .30)),
 }
@@ -70,7 +81,7 @@ def desenha(g, i, n):
         a = m == k
         if a.sum() > 12: lo, hi = np.percentile(fr[a], (12, 92)); al_ = np.clip((fr[a] - lo) / max(.18, hi - lo), 0, 1); fr[a] = fr[a] * .35 + (.10 + .80 * al_) * .65
     t = np.digitize(fr, (.24, .50, .78) if perfil else (.25, .47, .73)); rosto = np.isin(m, [k for k, x in enumerate(nm) if x in E.ROSTO]); t = np.where(rosto, np.maximum(t, 1), t)
-    for x in UMA.get(i.split("_")[0], ()): k = [j for j, y in enumerate(nm) if y == x]; m = np.where(np.isin(m, k), k[0], m); sub = np.where(np.isin(sub, k), k[0], sub)
+    for x in UMA.get(i.split("_")[0], ()): k = [j for j, y in enumerate(nm) if y == x]; m, sub = (np.where(np.isin(q, k), k[0], q) if k else q for q in (m, sub))
     if i == "vespera": t = np.where(np.isin(m, [k for k, x in enumerate(nm) if x and x.startswith("penugem")]), np.maximum(t, 2), t)      # penugem é branca: antena na sombra sumia no fundo
     c = limpa(np.where(al, m * 4 + t, -1), np.ones_like(al)); m, t = np.where(c >= 0, c // 4, 0), c % 4
     prof = np.median(blocos(P, n), 2); out = np.zeros((n, n, 4), np.uint8)
@@ -92,7 +103,7 @@ def desenha(g, i, n):
     for x, corte in (("sobrancelha", .30), ("cilio", .34), ("escuro", .34), ("boca", .22)):      # traço do rosto: some na votação, então entra por cima
         k = [j for j in pq if nm[j] == x]
         if k: a = (np.isin(sub, k).mean(2) > corte) & al; out[a, :3] = E.mistura(g.cor[k[0] - 1], E.TINTA, .45 if x == "boca" else .25)
-    for quem, cor, corte in OLHO.get(i, ()):
+    for quem, cor, corte in OLHO.get(f"{i}_{g.skin}", OLHO.get(i, ())):
         a = np.isin(g.peca, [k + 1 for k, p in enumerate(g.pecas) if p in quem]) if quem[0] in g.pecas else np.isin(g.mat, [k + 1 for k, p in enumerate(g.pnomes) if p in quem]); c = blocos(amostra(a, q, n), n).mean(2); a = (c > min(corte, c.max() * .8)) & al; out[a, :3] = cor or g.cor[np.bincount(g.sub[np.isin(g.peca, [k + 1 for k, p in enumerate(g.pecas) if p in quem])]).argmax() - 1]      # sem cor marcada = a do próprio olho, que muda com a skin
     return out, m, nm, (sub, pq, q)
 def olhos(out, g, nm, extra, n, perfil=False):

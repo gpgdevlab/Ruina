@@ -79,6 +79,22 @@ Mesmos 24 confrontos, 6 rounds cada, CPU contra CPU, antes e depois.
 
 A CPU quase nunca espera um repelir para castigar, então o torneio não diz se ele está forte demais: isso só gente jogando mostra.
 
+## Equilíbrio com os 26 lutadores
+Torneio novo com Kobar, Ilvar e Zahrak: 325 confrontos, 8 rounds cada (metade de cada lado), 2600 rounds.
+
+- Diferença de vitórias entre lutadores (desvio): **3,7**. Só a sorte, com 200 rounds por lutador, já dá uns 3,5: quase todos
+  estão iguais dentro do que dá para medir.
+- Fora da curva: Kessa 58%, Roma 42%, Kobar 41%. Cada um lutou mais 200 rounds com sementes novas antes de mudar algo.
+- Varko (55%) e Morrowen (46%) também foram conferidos: 50% e 47%. Era sorte, ficaram como estavam.
+
+| Lutador | O que mudou | Confirmação antes | Depois |
+|---|---|---|---|
+| Kobar | vida 940 → 980, jab 36 → 40, soco baixo 34 → 37; sem a lança, 32 → 35 e 32 → 34 | 41% | 49% |
+| Roma | soco forte: preparo 17 → 15 quadros, recolhe em 0,31 s (era 0,34); chute: preparo 14 → 13 | 45% | 50% |
+| Kessa | Dardo 84 → 76, Corrente 70 → 62, chute alto 100 → 96 | 57% | 50% |
+
+Margem de cada porcentagem: uns 7 pontos. Só estes três foram medidos de novo, cada um contra todos os outros.
+
 ## Estilos
 
 | Estilo | Quem usa | A regra só dele |
@@ -92,8 +108,25 @@ A CPU quase nunca espera um repelir para castigar, então o torneio não diz se 
 | **Esgrima** (novo) | Quillon, Vaelor | Acertou, salta para trás e sai do troco |
 | **Peso-pesado** (novo) | Thor, Ogrum, Hexagor | Golpe forte atravessa um golpe fraco |
 | **Kali** (novo) | Thallow, Vessra, Nyra | Acertou, avança colado e continua |
-| **Kung fu** (novo) | Vespera | Golpe fraco que acertou vira pulo |
+| **Kung fu** (novo) | Vespera, Aster | Golpe fraco que acertou vira pulo |
+| **Pincelada** (novo) | Tilde | Arma a tinta, empurra o rival nela e recua depois de acertar; soco forte e rasteira emendam em especial |
 | **Lança** (novo) | Kobar | Alcance longo, passo junto com o golpe e o arranque mais longo; dano baixo |
+| **Arco-lâmina** (novo) | Ilvar | Corta com as duas pontas, recua meio passo e deixa golpe armado para depois |
+| **Corrente e lâmina** (novo) | Zahrak | Lâmina curta de perto, balde na corrente de longe; pega na ponta e gasta mais a guarda |
+
+### Chefes da história
+
+Quem espera no meio da viagem usa um dos estilos acima, com golpes e especiais próprios. A força foi medida com a CPU jogando contra os 26 (208 rounds cada, metade de cada lado). A ideia é ficar mais duro que os lutadores e abaixo do último chefe; o número exato não é uma preocupação por enquanto.
+
+| Chefe | Estilo | Vence | O que ele tem de diferente |
+|---|---|---|---|
+| Solennar (última luta) | Muay thai | 93% | O último chefe |
+| O Vigia Oco | Peso-pesado | 71% ±6 | Gavetas que vão e voltam; apaga um especial do rival |
+| O Colosso de Ferro | Peso-pesado | 76% ±6 | Não para com golpe fraco até perder as placas; depois fica rápido e frágil |
+| O Peregrino Imóvel | Bojutsu | 63% ±7 | Anda aos saltos, some e chega batendo; uma vez por luta volta no tempo e recupera vida |
+| O Porteiro Celeste | Bojutsu | 80% ±5 | A chave sai por outro arco, ao lado do rival; com os dois arcos de pé, tiro e golpe do rival voltam contra ele |
+| A Serpente do Sal | Corrente e lâmina | 84% ±5 | Cabeça de perto, rabo de longe; atravessa a arena por baixo do chão; a onda vira pedra e segura um tiro |
+| A Mãe das Mil Faces | Karatê, capoeira ou muay thai | 61% ±7 | Troca de rosto, e de estilo, no meio da luta: fecha as raízes e abre já batendo; o golpe forte cancela a troca |
 
 ## Referências
 - Quadros de vantagem e tempo preso: [Garou: Mark of the Wolves, defesa](https://srk.shib.live/w/Garou:_Mark_of_the_Wolves/Defense)

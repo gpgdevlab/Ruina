@@ -1,9 +1,10 @@
-RUINA (Windows 64 bits): 24 lutadores + o chefe Solennar, 22 cenários. Novos: Varko, Tisne, Roma, Limiar, Vaelor, Kessa, Nyra, Sael, Cássio, Thor, Hexagor e Kobar.
+RUINA (Windows 64 bits): 28 lutadores + o chefe Solennar e seis chefes secundários só da história (Vigia Oco, Colosso de Ferro, Peregrino Imóvel, Porteiro Celeste, Serpente do Sal e Mãe das Mil Faces), 26 cenários. Novos: Varko, Tisne, Roma, Limiar, Vaelor, Kessa, Nyra, Sael, Cássio, Thor, Hexagor, Kobar, Ilvar, Zahrak, Aster e Tilde.
 Tem skins, modo história, palcos, teclas editáveis e controle de Xbox/PlayStation.
 - Dê dois cliques em Ruina.exe. Não precisa instalar nada.
 - Se o Windows mostrar "O Windows protegeu o computador", clique em "Mais informações" e depois em "Executar assim mesmo"
   (o aviso aparece porque o .exe não tem assinatura digital).
 - No título: A/D escolhe VERSUS, TREINO, HISTÓRIA, OPÇÕES ou SAIR; Enter confirma.
+- HISTÓRIA: seis lutas, uma em cada planeta, e o Rei no fim. Os seis inimigos são os chefes secundários, em ordem sorteada, e a viagem termina nas ruínas.
 - OPÇÕES > CONTROLES: troque qualquer tecla do teclado e os botões de golpe do controle dos dois jogadores.
   Enter numa célula e aperte a nova tecla/botão (Esc cancela). Se a tecla já era usada, as duas trocam de lugar.
   "Restaurar o padrão" volta tudo ao original. Fica salvo sozinho.
@@ -50,8 +51,11 @@ ESTILOS DE LUTA (aparecem na tela de escolha)
 - Esgrima (Quillon, Vaelor): acertou, pode saltar para trás e sair do alcance do troco.
 - Peso-pesado (Thor, Ogrum, Hexagor): o golpe forte atravessa um golpe fraco do rival sem parar.
 - Kali (Thallow, Vessra, Nyra): acertou, pode avançar colado e continuar cortando.
-- Kung fu (Vespera): golpe fraco que acertou pode virar pulo.
+- Kung fu (Vespera, Aster): golpe fraco que acertou pode virar pulo.
+- Pincelada (Tilde): arma a tinta, empurra o rival para dentro dela e recua depois de acertar; soco forte e rasteira também emendam em especial.
 - Lança (Kobar): fura de longe, passo curto junto com o golpe e o arranque mais longo; cada golpe tira pouco.
+- Arco-lâmina (Ilvar): corta com as duas pontas do arco e recua meio passo depois de acertar; a ponta tira um pouco mais.
+- Corrente e lâmina (Zahrak): de perto corta com a lâmina curta; de longe bate com o balde na corrente, que gasta mais a defesa e tira mais quando pega na ponta.
 
 ESPECIAIS (cada lutador tem dois; os comandos valem olhando para a direita, do outro lado inverta)
 - Meia-lua p/ frente = baixo, baixo+frente, frente. Meia-lua p/ trás = baixo, baixo+trás, trás.
@@ -64,7 +68,7 @@ ESPECIAIS (cada lutador tem dois; os comandos valem olhando para a direita, do o
 - Grael: Badalada do Silêncio (corte + soco) cúpula que empurra e cala os especiais | Sino Emborcado (baixo-baixo + chute) onda baixa em volta.
 - Vespera: Voo para a Chama (meia-lua frente + chute, também no ar) mergulho | Luz Falsa (meia-lua trás + soco) lanterna de mariposas.
 - Ogrum: Três Golpes de Forja (meia-lua trás + soco, de perto) agarrão | Pele de Basalto (meia-lua trás + chute) armadura com revide.
-- Crysse: Joia de Inverno (meia-lua frente + soco) floco lento que congela | Inverno Sem Fim (baixo-baixo + chute) gelo corre no chão.
+- Crysse: Joia de Inverno (meia-lua frente + soco) floco lento que congela | Inverno Sem Fim (baixo-baixo + chute) gelo corre no chão. As skins Degelo e Antes do Gelo trocam a roupa, o rosto e a glaive (os golpes são os mesmos).
 - Quillon: Saudação, Reverência, Golpe (meia-lua trás + soco, depois soco, soco) | Mola Real (baixo-baixo + soco) salto por cima.
 - Thallow: Passo do Ladrão (meia-lua frente + chute) surge nas costas e rouba força | Bolso Sem Fundo (meia-lua trás + soco) engole e devolve projéteis.
 - Odrane: Mergulho no Abismo (baixo-baixo + chute) avança por baixo do chão | Âncora de Ecos (meia-lua frente + soco) puxa de longe.
@@ -82,6 +86,10 @@ ESPECIAIS (cada lutador tem dois; os comandos valem olhando para a direita, do o
 - Thor: Mjolnir (meia-lua frente + soco) o martelo vai e volta | Queda do Trovão (meia-lua trás + soco, de perto) agarra e crava com um raio, não se defende. O chute forte dele é um golpe de martelo por baixo.
 - Hexagor: Punho Aurilo (meia-lua frente + soco) o punho sai voando e morde | Lâmina dos Seis (meia-lua trás + soco) as seis feras viram uma espada gigante: lenta e muito forte. Na abertura da partida as seis feras-robô chegam e se transformam nele (qualquer botão pula). Roupa exclusiva: Modo Furtivo. As skins Fóssil, Enxame, Maré e Hidra trocam as seis feras por outras (os golpes são os mesmos).
 - Kobar: Lança-Âncora (meia-lua frente + soco) a lança voa e fica cravada no chão; repetir o comando leva Kobar até ela, já golpeando, sem esperar a recarga. Enquanto ela está longe (uns 5 s), ele luta com os punhos: alcançam menos, mas saem e voltam mais depressa. Segurar para baixo em cima da lança pega de volta | Dobra (meia-lua trás + soco) dobra o chão e traz o rival para perto da ponta. As skins Futurista, Arpoador, Manto do Reino e Travessia no Gelo trocam a roupa, o cabelo e a lança (os golpes são os mesmos).
+- Ilvar: Flecha de Ontem (meia-lua frente + soco) a flecha para no ar e só depois voa, para onde o rival estiver; soco fraco para perto e por pouco tempo, soco forte para longe e por mais | Eco (meia-lua trás + soco) um eco repete, com menos dano, o que ele acabou de fazer: com soco fraco, só o último golpe, na hora; com soco forte, o último segundo inteiro, no lugar onde aconteceu. Bater nele desfaz os dois. Sem ter atacado há pouco, o eco não machuca. As skins Caçador de Verão e O de Amanhã trocam a roupa, a máscara e o arco (os golpes são os mesmos).
+- Zahrak: Poço Aberto (meia-lua frente + soco) o balde bate no chão e abre um poço, perto com soco fraco e longe com soco forte. Ele espera uns 5 s; quem pisa ouve a água subir, tem um instante para sair e leva a coluna. Bater no Zahrak seca o poço | Roda da Corrente (meia-lua trás + soco) gira a corrente em volta dele, uma volta com soco fraco e duas com soco forte: acerta dos dois lados e quebra o projétil que encostar. As skins Guardião da Cheia e Poço Seco trocam a máscara, a roupa e o balde (os golpes são os mesmos; na Poço Seco sobe areia no lugar da água).
+- Aster: Rota Impossível (meia-lua frente + soco) risca uma linha no ar e atravessa por ela, cortando quem estiver no caminho. Com soco fraco a linha é curta e baixa (dá para pular); com soco forte é longa e sobe no meio (dá para agachar embaixo). Ele sai do outro lado: quem defendeu pode dar o troco | Ponto de Retorno (meia-lua trás + soco) deixa uma marca no chão por uns 6 s, ali mesmo com soco fraco e adiante com soco forte. Repetir o comando leva Aster de volta à marca, cortando na chegada: vale solto, no ar ou logo depois de qualquer golpe que acertou. As skins Rua de Papel e Carta do Céu trocam a cabeça, a roupa e as lâminas (os golpes são os mesmos).
+- Tilde: Traço (meia-lua frente + soco) pinta uma pincelada que fica parada no ar sem machucar. Um fio claro corre por ela: quando chega à ponta, ela corta quem estiver encostado. Soco fraco pinta uma vírgula perto, que seca logo; soco forte pinta um til mais longe, que demora mais. Um traço por vez, e acertar a Tilde antes do corte borra a tinta | Assinatura (meia-lua trás + soco) toca o rival e deixa uma marca nele por uns 2 s. A marca aprende o último golpe que a Tilde acertou e, quando os três riscos secam, dá esse golpe de novo. O desenho avisa: riscos deitados = golpe normal, riscos caindo = golpe baixo (defenda agachado), gancho para cima = golpe que joga para o alto. Defendida, ela não marca. As skins Letreiro Aceso e Primeira Placa trocam a roupa, o cabelo e a cor da tinta (os golpes são os mesmos).
 - Os comandos aparecem também na tela de escolha.
 
 PALCO NOVO: O FEIXE CAÍDO
@@ -126,7 +134,8 @@ SOM
 - As roupas do Varko e do Hexagor mudam a voz junto com o bicho.
 - Cada palco tem o seu ambiente, com o que acontece de vez em quando (bicho, trovão, sino, nave), e o chão muda o som da queda.
 - Uma música para cada planeta, menos Ossara: lá a luta é só com o som do deserto. O chefe, o título, a seleção, a história e os
-  finais também têm a sua. O mesmo tema volta em todas.
+  finais também têm a sua. O mesmo tema volta em todas, agora em metal com orquestra; só o final é calmo.
+- A música recua um instante a cada golpe, para a pancada aparecer.
 - Volume de MÚSICA e EFEITOS em OPÇÕES (esquerda e direita mudam de 10 em 10%). Fica salvo sozinho.
 - Os sons são montados por código (pasta tools/sons do projeto) com síntese e gravações livres. As fontes estão em CREDITOS.md.
 

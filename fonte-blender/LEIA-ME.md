@@ -9,7 +9,7 @@ necessária: o Godot a ignora (arquivo `.gdignore`).
 | `modelagem/` | Scripts que construíram os corpos, roupas, efeitos, cenários e retratos, mais ferramentas de medição. |
 | `animacao/<lutador>/` | Geradores das ações. `v3` refez todas; `v4`/`v5` refizeram alguns golpes. |
 | `pipeline/` | Render em pixel art, montagem do atlas, skins e validação. |
-| `cenarios/` | Geradores dos cenários e dos globos. `ferramentas.py` é a caixa comum dos mais novos (`gerar_forja.py`, `gerar_feira.py`, `gerar_praia.py`): `python gerar_praia.py ../../assets/cenarios`. |
+| `cenarios/` | Geradores dos cenários e dos globos. `ferramentas.py` é a caixa comum dos mais novos (`gerar_forja.py`, `gerar_feira.py`, `gerar_praia.py`, `gerar_lago.py`, `gerar_marpedra.py`, `gerar_arquivo.py`, `gerar_astrolabios.py`): `python gerar_praia.py ../../assets/cenarios`. |
 | `retratos/` | Gerador dos retratos da Vessra e da Iskra. |
 
 Feito com **Blender 5.3**. O passo a passo está em `ORDEM_DOS_COMANDOS.txt`.

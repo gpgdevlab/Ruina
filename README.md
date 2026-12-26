@@ -13,15 +13,15 @@ Para Windows 64 bits, sem instalar nada:
    **Executar assim mesmo**: o aviso aparece porque o arquivo não tem assinatura digital.
 
 ## O que tem no jogo
-- **24 lutadores**, cada um com dois golpes especiais próprios, e um chefe final
-- **11 estilos de luta**, do boxe à capoeira e à lança, cada um com as suas sequências e a sua vantagem
-- **Pelo menos três roupas por lutador.** No Varko e no Hexagor, algumas trocam até o bicho ou o robô inteiro; no Kobar, a roupa, o cabelo e a lança. A luta continua igual
-- **22 cenários** animados, escolhidos num mapa com 6 planetas
+- **28 lutadores**, cada um com dois golpes especiais próprios, um chefe final e seis chefes secundários, que são os inimigos da história: o Vigia Oco, o Colosso de Ferro, o Peregrino Imóvel, o Porteiro Celeste, a Serpente do Sal e a Mãe das Mil Faces
+- **14 estilos de luta**, do boxe à capoeira, à corrente e à pincelada, cada um com as suas sequências e a sua vantagem
+- **Pelo menos três roupas por lutador.** No Varko e no Hexagor, algumas trocam até o bicho ou o robô inteiro; no Kobar, a roupa, o cabelo e a lança; no Ilvar, a roupa, a máscara e o arco; na Crysse, o rosto, a roupa e a glaive; no Zahrak, a máscara, a roupa e o balde; no Aster, a cabeça, a roupa e as lâminas; na Tilde, a roupa, o cabelo e até a idade. A luta continua igual
+- **26 cenários** animados, escolhidos num mapa com 6 planetas
 - **Especial com recarga curta:** o mesmo golpe leva 2 segundos para voltar, e o outro continua livre. As fichas embaixo da barra de defesa mostram quando
 - **Luz própria:** olhos, runas, lava e armas brilham em cenário escuro, e os especiais iluminam o chão e quem está perto
 - **Sons próprios:** golpes e especiais diferentes para cada lutador, voz gravada por pessoas em 16 deles, um ambiente para cada
-  cenário e uma música para cada planeta, menos Ossara, onde só se ouve o deserto
-- Modos **versus** (contra a CPU, com três dificuldades, ou outra pessoa no mesmo computador), **treino** e **história**
+  cenário e uma música em metal com orquestra para cada planeta, menos Ossara, onde só se ouve o deserto
+- Modos **versus** (contra a CPU, com três dificuldades, ou outra pessoa no mesmo computador), **treino** e **história** (uma luta em cada planeta, até o Rei)
 - **Treino com números:** preparação, tempo ativo, recuperação e vantagem de cada golpe, com as áreas de acerto na tela
 - Teclado e controles de Xbox e PlayStation, com botões configuráveis
 
@@ -33,7 +33,9 @@ Para Windows 64 bits, sem instalar nada:
 | ![Thor levanta Roma com o gancho no Monte Olimpo](docs/olimpo.png) | ![Nyra dá uma descarga em Sael no Hangar da Nave-Fortaleza](docs/hangar.png) |
 | ![O Eclipse do Tisne explode em cima do Limiar no Feixe Caído](docs/feixe.png) | ![O rinoceronte de sucata do Varko morde o Hexagor Hidra em Valmaris, a cidade afogada](docs/valmaris.png) |
 | ![Thor acerta o Ogrum de mármore em Brasume, a forja do vulcão](docs/forja.png) | ![Vaelor ataca Sael em Nimbara, a feira nas nuvens](docs/feira.png) |
-| ![A onda chega nos pés de Kessa e Iskra em Salmara, a praia das conchas](docs/praia.png) | |
+| ![A onda chega nos pés de Kessa e Iskra em Salmara, a praia das conchas](docs/praia.png) | ![Sael e Vaelor no Lago dos Reflexos, com a luta de um segundo antes dentro do gelo](docs/lago.png) |
+| ![Vessra chama o verme no Mar Petrificado, com a onda e a tromba d'água viradas em pedra e a barca solar no alto da vaga](docs/marpedra.png) | ![Thor acerta o Cássio no Arquivo dos Sem-Nome: as gavetas saltam acesas e o nome dele perde uma letra](docs/arquivo.png) |
+| ![Kobar acerta o Aster Carta do Céu no Jardim dos Astrolábios: o céu dá um salto e as estrelas riscam](docs/astrolabios.png) | ![O traço de tinta da Tilde seca no ar e corta o Aster em Nimbara, a feira nas nuvens](docs/tilde.png) |
 
 As seis versões do Hexagor: normal, furtivo, Fóssil, Enxame, Maré e Hidra.
 
@@ -42,6 +44,14 @@ As seis versões do Hexagor: normal, furtivo, Fóssil, Enxame, Maré e Hidra.
 As cinco versões do Kobar: normal, Futurista, Arpoador, Manto do Reino e Travessia no Gelo.
 
 ![As cinco versões do Kobar lado a lado](docs/skins_kobar.png)
+
+Crysse, Ilvar, Zahrak, Aster e Tilde: a roupa normal em cima e duas das outras embaixo.
+
+![Três versões de cada um: Crysse, Ilvar, Zahrak, Aster e Tilde](docs/skins_novas.png)
+
+Os seis chefes secundários da história, cada um com um pedaço do cristal do Rei no corpo.
+
+![Vigia Oco, Colosso de Ferro, Peregrino Imóvel, Porteiro Celeste, Serpente do Sal e Mãe das Mil Faces](docs/chefes.png)
 
 ## Comandos
 | Ação | Jogador 1 | Jogador 2 |

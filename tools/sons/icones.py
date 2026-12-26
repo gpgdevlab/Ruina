@@ -249,3 +249,13 @@ def esforco(r, tipo, b, corpo, sopro=.5, rouco=.3):
     elif tipo == "dor_2": x = v(.31, [(0, b * 1.45), (.1, b * 1.2), (.31, b * .72)], [(0, "a"), (.14, "x"), (.31, "x")], sopro=min(1, sopro + .1), rouco=rouco + .2, h=.012)
     else: x = v(.95, [(0, b * 1.45), (.22, b * 1.5), (.95, b * .55)], [(0, "a"), (.35, "a"), (.95, "o")], sopro=sopro, rouco=rouco + .15, h=.012, amp=[(0, 0), (.03, 1), (.35, .9), (.95, 0)])
     return baixa(x, 8500)
+def gaveta(r, d=.8, f=205):
+    """gaveta de madeira correndo no trilho e batendo no fim do curso, com o papel escorregando dentro"""
+    c = d * .62; corre = norma(banda(ruido(d, r), 260, 1500) * curva(d, (0, 0), (.05, .7), (c * .8, 1), (c, .1), (d, 0)) * (1 + .5 * lento(d, r, 14, 0, 1)))
+    return soma((corre, .55), (madeira(r, f, .1), .9, c), (madeira(r, f * 1.55, 0), .35, c + .05), (folhas(r, .3), .22, c + .02))
+def pincel(r, d=.4, f=1900):
+    """pincel molhado no papel: encosta, corre mais claro no meio e acaba seco, com as cerdas soltando uma a uma"""
+    m = [(0, 0), (d * .06, .9), (d * .35, .6), (d * .7, 1), (d, 0)]; x = varre(ruido(d, r), curva_exp(d, (0, f * .6), (d * .6, f * 1.5), (d, f * 1.1)), 1.1) * curva(d, *m)
+    c = alta(ruido(d, r), 4200) * (.55 + .45 * np.sign(np.sin(fase(np.linspace(70, 28, N(d)))))) * curva(d, (0, 0), (d * .55, .1), (d * .85, .8), (d, 0)); return norma(soma((x, 1), (c, .35), (baixa(ruido(.05, r), 500) * env(.05, .003, .04), .5)))
+def gota(r, f=800): return norma(soma((bolha(r, f, .07), 1), (ressoa(bolha(r, f * 1.5, .05), f * 1.5, 5), .4, .03)))
+def pagina(r, d=.45): return norma(banda(ruido(d, r), 1500, 7500) * curva(d, (0, 0), (d * .25, .5), (d * .45, .12), (d * .7, 1), (d, 0)) * (.6 + .4 * lento(d, r, 40, 0, 1)))

@@ -16,6 +16,8 @@ def _(r): return [(raspa(r, .38, 700, 1500, 1), .6),       # (som, volume, quand
 - **Quem não é gente não fala.** O Grael é sino, o Quillon é relógio, o Hexagor é um robô de seis feras. O Limiar é mudo.
 - **Uma música só.** O tema de 8 compassos, em ré menor, volta em todas as faixas: cada mundo canta do jeito dele e o chefe canta torto.
   Ossara é a exceção: lá se luta sem música, só com o deserto.
+- **Luta não espera a música.** Um round é curto: a faixa começa em cima, com guitarra, baixo e bateria por baixo dos instrumentos de cada mundo.
+  A cada golpe a música recua uns 5 dB por um instante (`scripts/som.gd`), senão a guitarra encobre a pancada.
 
 ## Os arquivos
 | Arquivo | O que faz |
@@ -30,7 +32,7 @@ def _(r): return [(raspa(r, .38, 700, 1500, 1), .6),       # (som, volume, quand
 | `gerais.py` | O que vale para todos: defesa, chute, pulo, queda em cada chão |
 | `telas.py` | Menus, escolha, mapa, VS e avisos da luta |
 | `palcos.py` | Ambiente dos 19 palcos |
-| `musicas.py` | As 12 faixas |
+| `musicas.py` | As 12 faixas e a banda (guitarra e solo por síntese de corda, com pedal e caixa) |
 
 ## Como o jogo escolhe o som
 Quem toca é `scripts/som.gd`. O nome do arquivo é que decide, sem tabela no meio:

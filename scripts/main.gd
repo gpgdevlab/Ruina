@@ -189,6 +189,7 @@ func _camera() -> void:
 				if p.mat_flash: p.mat_flash.set_shader_parameter("luz_recorte", cenario.luz().lightened(0.35))
 				var rf: Array = REFLEXOS.get(str(cenario.id_palco), [])
 				if not rf.is_empty() and not Particulas.desligado: p.ligar_reflexo(rf[0], rf[1])
+		if cenario.espelho: cenario.espelho.pes = [p1, p2]   # lago: o gelo mostra os dois de instantes atrás
 		if cenario.mare:   # praia: a água passa pelos pés dos dois
 			cenario.mare.pes = [p1, p2]
 			cenario.mare.onda.connect(func(f: float): Som.tocar("palcos/onda", -7.0 if f > 0.9 else -15.0, 0.06))
@@ -580,7 +581,9 @@ func _ao_acertar(atacante: Lutador, defensor: Lutador, dano: float, ponto: Vecto
 		particulas.queda(Vector2(defensor.position.x, 0)); particulas.poeira(Vector2(defensor.position.x + dir * 10.0, -50), 6)
 		Som.tocar("golpes/parede", 0.0, 0.08, defensor.position.x); tremor = 0.28
 	if not defendeu and defensor.veio_especial: FxForca.impacto(efeitos, atacante, defensor, ponto, dano, dir)
-	if cenario: cenario.impacto(ponto, dano, defendeu)
+	if cenario:
+		cenario.impacto(ponto, dano, defendeu)
+		if not defendeu and dano >= 60.0 and (cenario.esquece() or (atacante and atacante.dados.get("apaga_nome", false))): painel.esquecer(0 if defensor == p1 else 1)
 
 ## defesa perfeita: som limpo, um aro que abre na frente da guarda e nada de tremor (é quem bateu que para)
 func _defesa_perfeita(quem: Lutador, ponto: Vector2, dir: int, cor: Color) -> void:

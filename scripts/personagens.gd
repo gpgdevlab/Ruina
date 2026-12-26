@@ -155,6 +155,16 @@ const _D_SAEL := preload("res://scripts/dados_sael.gd")
 const _D_CASSIO := preload("res://scripts/dados_cassio.gd")
 const _D_THOR := preload("res://scripts/dados_thor.gd")
 const _D_KOBAR := preload("res://scripts/dados_kobar.gd")
+const _D_ILVAR := preload("res://scripts/dados_ilvar.gd")
+const _D_ZAHRAK := preload("res://scripts/dados_zahrak.gd")
+const _D_ASTER := preload("res://scripts/dados_aster.gd")
+const _D_TILDE := preload("res://scripts/dados_tilde.gd")
+const _D_VIGIA := preload("res://scripts/dados_vigia.gd")
+const _D_COLOSSO := preload("res://scripts/dados_colosso.gd")
+const _D_PEREGRINO := preload("res://scripts/dados_peregrino.gd")
+const _D_PORTEIRO := preload("res://scripts/dados_porteiro.gd")
+const _D_SERPENTE := preload("res://scripts/dados_serpente.gd")
+const _D_MAE := preload("res://scripts/dados_mae.gd")
 const _D_HEXAGOR := preload("res://scripts/dados_hexagor.gd")
 const _D_VARKO := preload("res://scripts/dados_varko.gd")
 const _D_TISNE := preload("res://scripts/dados_tisne.gd")
@@ -239,6 +249,11 @@ const DADOS := {
 		"cor_escura": Color(0.07, 0.12, 0.32), # azul-marinho
 		"tom_alt": Color(1.08, 0.86, 0.86),
 		"especiais": ESP_CRYSSE,
+		# as duas têm modelo próprio (remodelagem/crysse_skins.py); aqui, a cor da luz, o título e o nome dos especiais
+		"skins": {
+			"degelo": {"cor": Color(0.74, 0.97, 0.86), "titulo": "A Senhora do Degelo", "especiais": {"joia": "Última Geada", "inverno": "Inverno que Passa"}},
+			"antes": {"cor": Color(0.9, 0.95, 1.0), "titulo": "A Guardiã do Portão", "especiais": {"joia": "Primeiro Floco", "inverno": "A Noite do Cristal"}},
+		},
 		"fx_vitoria": "geada_nevasca",
 		"golpes": {       # a lâmina da glaive é que corta: vai bem mais longe que a mão, então volta mais devagar. Na rasteira ela varre junto da mão
 			"direto": {"ossos": ["arma"], "raio": 0.05, "dano": 68.0, "recup": 0.42, "prep_min": 17}, "chute_alto": {"ossos": ["arma"], "raio": 0.05, "dano": 90.0, "recup": 0.38, "prep_min": 14},
@@ -324,10 +339,22 @@ const DADOS := {
 	"THOR": _D_THOR.DADOS,
 	"HEXAGOR": _D_HEXAGOR.DADOS,
 	"KOBAR": _D_KOBAR.DADOS,
+	"ILVAR": _D_ILVAR.DADOS,
+	"ZAHRAK": _D_ZAHRAK.DADOS,
+	"ASTER": _D_ASTER.DADOS,
+	"TILDE": _D_TILDE.DADOS,
 	"VARKO": _D_VARKO.DADOS,
 	"TISNE": _D_TISNE.DADOS,
 	"ROMA": _D_ROMA.DADOS,
 	"LIMIAR": _D_LIMIAR.DADOS,
+	# ---- CHEFES SECUNDÁRIOS: os seis adversários da história, um em cada planeta ("chefe_em" = o palco).
+	# Fora de ORDEM, não aparecem na grade. Para liberar um: "jogavel": true nos dados dele e o id em ORDEM
+	"VIGIA": _D_VIGIA.DADOS,
+	"COLOSSO": _D_COLOSSO.DADOS,
+	"PEREGRINO": _D_PEREGRINO.DADOS,
+	"PORTEIRO": _D_PORTEIRO.DADOS,
+	"SERPENTE": _D_SERPENTE.DADOS,
+	"MAE": _D_MAE.DADOS,
 	# ---- CHEFE (não jogável): só o último adversário do modo história. "jogavel": false e fora de ORDEM,
 	# então não aparece na grade de escolha. "vida" só vale com o patch de lutador.gd (vida_max lido daqui).
 	"SOLENNAR": {
@@ -359,7 +386,7 @@ const DADOS := {
 	},
 }
 
-const ORDEM := ["YSOLDE", "MORROWEN", "CALYX", "GRAEL", "VESPERA", "OGRUM", "CRYSSE", "QUILLON", "THALLOW", "ODRANE", "VESSRA", "ISKRA", "VARKO", "TISNE", "ROMA", "LIMIAR", "VAELOR", "KESSA", "NYRA", "SAEL", "CASSIO", "THOR", "HEXAGOR", "KOBAR"]
+const ORDEM := ["YSOLDE", "MORROWEN", "CALYX", "GRAEL", "VESPERA", "OGRUM", "CRYSSE", "QUILLON", "THALLOW", "ODRANE", "VESSRA", "ISKRA", "VARKO", "TISNE", "ROMA", "LIMIAR", "VAELOR", "KESSA", "NYRA", "SAEL", "CASSIO", "THOR", "HEXAGOR", "KOBAR", "ILVAR", "ZAHRAK", "ASTER", "TILDE"]
 
 static func dados(id: String) -> Dictionary:
 	return DADOS.get(id, DADOS[ORDEM[0]])

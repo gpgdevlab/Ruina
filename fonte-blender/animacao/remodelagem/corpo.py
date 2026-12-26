@@ -10,11 +10,13 @@ NT = 24; PASSO = .028
 ELOS = [("pelvis", "spine_01"), ("spine_01", "spine_02"), ("spine_02", "spine_03"), ("spine_03", "neck_01"), ("neck_01", "head"), ("head", None)] + [(a + l, (b + l) if b else None) for l in "lr" for a, b in (("clavicle_", "upperarm_"), ("upperarm_", "lowerarm_"), ("lowerarm_", "hand_"), ("hand_", "middle_01_"), ("thigh_", "calf_"), ("calf_", "foot_"), ("foot_", "ball_"))]
 GRUPO = lambda b: "bracos" if b.startswith(("upperarm", "lowerarm", "hand")) else "pernas" if b.startswith(("thigh", "calf", "foot")) else "cabeca" if b in ("head", "neck_01") else "tronco"
 FORA = ("wing", "arma", "i_", "coroa", "antena", "asa", "cauda"); ROSTO = ("olho", "iris", "cilio", "sobrancelha", "boca", "palpebra", "sombra", "pupila")
-def mede(bpy, arm, escala, ossos=(), haste=None):
-    """devolve [{osso, o, d, e1, e2 (em repouso), s0, s1, tab, cap, rmax, grupo}] a partir das malhas duras do modelo"""
+def mede(bpy, arm, escala, ossos=(), haste=None, pendura=()):
+    """devolve [{osso, o, d, e1, e2 (em repouso), s0, s1, tab, cap, rmax, grupo}] a partir das malhas duras do modelo.
+    pendura: ossos de peça pesada que não está na mão (o balde do Zahrak), mas que também empurra o pano"""
     BS = arm.data.bones; nomes = [a for a, _ in ELOS if a in BS]; PT = {b: [] for b in nomes}; MAO = {"hand_l": [], "hand_r": []}; AR = {}
     def arma(n):
         """arma presa na mão: (osso que o jogo anima e carrega ela, quanto a malha foi deslocada por causa da mão maior)"""
+        if n in pendura: return n, n, (0., 0., 0.)
         b = BS.get(n); c = []
         while b is not None and not b.name.startswith(("hand_", "lowerarm_")): c.append(b); b = b.parent
         if b is None or not c or any(x.name.startswith(("index", "middle", "ring", "pinky", "thumb", "pano_", "hand_")) for x in c): return None
@@ -65,7 +67,7 @@ def mede(bpy, arm, escala, ossos=(), haste=None):
         if len(v) < 8: continue
         o = v.mean(0); d = np.linalg.svd(v - o, full_matrices=False)[2][0]; e1 = np.cross(d, [0, 1., 0] if abs(d[1]) < .8 else [1., 0, 0]); e1 /= np.linalg.norm(e1); e2 = np.cross(d, e1); s = (v - o) @ d; r = np.hypot((v - o) @ e1, (v - o) @ e2); s0, s1 = s.min(), s.max()
         if s1 - s0 < .12: continue
-        nu = max(3, int(math.ceil((s1 - s0) / .035))); iu = np.clip(((s - s0) / (s1 - s0) * nu).astype(int), 0, nu - 1); z = np.array([np.percentile(r[iu == i], 90) if (iu == i).any() else np.nan for i in range(nu)]); k = np.arange(nu); z = np.interp(k, k[~np.isnan(z)], z[~np.isnan(z)]); R.append(dict(osso=b, o=o, d=d, e1=e1, e2=e2, s0=s0, s1=s1, tab=np.repeat(np.clip(z, .008, .09)[:, None], NT, 1), cap=.02, alto=0., grupo="arma"))
+        nu = max(3, int(math.ceil((s1 - s0) / .035))); iu = np.clip(((s - s0) / (s1 - s0) * nu).astype(int), 0, nu - 1); z = np.array([np.percentile(r[iu == i], 90) if (iu == i).any() else np.nan for i in range(nu)]); k = np.arange(nu); z = np.interp(k, k[~np.isnan(z)], z[~np.isnan(z)]); R.append(dict(osso=b, o=o, d=d, e1=e1, e2=e2, s0=s0, s1=s1, tab=np.repeat(np.clip(z, .008, .13 if b in pendura else .09)[:, None], NT, 1), cap=.02, alto=0., grupo="arma"))
     n = max(len(x["tab"]) for x in R); T = np.zeros((len(R), n, NT))
     for i, x in enumerate(R): T[i, :len(x["tab"])] = x["tab"]; x["rmax"] = x["tab"].max()
     C = dict(R=R, T=T, NU=np.array([len(x["tab"]) for x in R]), S=np.array([[x["s0"], x["s1"], x["cap"], x["rmax"], x["alto"]] for x in R]), F=np.array([[x["o"], x["d"], x["e1"], x["e2"]] for x in R])); return C
