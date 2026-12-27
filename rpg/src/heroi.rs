@@ -70,7 +70,8 @@ pub const VIDA: f32 = 100.0;
 
 impl Heroi {
     pub fn invulneravel(&self) -> bool {
-        matches!(self.estado, Estado::Caido { .. }) || matches!(self.estado, Estado::Esquiva { t, .. } if t < 0.52)
+        // apanhando também conta: dois inimigos juntos não podem prender o jogador numa sequência sem saída
+        matches!(self.estado, Estado::Caido { .. } | Estado::Apanha { .. }) || matches!(self.estado, Estado::Esquiva { t, .. } if t < 0.52)
     }
     /// Um golpe passou por ele durante a esquiva. Só conta se ele esquivou em cima da hora: cedo demais é só uma esquiva comum.
     pub fn por_um_triz(&mut self, inimigo: Vec3) {
@@ -152,7 +153,8 @@ fn age(
             }
             if comando.esquiva {
                 comeca_esquiva(&mut h, quer);
-            } else if let Some(n) = pedido {
+            } else if let Some(n) = pedido.or(h.fila.take()) {
+                // a fila guarda o golpe pedido durante a esquiva
                 comeca_golpe(&mut h, n, quer, perto);
             }
         }

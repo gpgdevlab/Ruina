@@ -52,16 +52,19 @@ fn le(
     controles: Query<&Gamepad>,
     cursor: Single<&CursorOptions, With<PrimaryWindow>>,
     tempo: Res<Time<Real>>,
+    mut antes: Local<bool>,
 ) {
     let preso = cursor.grab_mode != CursorGrabMode::None;
+    // o clique que prende o mouse não pode virar golpe: só valem os cliques de quando ele já estava preso
+    let vale = preso && *antes;
+    *antes = preso;
     let eixo = |mais: [KeyCode; 2], menos: [KeyCode; 2]| teclas.any_pressed(mais) as i32 as f32 - teclas.any_pressed(menos) as i32 as f32;
     let mut n = Comando {
         mover: Vec2::new(eixo([KeyCode::KeyD, KeyCode::ArrowRight], [KeyCode::KeyA, KeyCode::ArrowLeft]), eixo([KeyCode::KeyW, KeyCode::ArrowUp], [KeyCode::KeyS, KeyCode::ArrowDown])),
         olhar: if preso { mouse.delta * 0.0024 } else { Vec2::ZERO },
         correr: teclas.pressed(KeyCode::ShiftLeft),
-        // o primeiro clique só prende o mouse, não golpeia
-        golpe: preso && botoes.just_pressed(MouseButton::Left) || teclas.just_pressed(KeyCode::KeyJ),
-        pesado: preso && botoes.just_pressed(MouseButton::Right) || teclas.just_pressed(KeyCode::KeyK),
+        golpe: vale && botoes.just_pressed(MouseButton::Left) || teclas.just_pressed(KeyCode::KeyJ),
+        pesado: vale && botoes.just_pressed(MouseButton::Right) || teclas.just_pressed(KeyCode::KeyK),
         esquiva: teclas.just_pressed(KeyCode::Space),
         trava: teclas.any_just_pressed([KeyCode::KeyQ, KeyCode::Tab]),
     };

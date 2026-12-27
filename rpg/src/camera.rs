@@ -94,7 +94,7 @@ fn segue(comando: Res<Comando>, tempo: Res<Time>, real: Res<Time<Real>>, mapa: R
     let ombro = giro * Vec3::X * 0.42;
     let mut p = c.foco + ombro + giro * Vec3::Z * c.dist;
     p.x = p.x.clamp(-mapa.larg - 0.2, mapa.larg + 0.2);
-    p.z = p.z.min(mapa.z1 + 1.2);
+    p.z = p.z.clamp(mapa.z0 - 0.4, mapa.z1 + 1.2);
     p.y = p.y.max(0.35);
     let s = real.elapsed_secs();
     let k = c.tremor * c.tremor * 0.10;
