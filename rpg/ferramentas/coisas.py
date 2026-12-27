@@ -3,17 +3,18 @@
 Cada objeto é um nó com o nome usado em assets/regras/coisas.json, com a origem no meio dele (é o centro da física).
 """
 import os, sys, numpy as np, bpy
-import cena, templo
+import cena, templo, heroi, armas
 from idolo import giro
 from roupa import *
 from templo import modelo, superficie
 
 SAIDA = templo.SAIDA; X, Y, Z = np.eye(3); O = np.zeros(3)
-CORES = {"vidro": ((.16, .30, .20), .12, 0), "bebida": ((.55, .30, .06), .2, 0), "rolha": ((.42, .27, .15), .9, 0), "barro": ((.58, .25, .13), .75, 0), "barro_claro": ((.80, .62, .42), .8, 0), "breu": ((.035, .028, .025), .3, 0), "lata": ((.52, .54, .58), .35, 1), "fita": ((.62, .06, .05), .8, 0), "rotulo": ((.82, .74, .56), .9, 0)}
+CORES = {"vidro": ((.16, .30, .20), .12, 0), "bebida": ((.55, .30, .06), .2, 0), "rolha": ((.42, .27, .15), .9, 0), "barro": ((.58, .25, .13), .75, 0), "barro_claro": ((.80, .62, .42), .8, 0), "breu": ((.035, .028, .025), .3, 0), "lata": ((.52, .54, .58), .35, 1), "fita": ((.62, .06, .05), .8, 0), "rotulo": ((.82, .74, .56), .9, 0), "osso": ((.70, .60, .42), .5, 0), "brasa": ((.16, .05, .03), .6, 0)}
 
 
 def pinta_mat(n):
     if n in CORES: c, r, m = CORES[n]; return cena.mat(n, c, r, m)
+    if n in heroi.PANOS or n in heroi.LISOS: return heroi.material(n)
     return superficie(n)
 
 
@@ -55,12 +56,35 @@ def caixote():
     os_ = [o for o in modelo("old_military_crate", .35) if o.bound_box[0][0] > -9]; o = max(os_, key=lambda o: len(o.data.polygons)); v = np.array([x.co for x in o.data.vertices]); a, b = v.min(0), v.max(0); M = cena.Matrix.Translation((-(a + b) / 2).tolist()); o.data.transform(M); k = .62 / (b - a)[0]; o.data.transform(cena.Matrix.Scale(k, 4)); [bpy.data.objects.remove(x) for x in os_ if x is not o]; o.name = "caixote"; print("caixote", ((b - a) * k).round(3)); return o
 
 
+def martelo(): return objeto("martelo", armas.martelo([-.16, 0, 0], X, Z))   # a arma, largada: a mesma forma que vai na mão
+
+
+def laminas(): a = .13; return objeto("laminas", [p for s in (1, -1) for p in armas.lamina([-.18, s * .014, -s * .035], [np.cos(a), 0, s * np.sin(a)], [-s * np.sin(a), 0, np.cos(a)])])
+
+
+def prego():   # torto de tanto alguém tentar tirar
+    t = np.linspace(0, 1, 12); p = np.stack([-.075 + .15 * t, .012 * np.sin(t * 7) * t, .022 * np.sin(t * 3.4) * t], 1); return objeto("prego", [tubo(p, np.linspace(.0070, .0015, 12), "ferro", 6), giro(p[0], [(-.004, .002), (-.003, .016), (.003, .015), (.004, .004)], X, "ferro", 9), tubo(np.array([p[0] + [.012, .010 * np.cos(a), .012 * np.sin(a)] for a in np.linspace(0, 6.28, 9)]), .003, "fita", 5), tubo(np.array([p[0] + [.012 + .02 * k, .008 + .01 * np.sin(k * 3), .012 + .05 * k] for k in np.linspace(0, 1, 7)]), .003, "fita", 5)])
+
+
+def guizo():   # rachado: por isso não toca
+    a = np.linspace(-1.45, 1.45, 14); return objeto("guizo", [giro(O, [(.036 * np.sin(x), .036 * np.cos(x)) for x in a], Y, "bronze", 18), anel(0, .0365, .0035, "bronze", 18), caixa([0, -.026, 0], (.052, .012, .007), X, Y, "breu", .002), alca([-.010, .036, 0], [.010, .036, 0], [0, .016, 0], .0028, "bronze"), tubo(np.array([[.012 * np.sin(k * 6), .050 + .012 * np.cos(k * 6), .006 * k] for k in np.linspace(0, 1, 10)]), .0028, "fita", 5)])
+
+
+def dente():   # ainda morno na raiz
+    t = np.linspace(0, 1, 12); p = np.stack([-.055 + .11 * t, .034 * np.sin(t * 1.9) - .015, 0 * t], 1); return objeto("dente", [tubo(p, .016 * (1 - t) ** .7 * np.where(t < .12, .85, 1) + .0008, "osso", 9), tubo(p[:3] + [-.004, 0, 0], .0172, "brasa", 9)])
+
+
+def fita():   # nó de fita vermelha, com as duas pontas soltas
+    a = np.linspace(0, 6.28, 14); ps = [tubo(np.stack([s * (.024 + .022 * np.cos(a)), .004 * np.sin(a), .014 * np.sin(a)], 1), .0050, "fita", 6) for s in (1, -1)] + [caixa([0, 0, 0], (.016, .015, .016), X, Y, "fita", .004)]
+    return objeto("fita", ps + [tubo(np.array([[s * .040 * k, -.004 * k, .008 + .045 * k + .006 * np.sin(k * 5)] for k in np.linspace(0, 1, 8)]), .0048, "fita", 6) for s in (1, -1)])
+
+
 if __name__ == "__main__":
-    os.makedirs(templo.TMP, exist_ok=True); os.makedirs(f"{SAIDA}/icones", exist_ok=True); cena.limpa(); os_ = [f() for f in (garrafa, moringa, botija, marmita, martelinho, caixote)]
+    os.makedirs(templo.TMP, exist_ok=True); os.makedirs(f"{SAIDA}/icones", exist_ok=True); cena.limpa(); os_ = [f() for f in (garrafa, moringa, botija, marmita, martelinho, caixote, martelo, laminas, prego, guizo, dente, fita)]
     for o in os_: o.location = (0, 0, 0); o.rotation_euler = (0, 0, 0)
     bpy.ops.export_scene.gltf(filepath=f"{SAIDA}/coisas.glb", export_format="GLB", export_yup=True, export_animations=False, export_image_format="JPEG", export_jpeg_quality=85); print("coisas", round(os.path.getsize(f"{SAIDA}/coisas.glb") / 1e6, 2), "MB")
     cena.estudio(); bpy.context.scene.render.film_transparent = True; bpy.context.scene.render.image_settings.color_mode = "RGBA"
     for l in [x for x in bpy.data.objects if x.type == "LIGHT"]: l.location *= .35; l.data.energy *= .10; l.data.size *= .4
     for o in os_:
         for x in os_: x.hide_render = x is not o
-        o.rotation_euler = (.0, {"martelinho": .6, "garrafa": .28}.get(o.name, 0), .5); r = max(o.dimensions); cena.foto(f"{SAIDA}/icones/{o.name}.png", (0, -r * 3.0, r * 1.0), (0, 0, 0), 78, (128, 128), 24)
+        o.rotation_euler = {"martelo": (1.2, -.75, 0), "laminas": (1.2, -.75, 0), "prego": (.9, -.6, 0), "dente": (.2, -.5, 0), "fita": (1.0, 0, 0)}.get(o.name, (.0, {"martelinho": .6, "garrafa": .28}.get(o.name, 0), .5)); r = max(o.dimensions); cena.foto(f"{SAIDA}/icones/{o.name}.png", (0, -r * 3.0, r * 1.0), (0, 0, 0), 78, (128, 128), 24)

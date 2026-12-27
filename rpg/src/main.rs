@@ -5,9 +5,12 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod aparencia;
+mod arma;
 mod bicho;
 mod boneco;
 mod bolsa;
+mod brasenho;
+mod build;
 mod caminho;
 mod camera;
 mod carga;
@@ -19,12 +22,17 @@ mod felugem;
 mod fisica;
 mod foto;
 mod heroi;
+mod idolo;
+mod impacto;
 mod inimigo;
 mod lenco;
+mod luta;
 mod manchas;
 mod mapa;
 mod materia;
+mod matilha;
 mod memoria;
+mod molde;
 mod mundo;
 mod pano;
 mod particulas;
@@ -71,7 +79,6 @@ fn main() {
         cena::plugin,
         camera::plugin,
         heroi::plugin,
-        inimigo::plugin,
         caminho::plugin,
         lenco::plugin,
         tela::plugin,
@@ -81,6 +88,7 @@ fn main() {
         som::plugin,
         memoria::plugin,
     ))
-    .add_plugins((mundo::plugin, fisica::plugin, vida::plugin, coisa::plugin, bolsa::plugin, fatos::plugin, particulas::plugin, manchas::plugin, aparencia::plugin, pano::plugin, bicho::plugin, felugem::plugin));
+    .add_plugins((mundo::plugin, fisica::plugin, vida::plugin, coisa::plugin, bolsa::plugin, fatos::plugin, particulas::plugin, manchas::plugin, aparencia::plugin, pano::plugin, bicho::plugin, felugem::plugin))
+    .add_plugins((arma::plugin, build::plugin, impacto::plugin, idolo::plugin, inimigo::plugin, matilha::plugin, brasenho::plugin));
     app.run();
 }

@@ -88,4 +88,26 @@ for i in range(2):   # língua áspera: ruído curto que abre e fecha
     t = t_(.12); grava(f"lambida{i+1}", ruido(.12, 700 + 200 * i, 4200) * np.sin(np.pi * t / .12) ** 2 * (1 + .6 * np.sin(2 * np.pi * 95 * t)), .3)
 t = t_(1.7); grava("ronrona", ruido(1.7, 45, 420) * (.5 + .5 * np.sin(2 * np.pi * 24 * t)) ** 2 * (.75 + .25 * np.sin(2 * np.pi * 1.2 * t)) * np.minimum(1, np.minimum(t * 5, (1.7 - t) * 3)), .6)
 t = t_(.7); grava("puf", ruido(.7, 80, 1400) * (1 - np.exp(-t * 90)) * np.exp(-t * 7), .55)
+# a luta: cada arma tem o seu vento e a sua pancada
+for i in range(2):
+    d = .46; t = t_(d); g = np.exp(-((t - .20 - .02 * i) / .085) ** 2); grava(f"vento{i+1}", ruido(d, 90, 420) * g + ruido(d, 420, 1300) * g ** 2 * .5, .6)   # martelo
+    d = .16; t = t_(d); g = np.exp(-((t - .055) / .026) ** 2); grava(f"fino{i+1}", ruido(d, 1500 + 400 * i, 5200) * g + ruido(d, 5200, 11000) * g ** 2 * .7, .38)   # lâminas
+    t = t_(.7); x = np.sin(2 * np.pi * (84 * t - 46 * t * t)) * np.exp(-t * 9) * 1.5 + metal(.7, 190 + 40 * i, 9, 10, .9) * .5 + ruido(.7, 120, 2600) * np.exp(-t * 34); grava(f"baque{i+1}", sala(x, 1.1, .18), .9)
+    t = t_(.24); x = ruido(.24, 260, 1500) * np.exp(-t * 26) + ruido(.24, 1500, 6500) * np.exp(-t * 60) * .8 + np.sin(2 * np.pi * (150 * t - 190 * t * t)) * np.exp(-t * 24) * .8; grava(f"talho{i+1}", x, .62)
+t = t_(1.1); x = metal(1.1, 1180, 8, 4.6, .8) * .8 + metal(1.1, 2350, 5, 7, .6) * .4; k = t_(.03); x[:len(k)] += ruido(.03, 1500, 12000) * np.exp(-k * 120) * 1.3; grava("aparo", sala(x, 1.3, .25), .72)
+x = metal(.5, 300, 9, 12, .9); k = t_(.12); x[:len(k)] += np.sin(2 * np.pi * 96 * k) * np.exp(-k * 28) * 1.1 + ruido(.12, 200, 2400) * np.exp(-k * 40) * .6; grava("bloqueio", sala(x, .8, .14), .7)
+t = t_(1.3); x = np.sin(2 * np.pi * (70 * t - 22 * t * t)) * np.exp(-t * 5) * 1.6 + metal(1.3, 240, 12, 4.5, 1.1) * .7 + ruido(1.3, 700, 8000) * np.exp(-t * 26) * 1.2; j = int(.09 * SR); x[j:] += (metal(1.3, 640, 9, 6, 1.2) * .5)[:len(x) - j]; grava("quebra", sala(x, 1.7, .3), .95)
+# o brasenho: garganta grande e rouca. O rosnado bate a 30 vezes por segundo
+for i in range(2):
+    n = .62 + .1 * i; g = garganta(n, (72 + 9 * i, 98 + 8 * i, 88, 64), 31, .10, 1.2); grava(f"rosna{i+1}", g + ruido(n, 180, 1300)[:len(g)] * .35 * np.sin(np.pi * np.linspace(0, 1, len(g))) * (1 + .8 * np.sin(2 * np.pi * 31 * t_(n)[:len(g)])), .8)
+    g = garganta(.20, (240 + 30 * i, 330, 150), 0, .35, 1.0); k = t_(.05); j = len(g) - len(k); g[j:] += ruido(.05, 900, 7000) * np.exp(-k * 80) * 1.5; grava(f"morde{i+1}", g, .8)
+    grava(f"ganido{i+1}", garganta(.30, (520, 940 + 120 * i, 760, 430), 0, .12, .25), .55)
+g = sum(garganta(2.1, [f * k for f in (210, 330, 415, 420, 400, 300)], 5.2, .06, .15) * v for k, v in ((1, 1), (1.19, .45), (.75, .35))); grava("uiva", sala(g, 2.4, .42), .7)
+# avisos e menu: madeira e sino pequeno, nada eletrônico
+def sino(s, f, cai): t = t_(s); return sum(np.sin(2 * np.pi * f * m * t) * np.exp(-t * cai * c) * v for m, c, v in ((1, 1, 1), (2.76, 2.2, .35), (5.4, 4.5, .15))) * (1 - np.exp(-t * 400))
+x = np.zeros(int(.9 * SR)); a = sino(.9, 523.3, 6); b = sino(.72, 784, 6); x[:len(a)] += a[:len(x)]; x[-len(b):] += b * .9; grava("impeto", x, .32)
+t = t_(.07); grava("menu", (ruido(.07, 500, 2200) + np.sin(2 * np.pi * 680 * t)) * np.exp(-t * 85), .28)
+t = t_(.16); grava("escolhe", np.sin(2 * np.pi * 300 * t) * np.exp(-t * 34) + ruido(.16, 700, 4200) * np.exp(-t * 60) * .6, .42)
+x = np.zeros(int(1.3 * SR)); [x.__iadd__(np.pad(sino(.8, f, 5), (int(a * SR), 0))[:len(x)] if int(a * SR) + int(.8 * SR) >= len(x) else np.pad(sino(.8, f, 5), (int(a * SR), len(x) - int(a * SR) - int(.8 * SR)))) for a, f in ((0, 440), (.13, 554.4), (.26, 659.3))]; grava("ponto", sala(x, 1.2, .25), .4)
+t = t_(3.0); x = sum(np.sin(2 * np.pi * f * t) * np.exp(-t * c) * v for f, c, v in ((98, 1.1, 1), (99.1, 1.2, .8), (196.5, 1.8, .6), (263, 2.6, .5), (401, 3.6, .3))) * (1 - np.exp(-t * 90)); x[:int(.05 * SR)] += ruido(.05, 120, 1600) * np.exp(-t_(.05) * 60) * .8; grava("promessa", sala(x, 2.6, .4), .7)
 print(sum(os.path.getsize(f"{OUT}/{f}") for f in os.listdir(OUT)) // 1024, "KB", len(os.listdir(OUT)), "sons")

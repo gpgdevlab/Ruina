@@ -31,6 +31,11 @@ pub struct Tipo {
     /// não ocupa espaço na bolsa: só conta
     #[serde(default)]
     pub coleciona: bool,
+    /// é uma arma, com este id em `armas.json`
+    pub arma: Option<String>,
+    /// é um amuleto, com o mesmo id em `build.json`
+    #[serde(default)]
+    pub amuleto: bool,
 }
 
 #[derive(Resource, Deserialize)]
@@ -88,11 +93,23 @@ pub struct Quebrou {
 }
 
 #[derive(Resource)]
-struct Modelos(Handle<Gltf>);
+struct Modelos {
+    coisas: Handle<Gltf>,
+    armas: Handle<Gltf>,
+}
 
-/// Pede o modelo de um tipo de coisa. Serve para o objeto solto e para o que está na mão de alguém.
+/// Pede um modelo pronto: (é arma?, nome do objeto no arquivo). Serve para o que está solto e para o que está na mão.
 #[derive(Component)]
-pub struct SemCorpo(pub usize);
+pub struct SemCorpo(bool, String);
+
+impl SemCorpo {
+    pub fn coisa(cat: &Catalogo, tipo: usize) -> Self {
+        Self(false, cat.tipos[tipo].id.clone())
+    }
+    pub fn arma(no: &str) -> Self {
+        Self(true, no.into())
+    }
+}
 
 pub fn plugin(app: &mut App) {
     app.insert_resource(Catalogo::carrega())
@@ -104,7 +121,7 @@ pub fn plugin(app: &mut App) {
 }
 
 fn arruma(mut cmd: Commands, arquivos: Res<AssetServer>, cat: Res<Catalogo>, regras: Res<Regras>, mut poe: MessageWriter<Poe>) {
-    cmd.insert_resource(Modelos(arquivos.load("coisas.glb")));
+    cmd.insert_resource(Modelos { coisas: arquivos.load("coisas.glb"), armas: arquivos.load("armas.glb") });
     let mut ja: Vec<Vec2> = vec![];
     for (id, x, z) in &cat.no_templo {
         let tipo = cat.acha(id);
@@ -134,17 +151,16 @@ fn nasce(mut cmd: Commands, mut pedidos: MessageReader<Poe>, cat: Res<Catalogo>,
             Visibility::default(),
             (RigidBody::Dynamic, forma, Mass(t.massa + p.conteudo.iter().sum::<f32>()), CollisionLayers::new(camada, [Camada::Cenario, Camada::Corpo, Camada::Coisa, Camada::Pesada])),
             (LinearVelocity(p.vel), AngularVelocity(Vec3::new(p.vel.z, 0.0, -p.vel.x) * 0.7), Friction::new(0.75), Restitution::new(0.08), LinearDamping(0.25), AngularDamping(1.6), TransformInterpolation),
-            SemCorpo(p.tipo),
+            SemCorpo::coisa(&cat, p.tipo),
         ));
     }
 }
 
 #[allow(clippy::too_many_arguments)]
-fn veste(mut cmd: Commands, arquivos: Res<AssetServer>, q: Query<(Entity, &SemCorpo)>, modelos: Res<Modelos>, gltfs: Res<Assets<Gltf>>, nos: Res<Assets<bevy::gltf::GltfNode>>, malhas: Res<Assets<GltfMesh>>, cat: Res<Catalogo>) {
-    let Some(g) = gltfs.get(&modelos.0) else { return };
-    for (e, c) in &q {
-        let id = cat.tipos[c.0].id.as_str();
-        let Some(malha) = g.named_nodes.get(id).and_then(|n| nos.get(n)).and_then(|n| n.mesh.as_ref()).and_then(|m| malhas.get(m)) else { continue };
+fn veste(mut cmd: Commands, arquivos: Res<AssetServer>, q: Query<(Entity, &SemCorpo)>, modelos: Res<Modelos>, gltfs: Res<Assets<Gltf>>, nos: Res<Assets<bevy::gltf::GltfNode>>, malhas: Res<Assets<GltfMesh>>) {
+    for (e, SemCorpo(arma, id)) in &q {
+        let Some(g) = gltfs.get(if *arma { &modelos.armas } else { &modelos.coisas }) else { continue };
+        let Some(malha) = g.named_nodes.get(id.as_str()).and_then(|n| nos.get(n)).and_then(|n| n.mesh.as_ref()).and_then(|m| malhas.get(m)) else { continue };
         for p in &malha.primitives {
             // o Bevy guarda, ao lado de cada material do arquivo, a versão pronta para desenhar com o nome "/std"
             let Some(m) = p.material.as_ref().and_then(|m| m.path()) else { continue };
@@ -172,7 +188,7 @@ fn quebra(mut cmd: Commands, tempo: Res<Time>, cat: Res<Catalogo>, mut chao: Res
         c.idade += tempo.delta_secs();
         let batida = (v.0 - c.antes).length();
         c.antes = v.0;
-        let Ok((_, t, _, m, _)) = mundo.get(e) else { continue };
+        let Ok((_, t, _, m, ..)) = mundo.get(e) else { continue };
         let queimou = m.resta <= 0.0;
         let bateu = c.idade > 0.4 && cat.tipos[c.tipo].quebra.is_some_and(|q| batida > q || m.dano > 12.0);
         if queimou || bateu || t.translation.y < -5.0 {

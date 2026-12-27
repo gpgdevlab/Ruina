@@ -1,6 +1,8 @@
 //! Vida de qualquer coisa que possa morrer, e de que ela morreu.
 use bevy::prelude::*;
 
+use crate::build::{Ganhos, G};
+use crate::heroi::Heroi;
 use crate::materia::{Materia, Regras, Vivo};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -44,9 +46,9 @@ pub fn plugin(app: &mut App) {
 }
 
 /// O que a matéria sofreu (fogo, água fria no ferro quente) e o que foi engolido viram vida a menos ou a mais.
-fn corpo_sente(regras: Res<Regras>, tempo: Res<Time>, mut q: Query<(&mut Vida, &mut Materia, Option<&Vivo>)>) {
-    for (mut v, mut m, vivo) in &mut q {
-        let dano = std::mem::take(&mut m.bypass_change_detection().dano);
+fn corpo_sente(regras: Res<Regras>, tempo: Res<Time>, ganhos: Res<Ganhos>, mut q: Query<(&mut Vida, &mut Materia, Option<&Vivo>, Has<Heroi>)>) {
+    for (mut v, mut m, vivo, heroi) in &mut q {
+        let dano = std::mem::take(&mut m.bypass_change_detection().dano) * if heroi { ganhos.de(G::Calor) } else { 1.0 };
         if v.viva() {
             v.tira(dano, Causa::Calor);
             if let Some(x) = vivo {

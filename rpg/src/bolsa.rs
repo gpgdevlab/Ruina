@@ -5,13 +5,18 @@
 use bevy::prelude::*;
 
 use crate::camera::CameraJogo;
+use crate::build::{Aviso, Build, Livro};
 use crate::coisa::{Catalogo, Coisa, Poe, SemCorpo};
 use crate::comando::{Comando, Fase};
 use crate::fatos::Fato;
 use crate::fisica::GRAVIDADE;
 use crate::heroi::{AcaoHeroi, Estado, Gesto, Heroi};
 use crate::inimigo::Inimigo;
-use crate::materia::{Chao, Mistura, Regras, Vivo};
+use crate::arma::Fio;
+use crate::luta::{Armas, Efeito};
+use crate::materia::{tira, Chao, Materia, Mistura, Regras, Vivo};
+use crate::mundo::Espirro;
+use crate::rastro::Faiscas;
 
 #[derive(Clone, Debug)]
 pub struct Guardado {
@@ -55,7 +60,7 @@ impl Bolsa {
 }
 
 pub fn plugin(app: &mut App) {
-    app.init_resource::<Bolsa>().add_systems(Update, (escolhe, procura, pede, faz, derrama, segura).chain().in_set(Fase::Agir).after(AcaoHeroi));
+    app.init_resource::<Bolsa>().add_systems(Update, (escolhe, procura, pede, faz, efeitos, derrama, segura).chain().in_set(Fase::Agir).after(AcaoHeroi));
 }
 
 fn escolhe(c: Res<Comando>, mut b: ResMut<Bolsa>) {
@@ -100,6 +105,10 @@ fn faz(
     cam: Single<&CameraJogo>,
     coisas: Query<(&Coisa, &Transform)>,
     inimigos: Query<(&Transform, &Inimigo)>,
+    armas: Res<Armas>,
+    livro: Res<Livro>,
+    mut build: ResMut<Build>,
+    mut avisa: MessageWriter<Aviso>,
     mut alvo: Local<Option<Entity>>,
     mut poe: MessageWriter<Poe>,
     mut fato: MessageWriter<Fato>,
@@ -109,8 +118,8 @@ fn faz(
     if matches!(h.estado, Estado::Livre) {
         *alvo = b.perto.map(|x| x.0);
     }
-    // carinho não é com a bolsa: `bicho.rs` cuida
-    let Some(g) = h.fez.take_if(|g| *g != Gesto::Carinho) else { return };
+    // carinho é com `bicho.rs`, forja é com `arma.rs`
+    let Some(g) = h.fez.take_if(|g| !matches!(g, Gesto::Carinho | Gesto::Forja)) else { return };
     let mao = t.translation + h.frente * 0.55 + Vec3::Y * 1.35;
     match g {
         Gesto::Pega => {
@@ -119,7 +128,22 @@ fn faz(
                 return;
             }
             fato.write(Fato(format!("pegou:{}", cat.tipos[c.tipo].id)));
-            if cat.tipos[c.tipo].coleciona {
+            let tipo = &cat.tipos[c.tipo];
+            if let Some(a) = &tipo.arma {
+                let i = armas.acha(a);
+                if !build.armas.contains(&i) {
+                    build.armas.push(i);
+                }
+                // quem pega uma arma quer ver a arma
+                h.arma = i;
+                avisa.write(Aviso(format!("{} · X troca de arma", tipo.nome)));
+            } else if let Some(i) = livro.amuletos.iter().position(|a| tipo.amuleto && a.id == tipo.id) {
+                build.achados.push(i);
+                if build.usa.len() < livro.espacos {
+                    build.usa.push(i);
+                }
+                avisa.write(Aviso(format!("{} · I abre a folha", tipo.nome)));
+            } else if tipo.coleciona {
                 match b.colecao.iter_mut().find(|x| x.0 == c.tipo) {
                     Some(x) => x.1 += 1,
                     None => b.colecao.push((c.tipo, 1)),
@@ -138,7 +162,7 @@ fn faz(
                 fato.write(Fato(format!("bebeu:{}", s.nome)));
             }
         }
-        Gesto::Carinho => {}
+        Gesto::Carinho | Gesto::Forja => {}
         Gesto::Joga => {
             let i = b.mao;
             let Some(g) = b.espacos[i].take() else { return };
@@ -158,6 +182,62 @@ fn faz(
     }
 }
 
+/// litros que cada um gasta
+const BANHO: f32 = 0.16;
+const SOPRO: f32 = 0.18;
+
+impl Bolsa {
+    /// Dá para fazer isto com o que está na mão?
+    pub fn serve(&self, e: Efeito, regras: &Regras) -> bool {
+        let tem = |g: &Guardado| match e {
+            Efeito::Nada => true,
+            Efeito::Banha => g.litros() > 0.02,
+            Efeito::Sopro => g.conteudo[regras.sub("aguardente")] > 0.05,
+        };
+        e == Efeito::Nada || self.na_mao().is_some_and(tem)
+    }
+}
+
+/// Habilidades que mexem com o que ele carrega. Nenhuma cria fogo: molham, e quem decide o resto são as regras de matéria.
+#[allow(clippy::too_many_arguments)]
+fn efeitos(mut b: ResMut<Bolsa>, regras: Res<Regras>, mut chao: ResMut<Chao>, heroi: Single<(Entity, &mut Heroi, &Transform)>, mut fios: Query<(&Fio, &mut Materia)>, mut espirros: MessageWriter<Espirro>, mut faiscas: MessageWriter<Faiscas>, mut fato: MessageWriter<Fato>) {
+    let (eu, mut h, t) = heroi.into_inner();
+    let Some(e) = h.fez_efeito.take() else { return };
+    if !b.serve(e, &regras) {
+        return;
+    }
+    let i = b.mao;
+    let Some(g) = &mut b.espacos[i] else { return };
+    let meu = |f: &Fio| f.arma == h.arma;
+    match e {
+        Efeito::Nada => {}
+        Efeito::Banha => {
+            let n = fios.iter().filter(|f| meu(f.0)).count().max(1) as f32;
+            for (_, mut m) in fios.iter_mut().filter(|f| meu(f.0)) {
+                let sobra = m.molha(&g.tira(BANHO / n));
+                chao.derrama(t.translation + h.frente * 0.5, 0.2, &sobra);
+            }
+            fato.write(Fato("banhou".into()));
+        }
+        Efeito::Sopro => {
+            let mut boca = [0.0; crate::materia::N];
+            let k = regras.sub("aguardente");
+            boca[k] = g.conteudo[k].min(SOPRO);
+            g.conteudo[k] -= boca[k];
+            // a arma quente na frente da boca acende o sopro inteiro
+            let acende = fios.iter().any(|f| meu(f.0) && (f.1.arde || f.1.temp > regras.substancias[k].arde_em));
+            for j in 1..=4 {
+                let onde = t.translation + h.frente * (0.4 + 0.75 * j as f32) + Vec3::Y * 0.9;
+                espirros.write(Espirro { onde, raio: 0.45 + 0.18 * j as f32, mistura: tira(&mut boca, SOPRO / 4.0), de: Some(eu) });
+                if acende {
+                    faiscas.write(Faiscas { onde, dir: h.frente, quantas: 5, forca: 3.0, brasa: 0.4 });
+                }
+            }
+            fato.write(Fato("soprou".into()));
+        }
+    }
+}
+
 /// Segurar o botão vai deixando um fio no chão. Um rastro de óleo é um pavio; um de aguardente, um convite.
 fn derrama(tempo: Res<Time>, c: Res<Comando>, mut b: ResMut<Bolsa>, mut chao: ResMut<Chao>, heroi: Single<(&Heroi, &Transform)>) {
     let (h, t) = *heroi;
@@ -170,10 +250,12 @@ fn derrama(tempo: Res<Time>, c: Res<Comando>, mut b: ResMut<Bolsa>, mut chao: Re
 }
 
 /// O que ele está bebendo ou vai arremessar aparece na mão esquerda enquanto dura o gesto.
-fn segura(mut cmd: Commands, b: Res<Bolsa>, heroi: Single<(Entity, &Heroi)>, ossos: Query<(Entity, &Name)>, pais: Query<&ChildOf>, mut na_mao: Local<Option<Entity>>) {
+fn segura(mut cmd: Commands, b: Res<Bolsa>, cat: Res<Catalogo>, heroi: Single<(Entity, &Heroi)>, ossos: Query<(Entity, &Name)>, pais: Query<&ChildOf>, mut na_mao: Local<Option<Entity>>) {
     let (eu, h) = *heroi;
     let quer = match h.estado {
         Estado::Gesto { qual: Gesto::Bebe | Gesto::Joga, .. } => b.na_mao().map(|g| g.tipo),
+        // banhar a arma e soprar também são com a garrafa
+        _ if h.bebendo => b.na_mao().map(|g| g.tipo),
         _ => None,
     };
     match (quer, *na_mao) {
@@ -181,7 +263,7 @@ fn segura(mut cmd: Commands, b: Res<Bolsa>, heroi: Single<(Entity, &Heroi)>, oss
             let Some((osso, _)) = ossos.iter().find(|(e, n)| n.as_str() == "hand_l" && pais.iter_ancestors(*e).any(|p| p == eu)) else { return };
             // na palma, com o fundo para o lado do dedo mínimo
             let onde = Transform::from_xyz(0.0, 0.10, 0.045).with_rotation(Quat::from_rotation_z(1.45));
-            *na_mao = Some(cmd.spawn((SemCorpo(tipo), onde, Visibility::default(), ChildOf(osso))).id());
+            *na_mao = Some(cmd.spawn((SemCorpo::coisa(&cat, tipo), onde, Visibility::default(), ChildOf(osso))).id());
         }
         (None, Some(e)) => {
             cmd.entity(e).despawn();

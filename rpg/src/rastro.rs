@@ -6,8 +6,10 @@ use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 use bevy::transform::TransformSystems;
 
-use crate::camera::suave;
-use crate::heroi::{Estado, Gesto, Heroi};
+use crate::arma::Fio;
+use crate::heroi::Heroi;
+use crate::luta::Armas;
+use crate::materia::Materia;
 
 /// Pede um punhado de faíscas em um ponto.
 #[derive(Message)]
@@ -16,6 +18,8 @@ pub struct Faiscas {
     pub dir: Vec3,
     pub quantas: u32,
     pub forca: f32,
+    /// segundos que ainda acende o que estiver no chão; menos de 0,16 conta como 0,16
+    pub brasa: f32,
 }
 
 #[derive(Component)]
@@ -30,26 +34,21 @@ struct Kit {
     semente: f32,
 }
 
-#[derive(Component, Default)]
+#[derive(Component)]
 struct Rastro {
+    mao: u8,
     /// (pé da lâmina, ponta, idade)
     marcas: Vec<(Vec3, Vec3, f32)>,
-    mao: Option<GlobalTransform>,
+    antes: Option<GlobalTransform>,
 }
 
-#[derive(Component)]
-struct MaoDaLamina;
-
-/// Onde a lâmina começa e termina, visto do osso da mão (medido no modelo).
-const PE: Vec3 = Vec3::new(-0.031, 0.128, 0.34);
-const PONTA: Vec3 = Vec3::new(-0.031, 0.170, 0.94);
 const DURA: f32 = 0.13;
 
 pub fn plugin(app: &mut App) {
     app.add_message::<Faiscas>()
         .add_systems(Startup, prepara)
-        .add_systems(Update, (acha_mao, solta, voa))
-        .add_systems(PostUpdate, (recolhe.after(bevy::app::AnimationSystems).before(TransformSystems::Propagate), risca.after(TransformSystems::Propagate)));
+        .add_systems(Update, (solta, voa))
+        .add_systems(PostUpdate, risca.after(TransformSystems::Propagate));
 }
 
 fn prepara(mut cmd: Commands, mut malhas: ResMut<Assets<Mesh>>, mut mats: ResMut<Assets<StandardMaterial>>) {
@@ -57,70 +56,63 @@ fn prepara(mut cmd: Commands, mut malhas: ResMut<Assets<Mesh>>, mut mats: ResMut
         fagulha: (malhas.add(Cuboid::new(0.012, 0.012, 0.11)), mats.add(StandardMaterial { base_color: Color::BLACK, emissive: LinearRgba::rgb(46.0, 20.0, 5.0), ..default() })),
         semente: 0.0,
     });
-    let vazia = Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::default()).with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, vec![[0.0f32; 3]; 3]).with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, vec![[0.0f32, 1.0, 0.0]; 3]).with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, vec![[0.0f32; 4]; 3]).with_inserted_indices(Indices::U32(vec![0, 1, 2]));
-    cmd.spawn((
-        Mesh3d(malhas.add(vazia)),
-        MeshMaterial3d(mats.add(StandardMaterial { base_color: Color::WHITE, unlit: true, alpha_mode: AlphaMode::Add, cull_mode: None, ..default() })),
-        NotShadowCaster,
-        // a malha muda todo quadro e o Bevy não recalcula a caixa dela
-        NoFrustumCulling,
-        Rastro::default(),
-    ));
-}
-
-fn acha_mao(mut cmd: Commands, novos: Query<(Entity, &Name), Added<Name>>, pais: Query<&ChildOf>, heroi: Query<(), With<Heroi>>) {
-    for (e, n) in &novos {
-        if n.as_str() == "hand_r" && pais.iter_ancestors(e).any(|p| heroi.contains(p)) {
-            cmd.entity(e).insert(MaoDaLamina);
-        }
+    for mao in 0..2 {
+        let vazia = Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::default()).with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, vec![[0.0f32; 3]; 3]).with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, vec![[0.0f32, 1.0, 0.0]; 3]).with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, vec![[0.0f32; 4]; 3]).with_inserted_indices(Indices::U32(vec![0, 1, 2]));
+        cmd.spawn((
+            Mesh3d(malhas.add(vazia)),
+            MeshMaterial3d(mats.add(StandardMaterial { base_color: Color::WHITE, unlit: true, alpha_mode: AlphaMode::Add, cull_mode: None, ..default() })),
+            NotShadowCaster,
+            // a malha muda todo quadro e o Bevy não recalcula a caixa dela
+            NoFrustumCulling,
+            Rastro { mao, marcas: vec![], antes: None },
+        ));
     }
 }
 
-/// Ninguém faz carinho com a lâmina apontada para o bicho: vira o pulso e deixa ela para trás. A animação já foi aplicada
-/// neste quadro e vai ser de novo no próximo, então aqui basta corrigir por cima.
-fn recolhe(tempo: Res<Time>, heroi: Single<(&Heroi, &GlobalTransform)>, mao: Option<Single<(&mut Transform, &ChildOf), With<MaoDaLamina>>>, ossos: Query<&GlobalTransform>, mut k: Local<f32>) {
-    let afaga = matches!(heroi.0.estado, Estado::Gesto { qual: Gesto::Carinho, .. });
-    *k += (afaga as i32 as f32 - *k) * suave(9.0, tempo.delta_secs());
-    let Some(mao) = mao.filter(|_| *k > 0.01) else { return };
-    let (mut m, pai) = mao.into_inner();
-    let Ok(braco) = ossos.get(pai.parent()) else { return };
-    let frente = heroi.0.frente;
-    let quer = Vec3::Y * 0.14 - frente - frente.cross(Vec3::Y) * -0.25;
-    let agora = m.rotation * (PONTA - PE).normalize();
-    let alvo = Quat::from_rotation_arc(agora, (braco.rotation().inverse() * quer).normalize()) * m.rotation;
-    m.rotation = m.rotation.slerp(alvo, *k);
-}
-
-fn risca(tempo: Res<Time>, heroi: Single<&Heroi>, mao: Option<Single<&GlobalTransform, With<MaoDaLamina>>>, rastro: Single<(&mut Rastro, &Mesh3d)>, mut malhas: ResMut<Assets<Mesh>>) {
-    let Some(mao) = mao else { return };
-    let (mut r, malha) = rastro.into_inner();
+fn risca(tempo: Res<Time>, armas: Res<Armas>, heroi: Single<&Heroi>, fios: Query<(&Fio, &GlobalTransform, &Materia)>, mut rastros: Query<(&mut Rastro, &Mesh3d)>, mut malhas: ResMut<Assets<Mesh>>) {
     let dt = tempo.delta_secs();
     if dt == 0.0 {
         return;
     }
-    let agora = **mao;
-    r.marcas.iter_mut().for_each(|m| m.2 += dt);
-    r.marcas.retain(|m| m.2 < DURA);
-    if heroi.cortando() {
-        // num golpe rápido a mão anda muito entre dois quadros: completa o caminho no meio para o arco sair redondo
-        let antes = r.mao.unwrap_or(agora);
-        let (_, qa, pa) = antes.to_scale_rotation_translation();
-        let (_, qb, pb) = agora.to_scale_rotation_translation();
-        for i in 1..=6 {
-            let k = i as f32 / 6.0;
-            let (q, p) = (qa.slerp(qb, k), pa.lerp(pb, k));
-            r.marcas.push((p + q * PE, p + q * PONTA, dt * (1.0 - k)));
+    for (mut r, malha) in &mut rastros {
+        let tinha = !r.marcas.is_empty();
+        r.marcas.iter_mut().for_each(|m| m.2 += dt);
+        r.marcas.retain(|m| m.2 < DURA);
+        // arma quente deixa um rastro da cor dela
+        let mut brasa = 0.0;
+        let corta = heroi.corta.is_some_and(|m| m == 2 || m == r.mao);
+        match fios.iter().find(|f| f.0.arma == heroi.arma && f.0.mao == r.mao).filter(|_| corta) {
+            Some((f, agora, m)) => {
+                brasa = ((m.temp - 150.0) / 350.0).clamp(0.0, 1.0).max(m.arde as i32 as f32);
+                let fio = &armas.armas[f.arma].maos[f.mao as usize];
+                // num golpe rápido a mão anda muito entre dois quadros: completa o caminho no meio para o arco sair redondo
+                let antes = r.antes.unwrap_or(*agora);
+                let (_, qa, pa) = antes.to_scale_rotation_translation();
+                let (_, qb, pb) = agora.to_scale_rotation_translation();
+                for i in 1..=6 {
+                    let k = i as f32 / 6.0;
+                    let (q, p) = (qa.slerp(qb, k), pa.lerp(pb, k));
+                    r.marcas.push((p + q * fio.pe, p + q * fio.ponta, dt * (1.0 - k)));
+                }
+                r.antes = Some(*agora);
+            }
+            None => r.antes = None,
         }
-        r.mao = Some(agora);
-    } else {
-        r.mao = None;
+        if tinha || !r.marcas.is_empty() {
+            desenha(&r.marcas, brasa, malha, &mut malhas);
+        }
     }
+}
+
+fn desenha(marcas: &[(Vec3, Vec3, f32)], brasa: f32, malha: &Mesh3d, malhas: &mut Assets<Mesh>) {
     let Some(mut m) = malhas.get_mut(&malha.0) else { return };
     let (mut pos, mut cor, mut idx) = (vec![], vec![], vec![]);
-    for (i, (a, b, idade)) in r.marcas.iter().enumerate() {
+    let cor_da_ponta = Vec3::new(1.5, 1.7, 1.9).lerp(Vec3::new(5.0, 1.9, 0.45), brasa);
+    for (i, (a, b, idade)) in marcas.iter().enumerate() {
         let k = (1.0 - idade / DURA).max(0.0).powi(2);
         pos.extend([a.to_array(), b.to_array()]);
-        cor.extend([[0.05 * k, 0.09 * k, 0.12 * k, 1.0], [1.5 * k, 1.7 * k, 1.9 * k, 1.0]]);
+        let c = cor_da_ponta * k;
+        cor.extend([[0.05 * k, 0.09 * k, 0.12 * k, 1.0], [c.x, c.y, c.z, 1.0]]);
         if i > 0 {
             let j = i as u32 * 2;
             idx.extend([j - 2, j - 1, j, j, j - 1, j + 1]);

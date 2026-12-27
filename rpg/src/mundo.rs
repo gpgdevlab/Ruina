@@ -17,6 +17,13 @@ pub struct Presenca {
     pub no_chao: bool,
 }
 
+/// Preso a alguém: a arma na mão. O `Transform` dela é o do osso, então o lugar no mundo vem daqui.
+#[derive(Component, Clone, Copy)]
+pub struct Preso {
+    pub onde: Vec3,
+    pub dono: Entity,
+}
+
 #[derive(Resource, Default)]
 pub struct Fornos(pub Vec<Fonte>);
 
@@ -49,6 +56,21 @@ pub struct Aconteceu {
     pub o: Acontece,
 }
 
+/// Líquido voando para todo lado a partir de um ponto. `de`: quem não se molha.
+#[derive(Message, Clone, Copy)]
+pub struct Espirro {
+    pub onde: Vec3,
+    pub raio: f32,
+    pub mistura: crate::materia::Mistura,
+    pub de: Option<Entity>,
+}
+
+fn espirros(mut v: MessageReader<Espirro>, mut chao: ResMut<Chao>, mut q: Tudo) {
+    for e in v.read() {
+        com_presentes(&mut q, e.de, |v, _| crate::materia::espirra(&mut chao, v, e.onde, e.raio, &e.mistura));
+    }
+}
+
 pub const TIQUE: f32 = 0.1;
 /// lado de cada quadrado de chão
 pub const LADO: f32 = 0.2;
@@ -71,7 +93,7 @@ pub fn plugin(app: &mut App) {
     for n in 0..60 {
         fornos.fuma(&regras, &mut chao, n as f32, 0.8);
     }
-    app.insert_resource(regras).insert_resource(chao).insert_resource(fornos).add_message::<Aconteceu>().init_resource::<Fagulhas>().add_systems(Update, (fagulhas, passa_o_tempo).chain().in_set(Fase::Mostrar));
+    app.insert_resource(regras).insert_resource(chao).insert_resource(fornos).add_message::<Aconteceu>().init_resource::<Fagulhas>().add_message::<Espirro>().add_systems(Update, (espirros, fagulhas, passa_o_tempo).chain().in_set(Fase::Mostrar));
 }
 
 /// Faísca de lâmina ou martelo é fogo por um instante: não queima pano, mas acende aguardente.
@@ -82,10 +104,10 @@ fn fagulhas(tempo: Res<Time>, mut novas: MessageReader<Faiscas>, mut f: ResMut<F
     f.0.iter_mut().for_each(|x| x.1 -= tempo.delta_secs());
     f.0.retain(|x| x.1 > 0.0);
     // caem no chão embaixo de onde saíram
-    f.0.extend(novas.read().map(|n| (Fonte { pos: n.onde.with_y(n.onde.y.min(0.5)), raio: 0.45, potencia: 0.3 }, 0.16)));
+    f.0.extend(novas.read().map(|n| (Fonte { pos: n.onde.with_y(n.onde.y.min(0.5)), raio: 0.45 + 0.3 * n.brasa, potencia: 0.3 }, n.brasa.max(0.16))));
 }
 
-pub type Tudo<'w, 's> = Query<'w, 's, (Entity, &'static Transform, &'static Presenca, &'static mut Materia, Option<&'static mut Vivo>)>;
+pub type Tudo<'w, 's> = Query<'w, 's, (Entity, &'static Transform, &'static Presenca, &'static mut Materia, Option<&'static mut Vivo>, Option<&'static Preso>)>;
 
 /// Junta todas as coisas do mundo na forma que o núcleo entende.
 pub fn com_presentes<R>(q: &mut Tudo, menos: Option<Entity>, f: impl FnOnce(&mut [Presente], &[Entity]) -> R) -> R {
@@ -93,12 +115,13 @@ pub fn com_presentes<R>(q: &mut Tudo, menos: Option<Entity>, f: impl FnOnce(&mut
     let mut guarda: Vec<_> = q.iter_mut().filter(|x| Some(x.0) != menos).collect();
     let mut v: Vec<Presente> = guarda
         .iter_mut()
-        .map(|(e, t, p, m, vivo)| {
+        .map(|(e, t, p, m, vivo, preso)| {
             quem.push(*e);
-            let pos = t.translation + Vec3::Y * p.meio;
+            let pos = preso.map_or(t.translation, |x| x.onde) + Vec3::Y * p.meio;
+            let grupo = preso.map_or(*e, |x| x.dono).index_u32() + 1;
             // só pisa no chão quem está encostado nele
             let no_chao = p.no_chao && pos.y - p.meio.max(p.raio) < 0.15;
-            Presente { pos, raio: p.raio, no_chao, m: &mut **m, vivo: vivo.as_mut().map(|x| &mut **x) }
+            Presente { grupo, pos, raio: p.raio, no_chao, m: &mut **m, vivo: vivo.as_mut().map(|x| &mut **x) }
         })
         .collect();
     f(&mut v, &quem)

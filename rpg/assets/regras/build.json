@@ -1,0 +1,70 @@
+{
+  "praticas": [
+    {"id": "facao", "nome": "Facão", "faz": "acertando com o facão", "arma": "facao", "ganho": [{"x": {"dano": 1.05, "postura": 1.03}}]},
+    {"id": "martelo", "nome": "Martelo", "faz": "acertando com o martelo", "arma": "martelo", "ganho": [{"x": {"dano": 1.04, "postura": 1.06}}]},
+    {"id": "laminas", "nome": "Lâminas", "faz": "acertando com as lâminas", "arma": "laminas", "ganho": [{"x": {"dano": 1.04, "passa": 1.10}}]},
+    {"id": "fogo", "nome": "Fogo", "faz": "pondo fogo em inimigo e passando calor", "ganho": [{"x": {"calor": 0.92}}, {"se": "quente", "x": {"dano": 1.04}}]},
+    {"id": "esquiva", "nome": "Esquiva", "faz": "escapando de golpe que ia pegar", "ganho": [{"x": {"triz": 1.06, "passo": 1.01}}]},
+    {"id": "guarda", "nome": "Guarda", "faz": "defendendo e aparando", "ganho": [{"x": {"aparo": 1.05, "defesa": 0.93}}]}
+  ],
+  "niveis": [40, 110, 220, 380, 600],
+  "feitos": [
+    {"pede": {"caiu:idolo_pela_lamina": 1}, "nome": "Derrubar uma imagem no ferro"},
+    {"pede": {"caiu:idolo_pelo_calor": 1}, "nome": "Derrubar uma imagem sem encostar nela"},
+    {"pede": {"abriu:idolo": 1}, "nome": "Quebrar a postura de uma imagem"},
+    {"pede": {"caiu:brasenho": 3}, "nome": "Vencer uma matilha"},
+    {"pede": {"apagou:brasenho": 1}, "nome": "Apagar a crina de um brasenho"},
+    {"pede": {"aparou": 1}, "nome": "Aparar em cima da hora"},
+    {"pede": {"contra": 3}, "nome": "Três contra-golpes"},
+    {"pede": {"forjou": 1}, "nome": "Pôr a arma na brasa"},
+    {"pede": {"banhou": 1}, "nome": "Banhar a arma"},
+    {"pede": {"bateu:facao": 5, "bateu:martelo": 5, "bateu:laminas": 5}, "nome": "Lutar com as três armas"},
+    {"pede": {"apegou:felugem": 1}, "nome": "Um felugem veio porque quis"},
+    {"pede": {"agora:bando_bebado": 3}, "nome": "Embebedar um bando"},
+    {"pede": {"achou_as_promessas": 1}, "nome": "Juntar seis martelinhos"}
+  ],
+  "ramos": ["Ferro", "Fogo", "Pé"],
+  "nos": [
+    {"id": "rasga", "ramo": 0, "nome": "Rasga-ferro", "diz": "Facão. Dois cortes; em inimigo aberto, o dobro.", "custo": 1, "habilidade": "rasga"},
+    {"id": "roda", "ramo": 0, "nome": "Roda", "diz": "Martelo. Dois giros que limpam a volta.", "custo": 1, "habilidade": "roda"},
+    {"id": "cruz", "ramo": 0, "nome": "Cruz", "diz": "Lâminas. Espirra na volta o que cobre o inimigo.", "custo": 1, "habilidade": "cruz"},
+    {"id": "brecha", "ramo": 0, "nome": "Achar a brecha", "diz": "Contra-golpe e inimigo aberto doem 25% mais.", "custo": 2, "pede_um": ["rasga", "roda", "cruz"], "ganho": [{"x": {"contra": 1.25, "aberto": 1.25}}]},
+    {"id": "sopro", "ramo": 1, "nome": "Sopro", "diz": "Cospe aguardente em leque.", "custo": 1, "habilidade": "sopro"},
+    {"id": "canaleta", "ramo": 1, "nome": "Canaleta funda", "diz": "A arma passa 60% mais do que carrega.", "custo": 1, "ganho": [{"x": {"passa": 1.6}}]},
+    {"id": "couro", "ramo": 1, "nome": "Couro dobrado", "diz": "Calor machuca metade.", "custo": 1, "ganho": [{"x": {"calor": 0.5}}]},
+    {"id": "brasa", "ramo": 1, "nome": "Ferro em brasa", "diz": "Arma quente bate 40% mais forte.", "custo": 2, "pede_um": ["couro"], "ganho": [{"se": "quente", "x": {"dano": 1.4}}]},
+    {"id": "contrape", "ramo": 2, "nome": "Contrapé", "diz": "A janela da esquiva em cima da hora fica 40% maior.", "custo": 1, "ganho": [{"x": {"triz": 1.4}}]},
+    {"id": "firme", "ramo": 2, "nome": "Mão firme", "diz": "Aparar fica mais fácil e defender dói menos.", "custo": 1, "ganho": [{"x": {"aparo": 1.35, "defesa": 0.6}}]},
+    {"id": "folego", "ramo": 2, "nome": "Fôlego", "diz": "Ímpeto enche 20% mais rápido.", "custo": 1, "ganho": [{"x": {"impeto": 1.2}}]},
+    {"id": "teimoso", "ramo": 2, "nome": "Teimoso", "diz": "Com pouca vida, apanha 35% menos.", "custo": 2, "pede_um": ["firme", "folego"], "ganho": [{"x": {"vida": 1.1}}, {"se": "pouca_vida", "x": {"recebe": 0.65}}]}
+  ],
+  "gostos": {
+    "fogo": ["incendiou:idolo", "incendiou:brasenho", "queimou:bandeira", "queimou:caixote", "forjou"],
+    "agua": ["jogou:moringa", "bebeu:agua", "apagou:brasenho"],
+    "bebida": ["bebeu:aguardente", "jogou:garrafa"],
+    "bicho": ["carinho:felugem", "apegou:felugem"],
+    "sangue": ["feriu:felugem", "perdeu:felugem", "virou_fuligem:felugem"],
+    "guarda": ["aparou", "defendeu"],
+    "esquiva": ["esquivou"],
+    "quebra": ["quebrou:caixote", "quebrou:garrafa", "quebrou:moringa", "quebrou:botija"]
+  },
+  "promessas": [
+    {"id": "fogo", "gosto": "fogo", "diz": "O que eu acender, queima até o fim.", "da": "Perto do fogo, bate 30% mais forte. Calor machuca bem menos.", "cobra": "Quebra se ele arremessar água.", "ganho": [{"se": "fogo", "x": {"dano": 1.3}}, {"x": {"calor": 0.55}}], "quebra": ["jogou:moringa"]},
+    {"id": "quente", "gosto": "fogo", "peso": 0.6, "diz": "Só bato com ferro quente.", "da": "Arma quente bate 65% mais forte.", "cobra": "Arma fria bate 25% mais fraco.", "ganho": [{"x": {"dano": 0.75}}, {"se": "quente", "x": {"dano": 2.2}}]},
+    {"id": "agua", "gosto": "agua", "diz": "Levo água para quem queima.", "da": "A arma passa o dobro do que carrega. Apanha 10% menos.", "cobra": "Quebra se ele arremessar óleo.", "ganho": [{"x": {"passa": 2.0, "recebe": 0.9}}], "quebra": ["jogou:botija"]},
+    {"id": "sobrio", "gosto": "bebida", "diz": "Não bebo mais.", "da": "Ímpeto enche 35% mais rápido.", "cobra": "Quebra no primeiro gole de aguardente.", "ganho": [{"x": {"impeto": 1.35}}], "quebra": ["bebeu:aguardente"]},
+    {"id": "bicho", "gosto": "bicho", "diz": "Bicho nenhum morre na minha frente.", "da": "Mais vida. Com felugem por perto, ímpeto enche 40% mais rápido.", "cobra": "Quebra se um felugem morrer ou apanhar dele.", "ganho": [{"x": {"vida": 1.2}}, {"se": "bando", "x": {"impeto": 1.4}}], "quebra": ["feriu:felugem", "perdeu:felugem", "virou_fuligem:felugem"]},
+    {"id": "duro", "gosto": "sangue", "diz": "Não me apego mais a nada.", "da": "Contra-golpe e inimigo aberto doem 35% mais.", "cobra": "Quebra se ele fizer carinho em alguém.", "ganho": [{"x": {"contra": 1.35, "aberto": 1.35}}], "quebra": ["carinho:felugem"]},
+    {"id": "espera", "gosto": "guarda", "diz": "Espero o golpe vir.", "da": "Contra-golpe dói 60% mais. A janela de aparar cresce.", "cobra": "Bate 15% mais fraco no resto.", "ganho": [{"x": {"contra": 1.88, "aparo": 1.25, "dano": 0.85}}]},
+    {"id": "parado", "gosto": "esquiva", "diz": "Não rolo mais no chão.", "da": "Apanha 35% menos. Defender dói metade.", "cobra": "Quebra se ele esquivar.", "ganho": [{"x": {"recebe": 0.65, "defesa": 0.5}}], "quebra": ["esquivou"]},
+    {"id": "sem_guarda", "gosto": "esquiva", "peso": 0.4, "diz": "Não me escondo atrás da arma.", "da": "Bate 25% mais forte.", "cobra": "Quebra se ele defender.", "ganho": [{"x": {"dano": 1.25}}], "quebra": ["defendeu", "aparou"]},
+    {"id": "inteiro", "gosto": "quebra", "diz": "Deixo tudo como achei.", "da": "Mais vida e passo mais leve.", "cobra": "Quebra se ele quebrar qualquer coisa do templo.", "ganho": [{"x": {"vida": 1.3, "passo": 1.06}}], "quebra": ["quebrou:caixote", "quebrou:garrafa", "quebrou:moringa", "quebrou:botija"]}
+  ],
+  "espacos": 2,
+  "amuletos": [
+    {"id": "prego", "diz": "Contra-golpe dói 25% mais. Apanha 8% mais.", "ganho": [{"x": {"contra": 1.25, "recebe": 1.08}}]},
+    {"id": "guizo", "diz": "Ímpeto enche 20% mais rápido. A janela da esquiva encolhe.", "ganho": [{"x": {"impeto": 1.2, "triz": 0.85}}]},
+    {"id": "dente", "diz": "Arma quente bate 25% mais forte.", "ganho": [{"se": "quente", "x": {"dano": 1.25}}]},
+    {"id": "fita", "diz": "Mais vida. Defender dói menos.", "ganho": [{"x": {"vida": 1.15, "defesa": 0.8}}]}
+  ]
+}

@@ -7,7 +7,6 @@ import cena
 from heroi_roupa import *
 from heroi_cabeca import *
 from pincel import pinta
-from heroi_arma import facao
 
 AQUI = os.path.dirname(os.path.abspath(__file__)); SAIDA = f"{AQUI}/../assets"
 AQUI = os.path.dirname(os.path.abspath(__file__)); TMP = os.environ.get("TRABALHO", f"{AQUI}/fontes/trabalho/heroi"); PH = os.environ.get("POLYHAVEN", f"{AQUI}/fontes/ph") + "/texturas"; os.makedirs(TMP, exist_ok=True)
@@ -18,7 +17,7 @@ PANOS = {
     "sarja": ("rough_linen", (.240, .280, .360), 1.6, 512, 1., 0), "malha": ("rough_linen", (.115, .115, .125), 1.4, 512, .95, 0), "lenco": ("rough_linen", (.090, .500, .480), 1.8, 512, 1., 0),
     "couro": ("brown_leather", (.600, .330, .165), .8, 1024, .95, 0), "couro_escuro": ("brown_leather", (.245, .155, .115), .8, 1024, .85, 0), "casco": ("blue_metal_plate", None, 1., 1024, 1., .7),
 }
-LISOS = {"aco": ((.60, .63, .66), .30, 1.), "latao": ((.60, .42, .17), .34, 1.), "borracha": ((.016, .015, .015), .82, 0.), "linha": ((.68, .58, .40), .8, 0.), "pelo": ((.014, .010, .008), .65, 0.)}
+LISOS = {"aco": ((.60, .63, .66), .30, 1.), "latao": ((.60, .42, .17), .34, 1.), "borracha": ((.016, .015, .015), .82, 0.), "cabo": ((.20, .115, .060), .70, 0.), "fita": ((.62, .06, .05), .8, 0.), "linha": ((.68, .58, .40), .8, 0.), "pelo": ((.014, .010, .008), .65, 0.)}
 
 
 def panos():
@@ -64,7 +63,7 @@ def armacao(D, pano=True):
 def junta_tudo():
     D = pickle.load(open(f"{TMP}/roupa.pkl", "rb")); cab = pickle.load(open(f"{TMP}/cabeca.pkl", "rb")); os.makedirs(SAIDA, exist_ok=True); panos(); cena.limpa(); arm = armacao(D); nomes = D["nomes"]; por = {}
     # malha não aproveitada por baixo da roupa já ficou de fora; junta por material para desenhar em poucas chamadas
-    for p in [*D["ps"], *cab, *facao(D)]: por.setdefault(p.mat, []).append(p)
+    for p in [*D["ps"], *cab]: por.setdefault(p.mat, []).append(p)
     for m, ps in por.items():
         v = np.concatenate([p.v for p in ps]) + [0, SOLA, 0]; f = []; k = 0
         for p in ps: f += [[i + k for i in q] for q in p.f]; k += len(p.v)

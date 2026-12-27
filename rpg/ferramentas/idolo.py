@@ -9,7 +9,7 @@ from roupa import *
 import templo
 from templo import superficie
 
-MOVS = {"parado": ("idle-subtle", 0, None), "andar": ("walk", 0, None), "pesado": ("two-handed-overhead-slam", 0, None), "giro": ("two-handed-horizontal-swing", 0, None), "apanha": ("hit-chest", 0, None), "derruba": ("hit-knockback", 0, None), "morre": ("death-a", 0, None)}
+MOVS = {"parado": ("idle-subtle", 0, None), "andar": ("walk", 0, None), "pesado": ("two-handed-overhead-slam", 0, None), "giro": ("two-handed-horizontal-swing", 0, None), "apanha": ("hit-chest", 0, None), "derruba": ("hit-knockback", 0, None), "morre": ("death-a", 0, None), "ajoelha": ("death-a", 1.45, 2.75)}
 
 
 def giro(c, perfil, eixo, mat, lados=20, uv=.6, nome="torno"):

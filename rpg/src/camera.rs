@@ -20,6 +20,17 @@ pub struct CameraJogo {
     /// 0..1, some sozinho
     pub tremor: f32,
     foco: Vec3,
+    /// coice das pancadas: (deslocamento, velocidade) de uma mola
+    empurrao: (Vec3, Vec3),
+    /// mouse acumulado para trocar de alvo com um puxão
+    puxao: f32,
+}
+
+impl CameraJogo {
+    /// Empurra a câmera uns tantos metros; ela volta sozinha.
+    pub fn coice(&mut self, d: Vec3) {
+        self.empurrao.1 += d * 28.0;
+    }
 }
 
 pub fn plugin(app: &mut App) {
@@ -29,7 +40,7 @@ pub fn plugin(app: &mut App) {
 fn cria(mut cmd: Commands, imagens: ResMut<Assets<Image>>) {
     cmd.spawn((
         Camera3d::default(),
-        CameraJogo { giro: 0.0, altura: 0.12, dist: 3.7, alvo: None, tremor: 0.0, foco: Vec3::new(0.0, 1.4, 11.0) },
+        CameraJogo { giro: 0.0, altura: 0.12, dist: 3.7, alvo: None, tremor: 0.0, foco: Vec3::new(0.0, 1.4, 11.0), empurrao: (Vec3::ZERO, Vec3::ZERO), puxao: 0.0 },
         Projection::Perspective(PerspectiveProjection { fov: 0.86, near: 0.1, far: 120.0, ..default() }),
         Transform::from_xyz(0.0, 2.0, 16.0),
         Hdr,
@@ -52,21 +63,39 @@ fn cria(mut cmd: Commands, imagens: ResMut<Assets<Image>>) {
     .with_child((PointLight { color: Color::srgb(0.86, 0.90, 1.0), intensity: 34_000.0, range: 7.5, radius: 0.5, ..default() }, Transform::from_xyz(-1.3, 1.1, -1.4)));
 }
 
-fn trava(comando: Res<Comando>, mut cam: Single<&mut CameraJogo>, heroi: Single<&Transform, With<Heroi>>, inimigos: Query<(Entity, &Transform, &Inimigo)>) {
+/// Trava, destrava e troca de alvo. Quando o alvo cai no meio da luta, a mira passa sozinha para o próximo.
+fn trava(comando: Res<Comando>, real: Res<Time<Real>>, mut cam: Single<&mut CameraJogo>, heroi: Single<&Transform, With<Heroi>>, inimigos: Query<(Entity, &Transform, &Inimigo)>) {
+    let olha = Quat::from_rotation_y(cam.giro) * Vec3::NEG_Z;
+    let vivos: Vec<(Entity, Vec3, bool)> = inimigos.iter().filter(|x| x.2.vivo()).map(|(e, t, i)| (e, (t.translation - heroi.translation).with_y(0.0), i.cacando())).filter(|x| x.1.length() < 14.0).collect();
+    // perto conta, e estar no meio da tela conta também
+    let nota = |d: Vec3| d.length() + (1.0 - d.normalize_or_zero().dot(olha)) * 4.0;
+    let melhor = |v: &[(Entity, Vec3, bool)]| v.iter().min_by(|a, b| nota(a.1).total_cmp(&nota(b.1))).map(|x| x.0);
     if comando.trava {
-        cam.alvo = if cam.alvo.is_some() {
-            None
-        } else {
-            inimigos
-                .iter()
-                .filter(|(_, t, i)| i.vivo() && t.translation.distance(heroi.translation) < 14.0)
-                .min_by(|a, b| a.1.translation.distance(heroi.translation).total_cmp(&b.1.translation.distance(heroi.translation)))
-                .map(|x| x.0)
-        };
+        cam.alvo = if cam.alvo.is_some() { None } else { melhor(&vivos) };
+        cam.puxao = 0.0;
     }
-    if cam.alvo.is_some_and(|e| inimigos.get(e).map_or(true, |x| !x.2.vivo())) {
-        cam.alvo = None;
+    let Some(alvo) = cam.alvo else { return };
+    let Some(i) = vivos.iter().position(|x| x.0 == alvo) else {
+        let brigando: Vec<_> = vivos.iter().filter(|x| x.2 && x.1.length() < 9.0).copied().collect();
+        cam.alvo = melhor(&brigando);
+        return;
+    };
+    // um puxão do mouse (ou do analógico) passa para o próximo daquele lado
+    cam.puxao = (cam.puxao + comando.olhar.x) * (1.0 - suave(7.0, real.delta_secs()));
+    if cam.puxao.abs() > 0.22 {
+        if let Some(e) = vizinho(&vivos.iter().map(|x| x.1).collect::<Vec<_>>(), i, cam.puxao.signum()) {
+            cam.alvo = Some(vivos[e].0);
+        }
+        cam.puxao = -cam.puxao.signum() * 0.10;
     }
+}
+
+/// O próximo alvo para a direita (1) ou para a esquerda (-1) de quem está na mira.
+pub fn vizinho(alvos: &[Vec3], atual: usize, lado: f32) -> Option<usize> {
+    let base = alvos[atual];
+    // ângulo para a direita, de 0 a uma volta
+    let giro = |d: Vec3| (base.z.atan2(base.x) - d.z.atan2(d.x)) * -lado;
+    alvos.iter().enumerate().filter(|(i, _)| *i != atual).map(|(i, d)| (i, giro(*d).rem_euclid(std::f32::consts::TAU))).min_by(|a, b| a.1.total_cmp(&b.1)).map(|x| x.0)
 }
 
 /// Aproximação suave que dá o mesmo resultado em 30 ou 144 quadros por segundo.
@@ -100,5 +129,25 @@ fn segue(comando: Res<Comando>, tempo: Res<Time>, real: Res<Time<Real>>, mapa: R
     let k = c.tremor * c.tremor * 0.10;
     let treme = Vec3::new((s * 61.0).sin(), (s * 73.0 + 1.0).sin(), (s * 53.0 + 2.0).sin()) * k;
     c.tremor = (c.tremor - real.delta_secs() * 2.6).max(0.0);
+    // a mola corre no relógio de verdade: na parada do golpe é ela que mostra a força
+    let passo = real.delta_secs().min(1.0 / 30.0);
+    let (x, v) = c.empurrao;
+    let v = v + (x * -180.0 - v * 18.0) * passo;
+    c.empurrao = (x + v * passo, v);
+    let treme = treme + c.empurrao.0;
     *t = Transform::from_translation(p + treme).looking_at(c.foco + ombro, Vec3::Y);
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    #[test]
+    fn o_puxao_vai_para_o_lado_certo() {
+        // olhando para -Z: a direita da tela é +X
+        let v = [Vec3::new(0.0, 0.0, -3.0), Vec3::new(2.0, 0.0, -3.0), Vec3::new(-2.0, 0.0, -3.0)];
+        assert_eq!(vizinho(&v, 0, 1.0), Some(1));
+        assert_eq!(vizinho(&v, 0, -1.0), Some(2));
+        assert_eq!(vizinho(&v[..1], 0, 1.0), None);
+    }
 }

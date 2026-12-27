@@ -11,7 +11,9 @@ use crate::cena::acaso;
 use crate::comando::Fase;
 use crate::coisa::{Catalogo, Quebrou};
 use crate::heroi::{Estado, Gesto, Heroi};
+use crate::impacto::{Impacto, Tipo};
 use crate::inimigo::Inimigo;
+use crate::luta::Armas;
 use crate::materia::Acontece;
 use crate::mundo::Aconteceu;
 
@@ -19,15 +21,15 @@ use crate::mundo::Aconteceu;
 struct Sons(HashMap<&'static str, Vec<Handle<AudioSource>>>);
 
 pub fn plugin(app: &mut App) {
-    app.add_message::<Voz>().add_systems(Startup, carrega).add_systems(Update, (ambiente, do_heroi, dos_inimigos, do_mundo, vozes).in_set(Fase::Mostrar));
+    app.add_message::<Voz>().add_systems(Startup, carrega).add_systems(Update, (ambiente, do_heroi, dos_inimigos, dos_impactos, do_mundo, vozes).in_set(Fase::Mostrar));
 }
 
 fn carrega(mut cmd: Commands, arquivos: Res<AssetServer>) {
     let mut m = HashMap::new();
-    for (nome, n) in [("corte", 3), ("acerto", 3), ("passo", 4), ("pesado", 2), ("vidro", 2), ("barro", 2), ("madeira", 2), ("trina", 3), ("guincho", 2), ("soluco", 2), ("lambida", 2)] {
+    for (nome, n) in [("corte", 3), ("acerto", 3), ("passo", 4), ("pesado", 2), ("vidro", 2), ("barro", 2), ("madeira", 2), ("trina", 3), ("guincho", 2), ("soluco", 2), ("lambida", 2), ("vento", 2), ("fino", 2), ("baque", 2), ("talho", 2), ("rosna", 2), ("morde", 2), ("ganido", 2)] {
         m.insert(nome, (1..=n).map(|i| arquivos.load(format!("sons/{nome}{i}.ogg"))).collect());
     }
-    for nome in ["martelo", "rola", "dor", "cai", "caminho", "ambiente", "vapor", "acende", "trinca", "gole", "fogo", "ronrona", "puf"] {
+    for nome in ["martelo", "rola", "dor", "cai", "caminho", "ambiente", "vapor", "acende", "trinca", "gole", "fogo", "ronrona", "puf", "aparo", "bloqueio", "quebra", "uiva", "impeto", "menu", "escolhe", "ponto", "promessa"] {
         m.insert(nome, vec![arquivos.load(format!("sons/{nome}.ogg"))]);
     }
     cmd.insert_resource(Sons(m));
@@ -136,12 +138,14 @@ fn do_mundo(
 #[derive(Default)]
 struct Antes {
     estado: Option<Estado>,
-    cortando: bool,
+    corta: Option<u8>,
+    barras: u8,
     pos: Vec3,
     andou: f32,
 }
 
-fn do_heroi(mut cmd: Commands, sons: Res<Sons>, real: Res<Time<Real>>, q: Single<(&Heroi, &Transform)>, mut dobras: MessageReader<Dobra>, mut a: Local<Antes>) {
+#[allow(clippy::too_many_arguments)]
+fn do_heroi(mut cmd: Commands, sons: Res<Sons>, armas: Res<Armas>, real: Res<Time<Real>>, q: Single<(&Heroi, &Transform)>, mut dobras: MessageReader<Dobra>, mut a: Local<Antes>) {
     let (h, t) = *q;
     let s = real.elapsed_secs();
     let passo = t.translation.distance(a.pos);
@@ -154,17 +158,27 @@ fn do_heroi(mut cmd: Commands, sons: Res<Sons>, real: Res<Time<Real>>, q: Single
             sons.toca(&mut cmd, "passo", 0.5, s);
         }
     }
-    if h.cortando() && !a.cortando {
-        sons.toca(&mut cmd, "corte", 0.6, s);
+    // golpe de duas mãos seguidas são dois sons
+    if h.cortando() && h.corta != a.corta {
+        let vento = match armas.armas[h.arma].massa {
+            m if m > 2.0 => "vento",
+            m if m < 0.7 => "fino",
+            _ => "corte",
+        };
+        sons.toca(&mut cmd, vento, 0.6, s);
     }
-    a.cortando = h.cortando();
+    a.corta = h.corta;
+    if h.impeto.0 as u8 > a.barras {
+        sons.toca(&mut cmd, "impeto", 0.5, 0.5);
+    }
+    a.barras = h.impeto.0 as u8;
     let mudou = a.estado.is_none_or(|x| std::mem::discriminant(&x) != std::mem::discriminant(&h.estado));
     match h.estado {
         Estado::Esquiva { .. } if mudou => sons.toca(&mut cmd, "rola", 0.6, s),
         Estado::Apanha { .. } | Estado::Caido { .. } if mudou => sons.toca(&mut cmd, "dor", 0.9, s),
         Estado::Gesto { qual, .. } if mudou => match qual {
             Gesto::Bebe => sons.toca(&mut cmd, "gole", 0.7, s),
-            Gesto::Pega | Gesto::Joga | Gesto::Carinho => sons.toca(&mut cmd, "rola", 0.25, s),
+            Gesto::Pega | Gesto::Joga | Gesto::Carinho | Gesto::Forja => sons.toca(&mut cmd, "rola", 0.25, s),
         },
         _ => {}
     }
@@ -174,25 +188,45 @@ fn do_heroi(mut cmd: Commands, sons: Res<Sons>, real: Res<Time<Real>>, q: Single
     }
 }
 
-fn dos_inimigos(mut cmd: Commands, sons: Res<Sons>, real: Res<Time<Real>>, cam: Single<&Transform, With<CameraJogo>>, q: Query<(Entity, &Inimigo, &Transform, &crate::vida::Vida)>, mut antes: Local<HashMap<Entity, (f32, bool, bool, Vec3, f32)>>) {
+/// O que a pancada pegou, e com o quê.
+fn dos_impactos(mut cmd: Commands, sons: Res<Sons>, armas: Res<Armas>, real: Res<Time<Real>>, mut v: MessageReader<Impacto>) {
     let s = real.elapsed_secs();
-    for (e, i, t, vida) in &q {
-        let (ferido, vivo, chao, pos, andou) = antes.entry(e).or_insert((99.0, true, false, t.translation, 0.0));
-        let v = longe(t.translation, cam.translation);
-        if vida.ferido < *ferido && vida.causa == crate::vida::Causa::Golpe {
-            sons.toca(&mut cmd, "acerto", 0.9, s);
+    for (n, i) in v.read().enumerate().take(5) {
+        let s = s + n as f32 * 0.31;
+        let mut toca = |nome, volume| sons.toca(&mut cmd, nome, volume, s);
+        match i.tipo {
+            Tipo::Acerta | Tipo::Aberto | Tipo::Contra => {
+                let pesada = i.arma.is_none_or(|a| armas.armas[a as usize].massa > 2.0);
+                // só o ídolo é de chapa
+                toca(if pesada { "baque" } else if i.id == "idolo" { "acerto" } else { "talho" }, 0.65 + 0.35 * i.forca);
+                if i.tipo == Tipo::Contra {
+                    toca("trinca", 0.5);
+                }
+            }
+            Tipo::Quebra => toca("quebra", 1.0),
+            Tipo::Apara => toca("aparo", 0.9),
+            Tipo::Segura => toca("bloqueio", 0.8),
+            Tipo::Mata | Tipo::Machuca | Tipo::Triz => {}
         }
-        if *vivo && !i.vivo() {
+    }
+}
+
+fn dos_inimigos(mut cmd: Commands, sons: Res<Sons>, real: Res<Time<Real>>, cam: Single<&Transform, With<CameraJogo>>, q: Query<(Entity, &Inimigo, &Transform)>, mut antes: Local<HashMap<Entity, (bool, Vec3, f32)>>) {
+    let s = real.elapsed_secs();
+    for (e, i, t) in &q {
+        let (vivo, pos, andou) = antes.entry(e).or_insert((true, t.translation, 0.0));
+        let v = longe(t.translation, cam.translation);
+        let chapa = i.id == "idolo";
+        if *vivo && !i.vivo() && chapa {
             sons.toca(&mut cmd, "cai", v, s);
         }
-        if i.no_chao() && !*chao {
-            sons.toca(&mut cmd, "martelo", v * 1.2, s);
-        }
         *andou += t.translation.distance(*pos);
-        if *andou > 0.85 {
+        if *andou > if chapa { 0.85 } else { 1.0 } {
             *andou = 0.0;
-            sons.toca(&mut cmd, "pesado", v * 0.8, s);
+            if v > 0.1 {
+                sons.toca(&mut cmd, if chapa { "pesado" } else { "passo" }, v * if chapa { 0.8 } else { 0.3 }, s);
+            }
         }
-        (*ferido, *vivo, *chao, *pos) = (vida.ferido, i.vivo(), i.no_chao(), t.translation);
+        (*vivo, *pos) = (i.vivo(), t.translation);
     }
 }

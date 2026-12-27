@@ -43,7 +43,7 @@ pub struct Material {
     inflama: f32,
     /// temperatura em que pega fogo sozinho
     #[serde(default = "infinito")]
-    arde_em: f32,
+    pub arde_em: f32,
     /// segundos queimando até virar cinza
     #[serde(default = "infinito")]
     dura: f32,
@@ -79,7 +79,7 @@ pub struct Substancia {
     #[serde(default = "infinito")]
     inflama: f32,
     #[serde(default = "infinito")]
-    arde_em: f32,
+    pub arde_em: f32,
     /// litros por segundo que queimam em cada metro quadrado
     #[serde(default)]
     queima: f32,
@@ -180,6 +180,10 @@ impl Materia {
     pub fn viva(material: usize, massa: f32, area: f32) -> Self {
         Self { repouso: 34.0, temp: 34.0, ..Self::nova(material, massa, area) }
     }
+    /// Crina em brasa: pouca massa, muito quente, e se mantém assim sozinha.
+    pub fn crina(r: &Regras, temp: f32) -> Self {
+        Self { repouso: temp, temp, ..Self::nova(r.material("brasa_viva"), 0.25, 1.2) }
+    }
     /// Chapa fina com uma brasa que nunca apaga por dentro: já nasce morno.
     pub fn idolo(r: &Regras) -> Self {
         Self { repouso: 120.0, temp: 120.0, ..Self::nova(r.material("ferro"), 12.0, 2.5) }
@@ -214,6 +218,19 @@ impl Materia {
         sobra
     }
 
+    /// O que há para queimar aqui: (segundos de chama até pegar, temperatura em que pega sozinho).
+    fn combustivel(&self, r: &Regras) -> (f32, f32) {
+        let mat = &r.materiais[self.material];
+        let liquidos = r.substancias.iter().zip(self.cobre).filter(|(_, q)| *q > 0.004 * self.area).map(|(s, _)| (s.inflama, s.arde_em));
+        liquidos.chain((self.resta > 0.0).then_some((mat.inflama, mat.arde_em))).fold((f32::INFINITY, f32::INFINITY), |a, b| (a.0.min(b.0), a.1.min(b.1)))
+    }
+    /// Enfiado na brasa: recebe tantos quilojoules, até a cor da forja. Coisa pesada precisa de mais tempo e guarda por mais tempo.
+    pub fn forja(&mut self, r: &Regras, quilojoules: f32) {
+        const FORJA: f32 = 680.0;
+        let cap = self.massa * r.materiais[self.material].cp + self.total() * 3.0;
+        self.temp = self.temp.max((self.temp + quilojoules / cap).min(FORJA));
+    }
+
     /// Avança o tempo. `calor`: quilowatts que chegam de fora. `chama`: há fogo encostando?
     pub fn passo(&mut self, r: &Regras, calor: f32, chama: bool, dt: f32) -> Saida {
         let mat = &r.materiais[self.material];
@@ -221,7 +238,6 @@ impl Materia {
         let antes = self.temp;
         let molhado = self.afogado(r).clamp(0.0, 1.0);
         let seco = molhado < AFOGA;
-        let tem = |q: f32| q > 0.004 * self.area;
         let consome = self.resta > 0.0;
 
         if self.arde && !seco {
@@ -229,8 +245,7 @@ impl Materia {
             s.apagou = true;
         }
         if !self.arde && seco {
-            let combustiveis = r.substancias.iter().zip(self.cobre).filter(|(_, q)| tem(*q)).map(|(s, _)| (s.inflama, s.arde_em)).chain(consome.then_some((mat.inflama, mat.arde_em)));
-            let (inflama, sozinho) = combustiveis.fold((f32::INFINITY, f32::INFINITY), |a, b| (a.0.min(b.0), a.1.min(b.1)));
+            let (inflama, sozinho) = self.combustivel(r);
             self.exposto = if chama { self.exposto + dt } else { (self.exposto - dt).max(0.0) };
             if self.exposto >= inflama || self.temp >= sozinho {
                 self.arde = true;
@@ -287,6 +302,27 @@ impl Materia {
         self.dano += (self.temp - mat.resiste).max(0.0) * mat.sofre * dt;
         s
     }
+}
+
+/// Uma arma encostou em alguém por um instante. Passa um pouco do que está grudado nela, um pouco do calor, e fogo se houver
+/// o que queimar. Vale para os dois lados: bater em quem está quente esquenta a lâmina. Devolve o que escorreu.
+pub fn encosta(r: &Regras, de: &mut Materia, em: &mut Materia, passa: f32) -> Mistura {
+    let quanto = de.total() * (0.30 * passa).min(0.9);
+    let sai = tira(&mut de.cobre, quanto);
+    let sobra = em.molha(&sai);
+    let calor = (de.temp - em.temp) * 0.02 * passa.min(2.0);
+    let cap = |m: &Materia| m.massa * r.materiais[m.material].cp + m.total() * 3.0;
+    let (a, b) = (cap(de), cap(em));
+    de.temp -= calor / a;
+    em.temp += calor / b;
+    // um toque vale meio segundo de chama: o bastante para óleo e aguardente, pouco para pano
+    if de.arde || de.temp >= em.combustivel(r).1 {
+        em.exposto += 0.5;
+    }
+    if em.arde || em.temp >= de.combustivel(r).1 {
+        de.exposto += 0.5;
+    }
+    sobra
 }
 
 /// Quem engole coisas.
@@ -446,6 +482,8 @@ pub struct Fonte {
 
 /// Uma coisa do mundo durante um tique.
 pub struct Presente<'a> {
+    /// quem é do mesmo grupo não se esquenta nem se queima: a arma e a mão que a segura
+    pub grupo: u32,
     pub pos: Vec3,
     pub raio: f32,
     pub no_chao: bool,
@@ -475,6 +513,7 @@ pub enum Acontece {
 pub fn tique(r: &Regras, chao: &mut Chao, coisas: &mut [Presente], fixas: &[Fonte], dt: f32) -> Vec<Acontece> {
     let mut out = vec![];
     // 1. quem está soltando fogo agora
+    let grupos: Vec<u32> = coisas.iter().map(|c| c.grupo).collect();
     let mut fontes: Vec<(Fonte, Quem)> = fixas.iter().map(|f| (*f, Quem::Chao(usize::MAX))).collect();
     let metade = chao.lado * 0.5;
     for (i, c) in chao.cel.iter().enumerate().filter(|(_, c)| c.arde) {
@@ -485,12 +524,12 @@ pub fn tique(r: &Regras, chao: &mut Chao, coisas: &mut [Presente], fixas: &[Font
     }
 
     // 2. cada coisa recebe calor do fogo e de quem encosta nela
-    let quentes: Vec<(Vec3, f32, f32)> = coisas.iter().map(|c| (c.pos, c.raio, c.m.temp)).collect();
+    let quentes: Vec<(Vec3, f32, f32, f32)> = coisas.iter().map(|c| (c.pos, c.raio, c.m.temp, c.m.area)).collect();
     for (i, c) in coisas.iter_mut().enumerate() {
         let (mut calor, mut chama) = (0.0, false);
         for (f, dono) in &fontes {
             let d = f.pos.distance(c.pos);
-            if *dono == Quem::Coisa(i) || d > 6.0 {
+            if d > 6.0 || matches!(dono, Quem::Coisa(j) if grupos[*j] == c.grupo) {
                 continue;
             }
             // a chama sobe: alcança bem mais alto do que alcança para os lados
@@ -499,9 +538,10 @@ pub fn tique(r: &Regras, chao: &mut Chao, coisas: &mut [Presente], fixas: &[Font
             chama |= f.pos.xz().distance(c.pos.xz()) < alcance && sobe > -alcance && sobe < alcance + 0.5 * f.potencia.powf(0.4);
             calor += f.potencia * 0.7 / (12.57 * d.max(0.35).powi(2)) * c.m.area * 0.5;
         }
-        for (j, &(p, raio, temp)) in quentes.iter().enumerate() {
-            if i != j && p.distance(c.pos) < raio + c.raio + 0.08 {
-                calor += (temp - c.m.temp) * 0.15 * c.m.area.min(0.5);
+        for (j, &(p, raio, temp, area)) in quentes.iter().enumerate() {
+            if grupos[j] != c.grupo && p.distance(c.pos) < raio + c.raio + 0.08 {
+                // encostam pela área do menor dos dois
+                calor += (temp - c.m.temp) * 0.15 * c.m.area.min(area).min(0.5);
             }
         }
         let quem = Quem::Coisa(i);
@@ -635,7 +675,7 @@ mod testes {
         fn roda(&mut self, segundos: f32) -> Vec<Acontece> {
             let mut tudo = vec![];
             for _ in 0..(segundos * 10.0) as usize {
-                let mut v: Vec<Presente> = self.coisas.iter_mut().map(|(p, raio, m, v)| Presente { pos: *p, raio: *raio, no_chao: true, m, vivo: v.as_mut() }).collect();
+                let mut v: Vec<Presente> = self.coisas.iter_mut().enumerate().map(|(i, (p, raio, m, v))| Presente { grupo: i as u32 + 1, pos: *p, raio: *raio, no_chao: true, m, vivo: v.as_mut() }).collect();
                 tudo.extend(tique(&self.r, &mut self.chao, &mut v, &self.fixas, 0.1));
             }
             tudo
@@ -646,7 +686,7 @@ mod testes {
         }
         fn joga(&mut self, p: Vec3, nome: &str, litros: f32) {
             let m = self.r.mistura(nome, litros);
-            let mut v: Vec<Presente> = self.coisas.iter_mut().map(|(p, raio, m, v)| Presente { pos: *p, raio: *raio, no_chao: true, m, vivo: v.as_mut() }).collect();
+            let mut v: Vec<Presente> = self.coisas.iter_mut().enumerate().map(|(i, (p, raio, m, v))| Presente { grupo: i as u32 + 1, pos: *p, raio: *raio, no_chao: true, m, vivo: v.as_mut() }).collect();
             espirra(&mut self.chao, &mut v, p, 0.8, &m);
         }
     }
@@ -798,5 +838,106 @@ mod testes {
         c.roda(8.0);
         let f = c.r.sub("fuligem");
         assert!(c.chao.cel.iter().map(|m| m.cobre[f]).sum::<f32>() > 0.01);
+    }
+
+    /// A espada de quem luta: ferro, um quilo.
+    fn lamina(r: &Regras) -> Materia {
+        Materia::nova(r.material("ferro"), 1.0, 0.12)
+    }
+
+    #[test]
+    fn a_lamina_passa_o_que_carrega() {
+        let r = Regras::carrega();
+        let (mut l, mut i) = (lamina(&r), Materia::idolo(&r));
+        l.molha(&r.mistura("oleo", 0.5));
+        let cheia = l.total();
+        encosta(&r, &mut l, &mut i, 1.0);
+        let uma = i.total();
+        assert!(uma > 0.2 * cheia && (l.total() + uma - cheia).abs() < 1e-5, "nada some no caminho");
+        encosta(&r, &mut l, &mut i, 2.0);
+        assert!(i.total() - uma > uma, "golpe que passa em dobro");
+    }
+
+    #[test]
+    fn lamina_em_brasa_acende_oleo_e_a_fria_nao() {
+        let r = Regras::carrega();
+        for (quente, pega) in [(false, false), (true, true)] {
+            let (mut l, mut i) = (lamina(&r), Materia::idolo(&r));
+            i.molha(&r.mistura("oleo", 0.4));
+            if quente {
+                l.forja(&r, 260.0);
+                assert!(l.temp > 500.0, "{}", l.temp);
+            }
+            encosta(&r, &mut l, &mut i, 1.0);
+            i.passo(&r, 0.0, false, 0.1);
+            assert_eq!(i.arde, pega);
+        }
+    }
+
+    #[test]
+    fn martelo_demora_a_esquentar_e_guarda_o_calor() {
+        let r = Regras::carrega();
+        let (mut faca, mut martelo) = (Materia::nova(r.material("ferro"), 0.45, 0.11), Materia::nova(r.material("ferro"), 4.0, 0.12));
+        for m in [&mut faca, &mut martelo] {
+            m.forja(&r, 260.0);
+        }
+        assert!(faca.temp > 2.0 * martelo.temp);
+        martelo.forja(&r, 1e5);
+        for _ in 0..600 {
+            faca.passo(&r, 0.0, false, 0.1);
+            martelo.passo(&r, 0.0, false, 0.1);
+        }
+        assert!(faca.temp < 150.0 && martelo.temp > 500.0, "depois de um minuto: faca {:.0}, martelo {:.0}", faca.temp, martelo.temp);
+    }
+
+    #[test]
+    fn a_arma_quente_nao_queima_a_mao_que_a_segura() {
+        let r = Regras::carrega();
+        for (mesmo, queima) in [(true, false), (false, true)] {
+            let (mut mao, mut l) = (Materia::gente(&r), lamina(&r));
+            l.forja(&r, 1e4);
+            for _ in 0..30 {
+                let mut chao = Chao::novo(&r, Vec2::splat(-1.0), Vec2::splat(1.0), 0.2);
+                let mut v = [Presente { grupo: 1, pos: Vec3::Y, raio: 0.35, no_chao: false, m: &mut mao, vivo: None }, Presente { grupo: if mesmo { 1 } else { 2 }, pos: Vec3::Y, raio: 0.2, no_chao: false, m: &mut l, vivo: None }];
+                tique(&r, &mut chao, &mut v, &[], 0.1);
+            }
+            assert_eq!(mao.temp > 35.0, queima, "{}", mao.temp);
+        }
+    }
+
+    fn crina(r: &Regras) -> Materia {
+        Materia::crina(r, 520.0)
+    }
+
+    #[test]
+    fn agua_apaga_a_crina_e_machuca() {
+        let r = Regras::carrega();
+        let mut b = crina(&r);
+        b.molha(&r.mistura("agua", 0.3));
+        b.passo(&r, 0.0, false, 0.1);
+        assert!(b.temp < 160.0 && b.dano > 30.0, "{:.0} graus, dano {:.0}", b.temp, b.dano);
+    }
+
+    #[test]
+    fn laminas_molhadas_apagam_a_crina_aos_poucos() {
+        let r = Regras::carrega();
+        let mut b = crina(&r);
+        let mut par = [0, 1].map(|_| Materia::nova(r.material("ferro"), 0.45, 0.11));
+        par.iter_mut().for_each(|l| drop(l.molha(&r.mistura("agua", 0.1))));
+        let mut golpes = 0;
+        while b.temp > 160.0 && golpes < 40 {
+            encosta(&r, &mut par[golpes % 2], &mut b, 2.0);
+            b.passo(&r, 0.0, false, 0.1);
+            golpes += 1;
+        }
+        assert!((3..12).contains(&golpes), "{golpes} golpes");
+    }
+
+    #[test]
+    fn bater_em_quem_esta_em_brasa_esquenta_a_lamina() {
+        let r = Regras::carrega();
+        let (mut l, mut b) = (lamina(&r), crina(&r));
+        encosta(&r, &mut l, &mut b, 1.0);
+        assert!(l.temp > 25.0 && b.temp < 520.0);
     }
 }

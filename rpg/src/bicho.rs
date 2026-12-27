@@ -310,12 +310,12 @@ fn nasce(cmd: &mut Commands, cat: &Bichos, regras: &Regras, especie: usize, onde
 
 /// Olha em volta uma vez por todos: varrer o chão é caro, e o bando inteiro vê o mesmo chão.
 #[allow(clippy::type_complexity)]
-fn repara(tempo: Res<Time>, chao: Res<Chao>, fornos: Res<Fornos>, mut a: ResMut<Arredores>, q: Query<(Entity, &Transform, &Presenca, &Materia, Has<Bicho>, Has<Heroi>, Option<&Inimigo>)>) {
+fn repara(tempo: Res<Time>, chao: Res<Chao>, fornos: Res<Fornos>, mut a: ResMut<Arredores>, q: Query<(Entity, &Transform, &Presenca, &Materia, Has<Bicho>, Has<Heroi>, Option<&Inimigo>, Option<&crate::mundo::Preso>)>) {
     let a = &mut *a;
     a.corpos.clear();
-    for (quem, t, p, m, bicho, heroi, _) in &q {
+    for (quem, t, p, m, bicho, heroi, _, preso) in &q {
         // bandeira lá no alto não é problema de quem anda no chão
-        if t.translation.y < 0.6 {
+        if t.translation.y < 0.6 && preso.is_none() {
             a.corpos.push(Corpo { quem, onde: t.translation, raio: p.raio, cobre: m.cobre, cabe: m.cabe(), bicho, heroi });
         }
     }
@@ -338,11 +338,13 @@ fn repara(tempo: Res<Time>, chao: Res<Chao>, fornos: Res<Fornos>, mut a: ResMut<
             a.comida.push((onde, c.cobre));
         }
     }
-    for (_, t, p, m, bicho, heroi, inimigo) in &q {
+    for (_, t, p, m, bicho, heroi, inimigo, preso) in &q {
+        // a arma na mão fica onde a mão estiver
+        let t = preso.map_or(*t, |x| Transform::from_translation(x.onde));
         if m.arde && t.translation.y < 1.2 {
             a.perigos.push((t.translation.with_y(0.0), p.raio + 0.7, false));
         } else if inimigo.is_some_and(|i| i.cacando()) || !bicho && !heroi && m.temp > 150.0 {
-            a.perigos.push((t.translation, p.raio + 1.0, false));
+            a.perigos.push((t.translation.with_y(0.0), p.raio + 1.0, false));
         }
     }
 }

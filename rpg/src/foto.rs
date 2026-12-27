@@ -32,6 +32,8 @@ pub struct Teste {
     pub sem_tela: bool,
     /// `--semente N`: a mesma semente dá o mesmo bando
     semente: f32,
+    /// `--arma martelo`: já começa com ela
+    arma: Option<String>,
 }
 
 #[derive(Resource, Default)]
@@ -50,7 +52,7 @@ impl Teste {
         let roteiro = pega("--roteiro")?;
         let fotos = pega("--fotos").unwrap_or("0.5".into()).split(',').filter_map(|x| x.parse().ok()).collect();
         let lado = pega("--lado").and_then(|x| x.split_once('x').and_then(|(l, h)| Some((l.parse().ok()?, h.parse().ok()?)))).unwrap_or((1280, 720));
-        Some(Self { semente: pega("--semente").and_then(|x| x.parse().ok()).unwrap_or(1.0), sem_tela: a.iter().any(|x| x == "--sem-tela"), leve: a.iter().any(|x| x == "--leve"), roteiro, fotos, lado, saida: pega("--saida").unwrap_or("capturas/foto".into()), passo: pega("--passo").and_then(|x| x.parse().ok()).unwrap_or(1.0 / 30.0) })
+        Some(Self { arma: pega("--arma"), semente: pega("--semente").and_then(|x| x.parse().ok()).unwrap_or(1.0), sem_tela: a.iter().any(|x| x == "--sem-tela"), leve: a.iter().any(|x| x == "--leve"), roteiro, fotos, lado, saida: pega("--saida").unwrap_or("capturas/foto".into()), passo: pega("--passo").and_then(|x| x.parse().ok()).unwrap_or(1.0 / 30.0) })
     }
 }
 
@@ -61,6 +63,7 @@ impl Plugin for Teste {
             .init_resource::<Relogio>()
             .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f32(self.passo)))
             .add_systems(Startup, janela)
+            .add_systems(PostStartup, arma)
             .add_systems(Update, dirige.in_set(Fase::Ler).after(Leitura))
             .add_systems(Update, dirige_base.in_set(Fase::Ler).after(dirige))
             .add_systems(Update, (anota, anota_mundo, anota_bando).after(Fase::Mostrar))
@@ -75,6 +78,16 @@ fn janela(t: Res<Teste>, mut j: Single<&mut Window>, mut q: ResMut<crate::qualid
         *q = crate::qualidade::Qualidade::Baixa;
     }
     j.resolution.set(t.lado.0 as f32, t.lado.1 as f32);
+}
+
+fn arma(t: Res<Teste>, armas: Res<crate::luta::Armas>, mut b: ResMut<crate::build::Build>, mut h: Query<&mut Heroi>) {
+    let Some(a) = t.arma.as_ref().map(|a| armas.acha(a)) else { return };
+    if !b.armas.contains(&a) {
+        b.armas.push(a);
+    }
+    for mut h in &mut h {
+        h.arma = a;
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -158,7 +171,7 @@ fn dirige(teste: Res<Teste>, mut r: ResMut<Relogio>, tempo: Res<Time<Real>>, mut
 
 /// Roteiros que exercitam os sistemas de base: bolsa, fogo, água, bebida, pano. Cada um é uma lista de "em tal segundo, faça isto".
 #[allow(clippy::too_many_arguments)]
-fn dirige_base(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c: ResMut<Comando>, heroi: Single<(&mut Transform, &mut Heroi), Without<Inimigo>>, mut cam: Single<&mut CameraJogo>, mut bolsa: ResMut<Bolsa>, cat: Res<Catalogo>, regras: Res<Regras>, mut inimigos: Query<&mut Transform, With<Inimigo>>, bando: Query<(Entity, &Transform), (With<Bicho>, Without<Heroi>, Without<Inimigo>)>, mut amigo: Local<Option<Entity>>) {
+fn dirige_base(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c: ResMut<Comando>, heroi: Single<(&mut Transform, &mut Heroi), Without<Inimigo>>, mut cam: Single<&mut CameraJogo>, mut bolsa: ResMut<Bolsa>, cat: Res<Catalogo>, regras: Res<Regras>, mut inimigos: Query<(&mut Transform, &Inimigo)>, bando: Query<(Entity, &Transform), (With<Bicho>, Without<Heroi>, Without<Inimigo>)>, mut amigo: Local<Option<Entity>>) {
     let (mut ht, mut h) = heroi.into_inner();
     let (t, antes) = (r.t, r.t - tempo.delta_secs());
     let em = |x: f32| antes < x && t >= x;
@@ -170,6 +183,7 @@ fn dirige_base(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c
         }
     };
     let livre = h.estado == crate::heroi::Estado::Livre;
+    let ht_pos = ht.translation;
     let mut lugar = |x: f32, z: f32, olha: Vec3, giro: f32| {
         ht.translation = Vec3::new(x, 0.0, z);
         h.frente = olha;
@@ -204,7 +218,7 @@ fn dirige_base(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c
             if comeco {
                 lugar(1.1, 5.4, Vec3::new(0.57, 0.0, -0.82), -0.60);
                 leva(&["botija", "botija"]);
-                inimigos.iter_mut().for_each(|mut t| t.translation.z = -19.0);
+                inimigos.iter_mut().for_each(|(mut t, _)| t.translation.z = -19.0);
                 cam.altura = 0.42;
             }
             c.joga = em(0.4) || em(1.8);
@@ -312,6 +326,35 @@ fn dirige_base(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c
                 c.mover = Vec2::new(-0.6, 0.8);
             }
         }
+        // três jeitos de encarar a matilha: aparando, esquivando e só batendo
+        "matilha" | "matilha_esquiva" | "matilha_bruta" => {
+            if comeco {
+                lugar(-2.6, -3.6, Vec3::NEG_Z, 0.1);
+                cam.dist = 4.6;
+                inimigos.iter_mut().filter(|x| x.1.id == "idolo").for_each(|mut x| x.0.translation.z = -21.0);
+            }
+            let bicho: Vec<(Vec3, bool)> = inimigos.iter().filter(|x| x.1.vivo() && x.1.id == "brasenho").map(|x| (x.0.translation, x.1.vai_bater(0.17))).collect();
+            let aqui = ht_pos;
+            let perto = bicho.iter().map(|b| b.0.distance(aqui)).fold(99.0, f32::min);
+            c.trava = em(0.3) || t > 1.0 && cam.alvo.is_none() && !bicho.is_empty() && (t * 2.0) as u32 != (antes * 2.0) as u32;
+            c.golpe = perto < 3.2 && (t * 5.0) as u32 != (antes * 5.0) as u32;
+            c.mover.y = (perto > 2.4 && perto < 90.0) as i32 as f32;
+            let vem = bicho.iter().any(|b| b.1 && b.0.distance(aqui) < 5.0);
+            match teste.roteiro.as_str() {
+                "matilha" => c.defesa = vem,
+                "matilha_esquiva" => {
+                    c.esquiva = vem && !h.invulneravel();
+                    if vem {
+                        c.mover = Vec2::X;
+                    }
+                }
+                _ => {}
+            }
+            // viu agachar, para de bater
+            if inimigos.iter().any(|x| x.1.vai_bater(0.62)) && teste.roteiro != "matilha_bruta" {
+                c.golpe = false;
+            }
+        }
         // chega batendo
         "pancada" => {
             if comeco {
@@ -355,7 +398,7 @@ fn anota_mundo(r: Res<Relogio>, chao: Res<Chao>, regras: Res<Regras>, fatos: Res
     }
     antes.0 = t;
     let cobre = |m: &Materia| regras.substancias.iter().zip(m.cobre).filter(|x| x.1 > 0.002).map(|(s, q)| format!("{} {q:.2}", s.nome)).collect::<Vec<_>>().join(" ");
-    let corpos = q.iter().filter(|x| x.2 || x.3).map(|(m, _, h, ..)| format!("{} {:.0}°{} [{}]", if h { "heroi" } else { "idolo" }, m.temp, if m.arde { " ARDE" } else { "" }, cobre(m))).collect::<Vec<_>>().join(" | ");
+    let corpos = q.iter().filter(|x| x.2 || x.3).map(|(m, _, h, ..)| format!("{} {:.0}°{} [{}]", if h { "heroi" } else { "inimigo" }, m.temp, if m.arde { " ARDE" } else { "" }, cobre(m))).collect::<Vec<_>>().join(" | ");
     let (panos, coisas) = (q.iter().filter(|x| !x.2 && !x.3 && !x.4 && x.0.arde).count(), q.iter().filter(|x| x.4).count());
     let bolso = bolsa.espacos.iter().flatten().map(|g| format!("{}:{:.2}", g.tipo, g.litros())).collect::<Vec<_>>().join(",");
     println!("mundo t={:.1} chão em fogo {} molhado {} | panos em fogo {panos} | coisas {coisas} | bolsa {bolso} | {corpos}", r.t, chao.cel.iter().filter(|c| c.arde).count(), chao.cel.iter().filter(|c| c.total() > 0.001).count());
@@ -377,7 +420,7 @@ fn anota(fala: Res<crate::memoria::Fala>, memoria: Res<crate::memoria::Memoria>,
 }
 
 /// Enquadramentos fixos para ver o herói e o cenário parados.
-fn enquadra(teste: Res<Teste>, cam: Single<&mut Transform, (With<CameraJogo>, Without<Heroi>)>, heroi: Single<&Transform, With<Heroi>>, bando: Query<(Entity, &Transform, &Bicho), (Without<Heroi>, Without<CameraJogo>)>) {
+fn enquadra(teste: Res<Teste>, cam: Single<&mut Transform, (With<CameraJogo>, Without<Heroi>)>, heroi: Single<&Transform, With<Heroi>>, bando: Query<(Entity, &Transform, &Bicho), (Without<Heroi>, Without<CameraJogo>)>, lobos: Query<(Entity, &Transform, &crate::matilha::Brasenho), Without<CameraJogo>>) {
     let mut c = cam.into_inner();
     let h = heroi.translation;
     let (p, a) = match teste.roteiro.as_str() {
@@ -399,6 +442,12 @@ fn enquadra(teste: Res<Teste>, cam: Single<&mut Transform, (With<CameraJogo>, Wi
         "nave" => (Vec3::new(0.6, 2.2, 14.0), Vec3::new(0.0, 3.2, -10.0)),
         "altar" => (Vec3::new(2.4, 1.7, -13.5), Vec3::new(0.0, 3.4, -26.0)),
         "idolo" => (Vec3::new(3.1, 1.6, 0.6), Vec3::new(1.4, 1.35, -3.0)),
+        // o primeiro da matilha, de três quartos
+        "brasenho" => {
+            let Some((_, t, b)) = lobos.iter().min_by_key(|x| x.0) else { return };
+            let lado = Vec3::new(b.frente.z, 0.0, -b.frente.x);
+            (t.translation + b.frente * 1.35 + lado * 1.35 + Vec3::Y * 1.0, t.translation + Vec3::Y * 0.55)
+        }
         _ => return,
     };
     *c = Transform::from_translation(p).looking_at(a, Vec3::Y);

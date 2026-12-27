@@ -2,6 +2,7 @@
   "materiais": [
     {"nome": "carne",    "cp": 3.5,  "esfria": 22, "resiste": 46,  "sofre": 0.45},
     {"nome": "pelo",     "cp": 3.0,  "esfria": 22,  "resiste": 48,  "sofre": 0.60, "inflama": 1.2, "dura": 6,  "potencia": 60, "fuma": 0.006},
+    {"nome": "brasa_viva", "cp": 1.0, "esfria": 0.5, "choque": 0.12},
     {"nome": "ferro",    "cp": 0.45, "resiste": 420, "sofre": 0.02, "choque": 0.32},
     {"nome": "chapa",    "cp": 0.45},
     {"nome": "fundido",  "cp": 0.80, "fixo": 1150},

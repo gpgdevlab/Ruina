@@ -12,6 +12,12 @@ CLIPES = {
     "rolar": ("roll", 0, None), "golpe1": ("sword-regular-a", 0, None), "golpe2": ("sword-regular-b", 0, None), "golpe3": ("sword-regular-c", 0, None), "pesado": ("two-handed-overhead-slam", 0, None), "giro": ("two-handed-horizontal-swing", 0, None),
     "apanha": ("hit-chest", 0, None), "derruba": ("hit-knockback", 0, None), "morre": ("death-a", 0, None), "reza": ("pray", 0, None), "martela": ("hammering", 0, None),
     "pega": ("pick-up", 0, None), "bebe": ("consume", 0, None), "joga": ("grenade-throw", 0, None),
+    # armas novas: o combo de duas lâminas vira três golpes soltos, e inteiro é a habilidade
+    "lamina1": ("dual-wield-combo", .02, .62), "lamina2": ("dual-wield-combo", .38, .92), "lamina3": ("dual-wield-combo", .84, 1.80), "enxame": ("dual-wield-combo", 0, None), "cruz": ("dual-wield-cross-slash", 0, None), "estoca": ("dagger-stab", 0, None),
+    "salto": ("jump-attack", .25, None), "sopapo": ("attack-ground-pound", .95, 2.7),
+    # defesa e pés de quem está de olho no inimigo
+    "defende": ("sword-block", 0, .45), "defende2": ("weapon-block", 0, .60), "chute": ("kick-front", .05, None), "recua": ("dodge-back", 0, None), "desvia_e": ("dodge-left", 0, None), "desvia_d": ("dodge-right", 0, None),
+    "lado_e": ("strafe-left", 0, None), "lado_d": ("strafe-right", 0, None), "re": ("walk-backwards", 0, None),
 }
 # usam a mão direita na origem, mas a direita dele segura a lâmina ("bebe" já vem com a esquerda)
 ESPELHA = {"pega", "joga"}
@@ -63,6 +69,9 @@ def abaixa_arma(arq, v):
     h = next(i for i, n in enumerate(ns) if n["name"] == "hand_r"); lamina = esqueleto_mov()["hand_r"][1].T @ np.array([0, 0, 1.]); atual = glob(h) @ lamina; R = une(atual, np.array([-.30, -.78, .42])); P = glob(pai[h]); return gira(v, P.T @ R @ P)
 
 
+def A_fim(j, b, A): return max(le(j, b, s["input"])[-1, 0] for s in A["samplers"])
+
+
 def grava(base, destino, clipes=CLIPES):
     j, b = le_glb(base); b = bytearray(b[:j["buffers"][0]["byteLength"]]); nos = {n["name"]: i for i, n in enumerate(j["nodes"])}
     def poe(a, tipo):
@@ -81,7 +90,8 @@ def grava(base, destino, clipes=CLIPES):
             if s.get("interpolation") == "CUBICSPLINE": v = v.reshape(len(t), 3, -1)[:, 1]
             if outro and cam == "rotation": t, v = outro[alvo]
             if outro and cam == "translation": v = v * [-1, 1, 1]
-            k = (t >= ini - 1e-4) & (t <= (fim or 1e9) + 1e-4); t, v = t[k] - t[k][0], v[k]
+            if ini or fim:   # um pedaço do clipe: refaz os quadros, porque osso parado só tem um
+                T = np.arange(ini, (fim or A_fim(aj, ab, A)) + 1e-6, 1 / 30); [v.__setitem__(i, -v[i]) for i in range(1, len(v)) if cam == "rotation" and v[i] @ v[i - 1] < 0]; v = np.stack([np.interp(T, t, v[:, q]) for q in range(v.shape[1])], 1); t = T - ini
             if cam == "translation": v = minha + (v - bacia0) * esc
             else:
                 v /= np.linalg.norm(v, axis=1, keepdims=True)

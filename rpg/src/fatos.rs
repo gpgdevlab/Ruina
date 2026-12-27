@@ -71,12 +71,15 @@ pub fn plugin(app: &mut App) {
 
 /// Traduz o que os outros sistemas já avisam. Eles não sabem que existe roteiro.
 #[allow(clippy::too_many_arguments)]
-fn observa(cat: Res<Catalogo>, mut mundo: MessageReader<Aconteceu>, mut quebras: MessageReader<Quebrou>, mut fato: MessageWriter<Fato>, corpos: Query<(Has<Inimigo>, Has<Heroi>, Option<&Bicho>)>, bichos: Res<Bichos>, caidos: Query<(Entity, &Inimigo, &Vida)>, heroi: Single<&Heroi>, mut antes: Local<(Vec<Entity>, bool)>) {
+fn observa(cat: Res<Catalogo>, mut mundo: MessageReader<Aconteceu>, mut quebras: MessageReader<Quebrou>, mut fato: MessageWriter<Fato>, corpos: Query<(Option<&Inimigo>, Has<Heroi>, Option<&Bicho>)>, mut treino: MessageWriter<crate::build::Treino>, bichos: Res<Bichos>, caidos: Query<(Entity, &Inimigo, &Vida)>, heroi: Single<&Heroi>, mut antes: Local<(Vec<Entity>, bool)>) {
     for a in mundo.read() {
         let (Acontece::Pegou(_), Some(e)) = (a.o, a.quem) else { continue };
         match corpos.get(e) {
             Ok((_, _, Some(b))) => drop(fato.write(Fato(format!("incendiou:{}", bichos.especies[b.especie].id)))),
-            Ok((true, ..)) => drop(fato.write(Fato("incendiou:idolo".into()))),
+            Ok((Some(i), ..)) => {
+                fato.write(Fato(format!("incendiou:{}", i.id)));
+                treino.write(crate::build::Treino { que: "fogo".into(), quanto: 14.0 });
+            }
             Ok((_, true, _)) => drop(fato.write(Fato("incendiou:heroi".into()))),
             _ => {}
         }
@@ -88,8 +91,8 @@ fn observa(cat: Res<Catalogo>, mut mundo: MessageReader<Aconteceu>, mut quebras:
         let ja = antes.0.contains(&e);
         if !i.vivo() && !ja {
             antes.0.push(e);
-            fato.write(Fato("caiu:idolo".into()));
-            fato.write(Fato(if v.causa == Causa::Calor { "caiu:idolo_pelo_calor" } else { "caiu:idolo_pela_lamina" }.into()));
+            fato.write(Fato(format!("caiu:{}", i.id)));
+            fato.write(Fato(format!("caiu:{}_{}", i.id, if v.causa == Causa::Calor { "pelo_calor" } else { "pela_lamina" })));
         } else if i.vivo() && ja {
             antes.0.retain(|x| *x != e);
         }
@@ -138,6 +141,29 @@ fn reage(tempo: Res<Time>, mut roteiro: ResMut<Roteiro>, mut f: ResMut<Fatos>, m
     }
 }
 
+/// Todo fato que o jogo sabe anotar. Serve para os testes acharem erro de digitação no roteiro e na build.
+#[cfg(test)]
+pub fn conhecidos() -> Vec<String> {
+    let mut existe: Vec<String> = [
+        "queimou:bandeira", "incendiou:heroi", "caiu:heroi", "agora:calmo", "agora:em_chamas", "agora:bebado", "agora:molhado", "agora:com_oleo", "agora:vida", "agora:bando", "agora:bando_bebado", "lambeu:heroi", "lambeu:idolo",
+        "esquivou", "aparou", "defendeu", "contra", "forjou", "banhou", "soprou", "prometeu", "achou_as_promessas", "apagou:brasenho", "acendeu:brasenho",
+    ]
+    .map(String::from)
+    .into();
+    for i in ["idolo", "brasenho"] {
+        existe.extend([format!("incendiou:{i}"), format!("abriu:{i}"), format!("caiu:{i}"), format!("caiu:{i}_pelo_calor"), format!("caiu:{i}_pela_lamina")]);
+    }
+    existe.extend(crate::luta::Armas::carrega().armas.iter().map(|a| format!("bateu:{}", a.id)));
+    for t in Catalogo::carrega().tipos {
+        existe.extend(["pegou", "jogou", "quebrou", "queimou"].map(|v| format!("{v}:{}", t.id)));
+    }
+    for e in Bichos::carrega().especies {
+        existe.extend(["viu", "carinho", "apegou", "perdeu", "feriu", "incendiou", "nasceu", "brotou", "virou_fuligem"].map(|v| format!("{v}:{}", e.id)));
+    }
+    existe.extend(Regras::carrega().substancias.iter().map(|s| format!("bebeu:{}", s.nome)));
+    existe
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -178,14 +204,7 @@ mod testes {
     /// Erro de digitação no roteiro passaria calado: a reação só nunca aconteceria.
     #[test]
     fn o_roteiro_so_pergunta_por_fatos_que_existem() {
-        let mut existe: Vec<String> = ["queimou:bandeira", "incendiou:idolo", "incendiou:heroi", "caiu:idolo", "caiu:idolo_pelo_calor", "caiu:idolo_pela_lamina", "caiu:heroi", "agora:calmo", "agora:em_chamas", "agora:bebado", "agora:molhado", "agora:com_oleo", "agora:vida", "agora:bando", "agora:bando_bebado", "lambeu:heroi", "lambeu:idolo"].map(String::from).into();
-        for t in Catalogo::carrega().tipos {
-            existe.extend(["pegou", "jogou", "quebrou", "queimou"].map(|v| format!("{v}:{}", t.id)));
-        }
-        for e in Bichos::carrega().especies {
-            existe.extend(["viu", "carinho", "apegou", "perdeu", "feriu", "incendiou", "nasceu", "brotou", "virou_fuligem"].map(|v| format!("{v}:{}", e.id)));
-        }
-        existe.extend(Regras::carrega().substancias.iter().map(|s| format!("bebeu:{}", s.nome)));
+        let mut existe = conhecidos();
         let r = Roteiro::carrega().0;
         existe.extend(r.iter().flat_map(|x| x.vira.clone()));
         for x in &r {

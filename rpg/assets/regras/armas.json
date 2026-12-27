@@ -1,0 +1,65 @@
+{
+  "armas": [
+    {
+      "id": "facao", "nome": "facão", "material": "ferro", "massa": 1.0, "area": 0.12, "impeto": 1.25,
+      "maos": [{"no": "facao", "pe": [-0.031, 0.128, 0.34], "ponta": [-0.031, 0.170, 0.94]}],
+      "guarda": "defende",
+      "combo": [
+        {"anim": "golpe1", "vel": 0.95, "bate": [[0.12, 0.30, 0]], "solta": 0.30, "fim": 0.62, "avanco": 0.9, "alcance": 2.3, "dano": 9, "postura": 8, "tremor": 0.35, "lado": [-1.0, -0.3]},
+        {"anim": "golpe2", "vel": 1.0, "bate": [[0.12, 0.34, 0]], "solta": 0.36, "fim": 0.70, "avanco": 0.9, "alcance": 2.3, "dano": 11, "postura": 9, "tremor": 0.40, "lado": [1.0, -0.1]},
+        {"anim": "golpe3", "vel": 1.25, "bate": [[0.42, 0.72, 0]], "solta": 0.92, "fim": 1.25, "avanco": 1.8, "alcance": 2.6, "dano": 20, "postura": 18, "tremor": 0.70, "forte": true, "empurra": 4.5, "lado": [0.4, -1.0]}
+      ],
+      "pesado": {"anim": "pesado", "vel": 1.2, "bate": [[0.62, 0.86, 0]], "solta": 1.10, "fim": 1.45, "avanco": 1.5, "alcance": 2.7, "dano": 30, "postura": 28, "tremor": 0.9, "forte": true, "empurra": 5.0, "lado": [0.0, -1.0], "chao": {"raio": 0.0, "faiscas": 10, "brasa": 0.16}},
+      "habilidades": ["investida", "rasga"]
+    },
+    {
+      "id": "martelo", "nome": "martelo de forja", "material": "ferro", "massa": 4.0, "area": 0.12, "impeto": 0.95,
+      "maos": [{"no": "martelo", "pe": [-0.031, 0.108, 0.10], "ponta": [-0.031, 0.208, 0.73]}],
+      "guarda": "defende2", "ombro": [-0.25, 0.80, -0.55],
+      "combo": [
+        {"anim": "giro", "vel": 1.05, "bate": [[0.38, 0.62, 0]], "solta": 0.84, "fim": 1.30, "avanco": 1.0, "alcance": 2.4, "cone": 0.05, "dano": 16, "postura": 22, "tremor": 0.65, "forte": true, "empurra": 5.0, "lado": [-1.0, 0.0]},
+        {"anim": "pesado", "vel": 1.15, "bate": [[0.54, 0.74, 0]], "solta": 0.98, "fim": 1.40, "avanco": 1.3, "alcance": 2.5, "dano": 25, "postura": 34, "tremor": 0.85, "forte": true, "empurra": 3.0, "lado": [0.0, -1.0], "chao": {"raio": 0.9, "faiscas": 22, "brasa": 0.5}}
+      ],
+      "pesado": {"anim": "salto", "vel": 1.15, "bate": [[0.68, 0.86, 0]], "solta": 1.20, "fim": 1.65, "avanco": 3.0, "alcance": 2.5, "dano": 36, "postura": 48, "tremor": 1.0, "forte": true, "firme": true, "empurra": 5.0, "lado": [0.0, -1.0], "chao": {"raio": 1.8, "faiscas": 34, "brasa": 0.6}},
+      "habilidades": ["bigorna", "roda"]
+    },
+    {
+      "id": "laminas", "nome": "lâminas curtas", "material": "ferro", "massa": 0.45, "area": 0.11, "impeto": 2.1,
+      "maos": [{"no": "lamina_d", "pe": [-0.031, 0.12, 0.092], "ponta": [-0.031, 0.12, 0.467]}, {"no": "lamina_e", "pe": [0.031, 0.12, 0.092], "ponta": [0.031, 0.12, 0.467]}],
+      "guarda": "defende",
+      "combo": [
+        {"anim": "lamina1", "vel": 1.35, "bate": [[0.17, 0.32, 0]], "solta": 0.30, "fim": 0.46, "avanco": 1.1, "alcance": 1.75, "dano": 6, "postura": 4, "tremor": 0.18, "lado": [-0.7, -0.6]},
+        {"anim": "lamina2", "vel": 1.20, "bate": [[0.06, 0.15, 1], [0.15, 0.26, 0]], "solta": 0.28, "fim": 0.45, "avanco": 0.8, "alcance": 1.75, "dano": 4.5, "postura": 3, "tremor": 0.18, "lado": [0.8, -0.3]},
+        {"anim": "lamina3", "vel": 1.40, "bate": [[0.15, 0.31, 2]], "solta": 0.40, "fim": 0.68, "avanco": 1.0, "alcance": 1.85, "dano": 11, "postura": 8, "tremor": 0.35, "lado": [0.0, -0.5]}
+      ],
+      "pesado": {"anim": "estoca", "vel": 1.30, "bate": [[0.13, 0.32, 0]], "solta": 0.46, "fim": 0.80, "avanco": 2.8, "alcance": 1.9, "cone": 0.6, "dano": 17, "postura": 12, "tremor": 0.45, "forte": true, "empurra": 2.0, "lado": [0.0, 0.3]},
+      "habilidades": ["enxame", "cruz"]
+    }
+  ],
+  "chute": {"anim": "chute", "vel": 1.25, "bate": [[0.16, 0.40, 9]], "solta": 0.50, "fim": 0.75, "avanco": 0.5, "alcance": 1.7, "cone": 0.5, "dano": 4, "postura": 14, "tremor": 0.40, "forte": true, "empurra": 9.0, "lado": [0.0, 0.4]},
+  "habilidades": [
+    {"id": "investida", "nome": "Investida", "diz": "Atravessa quatro metros e corta no fim.", "custo": 1, "golpes": [
+      {"anim": "investida", "vel": 1.0, "bate": [[0.22, 0.44, 0]], "solta": 0.72, "fim": 1.10, "avanco": 4.6, "alcance": 2.5, "dano": 30, "postura": 30, "tremor": 0.8, "forte": true, "firme": true, "empurra": 3.0, "lado": [-1.0, 0.0]}]},
+    {"id": "rasga", "nome": "Rasga-ferro", "diz": "Dois cortes. Em inimigo aberto, o dobro.", "custo": 1, "ramo": true, "golpes": [
+      {"anim": "golpe2", "vel": 1.25, "bate": [[0.10, 0.28, 0]], "solta": 0.30, "fim": 0.45, "avanco": 1.6, "alcance": 2.4, "dano": 18, "postura": 6, "tremor": 0.5, "aberto": 2.0, "firme": true, "lado": [1.0, 0.0]},
+      {"anim": "golpe3", "vel": 1.45, "bate": [[0.36, 0.62, 0]], "solta": 0.80, "fim": 1.10, "avanco": 1.6, "alcance": 2.7, "dano": 32, "postura": 10, "tremor": 0.9, "forte": true, "aberto": 2.0, "firme": true, "empurra": 4.0, "lado": [0.0, -1.0]}]},
+    {"id": "bigorna", "nome": "Bigorna", "diz": "Racha a postura de todos em volta. A faísca acende óleo.", "custo": 1, "golpes": [
+      {"anim": "pesado", "vel": 0.95, "bate": [[0.66, 0.90, 0]], "solta": 1.20, "fim": 1.65, "avanco": 0.8, "alcance": 2.6, "dano": 28, "postura": 75, "tremor": 1.0, "forte": true, "firme": true, "empurra": 4.0, "lado": [0.0, -1.0], "chao": {"raio": 3.2, "faiscas": 60, "brasa": 0.9}}]},
+    {"id": "roda", "nome": "Roda", "diz": "Dois giros completos. Joga longe quem estiver em volta.", "custo": 1, "ramo": true, "golpes": [
+      {"anim": "giro", "vel": 1.35, "bate": [[0.28, 0.50, 0]], "solta": 0.52, "fim": 0.60, "avanco": 1.0, "alcance": 2.7, "cone": -1.1, "dano": 18, "postura": 18, "tremor": 0.7, "forte": true, "firme": true, "empurra": 6.0, "lado": [-1.0, 0.0]},
+      {"anim": "giro", "vel": 1.35, "bate": [[0.28, 0.50, 0]], "solta": 0.80, "fim": 1.10, "avanco": 1.0, "alcance": 2.9, "cone": -1.1, "dano": 24, "postura": 24, "tremor": 0.9, "forte": true, "firme": true, "empurra": 9.0, "lado": [-1.0, 0.0]}]},
+    {"id": "enxame", "nome": "Enxame", "diz": "Quatro golpes colados. Passa em dobro o que estiver nas lâminas.", "custo": 1, "golpes": [
+      {"anim": "enxame", "vel": 1.25, "bate": [[0.22, 0.35, 0], [0.36, 0.44, 1], [0.44, 0.55, 0], [0.86, 1.04, 2]], "solta": 1.15, "fim": 1.45, "avanco": 2.2, "alcance": 1.95, "dano": 9, "postura": 8, "tremor": 0.35, "passa": 2.0, "firme": true, "lado": [0.6, -0.4]}]},
+    {"id": "cruz", "nome": "Cruz", "diz": "Corta em X e espirra na volta tudo que cobre o inimigo.", "custo": 1, "ramo": true, "golpes": [
+      {"anim": "cruz", "vel": 1.15, "bate": [[0.36, 0.56, 2]], "solta": 0.85, "fim": 1.20, "avanco": 1.8, "alcance": 2.0, "dano": 32, "postura": 24, "tremor": 0.9, "forte": true, "firme": true, "espirra": true, "empurra": 3.0, "lado": [0.0, -1.0]}]},
+    {"id": "banha", "nome": "Banhar a arma", "diz": "Despeja na arma o que está na mão.", "custo": 0, "sempre": true, "efeito": "banha", "golpes": [
+      {"anim": "bebe", "vel": 1.9, "bate": [], "solta": 0.62, "fim": 0.75, "avanco": 0, "alcance": 0, "dano": 0, "postura": 0, "tremor": 0}]},
+    {"id": "sopro", "nome": "Sopro", "diz": "Cospe aguardente em leque. Qualquer brasa no caminho vira fogo.", "custo": 1, "ramo": true, "efeito": "sopro", "golpes": [
+      {"anim": "bebe", "vel": 1.7, "bate": [], "solta": 0.95, "fim": 1.10, "avanco": 0, "alcance": 0, "dano": 0, "postura": 0, "tremor": 0}]}
+  ],
+  "modos": [
+    {"nome": "história", "recebe": 0.5, "janela": 1.7, "fichas": 1},
+    {"nome": "normal", "recebe": 1.0, "janela": 1.0, "fichas": 2},
+    {"nome": "difícil", "recebe": 1.5, "janela": 0.7, "fichas": 3}
+  ]
+}

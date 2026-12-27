@@ -18,6 +18,10 @@ pub struct Ritmo {
     pub lento: f32,
     /// parada curtinha quando um golpe encaixa
     pub trava: f32,
+    /// escolhendo uma habilidade: o mundo quase para
+    pub tatico: bool,
+    /// menu na frente de tudo
+    pub pausa: bool,
 }
 
 #[derive(Component)]
@@ -81,9 +85,12 @@ fn some(mut cmd: Commands, tempo: Res<Time<Real>>, passo: Res<Time>, mut q: Quer
 
 fn ritmo(mut r: ResMut<Ritmo>, real: Res<Time<Real>>, mut virt: ResMut<Time<Virtual>>) {
     let dt = real.delta_secs().min(1.0 / 20.0);
-    r.trava = (r.trava - dt).max(0.0);
-    r.lento = (r.lento - dt).max(0.0);
-    let v = if r.trava > 0.0 { 0.04 } else if r.lento > 0.0 { 0.28 } else { 1.0 };
+    // num menu, nem a câmera lenta corre: ela continua quando ele fecha
+    if !r.pausa && !r.tatico {
+        r.trava = (r.trava - dt).max(0.0);
+        r.lento = (r.lento - dt).max(0.0);
+    }
+    let v = if r.pausa { 0.0005 } else if r.tatico { 0.045 } else if r.trava > 0.0 { 0.04 } else if r.lento > 0.0 { 0.28 } else { 1.0 };
     if virt.relative_speed() != v {
         virt.set_relative_speed(v);
     }
