@@ -15,6 +15,7 @@ mod heroi;
 mod inimigo;
 mod lenco;
 mod mapa;
+mod materia;
 mod memoria;
 mod qualidade;
 mod rastro;

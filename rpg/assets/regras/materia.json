@@ -1,0 +1,21 @@
+{
+  "materiais": [
+    {"nome": "carne",    "cp": 3.5,  "resiste": 46,  "sofre": 0.30},
+    {"nome": "pelo",     "cp": 3.0,  "resiste": 48,  "sofre": 0.60, "inflama": 1.2, "dura": 6,  "potencia": 60},
+    {"nome": "ferro",    "cp": 0.45, "resiste": 420, "sofre": 0.02, "choque": 0.12},
+    {"nome": "chapa",    "cp": 0.45},
+    {"nome": "fundido",  "cp": 0.80, "fixo": 1150},
+    {"nome": "pano",     "cp": 1.3,  "resiste": 200, "sofre": 0.5, "inflama": 0.5, "arde_em": 300, "dura": 5,  "potencia": 90},
+    {"nome": "madeira",  "cp": 1.7,  "resiste": 230, "sofre": 0.3, "inflama": 2.5, "arde_em": 320, "dura": 45, "potencia": 110},
+    {"nome": "vidro",    "cp": 0.8,  "resiste": 500, "sofre": 0.1, "choque": 0.5},
+    {"nome": "barro",    "cp": 0.9},
+    {"nome": "couro",    "cp": 1.5,  "resiste": 180, "sofre": 0.3, "inflama": 4.0, "dura": 20, "potencia": 50}
+  ],
+  "substancias": [
+    {"nome": "agua",       "cor": [0.30, 0.42, 0.52, 0.45], "ferve_em": 100, "latente": 2260, "seca": 0.0006, "escorre": 1.0, "gruda": 0.8, "abafa": true},
+    {"nome": "oleo",       "cor": [0.09, 0.06, 0.03, 0.90], "arde_em": 260, "inflama": 0.35, "queima": 0.030, "energia": 9000, "escorre": 0.45, "gruda": 1.0, "residuo": "fuligem"},
+    {"nome": "aguardente", "cor": [0.78, 0.62, 0.32, 0.35], "arde_em": 360, "inflama": 0.08, "queima": 0.060, "energia": 3500, "ferve_em": 82, "latente": 850, "seca": 0.0030, "escorre": 1.0, "gruda": 0.7, "embriaga": 175},
+    {"nome": "caldo",      "cor": [0.62, 0.34, 0.12, 0.85], "ferve_em": 102, "latente": 2100, "seca": 0.0005, "escorre": 0.7, "gruda": 0.9, "abafa": true, "cura": 320},
+    {"nome": "fuligem",    "cor": [0.02, 0.02, 0.02, 0.85], "gruda": 0.4}
+  ]
+}
