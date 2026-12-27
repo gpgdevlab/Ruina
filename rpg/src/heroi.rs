@@ -137,7 +137,7 @@ pub struct Heroi {
     pub corta: Option<u8>,
     baixou: f32,
     /// um inimigo teria acertado durante a esquiva: o Caminho dobra em volta dele
-    quase: Option<Vec3>,
+    quase: Option<(Vec3, bool)>,
     dobrou: bool,
     /// gesto que acabou de surtir efeito; `bolsa.rs`, `bicho.rs` e `arma.rs` leem e limpam
     pub fez: Option<Gesto>,
@@ -211,7 +211,7 @@ impl Heroi {
         let dano = a.dano * aj.recebe;
         if self.invulneravel() {
             if matches!(self.estado, Estado::Esquiva { t, .. } if t < TRIZ * aj.triz) {
-                self.quase = Some(a.de);
+                self.quase = Some((a.de, a.forte));
                 return Recebeu::Triz;
             }
             return Recebeu::Escapou;
@@ -519,7 +519,14 @@ fn age(
             if te >= dura * 0.78 {
                 h.atende(&volta);
             }
-            if let (Some(ini), false) = (h.quase.take(), h.dobrou) {
+            let quase = h.quase.take();
+            // mordida e golpe leve só dão um respiro. O Caminho se dobra quando o golpe era de derrubar: ele cobra uma lembrança,
+            // e uma matilha inteira não pode levar todas numa briga só
+            if let Some((_, false)) = quase {
+                h.impeto.ganha(0.20);
+                ritmo.lento = ritmo.lento.max(0.30);
+            }
+            if let (Some((ini, true)), false) = (quase, h.dobrou) {
                 // ele devia ter levado o golpe. O Caminho dobra e ele aparece do outro lado, sem perceber nada
                 let atraves = (ini - t.translation).with_y(0.0).normalize_or(dir);
                 let de = t.translation;
