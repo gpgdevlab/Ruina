@@ -2,9 +2,10 @@
 use bevy::prelude::*;
 
 use crate::camera::CameraJogo;
-use crate::heroi::{Heroi, VIDA};
+use crate::heroi::Heroi;
 use crate::inimigo::Inimigo;
 use crate::memoria::{Fala, Memoria};
+use crate::vida::Vida;
 
 #[derive(Component)]
 struct BarraHeroi;
@@ -81,18 +82,18 @@ fn legenda(fala: Res<Fala>, memoria: Res<Memoria>, controles: Query<&Gamepad>, l
 }
 
 fn atualiza(
-    heroi: Single<&Heroi>,
+    heroi: Single<&Vida, With<Heroi>>,
     mut barra: Single<&mut Node, (With<BarraHeroi>, Without<BarraInimigo>, Without<CheiaInimigo>)>,
     mut dentro: Single<&mut Node, (With<BarraInimigo>, Without<CheiaInimigo>)>,
     caixa: Single<(&mut Node, &mut Visibility), With<CheiaInimigo>>,
     cam: Single<(&Camera, &GlobalTransform, &CameraJogo)>,
-    inimigos: Query<(Entity, &Inimigo, &Transform)>,
+    inimigos: Query<(Entity, &Inimigo, &Transform, &Vida)>,
 ) {
-    barra.width = percent((heroi.vida / VIDA * 100.0).max(0.0));
+    barra.width = percent(heroi.fracao() * 100.0);
     let (c, ct, cj) = cam.into_inner();
     let (mut n, mut v) = caixa.into_inner();
-    let alvo = inimigos.iter().filter(|(e, i, _)| i.vivo() && (i.ferido < 3.0 || cj.alvo == Some(*e))).min_by(|a, b| a.1.ferido.total_cmp(&b.1.ferido));
-    let ponto = alvo.and_then(|(_, i, t)| c.world_to_viewport(ct, t.translation + Vec3::Y * 2.75).ok().map(|p| (p, i.vida / i.cheia)));
+    let alvo = inimigos.iter().filter(|(e, i, _, v)| i.vivo() && (v.ferido < 3.0 || cj.alvo == Some(*e))).min_by(|a, b| a.3.ferido.total_cmp(&b.3.ferido));
+    let ponto = alvo.and_then(|(_, _, t, v)| c.world_to_viewport(ct, t.translation + Vec3::Y * 2.75).ok().map(|p| (p, v.fracao())));
     *v = if ponto.is_some() { Visibility::Inherited } else { Visibility::Hidden };
     if let Some((p, k)) = ponto {
         n.left = px(p.x - 65.0);

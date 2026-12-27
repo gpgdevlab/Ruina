@@ -84,13 +84,13 @@ fn do_heroi(mut cmd: Commands, sons: Res<Sons>, real: Res<Time<Real>>, q: Single
     }
 }
 
-fn dos_inimigos(mut cmd: Commands, sons: Res<Sons>, real: Res<Time<Real>>, cam: Single<&Transform, With<CameraJogo>>, q: Query<(Entity, &Inimigo, &Transform)>, mut antes: Local<HashMap<Entity, (f32, bool, bool, Vec3, f32)>>) {
+fn dos_inimigos(mut cmd: Commands, sons: Res<Sons>, real: Res<Time<Real>>, cam: Single<&Transform, With<CameraJogo>>, q: Query<(Entity, &Inimigo, &Transform, &crate::vida::Vida)>, mut antes: Local<HashMap<Entity, (f32, bool, bool, Vec3, f32)>>) {
     let s = real.elapsed_secs();
-    for (e, i, t) in &q {
+    for (e, i, t, vida) in &q {
         let (ferido, vivo, chao, pos, andou) = antes.entry(e).or_insert((99.0, true, false, t.translation, 0.0));
         // mais longe, mais baixo
         let v = 1.0 / (1.0 + (t.translation.distance(cam.translation) / 6.0).powi(2));
-        if i.ferido < *ferido {
+        if vida.ferido < *ferido && vida.causa == crate::vida::Causa::Golpe {
             sons.toca(&mut cmd, "acerto", 0.9, s);
         }
         if *vivo && !i.vivo() {
@@ -104,6 +104,6 @@ fn dos_inimigos(mut cmd: Commands, sons: Res<Sons>, real: Res<Time<Real>>, cam: 
             *andou = 0.0;
             sons.toca(&mut cmd, "pesado", v * 0.8, s);
         }
-        (*ferido, *vivo, *chao, *pos) = (i.ferido, i.vivo(), i.no_chao(), t.translation);
+        (*ferido, *vivo, *chao, *pos) = (vida.ferido, i.vivo(), i.no_chao(), t.translation);
     }
 }

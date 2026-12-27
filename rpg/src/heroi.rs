@@ -7,10 +7,16 @@ use bevy::prelude::*;
 use crate::boneco::{Animador, Corpo};
 use crate::caminho::{Dobra, Ritmo};
 use crate::camera::{suave, CameraJogo};
+use crate::coisa::Pancada;
 use crate::comando::{Comando, Fase};
+use crate::fisica::{ate_onde, Andador, Camada};
 use crate::inimigo::Inimigo;
 use crate::mapa::Mapa;
+use crate::materia::{Chao, Efeitos, Materia, Regras, Vivo};
+use crate::mundo::Presenca;
 use crate::rastro::Faiscas;
+use crate::vida::{Causa, Vida};
+use avian3d::prelude::MoveAndSlide;
 
 /// Tudo que define um golpe. Mexer no "peso" da luta é mexer aqui. Tempos em segundos, já contando a velocidade.
 pub struct Golpe {
@@ -51,10 +57,9 @@ pub enum Estado {
 
 #[derive(Component)]
 pub struct Heroi {
-    pub vida: f32,
     pub estado: Estado,
     vel: Vec3,
-    frente: Vec3,
+    pub frente: Vec3,
     fila: Option<usize>,
     acertou: Vec<Entity>,
     /// um inimigo teria acertado durante a esquiva: o Caminho dobra em volta dele
@@ -82,10 +87,10 @@ impl Heroi {
     pub fn cortando(&self) -> bool {
         matches!(self.estado, Estado::Golpe { n, t } if t > golpe(n).ativo.0 - 0.05 && t < golpe(n).ativo.1 + 0.03)
     }
-    pub fn apanha(&mut self, dano: f32, de: Vec3) {
-        self.vida -= dano;
+    pub fn apanha(&mut self, vida: &mut Vida, dano: f32, de: Vec3) {
+        vida.tira(dano, Causa::Golpe);
         self.vel = de * 3.5;
-        self.estado = if self.vida <= 0.0 { Estado::Caido { t: 0.0 } } else { Estado::Apanha { t: 0.0 } };
+        self.estado = Estado::Apanha { t: 0.0 };
         self.fila = None;
     }
 }
@@ -100,12 +105,16 @@ pub fn plugin(app: &mut App) {
     app.add_systems(Startup, nasce).add_systems(Update, (age, corta, anima).chain().in_set(Fase::Agir).in_set(AcaoHeroi));
 }
 
-fn nasce(mut cmd: Commands, mapa: Res<Mapa>) {
+/// Meio do corpo e raio, para as regras de matéria.
+const PRESENCA: Presenca = Presenca { raio: 0.35, meio: 0.9, no_chao: true };
+
+fn nasce(mut cmd: Commands, mapa: Res<Mapa>, regras: Res<Regras>) {
     cmd.spawn((
-        Heroi { vida: VIDA, estado: Estado::Livre, vel: Vec3::ZERO, frente: Vec3::NEG_Z, fila: None, acertou: vec![], quase: None, dobrou: false },
+        Heroi { estado: Estado::Livre, vel: Vec3::ZERO, frente: Vec3::NEG_Z, fila: None, acertou: vec![], quase: None, dobrou: false },
         Corpo { arquivo: "heroi.glb", escala: 1.0 },
         Transform::from_xyz(0.0, 0.0, mapa.z1 - 3.0),
         Visibility::default(),
+        (Vida::nova(VIDA), Materia::gente(&regras), Vivo::novo(70.0, 0.0), PRESENCA, Andador::novo(0.35, 1.75, Camada::Heroi)),
     ));
 }
 
@@ -122,16 +131,27 @@ fn age(
     comando: Res<Comando>,
     tempo: Res<Time>,
     mapa: Res<Mapa>,
+    regras: Res<Regras>,
+    mut chao: ResMut<Chao>,
+    fisica: MoveAndSlide,
     mut ritmo: ResMut<Ritmo>,
     mut dobras: MessageWriter<Dobra>,
     cam: Single<&CameraJogo>,
-    q: Single<(&mut Heroi, &mut Transform), Without<Inimigo>>,
+    q: Single<(&mut Heroi, &mut Transform, &mut Andador, &mut Vida, &mut Materia, &mut Vivo), Without<Inimigo>>,
     inimigos: Query<(&Transform, &Inimigo)>,
 ) {
-    let (mut h, mut t) = q.into_inner();
+    let (mut h, mut t, mut anda, mut vida, mut corpo, mut vivo) = q.into_inner();
     let dt = tempo.delta_secs();
+    let Efeitos { embriaguez, .. } = vivo.efeitos(&regras);
+    if !vida.viva() && !matches!(h.estado, Estado::Caido { .. }) {
+        h.estado = Estado::Caido { t: 0.0 };
+        h.fila = None;
+    }
     let giro = Quat::from_rotation_y(cam.giro);
-    let quer = giro * Vec3::new(comando.mover.x, 0.0, -comando.mover.y);
+    // bêbado não anda reto: a direção que ele toma balança em volta da que o jogador pediu
+    let s = tempo.elapsed_secs();
+    let tonto = Quat::from_rotation_y(((s * 1.7).sin() + (s * 2.9 + 1.0).sin() * 0.6) * 0.42 * embriaguez.min(1.8));
+    let quer = tonto * giro * Vec3::new(comando.mover.x, 0.0, -comando.mover.y);
     // mira macia: golpe sem direção procura o inimigo mais perto
     let perto = inimigos
         .iter()
@@ -153,6 +173,7 @@ fn age(
             }
             if comando.esquiva {
                 comeca_esquiva(&mut h, quer);
+                rola_no_chao(&mut corpo, &mut chao, t.translation);
             } else if let Some(n) = pedido.or(h.fila.take()) {
                 // a fila guarda o golpe pedido durante a esquiva
                 comeca_golpe(&mut h, n, quer, perto);
@@ -178,6 +199,7 @@ fn age(
             if tg >= g.solta {
                 if comando.esquiva {
                     comeca_esquiva(&mut h, quer);
+                    rola_no_chao(&mut corpo, &mut chao, t.translation);
                 } else if let Some(p) = h.fila.take() {
                     comeca_golpe(&mut h, p, quer, perto);
                 } else if tg >= g.fim || quer != Vec3::ZERO && tg > g.solta + 0.06 {
@@ -199,7 +221,9 @@ fn age(
                 // ele devia ter levado o golpe. O Caminho dobra e ele aparece do outro lado, sem perceber nada
                 let atraves = (ini - t.translation).with_y(0.0).normalize_or(dir);
                 let de = t.translation;
-                let para = mapa.resolve(ini + atraves * 2.1, 0.35);
+                // se houver parede atrás do inimigo, sai por um dos lados dele
+                let lados = [0.0, 1.57, -1.57].map(|a| ate_onde(&fisica, ini, Quat::from_rotation_y(a) * atraves * 2.1, 0.35));
+                let para = *lados.iter().find(|p| p.distance(ini) > 1.6).unwrap_or(&de);
                 t.translation = para;
                 h.frente = (ini - para).with_y(0.0).normalize_or(-atraves);
                 h.vel = Vec3::ZERO;
@@ -219,7 +243,9 @@ fn age(
         Estado::Caido { t: tc } => {
             h.vel *= 1.0 - suave(6.0, dt);
             if tc + dt > 4.2 {
-                h.vida = VIDA;
+                *vida = Vida::nova(VIDA);
+                *corpo = Materia::gente(&regras);
+                *vivo = Vivo::novo(70.0, 0.0);
                 h.estado = Estado::Livre;
                 t.translation = Vec3::new(0.0, 0.0, mapa.z1 - 3.0);
             } else {
@@ -227,20 +253,16 @@ fn age(
             }
         }
     }
-    let mut p = t.translation + h.vel * dt;
-    for (x, i) in &inimigos {
-        let d = (p - x.translation).with_y(0.0);
-        if i.vivo() && d.length() < i.raio + 0.35 {
-            p = x.translation + d.normalize_or(Vec3::Z) * (i.raio + 0.35);
-        }
-    }
-    let destino = mapa.resolve(p, 0.35);
-    if h.estado == Estado::Livre && dt > 0.0 {
-        // a parede segurou? então ele não está correndo de verdade, e a animação precisa saber disso
-        h.vel = ((destino - t.translation) / dt).clamp_length_max(h.vel.length());
-    }
-    t.translation = destino;
+    // só diz para onde quer ir; paredes, degraus e gente no caminho são problema de `fisica.rs`
+    anda.quer = h.vel;
     t.rotation = Quat::from_rotation_y(h.frente.x.atan2(h.frente.z));
+}
+
+/// Rolar esfrega no chão boa parte do que está grudado no corpo: é o jeito de se livrar de óleo em chamas.
+fn rola_no_chao(corpo: &mut Materia, chao: &mut Chao, onde: Vec3) {
+    let sai = corpo.cobre.map(|q| q * 0.45);
+    corpo.cobre.iter_mut().zip(&sai).for_each(|(a, b)| *a -= b);
+    chao.derrama(onde, 0.5, &sai);
 }
 
 fn comeca_esquiva(h: &mut Heroi, quer: Vec3) {
@@ -262,7 +284,8 @@ fn comeca_golpe(h: &mut Heroi, n: usize, quer: Vec3, perto: Option<Vec3>) {
 }
 
 /// A lâmina encosta em alguém?
-fn corta(mut ritmo: ResMut<Ritmo>, mut faiscas: MessageWriter<Faiscas>, mut cam: Single<&mut CameraJogo>, q: Single<(&mut Heroi, &Transform)>, mut inimigos: Query<(Entity, &Transform, &mut Inimigo)>) {
+#[allow(clippy::too_many_arguments)]
+fn corta(tempo: Res<Time>, mut ritmo: ResMut<Ritmo>, mut faiscas: MessageWriter<Faiscas>, mut pancadas: MessageWriter<Pancada>, mut cam: Single<&mut CameraJogo>, q: Single<(&mut Heroi, &Transform)>, mut inimigos: Query<(Entity, &Transform, &mut Inimigo, &mut Vida)>) {
     let (mut h, t) = q.into_inner();
     let Estado::Golpe { n, t: tg } = h.estado else { return };
     let g = golpe(n);
@@ -270,11 +293,20 @@ fn corta(mut ritmo: ResMut<Ritmo>, mut faiscas: MessageWriter<Faiscas>, mut cam:
         return;
     }
     let frente = h.frente;
-    for (e, x, mut i) in &mut inimigos {
+    let dt = tempo.delta_secs();
+    if tg - dt < g.ativo.0 {
+        // a lâmina também leva o que estiver solto pela frente
+        pancadas.write(Pancada { onde: t.translation + frente * 1.1 + Vec3::Y * 0.5, raio: 1.25, impulso: (frente + Vec3::Y * 0.25) * g.dano * 0.36 });
+        if n == 3 {
+            // o pesado termina no chão de chapa, e chapa com aço solta faísca
+            faiscas.write(Faiscas { onde: t.translation + frente * 1.5 + Vec3::Y * 0.05, dir: Vec3::Y * 0.7, quantas: 10, forca: 4.0 });
+        }
+    }
+    for (e, x, mut i, mut v) in &mut inimigos {
         let d = (x.translation - t.translation).with_y(0.0);
         if i.vivo() && !h.acertou.contains(&e) && d.length() < g.alcance + i.raio && d.normalize_or(frente).dot(frente) > 0.25 {
             h.acertou.push(e);
-            i.apanha(g.dano, d.normalize_or(frente), n >= 2);
+            i.apanha(&mut v, g.dano, d.normalize_or(frente), n >= 2);
             faiscas.write(Faiscas { onde: x.translation - d.normalize_or(frente) * i.raio * 0.8 + Vec3::Y * 1.45, dir: Vec3::Y * 0.3 - frente * 0.4, quantas: 14 + 14 * (n >= 2) as u32, forca: 5.0 });
             ritmo.trava = 0.05 + 0.05 * g.tremor;
             cam.tremor = cam.tremor.max(g.tremor);
@@ -282,8 +314,8 @@ fn corta(mut ritmo: ResMut<Ritmo>, mut faiscas: MessageWriter<Faiscas>, mut cam:
     }
 }
 
-fn anima(q: Single<(&Heroi, &mut Animador)>, mut players: Query<(&mut AnimationPlayer, &mut AnimationTransitions)>, mut antes: Local<Option<Estado>>) {
-    let (h, mut a) = q.into_inner();
+fn anima(q: Single<(&Heroi, &mut Animador, &Andador)>, mut players: Query<(&mut AnimationPlayer, &mut AnimationTransitions)>, mut antes: Local<Option<Estado>>) {
+    let (h, mut a, anda) = q.into_inner();
     // cada golpe ou esquiva novo reinicia o movimento, mesmo que seja o mesmo de antes
     let novo = match (*antes, h.estado) {
         (Some(Estado::Golpe { n: x, t: ta }), Estado::Golpe { n: y, t: tb }) => x != y || tb < ta,
@@ -295,7 +327,8 @@ fn anima(q: Single<(&Heroi, &mut Animador)>, mut players: Query<(&mut AnimationP
     *antes = Some(h.estado);
     match h.estado {
         Estado::Livre => {
-            let v = h.vel.length();
+            // a parede segurou? então ele não está correndo de verdade, e a animação precisa saber disso
+            let v = h.vel.length().min(anda.real.length() + 0.1);
             let (nome, vel) = match v {
                 v if v < 0.25 => ("parado", 1.0),
                 v if v < 3.0 => ("andar", (v / 1.35).clamp(0.6, 1.8)),

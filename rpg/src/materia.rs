@@ -444,7 +444,10 @@ pub fn tique(r: &Regras, chao: &mut Chao, coisas: &mut [Presente], fixas: &[Font
             if *dono == Quem::Coisa(i) || d > 6.0 {
                 continue;
             }
-            chama |= d < f.raio + c.raio + 0.12;
+            // a chama sobe: alcança bem mais alto do que alcança para os lados
+            let alcance = f.raio + c.raio + 0.12;
+            let sobe = c.pos.y - f.pos.y;
+            chama |= f.pos.xz().distance(c.pos.xz()) < alcance && sobe > -alcance && sobe < alcance + 0.5 * f.potencia.powf(0.4);
             calor += f.potencia * 0.7 / (12.57 * d.max(0.35).powi(2)) * c.m.area * 0.5;
         }
         for (j, &(p, raio, temp)) in quentes.iter().enumerate() {

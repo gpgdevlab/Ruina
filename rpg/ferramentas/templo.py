@@ -110,7 +110,7 @@ def piso():
         for i in range(n): z = Z0 - 3 + comp * (i + .5) / n; bloco((lado * 4.55, -.10 + R.normal() * .004, z), (5.55, .2, comp / n - .03), "chao", ch=.018, uv=.24)
         bloco((lado * 1.78, -.02, zc), (.16, .22, comp), "costela", ch=.03)
     # canal do metal derretido, com grades por cima e pontes
-    bloco((0, -.62, zc), (3.5, .05, comp), "metal", ch=0, uv=.36); 
+    bloco((0, -.62, zc), (3.5, .05, comp), "metal", ch=0, uv=.36); CANAL[:] = [-1.75, 1.75, zc - comp / 2, zc + comp / 2]; 
     for lado in (-1, 1): bloco((lado * 1.72, -.35, zc), (.1, .6, comp), "costela", ch=0)
     z = Z0 + 3.4
     while z < Z1 + 2:
@@ -140,11 +140,10 @@ def altar():
     return [0, cy, zf]
 
 
-def bandeira(x, y, z, l, h, giro=0):
-    G = np.zeros((14, 9, 3)); 
-    for i, a in enumerate(np.linspace(0, 1, 14)):
-        for j, b in enumerate(np.linspace(-.5, .5, 9)): G[i, j] = [x + b * l, y - a * h - (.18 * abs(b) * 2 if a == 1 else 0) * -1, z + .06 * np.sin(b * 9 + a * 3 + x) * (.3 + a) + .05 * np.sin(a * 6 + z)]
-    U = np.stack(np.broadcast_arrays(np.linspace(0, 1, 9)[None], np.linspace(0, 1, 14)[:, None]), -1); v, f, uv = grade(G, U); f2 = [q[::-1] for q in f]; add(Peca("b", v, f, uv, "pano")); add(Peca("b", v - [0, 0, .008], f2, uv.reshape(-1, 4, 2)[:, ::-1].reshape(-1, 2), "pano")); add(tubo(np.array([[x - l * .56, y + .03, z], [x + l * .56, y + .03, z]]), .035, "ferro", 6))
+PANOS = []; CANAL = []
+def bandeira(x, y, z, l, h):
+    """Só o varão: o pano é simulado pelo jogo (src/pano.rs), porque ele balança, molha e queima."""
+    PANOS.append([x, y, z, l, h]); add(tubo(np.array([[x - l * .56, y + .03, z], [x + l * .56, y + .03, z]]), .035, "ferro", 6))
 
 
 def monta():
@@ -176,7 +175,7 @@ def monta():
     for z in (-21.9, -11.4, -.9, 9.6):
         for s in (-1, 1): poe(pipes, (s * (LARG - 1.0), 0, z - .6), giro=s * -np.pi / 2, esc=1.7)
     poe(gru, (0, 7.1, 5.5), giro=0, esc=1.); poe(gru, (0, 7.6, -14), giro=0, esc=1.)
-    for x, z in ((-3.6, -17.3), (3.6, -17.3), (-3.6, -6.8), (3.6, -6.8), (-3.6, 3.7), (3.6, 3.7)): bandeira(x, 7.0, z, 1.25, 3.2)
+    for x, z in ((-3.6, -17.3), (3.6, -17.3), (-3.6, -6.8), (3.6, -6.8), (-3.6, 3.7), (3.6, 3.7)): bandeira(x, 7.0, z, 1.25, 5.6)
     # entrada desabada: o rasgo grande atrás do herói
     for _ in range(26): a = R.uniform(-1, 1); bloco((a * 6, R.uniform(.05, .9) * (1.2 - abs(a) * .3), Z1 + R.uniform(.5, 2.6)), (R.uniform(.5, 1.9), R.uniform(.06, .3), R.uniform(.5, 1.7)), R.choice(["placa", "costela", "pintado", "zinco"]), X=R.normal(size=3), Y=R.normal(size=3))
     for i in range(9):   # casco rasgado: a chapa sobe pelos lados e abre no meio, por onde se vê a noite
@@ -184,7 +183,7 @@ def monta():
             if k * 2.0 < 4.2 + 1.9 * abs(i - 4.4) + R.uniform(-1.2, 1.2): bloco((-7.2 + i * 1.8, .95 + k * 2.0, Z1 + 2.9 + .08 * R.random()), (1.77, 1.97, .10), R.choice(["placa", "costela", "zinco"]), Y=(R.normal() * .03, 1, R.normal() * .02), ch=.015, uv=.3)
     for m, ps in PECAS.items(): v = np.concatenate([p.v for p in ps]); ini = np.cumsum([0] + [len(p.v) for p in ps]); f = [[i + b for i in q] for p, b in zip(ps, ini) for q in p.f]; o = cena.malha("T_" + m, v, f, np.concatenate([p.uv for p in ps])); o.data.materials.append(superficie(m)); o.data.polygons.foreach_set("use_smooth", [len(q) > 4 or m in ("ferro", "bronze") for q in f] if m not in ("corda", "cera", "vela", "pano") else [True] * len(f)); o.data.set_sharp_from_angle(angle=.6)
     for o in [o for o in bpy.data.objects if o.get("molde")]: bpy.data.objects.remove(o)
-    json.dump({"larg": LARG - 1.25, "z0": Z0 + 3.05, "z1": Z1 - .3, "obstaculos": [[round(float(x), 3) for x in c] for c in cols], "luzes": [[round(float(x), 3) for x in c] for c in luz], "rasgos": [[float(b[0][0]), float(b[0][1]), float(b[1]), float(b[2][0]), float(b[2][1])] for b in bur], "sinal": sinal}, open(f"{SAIDA}/templo.json", "w"))
+    json.dump({"larg": LARG - 1.25, "bandeiras": PANOS, "canal": [round(float(c), 3) for c in CANAL], "z0": Z0 + 3.05, "z1": Z1 - .3, "obstaculos": [[round(float(x), 3) for x in c] for c in cols], "luzes": [[round(float(x), 3) for x in c] for c in luz], "rasgos": [[float(b[0][0]), float(b[0][1]), float(b[1]), float(b[2][0]), float(b[2][1])] for b in bur], "sinal": sinal}, open(f"{SAIDA}/templo.json", "w"))
     bpy.ops.export_scene.gltf(filepath=f"{SAIDA}/templo.glb", export_format="GLB", export_yup=True, export_tangents=False, export_animations=False, export_image_format="JPEG", export_jpeg_quality=88); print("templo", round(os.path.getsize(f"{SAIDA}/templo.glb") / 1e6, 1), "MB; objetos", len(bpy.data.objects), "triângulos", sum(len(q.vertices) - 2 for o in bpy.data.objects if o.type == "MESH" for q in o.data.polygons))
 
 

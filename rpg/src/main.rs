@@ -9,7 +9,9 @@ mod caminho;
 mod camera;
 mod carga;
 mod cena;
+mod coisa;
 mod comando;
+mod fisica;
 mod foto;
 mod heroi;
 mod inimigo;
@@ -17,10 +19,12 @@ mod lenco;
 mod mapa;
 mod materia;
 mod memoria;
+mod mundo;
 mod qualidade;
 mod rastro;
 mod som;
 mod tela;
+mod vida;
 
 use bevy::app::ScheduleRunnerPlugin;
 use bevy::prelude::*;
@@ -64,7 +68,8 @@ fn main() {
         rastro::plugin,
         som::plugin,
         memoria::plugin,
-    ));
+    ))
+    .add_plugins((mundo::plugin, fisica::plugin, vida::plugin, coisa::plugin));
     if let Some(t) = teste {
         app.add_plugins(t);
     }

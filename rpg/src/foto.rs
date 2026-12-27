@@ -12,6 +12,7 @@ use crate::camera::CameraJogo;
 use crate::comando::{Comando, Fase, Leitura};
 use crate::heroi::Heroi;
 use crate::inimigo::Inimigo;
+use crate::vida::Vida;
 
 #[derive(Resource, Clone)]
 pub struct Teste {
@@ -68,9 +69,9 @@ fn janela(t: Res<Teste>, mut j: Single<&mut Window>, mut q: ResMut<crate::qualid
 
 #[allow(clippy::too_many_arguments)]
 /// Faz o papel do jogador: em que segundo aperta o quê.
-fn dirige(teste: Res<Teste>, mut r: ResMut<Relogio>, tempo: Res<Time<Real>>, mut c: ResMut<Comando>, heroi: Single<(&mut Transform, Option<&Animador>, &Heroi), Without<Inimigo>>, inimigos: Query<(&Transform, &Inimigo, Option<&Animador>)>, mut cam: Single<&mut CameraJogo>, carga: Res<crate::carga::Carga>, memoria: Res<crate::memoria::Memoria>, mapa: Res<crate::mapa::Mapa>) {
+fn dirige(teste: Res<Teste>, mut r: ResMut<Relogio>, tempo: Res<Time<Real>>, mut c: ResMut<Comando>, heroi: Single<(&mut Transform, Option<&Animador>, &Heroi, &Vida), Without<Inimigo>>, inimigos: Query<(&Transform, &Inimigo, Option<&Animador>, &Vida)>, mut cam: Single<&mut CameraJogo>, carga: Res<crate::carga::Carga>, memoria: Res<crate::memoria::Memoria>, mapa: Res<crate::mapa::Mapa>) {
     *c = Comando::default();
-    let (mut ht, anim, h) = heroi.into_inner();
+    let (mut ht, anim, h, hv) = heroi.into_inner();
     if !r.comecou {
         r.comecou = carga.pronto;
         return;
@@ -140,8 +141,8 @@ fn dirige(teste: Res<Teste>, mut r: ResMut<Relogio>, tempo: Res<Time<Real>>, mut
         _ => {}
     }
     if (t * 10.0) as u32 != (antes * 10.0) as u32 && std::env::var("DIARIO").is_ok() {
-        let i = inimigos.iter().map(|(p, i, a)| format!("[{:.1} {:.1} vida {:.0} {}]", p.translation.x, p.translation.z, i.vida, a.map_or("", |a| &a.atual))).collect::<Vec<_>>().join(" ");
-        println!("t={t:.2} heroi ({:.2} {:.2}) vida {:.0} {:?} {} | {i}", ht.translation.x, ht.translation.z, h.vida, h.estado, anim.map_or("", |a| &a.atual));
+        let i = inimigos.iter().map(|(p, _, a, v)| format!("[{:.1} {:.1} vida {:.0} {}]", p.translation.x, p.translation.z, v.atual, a.map_or("", |a| &a.atual))).collect::<Vec<_>>().join(" ");
+        println!("t={t:.2} heroi ({:.2} {:.2}) vida {:.0} {:?} {} | {i}", ht.translation.x, ht.translation.z, hv.atual, h.estado, anim.map_or("", |a| &a.atual));
     }
 }
 

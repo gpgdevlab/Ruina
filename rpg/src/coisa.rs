@@ -1,0 +1,185 @@
+//! Objetos soltos: têm peso, rolam, quebram, pegam fogo e guardam líquido. O que cada um é está em `assets/regras/coisas.json`.
+use avian3d::prelude::*;
+use bevy::gltf::GltfMesh;
+use bevy::prelude::*;
+use serde::Deserialize;
+
+use crate::comando::Fase;
+use crate::fisica::Camada;
+use crate::materia::{espirra, Chao, Materia, Mistura, Regras, N};
+use crate::mundo::{com_presentes, Presenca, Tudo};
+
+#[derive(Deserialize, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Tipo {
+    pub id: String,
+    pub nome: String,
+    pub material: String,
+    massa: f32,
+    area: f32,
+    cilindro: Option<[f32; 2]>,
+    caixa: Option<[f32; 3]>,
+    /// batida, em metros por segundo, que a faz em pedaços
+    quebra: Option<f32>,
+    pub conteudo: Option<(String, f32)>,
+    /// litros que se bebe de uma vez (0 = ninguém bebe isso)
+    #[serde(default)]
+    pub gole: f32,
+    /// grande demais para guardar
+    #[serde(default)]
+    pub fixo_no_mundo: bool,
+}
+
+#[derive(Resource, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Catalogo {
+    pub tipos: Vec<Tipo>,
+    no_templo: Vec<(String, f32, f32)>,
+}
+
+impl Catalogo {
+    pub fn carrega() -> Self {
+        serde_json::from_str(include_str!("../assets/regras/coisas.json")).expect("assets/regras/coisas.json")
+    }
+    pub fn acha(&self, id: &str) -> usize {
+        self.tipos.iter().position(|t| t.id == id).unwrap_or_else(|| panic!("não existe a coisa {id}"))
+    }
+    pub fn cheio(&self, r: &Regras, tipo: usize) -> Mistura {
+        self.tipos[tipo].conteudo.as_ref().map_or([0.0; N], |(s, q)| r.mistura(s, *q))
+    }
+}
+
+#[derive(Component)]
+pub struct Coisa {
+    pub tipo: usize,
+    pub conteudo: Mistura,
+    antes: Vec3,
+    /// recém-criada: ainda se acomodando, não quebra à toa
+    idade: f32,
+}
+
+/// Põe uma coisa no mundo.
+#[derive(Message, Clone)]
+pub struct Poe {
+    pub tipo: usize,
+    pub conteudo: Mistura,
+    pub onde: Vec3,
+    pub vel: Vec3,
+}
+
+/// Alguma coisa bateu com força aqui: lâmina, martelo, o que for.
+#[derive(Message, Clone, Copy)]
+pub struct Pancada {
+    pub onde: Vec3,
+    pub raio: f32,
+    pub impulso: Vec3,
+}
+
+/// Uma coisa se desfez.
+#[derive(Message, Clone)]
+pub struct Quebrou {
+    pub onde: Vec3,
+    pub tipo: usize,
+    pub por_fogo: bool,
+}
+
+#[derive(Resource)]
+struct Modelos(Handle<Gltf>);
+
+/// Espera o modelo carregar para ganhar corpo visível.
+#[derive(Component)]
+struct SemCorpo;
+
+pub fn plugin(app: &mut App) {
+    app.insert_resource(Catalogo::carrega())
+        .add_message::<Poe>()
+        .add_message::<Pancada>()
+        .add_message::<Quebrou>()
+        .add_systems(Startup, arruma)
+        .add_systems(Update, (nasce, veste, apanha, quebra).chain().in_set(Fase::Mostrar));
+}
+
+fn arruma(mut cmd: Commands, arquivos: Res<AssetServer>, cat: Res<Catalogo>, regras: Res<Regras>, mut poe: MessageWriter<Poe>) {
+    cmd.insert_resource(Modelos(arquivos.load("coisas.glb")));
+    let mut ja: Vec<Vec2> = vec![];
+    for (id, x, z) in &cat.no_templo {
+        let tipo = cat.acha(id);
+        // no mesmo lugar? empilha
+        let andar = ja.iter().filter(|p| p.distance(Vec2::new(*x, *z)) < 0.05).count() as f32;
+        ja.push(Vec2::new(*x, *z));
+        poe.write(Poe { tipo, conteudo: cat.cheio(&regras, tipo), onde: Vec3::new(*x, 0.2 + andar * 0.29, *z), vel: Vec3::ZERO });
+    }
+}
+
+fn nasce(mut cmd: Commands, mut pedidos: MessageReader<Poe>, cat: Res<Catalogo>, regras: Res<Regras>) {
+    for p in pedidos.read() {
+        let t = &cat.tipos[p.tipo];
+        let (forma, raio) = match (t.cilindro, t.caixa) {
+            (Some([r, h]), _) => (Collider::cylinder(r, h), r.max(h * 0.5)),
+            (_, Some([x, y, z])) => (Collider::cuboid(x, y, z), x.max(y).max(z) * 0.5),
+            _ => panic!("{} precisa de \"cilindro\" ou \"caixa\"", t.id),
+        };
+        let camada = if t.massa > 5.0 { Camada::Pesada } else { Camada::Coisa };
+        // o que foi arremessado já pode quebrar; o que nasceu parado ainda está se acomodando
+        let idade = if p.vel == Vec3::ZERO { 0.0 } else { 1.0 };
+        cmd.spawn((
+            Coisa { tipo: p.tipo, conteudo: p.conteudo, antes: p.vel, idade },
+            Materia::nova(regras.material(&t.material), t.massa.min(3.0), t.area),
+            Presenca { raio, meio: 0.0, no_chao: true },
+            Transform::from_translation(p.onde),
+            Visibility::default(),
+            (RigidBody::Dynamic, forma, Mass(t.massa + p.conteudo.iter().sum::<f32>()), CollisionLayers::new(camada, [Camada::Cenario, Camada::Corpo, Camada::Coisa, Camada::Pesada])),
+            (LinearVelocity(p.vel), AngularVelocity(Vec3::new(p.vel.z, 0.0, -p.vel.x) * 0.7), Friction::new(0.75), Restitution::new(0.08), LinearDamping(0.25), AngularDamping(1.6), TransformInterpolation),
+            SemCorpo,
+        ));
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn veste(mut cmd: Commands, arquivos: Res<AssetServer>, q: Query<(Entity, &Coisa), With<SemCorpo>>, modelos: Res<Modelos>, gltfs: Res<Assets<Gltf>>, nos: Res<Assets<bevy::gltf::GltfNode>>, malhas: Res<Assets<GltfMesh>>, cat: Res<Catalogo>) {
+    let Some(g) = gltfs.get(&modelos.0) else { return };
+    for (e, c) in &q {
+        let id = cat.tipos[c.tipo].id.as_str();
+        let Some(malha) = g.named_nodes.get(id).and_then(|n| nos.get(n)).and_then(|n| n.mesh.as_ref()).and_then(|m| malhas.get(m)) else { continue };
+        for p in &malha.primitives {
+            // o Bevy guarda, ao lado de cada material do arquivo, a versão pronta para desenhar com o nome "/std"
+            let Some(m) = p.material.as_ref().and_then(|m| m.path()) else { continue };
+            cmd.spawn((Mesh3d(p.mesh.clone()), MeshMaterial3d(arquivos.load::<StandardMaterial>(format!("{m}/std"))), ChildOf(e)));
+        }
+        cmd.entity(e).remove::<SemCorpo>();
+    }
+}
+
+fn apanha(mut golpes: MessageReader<Pancada>, mut q: Query<(&Transform, &mut LinearVelocity), With<Coisa>>) {
+    for g in golpes.read() {
+        for (t, mut v) in &mut q {
+            let d = t.translation - g.onde;
+            if d.length() < g.raio {
+                v.0 += g.impulso + d.normalize_or(Vec3::Y) * g.impulso.length() * 0.3;
+            }
+        }
+    }
+}
+
+/// Quem perdeu velocidade demais de uma vez levou uma batida. Não precisa saber em quê.
+fn quebra(mut cmd: Commands, tempo: Res<Time>, cat: Res<Catalogo>, mut chao: ResMut<Chao>, mut coisas: Query<(Entity, &mut Coisa, &LinearVelocity)>, mut mundo: Tudo, mut avisa: MessageWriter<Quebrou>) {
+    let mut cacos = vec![];
+    for (e, mut c, v) in &mut coisas {
+        c.idade += tempo.delta_secs();
+        let batida = (v.0 - c.antes).length();
+        c.antes = v.0;
+        let Ok((_, t, _, m, _)) = mundo.get(e) else { continue };
+        let queimou = m.resta <= 0.0;
+        let bateu = c.idade > 0.4 && cat.tipos[c.tipo].quebra.is_some_and(|q| batida > q || m.dano > 12.0);
+        if queimou || bateu || t.translation.y < -5.0 {
+            cacos.push((e, t.translation, c.conteudo));
+            avisa.write(Quebrou { onde: t.translation, tipo: c.tipo, por_fogo: queimou });
+            cmd.entity(e).despawn();
+        }
+    }
+    for (e, onde, conteudo) in cacos {
+        if conteudo.iter().sum::<f32>() > 0.0 {
+            com_presentes(&mut mundo, Some(e), |v, _| espirra(&mut chao, v, onde, 0.9, &conteudo));
+        }
+    }
+}

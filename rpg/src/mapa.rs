@@ -11,6 +11,10 @@ pub struct Mapa {
     pub obstaculos: Vec<[f32; 3]>,
     /// x, y, z, força
     pub luzes: Vec<[f32; 4]>,
+    /// x, altura de cima, z, largura, comprimento
+    pub bandeiras: Vec<[f32; 5]>,
+    /// x0, x1, z0, z1 da grade por cima do metal derretido
+    pub canal: [f32; 4],
 }
 
 impl Mapa {

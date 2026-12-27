@@ -3,10 +3,14 @@ use bevy::prelude::*;
 
 use crate::boneco::{Animador, Corpo};
 use crate::camera::{suave, CameraJogo};
+use crate::coisa::Pancada;
 use crate::comando::Fase;
+use crate::fisica::{Andador, Camada, Movimento};
 use crate::heroi::{AcaoHeroi, Heroi};
-use crate::mapa::Mapa;
+use crate::materia::{Materia, Regras};
+use crate::mundo::Presenca;
 use crate::rastro::Faiscas;
+use crate::vida::{Causa, Vida};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Estado {
@@ -37,16 +41,12 @@ const BATIDAS: [Batida; 2] = [
 
 #[derive(Component)]
 pub struct Inimigo {
-    pub vida: f32,
-    pub cheia: f32,
     pub raio: f32,
     estado: Estado,
     frente: Vec3,
     empurra: Vec3,
     casa: Vec3,
     conta: usize,
-    /// segundos desde o último golpe levado: a barra de vida só aparece nessa hora
-    pub ferido: f32,
 }
 
 impl Inimigo {
@@ -65,13 +65,10 @@ impl Inimigo {
     pub fn no_chao(&self) -> bool {
         matches!(self.estado, Estado::Bate { qual: 0, t, .. } if t >= BATIDAS[0].ativo.0 + 0.08)
     }
-    pub fn apanha(&mut self, dano: f32, dir: Vec3, forte: bool) {
-        self.vida -= dano;
-        self.ferido = 0.0;
+    pub fn apanha(&mut self, vida: &mut Vida, dano: f32, dir: Vec3, forte: bool) {
+        vida.tira(dano, Causa::Golpe);
         self.empurra = dir * if forte { 4.5 } else { 1.6 };
-        if self.vida <= 0.0 {
-            self.estado = Estado::Cai { t: 0.0 };
-        } else if forte || !matches!(self.estado, Estado::Bate { .. }) {
+        if forte || !matches!(self.estado, Estado::Bate { .. }) {
             // golpe fraco não interrompe a martelada: dá motivo para esquivar
             self.estado = Estado::Treme { t: 0.0 };
         }
@@ -79,31 +76,39 @@ impl Inimigo {
 }
 
 pub fn plugin(app: &mut App) {
-    app.add_systems(Startup, nasce).add_systems(Update, (pensa, anima).chain().in_set(Fase::Agir).after(AcaoHeroi));
+    app.add_systems(Startup, nasce).add_systems(Update, (pensa, anima).chain().in_set(Fase::Agir).after(AcaoHeroi).before(Movimento));
 }
 
-fn nasce(mut cmd: Commands) {
+fn nasce(mut cmd: Commands, regras: Res<Regras>) {
     for p in [Vec3::new(1.4, 0.0, -3.0), Vec3::new(-1.6, 0.0, -14.5)] {
         cmd.spawn((
-            Inimigo { vida: 130.0, cheia: 130.0, raio: 0.6, estado: Estado::Espera, frente: Vec3::Z, empurra: Vec3::ZERO, casa: p, conta: 0, ferido: 99.0 },
+            Inimigo { raio: 0.6, estado: Estado::Espera, frente: Vec3::Z, empurra: Vec3::ZERO, casa: p, conta: 0 },
             Corpo { arquivo: "idolo.glb", escala: 1.28 },
             Transform::from_translation(p),
             Visibility::default(),
+            (Vida::nova(130.0), Materia::idolo(&regras), Presenca { raio: 0.6, meio: 1.1, no_chao: true }, Andador::novo(0.6, 2.4, Camada::Corpo)),
         ));
     }
 }
 
-fn pensa(tempo: Res<Time>, mut faiscas: MessageWriter<Faiscas>, mapa: Res<Mapa>, mut cam: Single<&mut CameraJogo>, heroi: Single<(&mut Heroi, &Transform), Without<Inimigo>>, mut q: Query<(&mut Inimigo, &mut Transform)>) {
+type Corpos<'a> = (&'a mut Inimigo, &'a mut Transform, &'a mut Andador, &'a mut Vida, &'a mut Materia);
+
+#[allow(clippy::too_many_arguments)]
+fn pensa(tempo: Res<Time>, regras: Res<Regras>, mut faiscas: MessageWriter<Faiscas>, mut pancadas: MessageWriter<Pancada>, mut cam: Single<&mut CameraJogo>, heroi: Single<(&mut Heroi, &Transform, &mut Vida), Without<Inimigo>>, mut q: Query<Corpos>) {
     let dt = tempo.delta_secs();
-    let (mut h, ht) = heroi.into_inner();
-    for (mut i, mut t) in &mut q {
-        i.ferido += dt;
+    let (mut h, ht, mut hv) = heroi.into_inner();
+    for (mut i, mut t, mut a, mut v, mut corpo) in &mut q {
+        // não importa se foi lâmina, fogo ou água fria: sem vida, cai
+        if !v.viva() && i.vivo() {
+            i.estado = Estado::Cai { t: 0.0 };
+            a.fantasma = true;
+        }
         let d = (ht.translation - t.translation).with_y(0.0);
         let dist = d.length();
         let dir = d.normalize_or(i.frente);
         let mut anda = Vec3::ZERO;
         let mut mira = 0.0;
-        let vivo = h.vida > 0.0;
+        let vivo = hv.viva();
         match i.estado {
             Estado::Espera => {
                 if dist < 9.0 && vivo {
@@ -138,13 +143,14 @@ fn pensa(tempo: Res<Time>, mut faiscas: MessageWriter<Faiscas>, mapa: Res<Mapa>,
                     if h.invulneravel() {
                         h.por_um_triz(t.translation);
                     } else {
-                        h.apanha(b.dano, dir);
+                        h.apanha(&mut hv, b.dano, dir);
                         cam.tremor = 0.9;
                     }
                 }
                 if qual == 0 && tb - dt < b.ativo.0 + 0.08 && tb >= b.ativo.0 + 0.08 {
                     cam.tremor = cam.tremor.max(0.6);
                     faiscas.write(Faiscas { onde: t.translation + i.frente * 1.9 + Vec3::Y * 0.1, dir: Vec3::Y * 0.9, quantas: 34, forca: 6.0 });
+                    pancadas.write(Pancada { onde: t.translation + i.frente * 1.9 + Vec3::Y * 0.2, raio: 1.7, impulso: i.frente * 5.0 + Vec3::Y * 4.0 });
                 }
                 i.estado = if tb > b.fim { Estado::Descansa { t: 0.0 } } else { Estado::Bate { qual, t: tb, valeu } };
             }
@@ -157,7 +163,9 @@ fn pensa(tempo: Res<Time>, mut faiscas: MessageWriter<Faiscas>, mapa: Res<Mapa>,
                 i.estado = Estado::Cai { t: tc + dt };
                 // cena de teste: ele se remonta, mas só depois de dar tempo de explorar o templo com calma
                 if tc > 45.0 && dist > 7.0 {
-                    i.vida = i.cheia;
+                    *v = Vida::nova(v.cheia);
+                    *corpo = Materia::idolo(&regras);
+                    a.fantasma = false;
                     i.estado = Estado::Espera;
                     t.translation = i.casa;
                 }
@@ -167,7 +175,7 @@ fn pensa(tempo: Res<Time>, mut faiscas: MessageWriter<Faiscas>, mapa: Res<Mapa>,
             i.frente = i.frente.lerp(dir, suave(mira, dt)).normalize_or(dir);
         }
         i.empurra *= 1.0 - suave(7.0, dt);
-        t.translation = mapa.resolve(t.translation + (anda + i.empurra) * dt, i.raio);
+        a.quer = anda + i.empurra;
         t.rotation = Quat::from_rotation_y(i.frente.x.atan2(i.frente.z));
     }
 }
