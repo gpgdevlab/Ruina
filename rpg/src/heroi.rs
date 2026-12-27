@@ -1,0 +1,298 @@
+//! O protagonista: andar, correr, combo de três golpes, golpe pesado, esquiva, apanhar e cair.
+//!
+//! É uma máquina de estados: em cada momento ele está em UM `Estado`, e só esse estado decide o que pode acontecer.
+//! Isso evita o clássico bug de "atacou enquanto rolava enquanto apanhava".
+use bevy::prelude::*;
+
+use crate::boneco::{Animador, Corpo};
+use crate::caminho::{Dobra, Ritmo};
+use crate::camera::{suave, CameraJogo};
+use crate::comando::{Comando, Fase};
+use crate::inimigo::Inimigo;
+use crate::mapa::Mapa;
+
+/// Tudo que define um golpe. Mexer no "peso" da luta é mexer aqui. Tempos em segundos, já contando a velocidade.
+pub struct Golpe {
+    pub anim: &'static str,
+    pub vel: f32,
+    /// janela em que a lâmina machuca
+    pub ativo: (f32, f32),
+    /// a partir daqui dá para emendar o próximo golpe ou esquivar
+    pub solta: f32,
+    pub fim: f32,
+    pub avanco: f32,
+    pub alcance: f32,
+    pub dano: f32,
+    pub tremor: f32,
+}
+
+pub const COMBO: [Golpe; 3] = [
+    Golpe { anim: "golpe1", vel: 0.95, ativo: (0.12, 0.30), solta: 0.30, fim: 0.62, avanco: 0.9, alcance: 2.3, dano: 9.0, tremor: 0.35 },
+    Golpe { anim: "golpe2", vel: 1.0, ativo: (0.12, 0.34), solta: 0.36, fim: 0.70, avanco: 0.9, alcance: 2.3, dano: 11.0, tremor: 0.40 },
+    Golpe { anim: "golpe3", vel: 1.25, ativo: (0.42, 0.72), solta: 0.92, fim: 1.25, avanco: 1.8, alcance: 2.6, dano: 20.0, tremor: 0.70 },
+];
+pub const PESADO: Golpe = Golpe { anim: "pesado", vel: 1.2, ativo: (0.62, 0.86), solta: 1.10, fim: 1.45, avanco: 1.5, alcance: 2.7, dano: 30.0, tremor: 0.9 };
+
+const PASSO: f32 = 2.0;
+const TROTE: f32 = 5.2;
+const CORRIDA: f32 = 7.6;
+const ESQUIVA: f32 = 0.78;
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Estado {
+    Livre,
+    /// índice no combo (3 = pesado)
+    Golpe { n: usize, t: f32 },
+    Esquiva { t: f32, dir: Vec3 },
+    Apanha { t: f32 },
+    Caido { t: f32 },
+}
+
+#[derive(Component)]
+pub struct Heroi {
+    pub vida: f32,
+    pub estado: Estado,
+    vel: Vec3,
+    frente: Vec3,
+    fila: Option<usize>,
+    acertou: Vec<Entity>,
+    /// um inimigo teria acertado durante a esquiva: o Caminho dobra em volta dele
+    pub quase: Option<Vec3>,
+    dobrou: bool,
+}
+
+/// Os inimigos agem depois do herói, no mesmo quadro.
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct AcaoHeroi;
+
+pub const VIDA: f32 = 100.0;
+
+impl Heroi {
+    pub fn invulneravel(&self) -> bool {
+        matches!(self.estado, Estado::Caido { .. }) || matches!(self.estado, Estado::Esquiva { t, .. } if t < 0.52)
+    }
+    pub fn apanha(&mut self, dano: f32, de: Vec3) {
+        self.vida -= dano;
+        self.vel = de * 3.5;
+        self.estado = if self.vida <= 0.0 { Estado::Caido { t: 0.0 } } else { Estado::Apanha { t: 0.0 } };
+        self.fila = None;
+    }
+}
+
+pub fn golpe(n: usize) -> &'static Golpe {
+    static P: Golpe = PESADO;
+    static C: [Golpe; 3] = COMBO;
+    C.get(n).unwrap_or(&P)
+}
+
+pub fn plugin(app: &mut App) {
+    app.add_systems(Startup, nasce).add_systems(Update, (age, corta, anima).chain().in_set(Fase::Agir).in_set(AcaoHeroi));
+}
+
+fn nasce(mut cmd: Commands, mapa: Res<Mapa>) {
+    cmd.spawn((
+        Heroi { vida: VIDA, estado: Estado::Livre, vel: Vec3::ZERO, frente: Vec3::NEG_Z, fila: None, acertou: vec![], quase: None, dobrou: false },
+        Corpo { arquivo: "heroi.glb", escala: 1.0 },
+        Transform::from_xyz(0.0, 0.0, mapa.z1 - 3.0),
+        Visibility::default(),
+    ));
+}
+
+fn vira(atual: Vec3, quer: Vec3, k: f32) -> Vec3 {
+    let a = atual.x.atan2(atual.z);
+    let b = quer.x.atan2(quer.z);
+    let d = (b - a + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU) - std::f32::consts::PI;
+    let r = a + d * k;
+    Vec3::new(r.sin(), 0.0, r.cos())
+}
+
+#[allow(clippy::too_many_arguments)]
+fn age(
+    comando: Res<Comando>,
+    tempo: Res<Time>,
+    mapa: Res<Mapa>,
+    mut ritmo: ResMut<Ritmo>,
+    mut dobras: MessageWriter<Dobra>,
+    cam: Single<&CameraJogo>,
+    q: Single<(&mut Heroi, &mut Transform), Without<Inimigo>>,
+    inimigos: Query<(&Transform, &Inimigo)>,
+) {
+    let (mut h, mut t) = q.into_inner();
+    let dt = tempo.delta_secs();
+    let giro = Quat::from_rotation_y(cam.giro);
+    let quer = giro * Vec3::new(comando.mover.x, 0.0, -comando.mover.y);
+    // mira macia: golpe sem direção procura o inimigo mais perto
+    let perto = inimigos
+        .iter()
+        .filter(|(_, i)| i.vivo())
+        .map(|(x, _)| x.translation - t.translation)
+        .filter(|d| d.length() < 4.2)
+        .min_by(|a, b| a.length().total_cmp(&b.length()));
+
+    let pedido = if comando.pesado { Some(3) } else if comando.golpe { Some(0) } else { None };
+    match h.estado {
+        Estado::Livre => {
+            let teto = if comando.correr { CORRIDA } else if comando.mover.length() < 0.55 { PASSO } else { TROTE };
+            let alvo = quer.normalize_or_zero() * teto * (comando.mover.length() > 0.05) as i32 as f32;
+            // arranca rápido e freia mais rápido ainda: resposta imediata sem parecer patins
+            let k = if alvo == Vec3::ZERO { 14.0 } else { 9.0 };
+            h.vel = h.vel.lerp(alvo, suave(k, dt));
+            if quer != Vec3::ZERO {
+                h.frente = vira(h.frente, quer, suave(12.0, dt));
+            }
+            if comando.esquiva {
+                comeca_esquiva(&mut h, quer);
+            } else if let Some(n) = pedido {
+                comeca_golpe(&mut h, n, quer, perto);
+            }
+        }
+        Estado::Golpe { n, t: tg } => {
+            let g = golpe(n);
+            let tg = tg + dt;
+            // o avanço cresce e some junto com o golpe; para em cima do inimigo em vez de atravessar
+            let k = (tg / g.ativo.1).clamp(0.0, 1.0);
+            let encostado = perto.is_some_and(|d| d.length() < 1.45);
+            let v = if tg < g.ativo.1 && !encostado { g.avanco / g.ativo.1 * (k * std::f32::consts::PI).sin() * 1.57 } else { 0.0 };
+            h.vel = h.frente * v;
+            if let Some(d) = perto {
+                if tg < g.ativo.0 {
+                    h.frente = vira(h.frente, d.with_y(0.0).normalize_or(h.frente), suave(14.0, dt));
+                }
+            }
+            if let Some(p) = pedido {
+                h.fila = Some(if p == 3 { 3 } else { (n + 1) % 3 });
+            }
+            h.estado = Estado::Golpe { n, t: tg };
+            if tg >= g.solta {
+                if comando.esquiva {
+                    comeca_esquiva(&mut h, quer);
+                } else if let Some(p) = h.fila.take() {
+                    comeca_golpe(&mut h, p, quer, perto);
+                } else if tg >= g.fim || quer != Vec3::ZERO && tg > g.solta + 0.06 {
+                    h.estado = Estado::Livre;
+                }
+            } else if comando.esquiva && tg < g.ativo.0 {
+                comeca_esquiva(&mut h, quer);
+            }
+        }
+        Estado::Esquiva { t: te, dir } => {
+            let te = te + dt;
+            let k = (te / ESQUIVA).clamp(0.0, 1.0);
+            h.vel = dir * 8.2 * (1.0 - k).powf(0.8);
+            h.estado = if te >= ESQUIVA { Estado::Livre } else { Estado::Esquiva { t: te, dir } };
+            if let Some(p) = pedido {
+                h.fila = Some(p);
+            }
+            if let (Some(ini), false) = (h.quase.take(), h.dobrou) {
+                // ele devia ter levado o golpe. O Caminho dobra e ele aparece do outro lado, sem perceber nada
+                let atraves = (ini - t.translation).with_y(0.0).normalize_or(dir);
+                let de = t.translation;
+                let para = mapa.resolve(ini + atraves * 2.1, 0.35);
+                t.translation = para;
+                h.frente = (ini - para).with_y(0.0).normalize_or(-atraves);
+                h.vel = Vec3::ZERO;
+                h.dobrou = true;
+                h.estado = Estado::Livre;
+                ritmo.lento = 0.55;
+                dobras.write(Dobra { de, para });
+                if let Some(p) = h.fila.take() {
+                    comeca_golpe(&mut h, p, Vec3::ZERO, Some(ini - para));
+                }
+            }
+        }
+        Estado::Apanha { t: ta } => {
+            h.vel *= 1.0 - suave(8.0, dt);
+            h.estado = if ta + dt > 0.42 { Estado::Livre } else { Estado::Apanha { t: ta + dt } };
+        }
+        Estado::Caido { t: tc } => {
+            h.vel *= 1.0 - suave(6.0, dt);
+            if tc + dt > 4.2 {
+                h.vida = VIDA;
+                h.estado = Estado::Livre;
+                t.translation = Vec3::new(0.0, 0.0, mapa.z1 - 3.0);
+            } else {
+                h.estado = Estado::Caido { t: tc + dt };
+            }
+        }
+    }
+    let mut p = t.translation + h.vel * dt;
+    for (x, i) in &inimigos {
+        let d = (p - x.translation).with_y(0.0);
+        if i.vivo() && d.length() < i.raio + 0.35 {
+            p = x.translation + d.normalize_or(Vec3::Z) * (i.raio + 0.35);
+        }
+    }
+    t.translation = mapa.resolve(p, 0.35);
+    t.rotation = Quat::from_rotation_y(h.frente.x.atan2(h.frente.z));
+}
+
+fn comeca_esquiva(h: &mut Heroi, quer: Vec3) {
+    let dir = quer.try_normalize().unwrap_or(h.frente);
+    h.frente = dir;
+    h.dobrou = false;
+    h.quase = None;
+    h.fila = None;
+    h.estado = Estado::Esquiva { t: 0.0, dir };
+}
+
+fn comeca_golpe(h: &mut Heroi, n: usize, quer: Vec3, perto: Option<Vec3>) {
+    if let Some(d) = perto.or(quer.try_normalize()) {
+        h.frente = vira(h.frente, d.with_y(0.0).normalize_or(h.frente), 0.7);
+    }
+    h.acertou.clear();
+    h.fila = None;
+    h.estado = Estado::Golpe { n, t: 0.0 };
+}
+
+/// A lâmina encosta em alguém?
+fn corta(mut ritmo: ResMut<Ritmo>, mut cam: Single<&mut CameraJogo>, q: Single<(&mut Heroi, &Transform)>, mut inimigos: Query<(Entity, &Transform, &mut Inimigo)>) {
+    let (mut h, t) = q.into_inner();
+    let Estado::Golpe { n, t: tg } = h.estado else { return };
+    let g = golpe(n);
+    if tg < g.ativo.0 || tg > g.ativo.1 {
+        return;
+    }
+    let frente = h.frente;
+    for (e, x, mut i) in &mut inimigos {
+        let d = (x.translation - t.translation).with_y(0.0);
+        if i.vivo() && !h.acertou.contains(&e) && d.length() < g.alcance + i.raio && d.normalize_or(frente).dot(frente) > 0.25 {
+            h.acertou.push(e);
+            i.apanha(g.dano, d.normalize_or(frente), n >= 2);
+            ritmo.trava = 0.05 + 0.05 * g.tremor;
+            cam.tremor = cam.tremor.max(g.tremor);
+        }
+    }
+}
+
+fn anima(q: Single<(&Heroi, &mut Animador)>, mut players: Query<(&mut AnimationPlayer, &mut AnimationTransitions)>, mut antes: Local<Option<Estado>>) {
+    let (h, mut a) = q.into_inner();
+    // cada golpe ou esquiva novo reinicia o movimento, mesmo que seja o mesmo de antes
+    let novo = match (*antes, h.estado) {
+        (Some(Estado::Golpe { n: x, t: ta }), Estado::Golpe { n: y, t: tb }) => x != y || tb < ta,
+        (Some(Estado::Esquiva { t: ta, .. }), Estado::Esquiva { t: tb, .. }) => tb < ta,
+        (Some(Estado::Apanha { t: ta }), Estado::Apanha { t: tb }) => tb < ta,
+        (Some(x), y) => std::mem::discriminant(&x) != std::mem::discriminant(&y),
+        (None, _) => true,
+    };
+    *antes = Some(h.estado);
+    match h.estado {
+        Estado::Livre => {
+            let v = h.vel.length();
+            let (nome, vel) = match v {
+                v if v < 0.25 => ("parado", 1.0),
+                v if v < 3.0 => ("andar", (v / 1.35).clamp(0.6, 1.8)),
+                v if v < 6.4 => ("correr", (v / 4.6).clamp(0.7, 1.4)),
+                _ => ("disparar", (v / 6.6).clamp(0.8, 1.4)),
+            };
+            a.toca(&mut players, nome, 0.16, vel, true);
+        }
+        Estado::Golpe { n, .. } if novo => a.toca(&mut players, golpe(n).anim, 0.07, golpe(n).vel, false),
+        Estado::Esquiva { .. } if novo => {
+            let v = a.duracao("rolar") / (ESQUIVA + 0.12);
+            a.toca(&mut players, "rolar", 0.06, v, false);
+        }
+        Estado::Apanha { .. } if novo => a.toca(&mut players, "apanha", 0.04, 1.0, false),
+        Estado::Caido { .. } if novo => a.toca(&mut players, "morre", 0.10, 1.4, false),
+        _ => {}
+    }
+}

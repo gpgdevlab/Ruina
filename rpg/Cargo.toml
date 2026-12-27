@@ -1,0 +1,24 @@
+[package]
+name = "ruina-rpg"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+
+[dependencies]
+bevy = { version = "0.20", features = ["jpeg"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# As dependências já otimizadas até em teste: sem isso o jogo engasga. O nosso código fica leve de compilar.
+[profile.dev]
+opt-level = 1
+debug = 0
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = true
