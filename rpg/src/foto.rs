@@ -478,7 +478,7 @@ fn dirige_base(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c
         }
         "tatico" => {
             if comeco {
-                lugar(-2.6, -4.6, Vec3::NEG_Z, 0.1);
+                lugar(-4.1, -5.2, Vec3::NEG_Z, 0.1);
                 h.impeto.0 = 2.0;
                 leva(&["garrafa"]);
             }

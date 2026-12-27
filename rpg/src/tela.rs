@@ -103,9 +103,10 @@ fn cria(mut cmd: Commands, arquivos: Res<AssetServer>, teste: Option<Res<crate::
     cmd.spawn((Text::default(), letra(&arquivos, 20.0), TextColor(TINTA.with_alpha(0.9)), TextShadow::default(), Node { position_type: PositionType::Absolute, left: px(36), bottom: px(58), ..default() }, NomeArma));
     for i in 0..CAIXAS {
         cmd.spawn((Node { position_type: PositionType::Absolute, width: px(130), flex_direction: FlexDirection::Column, align_items: AlignItems::Center, justify_content: JustifyContent::FlexEnd, row_gap: px(2), height: px(40), ..default() }, GlobalZIndex(-1), Visibility::Hidden, Caixa(i))).with_children(|c| {
-            c.spawn((Text::default(), letra(&arquivos, 18.0), TextColor(TINTA), TextShadow::default(), Dentro::Nome(i)));
+            // o texto cresce para os lados e para cima; sem isto ele espremia as barras até sumirem
+            c.spawn((Text::default(), letra(&arquivos, 18.0), TextColor(TINTA), TextShadow::default(), TextLayout { justify: Justify::Center, linebreak: LineBreak::NoWrap, ..default() }, Node { flex_shrink: 0.0, ..default() }, Dentro::Nome(i)));
             for (alto, cor, qual) in [(6, Color::srgb(0.95, 0.42, 0.14), Dentro::Vida(i)), (4, OURO, Dentro::Postura(i))] {
-                c.spawn((Node { width: percent(100), height: px(alto), ..default() }, BackgroundColor(Color::srgba(0.02, 0.02, 0.04, 0.6)))).with_child((Node { width: percent(100), height: percent(100), ..default() }, BackgroundColor(cor), qual));
+                c.spawn((Node { width: percent(100), height: px(alto), flex_shrink: 0.0, ..default() }, BackgroundColor(Color::srgba(0.02, 0.02, 0.04, 0.6)))).with_child((Node { width: percent(100), height: percent(100), ..default() }, BackgroundColor(cor), qual));
             }
         });
     }
