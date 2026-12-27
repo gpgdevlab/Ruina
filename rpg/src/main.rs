@@ -15,6 +15,7 @@ mod heroi;
 mod inimigo;
 mod lenco;
 mod mapa;
+mod memoria;
 mod qualidade;
 mod rastro;
 mod som;
@@ -61,6 +62,7 @@ fn main() {
         qualidade::plugin,
         rastro::plugin,
         som::plugin,
+        memoria::plugin,
     ));
     if let Some(t) = teste {
         app.add_plugins(t);

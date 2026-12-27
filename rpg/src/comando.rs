@@ -13,6 +13,8 @@ pub struct Comando {
     pub pesado: bool,
     pub esquiva: bool,
     pub trava: bool,
+    /// olhar de perto alguma coisa do cenário
+    pub olha: bool,
 }
 
 /// Quem roda antes de quem: primeiro ler o que o jogador quer, depois agir.
@@ -67,6 +69,7 @@ fn le(
         pesado: vale && botoes.just_pressed(MouseButton::Right) || teclas.just_pressed(KeyCode::KeyK),
         esquiva: teclas.just_pressed(KeyCode::Space),
         trava: teclas.any_just_pressed([KeyCode::KeyQ, KeyCode::Tab]),
+        olha: teclas.just_pressed(KeyCode::KeyE),
     };
     for g in &controles {
         // zona morta: analógico parado nunca marca zero exato
@@ -77,6 +80,7 @@ fn le(
         n.golpe |= g.just_pressed(GamepadButton::West);
         n.pesado |= g.just_pressed(GamepadButton::North);
         n.esquiva |= g.just_pressed(GamepadButton::East);
+        n.olha |= g.just_pressed(GamepadButton::South);
         n.trava |= g.just_pressed(GamepadButton::RightThumb);
     }
     n.mover = n.mover.clamp_length_max(1.0);

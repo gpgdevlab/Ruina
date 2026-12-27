@@ -16,6 +16,7 @@ os fiéis construíram.
 | Golpe pesado | clique direito ou K | Y / triângulo |
 | Esquiva | Espaço | B / círculo |
 | Travar a mira | Q ou Tab | R3 |
+| Olhar de perto | E | A / xis |
 | Qualidade (alta, média, baixa) | G | |
 | Esconder a ajuda | H | |
 
@@ -41,6 +42,7 @@ Os modelos estão no Git LFS: rode `git lfs pull` depois de clonar.
 | `src/heroi.rs` | o protagonista. A tabela `COMBO` no topo define o peso de cada golpe |
 | `src/inimigo.rs` | o ídolo. A tabela `BATIDAS` define os golpes dele |
 | `src/caminho.rs` | o Caminho: o que acontece quando ele escapa por um triz |
+| `src/memoria.rs` | o preço do Caminho e as frases do protagonista |
 | `src/camera.rs`, `src/cena.rs`, `src/qualidade.rs` | câmera, luz e níveis de qualidade |
 | `src/boneco.rs`, `src/lenco.rs`, `src/rastro.rs` | animação, pano, rastro da lâmina e faíscas |
 | `src/comando.rs` | teclado, mouse e controle |
@@ -56,12 +58,14 @@ cargo run -- --roteiro caminho --fotos 1.1,1.3 --saida capturas/caminho
 DIARIO=1 cargo run -- --sem-tela --roteiro joga --fotos 40
 ```
 
-Roteiros: `corre`, `golpes`, `pesado`, `rola`, `luta`, `caminho`, `apanha`, `joga`; e, só para fotos, `retrato`, `corpo`, `nave`, `altar`, `idolo`.
+Roteiros: `corre`, `golpes`, `pesado`, `rola`, `luta`, `caminho`, `apanha`, `joga`, `memoria`; e, só para fotos, `retrato`, `corpo`, `nave`, `altar`, `idolo`.
 
 ## Regras da história que o código respeita
 
 - Os Ecos não aparecem. O que existe são as imagens que cada povo inventou para eles. O ídolo **não** é VULKAR.
 - O protagonista usa o Caminho (o domínio de ORYND, sinal dos três arcos) sem saber. Nada na tela explica nem dá nome a isso.
+- O preço do Caminho é memória: cada uso gasta uma lembrança dele. Ele não percebe, então nenhuma frase gasta pode dizer "esqueci" (há um teste para isso).
+- Pagar com lembrança já existe em Karvan (a tinta da Tilde do Letreiro). Quem ensinou aquela tinta é ponta solta do `docs/UNIVERSO.md`: este jogo não responde.
 
 ## Como os modelos são feitos
 

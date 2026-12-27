@@ -1,9 +1,10 @@
-//! O que aparece por cima do jogo: vida do herói, vida do inimigo ferido e a ajuda de controles.
+//! O que aparece por cima do jogo: vida do herói, vida do inimigo ferido, o que ele diz e a ajuda de controles.
 use bevy::prelude::*;
 
 use crate::camera::CameraJogo;
 use crate::heroi::{Heroi, VIDA};
 use crate::inimigo::Inimigo;
+use crate::memoria::{Fala, Memoria};
 
 #[derive(Component)]
 struct BarraHeroi;
@@ -13,11 +14,13 @@ struct BarraInimigo;
 struct CheiaInimigo;
 #[derive(Component)]
 struct Ajuda;
+#[derive(Component)]
+struct Legenda;
 
 const TINTA: Color = Color::srgb(0.96, 0.90, 0.80);
 
 pub fn plugin(app: &mut App) {
-    app.add_systems(Startup, cria).add_systems(Update, (atualiza, ajuda));
+    app.add_systems(Startup, cria).add_systems(Update, (atualiza, ajuda, legenda));
 }
 
 /// A fonte padrão do Bevy não tem acento, então o jogo usa a própria.
@@ -39,8 +42,17 @@ fn cria(mut cmd: Commands, arquivos: Res<AssetServer>, teste: Option<Res<crate::
         CheiaInimigo,
     ))
     .with_child((Node { width: percent(100), height: percent(100), ..default() }, BackgroundColor(Color::srgb(0.95, 0.42, 0.14)), BarraInimigo));
+    cmd.spawn(Node { position_type: PositionType::Absolute, width: percent(100), bottom: px(74), justify_content: JustifyContent::Center, ..default() }).with_child((
+        Text::default(),
+        letra(&arquivos, 27.0),
+        TextColor(TINTA),
+        TextShadow::default(),
+        TextLayout { justify: Justify::Center, ..default() },
+        Node { max_width: px(780), ..default() },
+        Legenda,
+    ));
     cmd.spawn((
-        Text::new("WASD anda · Shift corre · Mouse olha\nClique golpeia · Botão direito, golpe pesado\nEspaço esquiva · Q trava a mira\nG qualidade · H esconde esta ajuda"),
+        Text::new("WASD anda · Shift corre · Mouse olha\nClique golpeia · Botão direito, golpe pesado\nEspaço esquiva · Q trava a mira · E olha de perto\nG qualidade · H esconde esta ajuda"),
         letra(&arquivos, 19.0),
         TextColor(TINTA.with_alpha(0.75)),
         TextLayout { justify: Justify::Right, ..default() },
@@ -48,6 +60,24 @@ fn cria(mut cmd: Commands, arquivos: Res<AssetServer>, teste: Option<Res<crate::
         if teste.is_some() { Visibility::Hidden } else { Visibility::Visible },
         Ajuda,
     ));
+}
+
+/// A fala do herói e, quando ele está calado, o convite para olhar o que está perto.
+fn legenda(fala: Res<Fala>, memoria: Res<Memoria>, controles: Query<&Gamepad>, l: Single<(&mut Text, &mut TextColor), With<Legenda>>) {
+    let (mut texto, mut cor) = l.into_inner();
+    let (frase, alfa) = if fala.resta > 0.0 {
+        (fala.texto.to_string(), (fala.resta * 3.0).min(1.0))
+    } else if let Some(i) = fala.perto {
+        let tecla = if controles.is_empty() { "E" } else { "A" };
+        (format!("{tecla} · olhar {}", memoria.0[i].nome), 0.6)
+    } else {
+        (String::new(), 0.0)
+    };
+    // só mexe quando muda: trocar o texto faz o Bevy refazer o desenho das letras
+    if texto.0 != frase {
+        texto.0 = frase;
+    }
+    cor.set_if_neq(TextColor(TINTA.with_alpha(alfa)));
 }
 
 fn atualiza(

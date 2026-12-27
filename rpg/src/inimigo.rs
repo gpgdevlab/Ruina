@@ -53,6 +53,10 @@ impl Inimigo {
     pub fn vivo(&self) -> bool {
         !matches!(self.estado, Estado::Cai { .. })
     }
+    /// Está atrás do jogador?
+    pub fn cacando(&self) -> bool {
+        !matches!(self.estado, Estado::Espera | Estado::Cai { .. })
+    }
     /// O golpe acerta daqui a menos de `antes` segundos? (usado no modo de teste)
     pub fn vai_bater(&self, antes: f32) -> bool {
         matches!(self.estado, Estado::Bate { qual, t, valeu: false } if t > BATIDAS[qual].ativo.0 - antes && t < BATIDAS[qual].ativo.1)
@@ -151,8 +155,8 @@ fn pensa(tempo: Res<Time>, mut faiscas: MessageWriter<Faiscas>, mapa: Res<Mapa>,
             Estado::Treme { t: tt } => i.estado = if tt + dt > 0.45 { Estado::Persegue } else { Estado::Treme { t: tt + dt } },
             Estado::Cai { t: tc } => {
                 i.estado = Estado::Cai { t: tc + dt };
-                // cena de teste: ele se remonta depois de um tempo
-                if tc > 9.0 && dist > 5.0 {
+                // cena de teste: ele se remonta, mas só depois de dar tempo de explorar o templo com calma
+                if tc > 45.0 && dist > 7.0 {
                     i.vida = i.cheia;
                     i.estado = Estado::Espera;
                     t.translation = i.casa;

@@ -30,6 +30,8 @@ pub struct Teste {
 struct Relogio {
     t: f32,
     comecou: bool,
+    /// quando o último ídolo caiu
+    calma: Option<f32>,
     fim: u32,
 }
 
@@ -51,6 +53,7 @@ impl Plugin for Teste {
             .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f32(self.passo)))
             .add_systems(Startup, janela)
             .add_systems(Update, dirige.in_set(Fase::Ler).after(Leitura))
+            .add_systems(Update, anota.after(Fase::Mostrar))
             .add_systems(Update, enquadra.after(Fase::Mostrar))
             .add_systems(Last, fotografa);
     }
@@ -65,7 +68,7 @@ fn janela(t: Res<Teste>, mut j: Single<&mut Window>, mut q: ResMut<crate::qualid
 
 #[allow(clippy::too_many_arguments)]
 /// Faz o papel do jogador: em que segundo aperta o quê.
-fn dirige(teste: Res<Teste>, mut r: ResMut<Relogio>, tempo: Res<Time<Real>>, mut c: ResMut<Comando>, heroi: Single<(&mut Transform, Option<&Animador>, &Heroi), Without<Inimigo>>, inimigos: Query<(&Transform, &Inimigo, Option<&Animador>)>, mut cam: Single<&mut CameraJogo>, carga: Res<crate::carga::Carga>) {
+fn dirige(teste: Res<Teste>, mut r: ResMut<Relogio>, tempo: Res<Time<Real>>, mut c: ResMut<Comando>, heroi: Single<(&mut Transform, Option<&Animador>, &Heroi), Without<Inimigo>>, inimigos: Query<(&Transform, &Inimigo, Option<&Animador>)>, mut cam: Single<&mut CameraJogo>, carga: Res<crate::carga::Carga>, memoria: Res<crate::memoria::Memoria>, mapa: Res<crate::mapa::Mapa>) {
     *c = Comando::default();
     let (mut ht, anim, h) = heroi.into_inner();
     if !r.comecou {
@@ -74,8 +77,32 @@ fn dirige(teste: Res<Teste>, mut r: ResMut<Relogio>, tempo: Res<Time<Real>>, mut
     }
     let antes = r.t;
     r.t += tempo.delta_secs();
-    let (t, em) = (r.t, |x: f32| antes < x && r.t >= x);
-    match teste.roteiro.as_str() {
+    let t = r.t;
+    let em = |x: f32| antes < x && t >= x;
+    // "memoria": olha as duas coisas da entrada, vence os ídolos (usando o Caminho) e volta para olhar tudo de novo
+    let mut roteiro = teste.roteiro.as_str();
+    if roteiro == "memoria" {
+        let venceu = inimigos.iter().all(|i| !i.1.vivo());
+        if venceu && r.calma.is_none() {
+            // espera o último golpe terminar
+            r.calma = Some(t + 1.5);
+        }
+        let olhando = if t < 1.0 { Some((t, 2)) } else { r.calma.map(|c| ((t - c).max(0.0), memoria.0.len())) };
+        roteiro = "joga";
+        if em(1.0) {
+            ht.translation = Vec3::new(1.4, 0.0, -1.0);
+        }
+        if let Some((k, quantas)) = olhando {
+            roteiro = "";
+            if let Some(l) = memoria.0[..quantas].get((k / 0.5) as usize) {
+                // chega pelo lado do meio da nave, espera um pouco e olha
+                ht.translation = mapa.resolve(Vec3::new(l.ponto.x * 0.8, 0.0, l.ponto.y), 0.35);
+                c.olha = (k % 0.5) > 0.3 && (k % 0.5) - tempo.delta_secs() <= 0.3;
+            }
+        }
+    }
+    match roteiro {
+        "lanterna" => c.olha = em(0.2),
         "corre" => {
             c.mover = Vec2::new(0.0, 1.0);
             c.correr = t > 1.2;
@@ -93,10 +120,10 @@ fn dirige(teste: Res<Teste>, mut r: ResMut<Relogio>, tempo: Res<Time<Real>>, mut
                 cam.dist = 4.8;
             }
             c.trava = em(0.1);
-            if teste.roteiro == "luta" {
+            if roteiro == "luta" {
                 c.golpe = (t * 5.0) as u32 != (antes * 5.0) as u32 && t > 0.3;
             }
-            if teste.roteiro == "joga" {
+            if roteiro == "joga" {
                 // um jogador razoável: bate quando pode, esquiva quando o martelo vem, avança se está longe
                 c.golpe = (t * 5.0) as u32 != (antes * 5.0) as u32;
                 c.mover = Vec2::new(0.0, 0.0);
@@ -104,7 +131,7 @@ fn dirige(teste: Res<Teste>, mut r: ResMut<Relogio>, tempo: Res<Time<Real>>, mut
                     c.mover.y = 1.0;
                 }
             }
-            if teste.roteiro == "caminho" || teste.roteiro == "joga" {
+            if roteiro == "caminho" || roteiro == "joga" {
                 // esquiva para o lado logo antes de o martelo descer
                 c.mover += Vec2::new(1.0, 0.0) * (inimigos.iter().any(|i| i.1.vai_bater(0.12)) as i32 as f32);
                 c.esquiva = inimigos.iter().any(|i| i.1.vai_bater(0.12)) && !h.invulneravel();
@@ -116,6 +143,21 @@ fn dirige(teste: Res<Teste>, mut r: ResMut<Relogio>, tempo: Res<Time<Real>>, mut
         let i = inimigos.iter().map(|(p, i, a)| format!("[{:.1} {:.1} vida {:.0} {}]", p.translation.x, p.translation.z, i.vida, a.map_or("", |a| &a.atual))).collect::<Vec<_>>().join(" ");
         println!("t={t:.2} heroi ({:.2} {:.2}) vida {:.0} {:?} {} | {i}", ht.translation.x, ht.translation.z, h.vida, h.estado, anim.map_or("", |a| &a.atual));
     }
+}
+
+/// Com DIARIO=1, escreve cada frase e cada lembrança cobrada.
+fn anota(fala: Res<crate::memoria::Fala>, memoria: Res<crate::memoria::Memoria>, mut antes: Local<(&'static str, usize)>) {
+    if std::env::var("DIARIO").is_err() {
+        return;
+    }
+    if fala.texto != antes.0 {
+        println!("fala: {}", fala.texto);
+    }
+    let gasto = memoria.0.iter().map(|l| l.gasto).sum();
+    if gasto != antes.1 {
+        println!("cobrou: {}", memoria.0.iter().map(|l| format!("{} {}", l.nome, l.gasto)).collect::<Vec<_>>().join(", "));
+    }
+    *antes = (fala.texto, gasto);
 }
 
 /// Enquadramentos fixos para ver o herói e o cenário parados.
