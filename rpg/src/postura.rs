@@ -2,12 +2,14 @@
 //! Roda depois da animação e corrige os ossos por cima; no quadro seguinte a animação escreve tudo de novo.
 use std::collections::HashMap;
 
+use bevy::mesh::morph::MorphWeights;
 use bevy::prelude::*;
 use bevy::transform::TransformSystems;
 
 use crate::bicho::Bicho;
 use crate::boneco::Animador;
 use crate::camera::{suave, CameraJogo};
+use crate::cena::acaso;
 use crate::fisica::Andador;
 use crate::heroi::{Estado, Gesto, Heroi};
 use crate::idolo::Idolo;
@@ -56,7 +58,7 @@ impl Mexe<'_, '_, '_> {
 }
 
 pub fn plugin(app: &mut App) {
-    app.add_systems(PostUpdate, (do_heroi, do_idolo).after(bevy::app::AnimationSystems).before(TransformSystems::Propagate));
+    app.add_systems(PostUpdate, (do_heroi, do_idolo, tiras, careta).after(bevy::app::AnimationSystems).before(TransformSystems::Propagate));
 }
 
 #[derive(Default)]
@@ -231,4 +233,105 @@ fn do_idolo(tempo: Res<Time>, heroi: Single<&GlobalTransform, With<Heroi>>, q: Q
         }
     }
     todos.retain(|e, _| q.contains(*e));
+}
+
+/// Uma tira de promessa na saia do ídolo: um pêndulo com a ponta solta no mundo.
+struct Tira {
+    osso: Entity,
+    /// como ela nasceu, vista da bacia
+    lugar: Vec3,
+    giro: Quat,
+    ponta: Vec3,
+    antes: Vec3,
+}
+
+/// As tiras penduradas balançam, e as pernas dele empurram por dentro.
+fn tiras(tempo: Res<Time>, q: Query<(Entity, &Animador), With<Idolo>>, onde: Query<&GlobalTransform>, mut ossos: Query<&mut Transform>, mut todas: Local<HashMap<Entity, Vec<Tira>>>) {
+    const COMP: f32 = 0.50;
+    let dt = tempo.delta_secs().min(1.0 / 30.0);
+    if dt == 0.0 {
+        return;
+    }
+    for (e, a) in &q {
+        let lista = todas.entry(e).or_insert_with(|| {
+            let nomes = (0..).map_while(|k| a.osso(&format!("tira_{k}")));
+            nomes.filter_map(|o| ossos.get(o).ok().map(|t| Tira { osso: o, lugar: t.translation, giro: t.rotation, ponta: Vec3::splat(1e6), antes: Vec3::ZERO })).collect()
+        });
+        let lugar = |n: &str| a.osso(n).and_then(|o| onde.get(o).ok()).map(|g| g.translation());
+        let Some(bacia) = a.osso("pelvis").and_then(|o| onde.get(o).ok()) else { continue };
+        let pernas: Vec<(Vec3, Vec3, f32)> = ["_l", "_r"].iter().filter_map(|l| Some((lugar(&format!("thigh{l}"))?, lugar(&format!("calf{l}"))?, lugar(&format!("foot{l}"))?))).flat_map(|(q, j, p)| [(q, j, 0.155), (j, p, 0.135)]).collect();
+        let (_, gb, _) = bacia.to_scale_rotation_translation();
+        for t in lista {
+            let raiz = bacia.transform_point(t.lugar);
+            let fora = gb * t.giro * Vec3::Z;
+            let reta = gb * t.giro * Vec3::NEG_Y;
+            if t.ponta.distance(raiz) > 1.5 {
+                (t.ponta, t.antes) = (raiz + reta * COMP, raiz + reta * COMP);
+            }
+            // pano velho e pesado: o ar segura bastante
+            let v = (t.ponta - t.antes) * (-2.6 * dt).exp();
+            t.antes = t.ponta;
+            t.ponta += v + Vec3::NEG_Y * 9.0 * dt * dt;
+            for (p, q, r) in &pernas {
+                let d = *q - *p;
+                let k = ((t.ponta - *p).dot(d) / d.length_squared().max(1e-6)).clamp(0.0, 1.0);
+                let s = t.ponta - (*p + d * k);
+                if s.length() < *r {
+                    t.ponta += fora * (*r - s.length());
+                }
+            }
+            // para dentro da bacia não vai
+            let dentro = (t.ponta - raiz).dot(fora).min(0.02) - 0.02;
+            t.ponta -= fora * dentro;
+            t.ponta = raiz + (t.ponta - raiz).normalize_or(reta) * COMP;
+            if let Ok(mut o) = ossos.get_mut(t.osso) {
+                let arco = Quat::from_rotation_arc(reta, (t.ponta - raiz).normalize_or(reta));
+                o.rotation = (gb.inverse() * arco * gb * t.giro).normalize();
+            }
+        }
+    }
+    todas.retain(|e, _| q.contains(*e));
+}
+
+/// O rosto dele: pisca sozinho, franze quando a luta esquenta, se contorce quando apanha. A ordem é a do arquivo: pisca, franze, dor.
+#[derive(Default)]
+struct Cara {
+    /// quanto falta para a próxima piscada; negativo é a piscada acontecendo
+    pisca: f32,
+    vez: u32,
+    agora: [f32; 3],
+}
+
+fn careta(tempo: Res<Time>, heroi: Single<(Entity, &Heroi)>, filhos: Query<&Children>, mut rostos: Query<&mut MorphWeights>, mut c: Local<Cara>) {
+    const PISCADA: f32 = 0.16;
+    let dt = tempo.delta_secs();
+    let (eu, h) = *heroi;
+    c.pisca -= dt;
+    if c.pisca < -PISCADA {
+        c.vez += 1;
+        // de vez em quando pisca duas vezes seguidas, como todo mundo
+        c.pisca = if c.vez % 5 == 0 { 0.12 } else { 2.0 + 3.2 * acaso(c.vez as f32) };
+    }
+    let palpebra = if c.pisca < 0.0 { (-c.pisca / PISCADA * std::f32::consts::PI).sin().powf(0.6) } else { 0.0 };
+    let (quer, pressa) = match h.estado {
+        Estado::Apanha { .. } => ([0.0, 0.0, 1.0], 40.0),
+        Estado::Caido { .. } => ([1.0, 0.0, 0.0], 3.0),
+        Estado::Golpe { .. } => ([0.0, 1.0, 0.0], 22.0),
+        Estado::Defende { .. } | Estado::Esquiva { .. } => ([0.0, 0.85, 0.0], 18.0),
+        Estado::Gesto { qual: Gesto::Bebe, .. } => ([0.7, 0.0, 0.0], 8.0),
+        _ => ([0.0, if h.em_luta { 0.65 } else { 0.0 }, 0.0], 5.0),
+    };
+    for (a, q) in c.agora.iter_mut().zip(quer) {
+        *a += (q - *a) * suave(pressa, dt);
+    }
+    let [p, f, d] = c.agora;
+    // de olho apertado de dor não sobra pálpebra para piscar: somar as duas atravessaria a bochecha
+    let pesos = [p.max(palpebra) * (1.0 - 0.85 * d), f * (1.0 - d), d];
+    for e in filhos.iter_descendants(eu) {
+        if let Ok(mut m) = rostos.get_mut(e) {
+            for (w, p) in m.weights_mut().iter_mut().zip(pesos) {
+                *w = p;
+            }
+        }
+    }
 }

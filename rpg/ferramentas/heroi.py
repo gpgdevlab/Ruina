@@ -78,9 +78,12 @@ def junta_tudo():
             k += len(p.v)
         if m not in ("cabeca", "maos", "olho", "cabelo", "pelo"):
             c = o.data.color_attributes.new("Cor", "FLOAT_COLOR", "POINT"); t = np.concatenate([tons(p) for p in ps]); c.data.foreach_set("color", np.stack([t, t, t, np.ones_like(t)], 1).astype(np.float32).ravel()); o.data.color_attributes.active_color = c
+        if any(getattr(p, "caretas", None) for p in ps):
+            o.shape_key_add(name="Basis"); nomes_c = next(p.caretas for p in ps if getattr(p, "caretas", None))
+            for c in nomes_c: d = np.concatenate([getattr(p, "caretas", {}).get(c, np.zeros_like(p.v)) for p in ps]); sk = o.shape_key_add(name=c); sk.value = 0; sk.data.foreach_set("co", cena.yz(v + d).astype(np.float32).ravel())
         o.parent = arm; o.modifiers.new("a", "ARMATURE").object = arm
     n = sum(len(q) - 2 for ps in por.values() for p in ps for q in p.f); print("triângulos", n, "vértices", sum(len(p.v) for ps in por.values() for p in ps))
-    bpy.ops.export_scene.gltf(filepath=f"{TMP}/base.glb", export_format="GLB", export_animations=False, export_yup=True, export_tangents=True, export_vertex_color="ACTIVE", export_image_format="AUTO", export_skins=True, export_def_bones=False, export_rest_position_armature=True)
+    bpy.ops.export_scene.gltf(filepath=f"{TMP}/base.glb", export_format="GLB", export_animations=False, export_yup=True, export_tangents=True, export_vertex_color="ACTIVE", export_morph=True, export_morph_normal=True, export_image_format="AUTO", export_skins=True, export_def_bones=False, export_rest_position_armature=True)
 
 
 if __name__ == "__main__":

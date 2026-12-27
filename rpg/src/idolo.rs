@@ -1,4 +1,5 @@
 //! O Ídolo: uma imagem de VULKAR que os fiéis montaram com sucata da frota. Não é o Eco, e o jogo não diz por que ela anda.
+use bevy::gltf::GltfMaterialName;
 use bevy::prelude::*;
 
 use crate::boneco::{Animador, Corpo};
@@ -10,6 +11,7 @@ use crate::heroi::{AcaoHeroi, Heroi, Recebeu};
 use crate::impacto::Impacto;
 use crate::inimigo::{bate_no_heroi, Especies, Inimigo};
 use crate::luta::{curva, Ataque, Postura};
+use crate::ser::Ser;
 use crate::som::Voz;
 use crate::materia::{Materia, Regras};
 use crate::mundo::Presenca;
@@ -56,17 +58,28 @@ pub struct Idolo {
     frente: Vec3,
     casa: Vec3,
     conta: usize,
+    /// qual dos rostos do arquivo é o dele: cada imagem foi montada por gente diferente
+    rosto: usize,
+}
+
+/// O que acende nele: a fornalha do peito, os olhos e a boca da marreta.
+#[derive(Component)]
+struct Fornalha {
+    /// (malha, brilho de origem): o brilho só aparece quando o material já é o dos seres
+    brasas: Vec<(Entity, Option<LinearRgba>)>,
+    luz: Entity,
+    forca: f32,
 }
 
 pub fn plugin(app: &mut App) {
-    app.add_systems(Startup, nasce).add_systems(Update, (pensa, anima).chain().in_set(Fase::Agir).in_set(Especies).after(AcaoHeroi).before(Movimento));
+    app.add_systems(Startup, nasce).add_systems(Update, (acende, brilha).chain().in_set(Fase::Mostrar)).add_systems(Update, (pensa, anima).chain().in_set(Fase::Agir).in_set(Especies).after(AcaoHeroi).before(Movimento));
 }
 
 fn nasce(mut cmd: Commands, regras: Res<Regras>) {
-    for p in [Vec3::new(1.4, 0.0, -3.0), Vec3::new(-1.6, 0.0, -14.5)] {
+    for (rosto, p) in [Vec3::new(1.4, 0.0, -3.0), Vec3::new(-1.6, 0.0, -14.5)].into_iter().enumerate() {
         cmd.spawn((
             Inimigo::novo("idolo", "Imagem de Vulkar", 0.6, 2.35, Postura::nova(110.0, 4.5)),
-            Idolo { estado: Estado::Espera, frente: Vec3::Z, casa: p, conta: 0 },
+            Idolo { estado: Estado::Espera, frente: Vec3::Z, casa: p, conta: 0, rosto },
             Corpo { arquivo: "idolo.glb", escala: TAM },
             Transform::from_translation(p),
             Visibility::default(),
@@ -206,6 +219,66 @@ fn tranco(fase: f32) -> f32 {
     let u = (fase * 2.0).fract();
     // o pé toca em u = 0: ali ele trava, e solta o peso no meio do passo
     0.45 + 1.772 * (u * std::f32::consts::PI).sin().powi(2)
+}
+
+/// Quando o modelo chega: cada ídolo ganha brasas só dele e fica com um rosto só.
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
+fn acende(mut cmd: Commands, nomes: Query<&Name>, novos: Query<(Entity, &Idolo, &Animador), Added<Animador>>, filhos: Query<&Children>, materiais: Query<&GltfMaterialName>) {
+    for (e, i, a) in &novos {
+        let mut brasas = vec![];
+        for f in filhos.iter_descendants(e) {
+            if let Some(r) = nomes.get(f).ok().and_then(|n| n.strip_prefix("rosto")) {
+                if !r.starts_with(&i.rosto.to_string()) {
+                    cmd.entity(f).insert(Visibility::Hidden);
+                }
+            }
+            if materiais.get(f).is_ok_and(|n| n.0 == "brasa") {
+                brasas.push((f, None));
+            }
+        }
+        let luz = cmd.spawn((PointLight { color: Color::srgb(1.0, 0.45, 0.14), range: 4.5, intensity: 0.0, radius: 0.12, ..default() }, Transform::from_xyz(0.0, 0.12, 0.45), Visibility::default())).id();
+        if let Some(p) = a.osso("spine_03") {
+            cmd.entity(p).add_child(luz);
+        }
+        cmd.entity(e).insert(Fornalha { brasas, luz, forca: 0.0 });
+    }
+}
+
+/// O fogo dele conta o que vem: respira enquanto dorme, sobe quando a marreta sobe, some quando ele cai.
+fn brilha(tempo: Res<Time>, mut q: Query<(&Idolo, &mut Fornalha)>, mut malhas: Query<&mut MeshMaterial3d<Ser>>, mut mats: ResMut<Assets<Ser>>, mut luzes: Query<&mut PointLight>) {
+    let t = tempo.elapsed_secs();
+    for (i, mut f) in &mut q {
+        let treme = (t * 17.0).sin() * (t * 11.3 + 1.0).sin();
+        let (quer, pressa) = match i.estado {
+            Estado::Espera => (0.42 + 0.14 * (t * 1.3 + i.rosto as f32 * 2.0).sin(), 2.0),
+            Estado::Persegue | Estado::Descansa { .. } => (0.95 + 0.08 * treme, 5.0),
+            Estado::Bate { qual, t, .. } => {
+                let a = BATIDAS[qual].ativo;
+                if t < a.1 { (1.0 + 1.2 * (t / a.0).min(1.0).powi(2), 14.0) } else { (0.6, 5.0) }
+            }
+            Estado::Treme { .. } => (1.5, 20.0),
+            Estado::Aberto { .. } => (0.22 + 0.16 * treme.abs(), 9.0),
+            Estado::Cai { .. } => (0.0, 1.1),
+        };
+        f.forca += (quer - f.forca) * suave(pressa, tempo.delta_secs());
+        let forca = f.forca;
+        for (e, cor) in &mut f.brasas {
+            let Ok(mut h) = malhas.get_mut(*e) else { continue };
+            // na primeira vez, uma cópia só dele: senão os dois ídolos pulsam juntos
+            if cor.is_none() {
+                let Some(m) = mats.get(&h.0).cloned() else { continue };
+                *cor = Some(m.base.emissive);
+                h.0 = mats.add(m);
+            }
+            if let (Some(mut m), Some(cor)) = (mats.get_mut(&h.0), *cor) {
+                // laranja é o normal; branco de tão quente é aviso de pancada
+                m.base.emissive = cor * forca * forca * 0.30;
+            }
+        }
+        if let Ok(mut l) = luzes.get_mut(f.luz) {
+            l.intensity = 26_000.0 * f.forca;
+        }
+    }
 }
 
 fn anima(tempo: Res<Time>, mut q: Query<(&Idolo, &mut Animador, &Andador)>) {
