@@ -12,7 +12,7 @@ use crate::bicho::Bicho;
 use crate::bolsa::{Bolsa, Guardado};
 use crate::camera::CameraJogo;
 use crate::coisa::{Catalogo, Coisa};
-use crate::comando::{Comando, Fase, Leitura};
+use crate::comando::{Comando, Fase, Leitura, Menus};
 use crate::fatos::Fatos;
 use crate::heroi::Heroi;
 use crate::inimigo::Inimigo;
@@ -64,8 +64,8 @@ impl Plugin for Teste {
             .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f32(self.passo)))
             .add_systems(Startup, janela)
             .add_systems(PostStartup, arma)
-            .add_systems(Update, dirige.in_set(Fase::Ler).after(Leitura))
-            .add_systems(Update, dirige_base.in_set(Fase::Ler).after(dirige))
+            .add_systems(Update, dirige.in_set(Fase::Ler).after(Leitura).before(Menus))
+            .add_systems(Update, dirige_base.in_set(Fase::Ler).after(dirige).before(Menus))
             .add_systems(Update, (anota, anota_mundo, anota_bando).after(Fase::Mostrar))
             .add_systems(Update, enquadra.after(Fase::Mostrar))
             .add_systems(Update, poupa.after(Fase::Mostrar))
@@ -171,7 +171,7 @@ fn dirige(teste: Res<Teste>, mut r: ResMut<Relogio>, tempo: Res<Time<Real>>, mut
 
 /// Roteiros que exercitam os sistemas de base: bolsa, fogo, água, bebida, pano. Cada um é uma lista de "em tal segundo, faça isto".
 #[allow(clippy::too_many_arguments)]
-fn dirige_base(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c: ResMut<Comando>, heroi: Single<(&mut Transform, &mut Heroi), Without<Inimigo>>, mut cam: Single<&mut CameraJogo>, mut bolsa: ResMut<Bolsa>, cat: Res<Catalogo>, regras: Res<Regras>, mut inimigos: Query<(&mut Transform, &Inimigo)>, bando: Query<(Entity, &Transform), (With<Bicho>, Without<Heroi>, Without<Inimigo>)>, mut amigo: Local<Option<Entity>>) {
+fn dirige_base(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c: ResMut<Comando>, heroi: Single<(&mut Transform, &mut Heroi), Without<Inimigo>>, mut cam: Single<&mut CameraJogo>, mut bolsa: ResMut<Bolsa>, cat: Res<Catalogo>, regras: Res<Regras>, mut inimigos: Query<(&mut Transform, &Inimigo)>, bando: Query<(Entity, &Transform), (With<Bicho>, Without<Heroi>, Without<Inimigo>)>, mut amigo: Local<Option<Entity>>, mut build: ResMut<crate::build::Build>) {
     let (mut ht, mut h) = heroi.into_inner();
     let (t, antes) = (r.t, r.t - tempo.delta_secs());
     let em = |x: f32| antes < x && t >= x;
@@ -354,6 +354,54 @@ fn dirige_base(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c
             if inimigos.iter().any(|x| x.1.vai_bater(0.62)) && teste.roteiro != "matilha_bruta" {
                 c.golpe = false;
             }
+        }
+        // para o tempo no meio da matilha, troca de alvo e solta uma habilidade
+        "tatico" => {
+            if comeco {
+                lugar(-2.6, -4.6, Vec3::NEG_Z, 0.1);
+                h.impeto.0 = 2.0;
+                leva(&["garrafa"]);
+            }
+            c.trava = em(0.5);
+            c.tatico = em(1.2) || em(4.6);
+            c.nav.x = em(1.5) as i32;
+            c.nav.y = em(1.7) as i32 - em(1.8) as i32 + em(4.8) as i32 + em(4.9) as i32;
+            c.confirma = em(2.2) || em(5.4);
+        }
+        // abre a ficha, compra dois nós e troca um amuleto
+        "ficha" => {
+            if comeco {
+                build.feitos = vec![0, 1, 2, 3];
+                build.xp = vec![130.0, 20.0, 60.0, 45.0, 90.0, 10.0];
+                build.achados = vec![0, 3];
+            }
+            c.ficha = em(0.4) || em(3.0);
+            c.confirma = em(0.8) || em(1.4) || em(2.2);
+            c.nav.y = em(1.0) as i32 + em(1.2) as i32 + em(1.3) as i32;
+            c.nav.x = -(em(1.8) as i32);
+        }
+        // olha a imagem, promete, e quebra a promessa se der
+        "promessa" => {
+            if comeco {
+                lugar(3.4, -21.6, Vec3::NEG_Z, 0.0);
+                inimigos.iter_mut().filter(|x| x.1.id == "idolo").for_each(|mut x| x.0.translation.z = 13.0);
+            }
+            c.olha = em(0.4) || em(1.6);
+            c.nav.x = em(2.2) as i32;
+            c.confirma = em(2.8) || em(3.4);
+        }
+        // põe a arma na brasa, banha de aguardente e bate no caixote
+        "forja" => {
+            if comeco {
+                lugar(-2.6, 4.2, Vec3::NEG_Z, 0.0);
+                leva(&["garrafa"]);
+                inimigos.iter_mut().for_each(|mut x| x.0.translation.z = -21.0);
+            }
+            c.olha = em(0.4);
+            c.tatico = em(3.2);
+            c.nav.y = em(3.35) as i32;
+            c.confirma = em(3.6);
+            c.golpe = em(6.4) || em(6.9);
         }
         // chega batendo
         "pancada" => {

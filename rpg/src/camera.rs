@@ -6,6 +6,7 @@ use bevy::post_process::effect_stack::Vignette;
 use bevy::prelude::*;
 use bevy::render::view::{ColorGrading, ColorGradingGlobal, ColorGradingSection, NoIndirectDrawing};
 
+use crate::caminho::Ritmo;
 use crate::comando::{Comando, Fase};
 use crate::heroi::Heroi;
 use crate::inimigo::Inimigo;
@@ -22,6 +23,8 @@ pub struct CameraJogo {
     foco: Vec3,
     /// coice das pancadas: (deslocamento, velocidade) de uma mola
     empurrao: (Vec3, Vec3),
+    /// quanto da distância ela usa agora: encolhe quando um corpo grande entra na frente
+    folga: f32,
     /// mouse acumulado para trocar de alvo com um puxão
     puxao: f32,
 }
@@ -40,7 +43,7 @@ pub fn plugin(app: &mut App) {
 fn cria(mut cmd: Commands, imagens: ResMut<Assets<Image>>) {
     cmd.spawn((
         Camera3d::default(),
-        CameraJogo { giro: 0.0, altura: 0.12, dist: 3.7, alvo: None, tremor: 0.0, foco: Vec3::new(0.0, 1.4, 11.0), empurrao: (Vec3::ZERO, Vec3::ZERO), puxao: 0.0 },
+        CameraJogo { giro: 0.0, altura: 0.12, dist: 3.7, alvo: None, tremor: 0.0, foco: Vec3::new(0.0, 1.4, 11.0), empurrao: (Vec3::ZERO, Vec3::ZERO), folga: 1.0, puxao: 0.0 },
         Projection::Perspective(PerspectiveProjection { fov: 0.86, near: 0.1, far: 120.0, ..default() }),
         Transform::from_xyz(0.0, 2.0, 16.0),
         Hdr,
@@ -98,15 +101,33 @@ pub fn vizinho(alvos: &[Vec3], atual: usize, lado: f32) -> Option<usize> {
     alvos.iter().enumerate().filter(|(i, _)| *i != atual).map(|(i, d)| (i, giro(*d).rem_euclid(std::f32::consts::TAU))).min_by(|a, b| a.1.total_cmp(&b.1)).map(|x| x.0)
 }
 
+/// Até onde a câmera pode recuar sem ter um corpo entre ela e o foco.
+fn tampa(foco: Vec3, tras: Vec3, dist: f32, corpos: impl Iterator<Item = (Vec3, f32)>) -> f32 {
+    let plano = tras.with_y(0.0);
+    let larg = plano.length().max(0.2);
+    let rumo = plano / larg;
+    corpos
+        .filter_map(|(p, raio)| {
+            let d = (p - foco).with_y(0.0);
+            let ao_longo = d.dot(rumo);
+            let lado = (d - rumo * ao_longo).length();
+            // quem está quase encostado no herói não conta: ali a câmera não teria para onde ir
+            (ao_longo > raio + 0.5 && ao_longo - raio < dist * larg + 0.5 && lado < raio + 0.45).then(|| ((ao_longo - raio - 0.35) / larg).max(2.0))
+        })
+        .fold(dist, f32::min)
+}
+
 /// Aproximação suave que dá o mesmo resultado em 30 ou 144 quadros por segundo.
 pub fn suave(rapidez: f32, dt: f32) -> f32 {
     1.0 - (-rapidez * dt).exp()
 }
 
-fn segue(comando: Res<Comando>, tempo: Res<Time>, real: Res<Time<Real>>, mapa: Res<Mapa>, cam: Single<(&mut CameraJogo, &mut Transform), Without<Heroi>>, heroi: Single<&Transform, With<Heroi>>, inimigos: Query<&Transform, (With<Inimigo>, Without<CameraJogo>, Without<Heroi>)>) {
+#[allow(clippy::too_many_arguments)]
+fn segue(ritmo: Res<Ritmo>, comando: Res<Comando>, tempo: Res<Time>, real: Res<Time<Real>>, mapa: Res<Mapa>, cam: Single<(&mut CameraJogo, &mut Transform), Without<Heroi>>, heroi: Single<&Transform, With<Heroi>>, inimigos: Query<(&Transform, &Inimigo), (Without<CameraJogo>, Without<Heroi>)>) {
     let (mut c, mut t) = cam.into_inner();
-    let dt = tempo.delta_secs();
-    if let Some(a) = c.alvo.and_then(|e| inimigos.get(e).ok()) {
+    // escolhendo habilidade o jogo quase para, mas a câmera ainda precisa virar para o alvo novo
+    let dt = if ritmo.tatico { real.delta_secs().min(0.05) } else { tempo.delta_secs() };
+    if let Some((a, _)) = c.alvo.and_then(|e| inimigos.get(e).ok()) {
         let d = a.translation - heroi.translation;
         let quer = (-d.x).atan2(-d.z);
         let dif = (quer - c.giro + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU) - std::f32::consts::PI;
@@ -121,7 +142,12 @@ fn segue(comando: Res<Comando>, tempo: Res<Time>, real: Res<Time<Real>>, mapa: R
     let giro = Quat::from_euler(EulerRot::YXZ, c.giro, -c.altura, 0.0);
     // olha um pouco por cima do ombro direito, para o herói não tapar o que está na frente
     let ombro = giro * Vec3::X * 0.42;
-    let mut p = c.foco + ombro + giro * Vec3::Z * c.dist;
+    // ídolo entre a câmera e o herói tampa a luta: ela passa para a frente dele
+    let tras = giro * Vec3::Z;
+    let corpos = inimigos.iter().filter(|x| x.1.vivo() && x.1.alto > 1.4).map(|(t, i)| (t.translation, i.raio));
+    let livre = tampa(c.foco + ombro, tras, c.dist, corpos) / c.dist;
+    c.folga += (livre - c.folga) * suave(if livre < c.folga { 12.0 } else { 3.0 }, real.delta_secs().min(0.05));
+    let mut p = c.foco + ombro + tras * c.dist * c.folga;
     p.x = p.x.clamp(-mapa.larg - 0.2, mapa.larg + 0.2);
     p.z = p.z.clamp(mapa.z0 - 0.4, mapa.z1 + 1.2);
     p.y = p.y.max(0.35);
@@ -141,6 +167,15 @@ fn segue(comando: Res<Comando>, tempo: Res<Time>, real: Res<Time<Real>>, mapa: R
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn corpo_atras_do_heroi_nao_tampa_a_camera() {
+        let ve = |p: Vec3| tampa(Vec3::Y * 1.4, Vec3::Z, 3.7, [(p, 0.6)].into_iter());
+        assert_eq!(ve(Vec3::new(0.0, 0.0, -2.0)), 3.7);
+        assert_eq!(ve(Vec3::new(2.5, 0.0, 2.0)), 3.7);
+        assert!(ve(Vec3::new(0.2, 0.0, 3.4)) < 2.7);
+        assert!(ve(Vec3::new(0.2, 0.0, 4.4)) < 3.7, "colado atrás da câmera também atrapalha");
+    }
 
     #[test]
     fn o_puxao_vai_para_o_lado_certo() {

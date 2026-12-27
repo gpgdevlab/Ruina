@@ -172,7 +172,7 @@ pub struct Build {
 }
 
 /// Como as coisas estão agora, para os ganhos que dependem disso.
-#[derive(Resource, Debug, Clone, Default)]
+#[derive(Resource, Debug, Clone, Default, PartialEq)]
 pub struct Agora {
     pub quente: bool,
     pub fogo: bool,

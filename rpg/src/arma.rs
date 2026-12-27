@@ -3,7 +3,7 @@
 use bevy::prelude::*;
 use bevy::transform::TransformSystems;
 
-use crate::bicho::Afago;
+use crate::bicho::{Afago, Bicho};
 use crate::bolsa::Bolsa;
 use crate::build::{Agora, Build, Treino};
 use crate::camera::suave;
@@ -12,11 +12,12 @@ use crate::comando::{Comando, Fase};
 use crate::fatos::Fato;
 use crate::heroi::{AcaoHeroi, Estado, Gesto, Heroi};
 use crate::luta::Armas;
-use crate::materia::{Materia, Regras};
+use crate::materia::{Chao, Materia, Regras};
 use crate::memoria::Fala;
 use crate::mundo::{Fornos, Presenca, Preso, TIQUE};
 use crate::rastro::Faiscas;
 use crate::som::Voz;
+use crate::vida::Vida;
 
 /// Uma arma (ou uma das duas lâminas). `mao`: 0 direita, 1 esquerda.
 #[derive(Component)]
@@ -133,13 +134,19 @@ fn forja(c: Res<Comando>, regras: Res<Regras>, fornos: Res<Fornos>, bolsa: Res<B
     }
 }
 
-fn nota(mut a: ResMut<Agora>, armas: Res<Armas>, h: Single<&Heroi>, q: Query<(&Fio, &Materia)>) {
-    let quente = q.iter().any(|(f, m)| f.arma == h.arma && (m.temp > QUENTE || m.arde));
-    let arma = &armas.armas[h.arma].id;
-    if a.quente != quente || a.arma != *arma {
-        a.quente = quente;
-        a.arma = arma.clone();
-    }
+/// Como as coisas estão agora: alguns ganhos da build dependem disso.
+#[allow(clippy::too_many_arguments)]
+fn nota(mut a: ResMut<Agora>, armas: Res<Armas>, fornos: Res<Fornos>, chao: Res<Chao>, afago: Res<Afago>, h: Single<(&Heroi, &Vida, &Transform)>, q: Query<(&Fio, &Materia)>, coisas: Query<(&Materia, &GlobalTransform), (With<Presenca>, Without<Heroi>)>, bichos: Query<&Transform, With<Bicho>>) {
+    let (h, v, t) = *h;
+    let aqui = t.translation;
+    let novo = Agora {
+        quente: q.iter().any(|(f, m)| f.arma == h.arma && (m.temp > QUENTE || m.arde)),
+        fogo: fornos.0.iter().any(|f| f.pos.xz().distance(aqui.xz()) < 3.0) || chao.perto(aqui, 3.0).into_iter().any(|i| chao.cel[i].arde) || coisas.iter().any(|(m, t)| m.arde && t.translation().distance(aqui) < 3.5),
+        pouca_vida: v.fracao() < 0.35,
+        bando: afago.apegado.and_then(|e| bichos.get(e).ok()).is_some_and(|b| b.translation.distance(aqui) < 8.0),
+        arma: armas.armas[h.arma].id.clone(),
+    };
+    a.set_if_neq(novo);
 }
 
 /// Para onde a arma aponta quando não é a animação que manda: longe do bicho no carinho, no ombro quando é grande demais para

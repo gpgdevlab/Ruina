@@ -21,5 +21,11 @@
   {"quando": {"incendiou:felugem": 1, "agora:calmo": 1}, "diz": "Um pavio com seis pernas. Ótimo."},
   {"quando": {"virou_fuligem:felugem": 1, "agora:calmo": 1}, "diz": "Virou pó. O mesmo pó que ele comia."},
   {"quando": {"feriu:felugem": 1, "agora:calmo": 1}, "diz": "Ele só estava lambendo o chão."},
-  {"quando": {"perdeu:felugem": 1, "agora:calmo": 1}, "diz": "Olhei para trás e não vinha ninguém."}
+  {"quando": {"perdeu:felugem": 1, "agora:calmo": 1}, "diz": "Olhei para trás e não vinha ninguém."},
+  {"quando": {"apagou:brasenho": 1, "agora:calmo": 1}, "diz": "Apagado, é só um cachorro com frio."},
+  {"quando": {"acendeu:brasenho": 1, "agora:calmo": 1}, "diz": "Foi buscar fogo. Sabia onde tinha."},
+  {"quando": {"caiu:brasenho": 3, "agora:calmo": 1}, "diz": "Lá em casa, cachorro de rua pelo menos não acendia."},
+  {"quando": {"pegou:martelo": 1, "agora:calmo": 1}, "diz": "Martelo de forja. O cabo já tem a marca de outra mão."},
+  {"quando": {"pegou:laminas": 1, "agora:calmo": 1}, "diz": "Duas facas iguais. Alguém fez uma para cada mão."},
+  {"quando": {"forjou": 1, "agora:calmo": 1}, "diz": "Dura pouco. Então é bater logo."}
 ]

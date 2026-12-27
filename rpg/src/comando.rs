@@ -3,6 +3,8 @@ use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll};
 use bevy::prelude::*;
 use bevy::window::{CursorGrabMode, CursorOptions, PrimaryWindow};
 
+use crate::caminho::Ritmo;
+
 #[derive(Resource, Default, Clone, Debug)]
 pub struct Comando {
     /// x: direita, y: frente (do ponto de vista da câmera), tamanho até 1
@@ -68,12 +70,13 @@ pub fn plugin(app: &mut App) {
         .add_systems(Update, (prende_mouse, le).chain().in_set(Fase::Ler).in_set(Leitura));
 }
 
-fn prende_mouse(botoes: Res<ButtonInput<MouseButton>>, teclas: Res<ButtonInput<KeyCode>>, mut cursor: Single<&mut CursorOptions, With<PrimaryWindow>>) {
+fn prende_mouse(ritmo: Res<Ritmo>, botoes: Res<ButtonInput<MouseButton>>, teclas: Res<ButtonInput<KeyCode>>, mut cursor: Single<&mut CursorOptions, With<PrimaryWindow>>) {
     if botoes.just_pressed(MouseButton::Left) && cursor.grab_mode == CursorGrabMode::None {
         cursor.grab_mode = CursorGrabMode::Locked;
         cursor.visible = false;
     }
-    if teclas.just_pressed(KeyCode::Escape) {
+    // com um menu aberto, Esc só fecha o menu
+    if teclas.just_pressed(KeyCode::Escape) && !ritmo.pausa && !ritmo.tatico {
         cursor.grab_mode = CursorGrabMode::None;
         cursor.visible = true;
     }

@@ -45,6 +45,8 @@ impl Fala {
 }
 
 impl Memoria {
+    /// diante dela ele pode prometer
+    pub const IMAGEM: &str = "a imagem";
     fn do_templo() -> Self {
         let nova = |nome, x, z, raio, frases| Lembranca { nome, ponto: Vec2::new(x, z), raio, frases, gasto: 0, ouvida: false };
         Self(vec![
@@ -68,7 +70,7 @@ impl Memoria {
                 "Cada martelinho é um pedido. Alguém já pediu por mim.",
                 "Martelinhos. Um monte deles.",
             ]),
-            nova("a imagem", 3.6, -22.6, 1.7, [
+            nova(Self::IMAGEM, 3.6, -22.6, 1.7, [
                 "Lá em casa o rosto dele era outro, mais velho. Meu pai jurava que o nosso é que era o certo.",
                 "Já vi outro rosto para ele. Mais velho.",
                 "Uma estátua. Deve ser importante para alguém.",
@@ -90,7 +92,7 @@ impl Memoria {
         }
     }
 
-    fn olha(&mut self, i: usize) -> &'static str {
+    pub fn olha(&mut self, i: usize) -> &'static str {
         let l = &mut self.0[i];
         l.ouvida = true;
         l.frases[l.gasto]

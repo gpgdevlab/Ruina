@@ -19,6 +19,7 @@ mod coisa;
 mod comando;
 mod fatos;
 mod felugem;
+mod ficha;
 mod fisica;
 mod foto;
 mod heroi;
@@ -39,6 +40,7 @@ mod particulas;
 mod qualidade;
 mod rastro;
 mod som;
+mod tatico;
 mod tela;
 mod vida;
 
@@ -89,6 +91,6 @@ fn main() {
         memoria::plugin,
     ))
     .add_plugins((mundo::plugin, fisica::plugin, vida::plugin, coisa::plugin, bolsa::plugin, fatos::plugin, particulas::plugin, manchas::plugin, aparencia::plugin, pano::plugin, bicho::plugin, felugem::plugin))
-    .add_plugins((arma::plugin, build::plugin, impacto::plugin, idolo::plugin, inimigo::plugin, matilha::plugin, brasenho::plugin));
+    .add_plugins((arma::plugin, build::plugin, impacto::plugin, idolo::plugin, inimigo::plugin, matilha::plugin, brasenho::plugin, tatico::plugin, ficha::plugin));
     app.run();
 }
