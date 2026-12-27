@@ -7,7 +7,7 @@ servem sem conversão nenhuma.
 import gzip, json, os, struct
 import numpy as np
 
-FONTES = os.environ.get("FONTES", "/tmp/claude-0/s/045947030838/scratchpad/fontes")
+FONTES = os.environ.get("FONTES", os.path.join(os.path.dirname(os.path.abspath(__file__)), "fontes"))
 MP = f"{FONTES}/mp/src/mpfb/data"
 MOV = f"{FONTES}/mov_ok"
 

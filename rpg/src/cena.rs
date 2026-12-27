@@ -17,12 +17,12 @@ struct Brasa {
     semente: f32,
 }
 
-pub const FOGO: Color = Color::srgb(1.0, 0.46, 0.16);
-const LUA: Color = Color::srgb(0.52, 0.70, 1.0);
+pub const FOGO: Color = Color::srgb(1.0, 0.64, 0.36);
+const LUA: Color = Color::srgb(0.62, 0.78, 1.0);
 
 pub fn plugin(app: &mut App) {
-    app.insert_resource(ClearColor(Color::srgb(0.016, 0.024, 0.055)))
-        .insert_resource(GlobalAmbientLight { color: Color::srgb(0.50, 0.58, 0.95), brightness: 90.0, ..default() })
+    app.insert_resource(ClearColor(Color::srgb(0.055, 0.075, 0.15)))
+        .insert_resource(GlobalAmbientLight { color: Color::srgb(0.66, 0.74, 0.95), brightness: 130.0, ..default() })
         .add_systems(Startup, monta)
         .add_systems(Update, (tremula, sobe));
 }
@@ -50,7 +50,7 @@ fn monta(mut cmd: Commands, arquivos: Res<AssetServer>, mapa: Res<Mapa>, mut mal
     }
     // o metal que corre no canal ilumina por baixo
     for i in 0..7 {
-        cmd.spawn((PointLight { color: Color::srgb(1.0, 0.36, 0.08), intensity: 90_000.0, range: 7.0, radius: 0.6, ..default() }, Transform::from_xyz(0.0, 0.25, mapa.z0 + 3.0 + i as f32 * 5.6)));
+        cmd.spawn((PointLight { color: Color::srgb(1.0, 0.55, 0.26), intensity: 60_000.0, range: 7.0, radius: 0.6, ..default() }, Transform::from_xyz(0.0, 0.25, mapa.z0 + 3.0 + i as f32 * 5.6)));
     }
     cmd.spawn((FogVolume { fog_color: Color::srgb(0.60, 0.62, 0.78), density_factor: 0.016, absorption: 0.12, scattering: 0.40, scattering_asymmetry: 0.55, ..default() }, Transform::from_xyz(0.0, 5.0, -5.0).with_scale(Vec3::new(15.0, 12.0, 46.0))));
     // brasas soltas
@@ -69,7 +69,7 @@ fn tremula(tempo: Res<Time>, mut pontos: Query<(&Fogo, &mut PointLight)>, mut fo
 }
 
 /// Número "aleatório" fixo por brasa: assim não é preciso guardar estado nenhum.
-fn acaso(n: f32) -> f32 {
+pub fn acaso(n: f32) -> f32 {
     (n * 127.1).sin().mul_add(43758.547, 0.0).rem_euclid(1.0)
 }
 
@@ -106,12 +106,12 @@ pub fn luz_ambiente(mut imagens: ResMut<Assets<Image>>) -> GeneratedEnvironmentM
                 .normalize();
                 let mut c = Vec3::new(0.030, 0.038, 0.070).lerp(Vec3::new(0.05, 0.075, 0.16), d.y * 0.5 + 0.5);
                 let perto = |dir: Vec3, larg: f32| ((d.dot(dir.normalize()) - 1.0) / larg).exp();
-                c += Vec3::new(3.2, 1.15, 0.28) * perto(Vec3::new(0.0, 0.18, -1.0), 0.05);
-                c += Vec3::new(0.9, 0.32, 0.08) * perto(Vec3::new(0.0, -1.0, -0.2), 0.12);
+                c += Vec3::new(3.0, 1.45, 0.55) * perto(Vec3::new(0.0, 0.18, -1.0), 0.05);
+                c += Vec3::new(0.8, 0.40, 0.17) * perto(Vec3::new(0.0, -1.0, -0.2), 0.12);
                 c += Vec3::new(0.55, 0.9, 1.9) * perto(Vec3::new(0.45, 0.9, 0.25), 0.03);
                 c += Vec3::new(0.35, 0.55, 1.1) * perto(Vec3::new(-0.5, 0.7, 0.7), 0.05);
                 for s in [-1.0, 1.0] {
-                    c += Vec3::new(1.3, 0.5, 0.14) * (perto(Vec3::new(s, 0.05, -0.8), 0.015) + perto(Vec3::new(s, 0.05, 0.5), 0.015));
+                    c += Vec3::new(1.2, 0.62, 0.28) * (perto(Vec3::new(s, 0.05, -0.8), 0.015) + perto(Vec3::new(s, 0.05, 0.5), 0.015));
                 }
                 for k in [c.x, c.y, c.z, 1.0] {
                     dados.extend_from_slice(&meio(k).to_le_bytes());

@@ -6,6 +6,7 @@ use crate::camera::{suave, CameraJogo};
 use crate::comando::Fase;
 use crate::heroi::{AcaoHeroi, Heroi};
 use crate::mapa::Mapa;
+use crate::rastro::Faiscas;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Estado {
@@ -56,6 +57,10 @@ impl Inimigo {
     pub fn vai_bater(&self, antes: f32) -> bool {
         matches!(self.estado, Estado::Bate { qual, t, valeu: false } if t > BATIDAS[qual].ativo.0 - antes && t < BATIDAS[qual].ativo.1)
     }
+    /// o martelo já encostou no chão neste golpe?
+    pub fn no_chao(&self) -> bool {
+        matches!(self.estado, Estado::Bate { qual: 0, t, .. } if t >= BATIDAS[0].ativo.0 + 0.08)
+    }
     pub fn apanha(&mut self, dano: f32, dir: Vec3, forte: bool) {
         self.vida -= dano;
         self.ferido = 0.0;
@@ -84,7 +89,7 @@ fn nasce(mut cmd: Commands) {
     }
 }
 
-fn pensa(tempo: Res<Time>, mapa: Res<Mapa>, mut cam: Single<&mut CameraJogo>, heroi: Single<(&mut Heroi, &Transform), Without<Inimigo>>, mut q: Query<(&mut Inimigo, &mut Transform)>) {
+fn pensa(tempo: Res<Time>, mut faiscas: MessageWriter<Faiscas>, mapa: Res<Mapa>, mut cam: Single<&mut CameraJogo>, heroi: Single<(&mut Heroi, &Transform), Without<Inimigo>>, mut q: Query<(&mut Inimigo, &mut Transform)>) {
     let dt = tempo.delta_secs();
     let (mut h, ht) = heroi.into_inner();
     for (mut i, mut t) in &mut q {
@@ -127,7 +132,7 @@ fn pensa(tempo: Res<Time>, mapa: Res<Mapa>, mut cam: Single<&mut CameraJogo>, he
                 if !valeu && tb > b.ativo.0 && tb < b.ativo.1 && dist < b.alcance && i.frente.dot(dir) > b.cone && vivo {
                     valeu = true;
                     if h.invulneravel() {
-                        h.quase = Some(t.translation);
+                        h.por_um_triz(t.translation);
                     } else {
                         h.apanha(b.dano, dir);
                         cam.tremor = 0.9;
@@ -135,6 +140,7 @@ fn pensa(tempo: Res<Time>, mapa: Res<Mapa>, mut cam: Single<&mut CameraJogo>, he
                 }
                 if qual == 0 && tb - dt < b.ativo.0 + 0.08 && tb >= b.ativo.0 + 0.08 {
                     cam.tremor = cam.tremor.max(0.6);
+                    faiscas.write(Faiscas { onde: t.translation + i.frente * 1.9 + Vec3::Y * 0.1, dir: Vec3::Y * 0.9, quantas: 34, forca: 6.0 });
                 }
                 i.estado = if tb > b.fim { Estado::Descansa { t: 0.0 } } else { Estado::Bate { qual, t: tb, valeu } };
             }

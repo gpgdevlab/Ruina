@@ -10,6 +10,7 @@ use crate::camera::{suave, CameraJogo};
 use crate::comando::{Comando, Fase};
 use crate::inimigo::Inimigo;
 use crate::mapa::Mapa;
+use crate::rastro::Faiscas;
 
 /// Tudo que define um golpe. Mexer no "peso" da luta é mexer aqui. Tempos em segundos, já contando a velocidade.
 pub struct Golpe {
@@ -57,7 +58,7 @@ pub struct Heroi {
     fila: Option<usize>,
     acertou: Vec<Entity>,
     /// um inimigo teria acertado durante a esquiva: o Caminho dobra em volta dele
-    pub quase: Option<Vec3>,
+    quase: Option<Vec3>,
     dobrou: bool,
 }
 
@@ -70,6 +71,15 @@ pub const VIDA: f32 = 100.0;
 impl Heroi {
     pub fn invulneravel(&self) -> bool {
         matches!(self.estado, Estado::Caido { .. }) || matches!(self.estado, Estado::Esquiva { t, .. } if t < 0.52)
+    }
+    /// Um golpe passou por ele durante a esquiva. Só conta se ele esquivou em cima da hora: cedo demais é só uma esquiva comum.
+    pub fn por_um_triz(&mut self, inimigo: Vec3) {
+        if matches!(self.estado, Estado::Esquiva { t, .. } if t < 0.24) {
+            self.quase = Some(inimigo);
+        }
+    }
+    pub fn cortando(&self) -> bool {
+        matches!(self.estado, Estado::Golpe { n, t } if t > golpe(n).ativo.0 - 0.05 && t < golpe(n).ativo.1 + 0.03)
     }
     pub fn apanha(&mut self, dano: f32, de: Vec3) {
         self.vida -= dano;
@@ -222,7 +232,12 @@ fn age(
             p = x.translation + d.normalize_or(Vec3::Z) * (i.raio + 0.35);
         }
     }
-    t.translation = mapa.resolve(p, 0.35);
+    let destino = mapa.resolve(p, 0.35);
+    if h.estado == Estado::Livre && dt > 0.0 {
+        // a parede segurou? então ele não está correndo de verdade, e a animação precisa saber disso
+        h.vel = ((destino - t.translation) / dt).clamp_length_max(h.vel.length());
+    }
+    t.translation = destino;
     t.rotation = Quat::from_rotation_y(h.frente.x.atan2(h.frente.z));
 }
 
@@ -245,7 +260,7 @@ fn comeca_golpe(h: &mut Heroi, n: usize, quer: Vec3, perto: Option<Vec3>) {
 }
 
 /// A lâmina encosta em alguém?
-fn corta(mut ritmo: ResMut<Ritmo>, mut cam: Single<&mut CameraJogo>, q: Single<(&mut Heroi, &Transform)>, mut inimigos: Query<(Entity, &Transform, &mut Inimigo)>) {
+fn corta(mut ritmo: ResMut<Ritmo>, mut faiscas: MessageWriter<Faiscas>, mut cam: Single<&mut CameraJogo>, q: Single<(&mut Heroi, &Transform)>, mut inimigos: Query<(Entity, &Transform, &mut Inimigo)>) {
     let (mut h, t) = q.into_inner();
     let Estado::Golpe { n, t: tg } = h.estado else { return };
     let g = golpe(n);
@@ -258,6 +273,7 @@ fn corta(mut ritmo: ResMut<Ritmo>, mut cam: Single<&mut CameraJogo>, q: Single<(
         if i.vivo() && !h.acertou.contains(&e) && d.length() < g.alcance + i.raio && d.normalize_or(frente).dot(frente) > 0.25 {
             h.acertou.push(e);
             i.apanha(g.dano, d.normalize_or(frente), n >= 2);
+            faiscas.write(Faiscas { onde: x.translation - d.normalize_or(frente) * i.raio * 0.8 + Vec3::Y * 1.45, dir: Vec3::Y * 0.3 - frente * 0.4, quantas: 14 + 14 * (n >= 2) as u32, forca: 5.0 });
             ritmo.trava = 0.05 + 0.05 * g.tremor;
             cam.tremor = cam.tremor.max(g.tremor);
         }

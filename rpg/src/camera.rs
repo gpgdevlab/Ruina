@@ -1,9 +1,6 @@
 //! Câmera por cima do ombro, com trava de mira e tremor.
-use bevy::anti_alias::taa::TemporalAntiAliasing;
 use bevy::camera::Hdr;
 use bevy::core_pipeline::tonemapping::Tonemapping;
-use bevy::light::VolumetricFog;
-use bevy::pbr::ScreenSpaceAmbientOcclusion;
 use bevy::post_process::bloom::Bloom;
 use bevy::post_process::effect_stack::Vignette;
 use bevy::prelude::*;
@@ -32,19 +29,16 @@ pub fn plugin(app: &mut App) {
 fn cria(mut cmd: Commands, imagens: ResMut<Assets<Image>>) {
     cmd.spawn((
         Camera3d::default(),
-        CameraJogo { giro: 0.0, altura: 0.12, dist: 4.3, alvo: None, tremor: 0.0, foco: Vec3::new(0.0, 1.4, 11.0) },
+        CameraJogo { giro: 0.0, altura: 0.12, dist: 3.7, alvo: None, tremor: 0.0, foco: Vec3::new(0.0, 1.4, 11.0) },
         Projection::Perspective(PerspectiveProjection { fov: 0.86, near: 0.1, far: 120.0, ..default() }),
         Transform::from_xyz(0.0, 2.0, 16.0),
         Hdr,
         Msaa::Off,
-        TemporalAntiAliasing::default(),
         Tonemapping::TonyMcMapface,
         Bloom { intensity: 0.22, ..Bloom::NATURAL },
-        ScreenSpaceAmbientOcclusion::default(),
-        VolumetricFog { ambient_intensity: 0.02, ambient_color: Color::srgb(0.45, 0.55, 0.9), step_count: 40, ..default() },
         // sombra puxando para o azul e luz para o laranja: o contraste frio/quente que dá o tom de cinema
         ColorGrading {
-            global: ColorGradingGlobal { post_saturation: 1.16, exposure: 0.95, ..default() },
+            global: ColorGradingGlobal { post_saturation: 0.98, exposure: 0.95, ..default() },
             shadows: ColorGradingSection { lift: 0.004, contrast: 1.04, ..default() },
             midtones: ColorGradingSection { contrast: 1.06, ..default() },
             highlights: ColorGradingSection { saturation: 1.05, ..default() },
@@ -53,7 +47,9 @@ fn cria(mut cmd: Commands, imagens: ResMut<Assets<Image>>) {
         crate::cena::luz_ambiente(imagens),
         // desenho indireto pela placa falha em alguns drivers, e com ~500 objetos não faz diferença de velocidade
         NoIndirectDrawing,
-    ));
+    ))
+    // luz de recorte presa na câmera: sem ela o herói vira silhueta quando está de costas para o fogo
+    .with_child((PointLight { color: Color::srgb(0.86, 0.90, 1.0), intensity: 34_000.0, range: 7.5, radius: 0.5, ..default() }, Transform::from_xyz(-1.3, 1.1, -1.4)));
 }
 
 fn trava(comando: Res<Comando>, mut cam: Single<&mut CameraJogo>, heroi: Single<&Transform, With<Heroi>>, inimigos: Query<(Entity, &Transform, &Inimigo)>) {
@@ -95,7 +91,7 @@ fn segue(comando: Res<Comando>, tempo: Res<Time>, real: Res<Time<Real>>, mapa: R
     c.foco = c.foco.lerp(quer, suave(14.0, dt));
     let giro = Quat::from_euler(EulerRot::YXZ, c.giro, -c.altura, 0.0);
     // olha um pouco por cima do ombro direito, para o herói não tapar o que está na frente
-    let ombro = giro * Vec3::X * 0.38;
+    let ombro = giro * Vec3::X * 0.42;
     let mut p = c.foco + ombro + giro * Vec3::Z * c.dist;
     p.x = p.x.clamp(-mapa.larg - 0.2, mapa.larg + 0.2);
     p.z = p.z.min(mapa.z1 + 1.2);

@@ -37,13 +37,14 @@ fn abre(mut cmd: Commands, mut dobras: MessageReader<Dobra>, mut malhas: ResMut<
         for i in 0..3 {
             let k = i as f32 / 2.0;
             // metade do anel fica embaixo do chão: o que se vê é um arco
-            let anel = malhas.add(Torus { minor_radius: 0.016, major_radius: 1.12 - 0.13 * k }.mesh().major_resolution(56).minor_resolution(8));
+            let anel = malhas.add(Torus { minor_radius: 0.016, major_radius: 1.55 - 0.14 * k }.mesh().major_resolution(56).minor_resolution(8));
             let mat = mats.add(StandardMaterial { base_color: Color::srgba(1.0, 0.8, 0.4, 1.0), emissive: LinearRgba::BLACK, alpha_mode: AlphaMode::Add, unlit: false, ..default() });
             let p = d.de.lerp(d.para, 0.08 + 0.84 * k);
             cmd.spawn((
                 Mesh3d(anel),
                 MeshMaterial3d(mat.clone()),
-                Transform::from_translation(p + Vec3::Y * 0.75).looking_to(dir, Vec3::Y).with_scale(Vec3::ZERO),
+                // o anel do Bevy nasce deitado; o quarto de volta o põe de pé, como um portal no caminho
+                Transform { translation: p.with_y(0.42), rotation: Quat::from_rotation_arc(Vec3::Y, dir), scale: Vec3::ZERO },
                 NotShadowCaster,
                 Arco { idade: 0.0, atraso: i as f32 * 0.05, mat },
             ))

@@ -10,7 +10,7 @@ from pincel import pinta
 from heroi_arma import facao
 
 AQUI = os.path.dirname(os.path.abspath(__file__)); SAIDA = f"{AQUI}/../assets"
-TMP = os.environ.get("TRABALHO", "/tmp/claude-0/s/045947030838/scratchpad/heroi"); PH = os.environ.get("POLYHAVEN", "/tmp/claude-0/s/045947030838/scratchpad/ph/texturas")
+AQUI = os.path.dirname(os.path.abspath(__file__)); TMP = os.environ.get("TRABALHO", f"{AQUI}/fontes/trabalho/heroi"); PH = os.environ.get("POLYHAVEN", f"{AQUI}/fontes/ph") + "/texturas"; os.makedirs(TMP, exist_ok=True)
 SOLA = .020   # a malha sobe isso para a sola encostar no chão
 
 # material: (textura de base, cor alvo em sRGB ou None para usar a original, contraste, tamanho, rugosidade extra, metal)

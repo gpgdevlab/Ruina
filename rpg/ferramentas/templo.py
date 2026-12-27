@@ -8,7 +8,7 @@ from pincel import pinta, abre
 from PIL import Image
 import cena
 
-AQUI = os.path.dirname(os.path.abspath(__file__)); SAIDA = f"{AQUI}/../assets"; TMP = os.environ.get("TRABALHO_T", "/tmp/claude-0/s/045947030838/scratchpad/templo"); PH = os.environ.get("POLYHAVEN_", "/tmp/claude-0/s/045947030838/scratchpad/ph")
+AQUI = os.path.dirname(os.path.abspath(__file__)); SAIDA = f"{AQUI}/../assets"; TMP = os.environ.get("TRABALHO_T", f"{AQUI}/fontes/trabalho/templo"); PH = os.environ.get("POLYHAVEN", f"{AQUI}/fontes/ph")
 R = np.random.default_rng(11); LARG, ALT, Z0, Z1, VAO = 7.2, 11.5, -26., 16., 5.25   # meia largura, altura, altar, entrada, distância entre costelas
 lin = lambda c: np.where(np.asarray(c) <= .04045, np.asarray(c) / 12.92, ((np.asarray(c) + .055) / 1.055) ** 2.4)
 
@@ -19,6 +19,7 @@ LISO = {"ferro": ((.09, .085, .10), .5, .9, 0), "bronze": ((.42, .22, .08), .38,
 
 def superficie(n):
     M = bpy.data.materials.new(n); M.use_nodes = True; t = M.node_tree; b = t.nodes["Principled BSDF"]
+    if n == "metal": bpy.data.materials.remove(M); return metal_vivo()
     if n in LISO:
         c, r, m, e = LISO[n]; b.inputs["Base Color"].default_value = (*c, 1); b.inputs["Roughness"].default_value = r; b.inputs["Metallic"].default_value = m
         if e: b.inputs["Emission Color"].default_value = (*c, 1); b.inputs["Emission Strength"].default_value = e
@@ -27,6 +28,14 @@ def superficie(n):
     q = pinta(abre(f"{PH}/texturas/{tx}_nor.jpg"), 3, 1, 1); Image.fromarray((np.clip(q * .75 + np.array([.5, .5, 1]) * .25, 0, 1) * 255).astype(np.uint8)).save(f"{TMP}/{n}_nor.jpg", quality=92); q = pinta(abre(f"{PH}/texturas/{tx}_arm.jpg"), 4, 1, 1.2); Image.fromarray((np.clip(q, 0, 1) * 255).astype(np.uint8)).save(f"{TMP}/{n}_arm.jpg", quality=92)
     def img(s, c): i = t.nodes.new("ShaderNodeTexImage"); i.image = bpy.data.images.load(f"{TMP}/{n}_{s}.jpg"); i.image.colorspace_settings.name = c; return i
     t.links.new(img("cor", "sRGB").outputs[0], b.inputs["Base Color"]); m = t.nodes.new("ShaderNodeNormalMap"); t.links.new(img("nor", "Non-Color").outputs[0], m.inputs[1]); t.links.new(m.outputs[0], b.inputs["Normal"]); s = t.nodes.new("ShaderNodeSeparateColor"); t.links.new(img("arm", "Non-Color").outputs[0], s.inputs[0]); t.links.new(s.outputs[1], b.inputs["Roughness"]); t.links.new(s.outputs[2], b.inputs["Metallic"]); return M
+
+
+def metal_vivo():
+    """Metal derretido com crosta: quase tudo escuro, e a luz sai só pelas rachaduras."""
+    N = 768; y, x = np.mgrid[0:N, 0:N] / N; pts = R.random((70, 2)); d1 = np.full((N, N), 9.); d2 = d1.copy(); q = R.random((6, 4)); ox = sum(.012 * np.sin(2 * np.pi * (round(a * 5 + 1) * x + round(b * 5 + 1) * y) + c * 6.3) for a, b, c, _ in q); oy = sum(.012 * np.cos(2 * np.pi * (round(b * 5 + 1) * x - round(a * 5 + 1) * y) + d * 6.3) for a, b, _, d in q)
+    for px, py in pts: dx = np.abs(x + ox - px); dy = np.abs(y + oy - py); d = np.hypot(np.minimum(dx % 1, 1 - dx % 1), np.minimum(dy % 1, 1 - dy % 1)); d2 = np.where(d < d1, d1, np.minimum(d2, d)); d1 = np.minimum(d1, d)
+    k = np.exp(-(d2 - d1) / .012)[..., None]; g = np.exp(-(d2 - d1) / .035)[..., None]; a = np.array([.10, .018, .006]) + np.array([.85, .20, .03]) * g * .75 + np.array([.5, .55, .20]) * k; a = pinta(np.clip(a, 0, 1), 4, 1.1, 1.); Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).save(f"{TMP}/metal.jpg", quality=92)
+    M = bpy.data.materials.new("metal"); M.use_nodes = True; t = M.node_tree; b = t.nodes["Principled BSDF"]; i = t.nodes.new("ShaderNodeTexImage"); i.image = bpy.data.images.load(f"{TMP}/metal.jpg"); t.links.new(i.outputs[0], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 7; b.inputs["Base Color"].default_value = (.03, .02, .02, 1); b.inputs["Roughness"].default_value = .7; return M
 
 
 def modelo(n, reduz=1.):
@@ -101,7 +110,7 @@ def piso():
         for i in range(n): z = Z0 - 3 + comp * (i + .5) / n; bloco((lado * 4.55, -.10 + R.normal() * .004, z), (5.55, .2, comp / n - .03), "chao", ch=.018, uv=.24)
         bloco((lado * 1.78, -.02, zc), (.16, .22, comp), "costela", ch=.03)
     # canal do metal derretido, com grades por cima e pontes
-    bloco((0, -.62, zc), (3.5, .05, comp), "brasa", ch=0); 
+    bloco((0, -.62, zc), (3.5, .05, comp), "metal", ch=0, uv=.36); 
     for lado in (-1, 1): bloco((lado * 1.72, -.35, zc), (.1, .6, comp), "costela", ch=0)
     z = Z0 + 3.4
     while z < Z1 + 2:
@@ -170,6 +179,9 @@ def monta():
     for x, z in ((-3.6, -17.3), (3.6, -17.3), (-3.6, -6.8), (3.6, -6.8), (-3.6, 3.7), (3.6, 3.7)): bandeira(x, 7.0, z, 1.25, 3.2)
     # entrada desabada: o rasgo grande atrás do herói
     for _ in range(26): a = R.uniform(-1, 1); bloco((a * 6, R.uniform(.05, .9) * (1.2 - abs(a) * .3), Z1 + R.uniform(.5, 2.6)), (R.uniform(.5, 1.9), R.uniform(.06, .3), R.uniform(.5, 1.7)), R.choice(["placa", "costela", "pintado", "zinco"]), X=R.normal(size=3), Y=R.normal(size=3))
+    for i in range(9):   # casco rasgado: a chapa sobe pelos lados e abre no meio, por onde se vê a noite
+        for k in range(6):
+            if k * 2.0 < 4.2 + 1.9 * abs(i - 4.4) + R.uniform(-1.2, 1.2): bloco((-7.2 + i * 1.8, .95 + k * 2.0, Z1 + 2.9 + .08 * R.random()), (1.77, 1.97, .10), R.choice(["placa", "costela", "zinco"]), Y=(R.normal() * .03, 1, R.normal() * .02), ch=.015, uv=.3)
     for m, ps in PECAS.items(): v = np.concatenate([p.v for p in ps]); ini = np.cumsum([0] + [len(p.v) for p in ps]); f = [[i + b for i in q] for p, b in zip(ps, ini) for q in p.f]; o = cena.malha("T_" + m, v, f, np.concatenate([p.uv for p in ps])); o.data.materials.append(superficie(m)); o.data.polygons.foreach_set("use_smooth", [len(q) > 4 or m in ("ferro", "bronze") for q in f] if m not in ("corda", "cera", "vela", "pano") else [True] * len(f)); o.data.set_sharp_from_angle(angle=.6)
     for o in [o for o in bpy.data.objects if o.get("molde")]: bpy.data.objects.remove(o)
     json.dump({"larg": LARG - 1.25, "z0": Z0 + 3.05, "z1": Z1 - .3, "obstaculos": [[round(float(x), 3) for x in c] for c in cols], "luzes": [[round(float(x), 3) for x in c] for c in luz], "rasgos": [[float(b[0][0]), float(b[0][1]), float(b[1]), float(b[2][0]), float(b[2][1])] for b in bur], "sinal": sinal}, open(f"{SAIDA}/templo.json", "w"))

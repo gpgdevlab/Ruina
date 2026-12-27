@@ -20,7 +20,12 @@ pub fn plugin(app: &mut App) {
     app.add_systems(Startup, cria).add_systems(Update, (atualiza, ajuda));
 }
 
-fn cria(mut cmd: Commands) {
+/// A fonte padrão do Bevy não tem acento, então o jogo usa a própria.
+pub fn letra(arquivos: &AssetServer, tamanho: f32) -> TextFont {
+    TextFont { font: arquivos.load("fontes/BarlowCondensed-Medium.ttf").into(), font_size: tamanho.into(), ..default() }
+}
+
+fn cria(mut cmd: Commands, arquivos: Res<AssetServer>, teste: Option<Res<crate::foto::Teste>>) {
     cmd.spawn((
         Node { position_type: PositionType::Absolute, left: px(36), bottom: px(34), width: px(270), height: px(9), border: UiRect::all(px(1)), ..default() },
         BackgroundColor(Color::srgba(0.02, 0.02, 0.04, 0.6)),
@@ -35,11 +40,12 @@ fn cria(mut cmd: Commands) {
     ))
     .with_child((Node { width: percent(100), height: percent(100), ..default() }, BackgroundColor(Color::srgb(0.95, 0.42, 0.14)), BarraInimigo));
     cmd.spawn((
-        Text::new("WASD anda   SHIFT corre   MOUSE olha\nCLIQUE golpe   BOTAO DIREITO golpe pesado\nESPACO esquiva   Q trava a mira   H esconde a ajuda"),
-        TextFont { font_size: 13.0.into(), ..default() },
+        Text::new("WASD anda · Shift corre · Mouse olha\nClique golpeia · Botão direito, golpe pesado\nEspaço esquiva · Q trava a mira\nG qualidade · H esconde esta ajuda"),
+        letra(&arquivos, 19.0),
         TextColor(TINTA.with_alpha(0.75)),
         TextLayout { justify: Justify::Right, ..default() },
         Node { position_type: PositionType::Absolute, right: px(36), bottom: px(30), ..default() },
+        if teste.is_some() { Visibility::Hidden } else { Visibility::Visible },
         Ajuda,
     ));
 }
@@ -66,7 +72,7 @@ fn atualiza(
 }
 
 fn ajuda(teclas: Res<ButtonInput<KeyCode>>, mut a: Single<&mut Visibility, With<Ajuda>>) {
-    if teclas.just_pressed(KeyCode::KeyH) || std::env::var("SEM_AJUDA").is_ok() && a.is_changed() {
+    if teclas.just_pressed(KeyCode::KeyH) {
         a.toggle_visible_hidden();
     }
 }

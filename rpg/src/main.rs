@@ -1,9 +1,13 @@
 //! RPG de ação no universo de Ruina, muito depois de Ruina: ninguém lembra o que aconteceu.
 //!
 //! Cada módulo é um plugin do Bevy. Quem for ler do zero: comece por `heroi.rs`.
+// no Windows, a versão final abre sem a janela preta do terminal
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 mod boneco;
 mod caminho;
 mod camera;
+mod carga;
 mod cena;
 mod comando;
 mod foto;
@@ -11,15 +15,22 @@ mod heroi;
 mod inimigo;
 mod lenco;
 mod mapa;
+mod qualidade;
+mod rastro;
+mod som;
 mod tela;
 
+use bevy::app::ScheduleRunnerPlugin;
 use bevy::prelude::*;
+use bevy::render::RenderPlugin;
+use bevy::render::settings::WgpuSettings;
 use bevy::window::{PresentMode, WindowResolution};
+use bevy::winit::WinitPlugin;
 
 fn main() {
     let teste = foto::Teste::dos_argumentos();
     let mut app = App::new();
-    app.add_plugins(DefaultPlugins.set(WindowPlugin {
+    let base = DefaultPlugins.set(WindowPlugin {
         primary_window: Some(Window {
             title: "Ruina RPG (nome provisório)".into(),
             resolution: WindowResolution::new(1280, 720),
@@ -27,8 +38,15 @@ fn main() {
             ..default()
         }),
         ..default()
-    }))
-    .add_plugins((
+    });
+    if teste.as_ref().is_some_and(|t| t.sem_tela) {
+        // só a lógica: sem placa de vídeo nem janela, roda dezenas de vezes mais rápido que o tempo real
+        let sem_placa = RenderPlugin { render_creation: WgpuSettings { backends: None, ..default() }.into(), ..default() };
+        app.add_plugins((base.set(sem_placa).disable::<WinitPlugin>(), ScheduleRunnerPlugin::run_loop(std::time::Duration::ZERO)));
+    } else {
+        app.add_plugins(base);
+    }
+    app.add_plugins((
         mapa::plugin,
         comando::plugin,
         boneco::plugin,
@@ -39,6 +57,10 @@ fn main() {
         caminho::plugin,
         lenco::plugin,
         tela::plugin,
+        carga::plugin,
+        qualidade::plugin,
+        rastro::plugin,
+        som::plugin,
     ));
     if let Some(t) = teste {
         app.add_plugins(t);

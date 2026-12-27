@@ -20,16 +20,17 @@ pub struct Teste {
     saida: String,
     passo: f32,
     lado: (u32, u32),
-    espera: f32,
+    /// `--leve`: qualidade baixa, para o render por software andar mais rápido
+    leve: bool,
+    /// `--sem-tela`: só simula, até o último tempo de `--fotos`
+    pub sem_tela: bool,
 }
 
 #[derive(Resource, Default)]
 struct Relogio {
     t: f32,
-    quadro: u32,
     comecou: bool,
     fim: u32,
-    pronto: Option<std::time::Instant>,
 }
 
 impl Teste {
@@ -39,7 +40,7 @@ impl Teste {
         let roteiro = pega("--roteiro")?;
         let fotos = pega("--fotos").unwrap_or("0.5".into()).split(',').filter_map(|x| x.parse().ok()).collect();
         let lado = pega("--lado").and_then(|x| x.split_once('x').and_then(|(l, h)| Some((l.parse().ok()?, h.parse().ok()?)))).unwrap_or((1280, 720));
-        Some(Self { espera: pega("--espera").and_then(|x| x.parse().ok()).unwrap_or(9.0), roteiro, fotos, lado, saida: pega("--saida").unwrap_or("capturas/foto".into()), passo: pega("--passo").and_then(|x| x.parse().ok()).unwrap_or(1.0 / 30.0) })
+        Some(Self { sem_tela: a.iter().any(|x| x == "--sem-tela"), leve: a.iter().any(|x| x == "--leve"), roteiro, fotos, lado, saida: pega("--saida").unwrap_or("capturas/foto".into()), passo: pega("--passo").and_then(|x| x.parse().ok()).unwrap_or(1.0 / 30.0) })
     }
 }
 
@@ -55,24 +56,20 @@ impl Plugin for Teste {
     }
 }
 
-fn janela(t: Res<Teste>, mut j: Single<&mut Window>) {
+fn janela(t: Res<Teste>, mut j: Single<&mut Window>, mut q: ResMut<crate::qualidade::Qualidade>) {
+    if t.leve {
+        *q = crate::qualidade::Qualidade::Baixa;
+    }
     j.resolution.set(t.lado.0 as f32, t.lado.1 as f32);
 }
 
 #[allow(clippy::too_many_arguments)]
 /// Faz o papel do jogador: em que segundo aperta o quê.
-fn dirige(teste: Res<Teste>, mut r: ResMut<Relogio>, tempo: Res<Time<Real>>, mut c: ResMut<Comando>, heroi: Single<(&mut Transform, Option<&Animador>, &Heroi), Without<Inimigo>>, inimigos: Query<(&Transform, &Inimigo, Option<&Animador>)>, mut cam: Single<&mut CameraJogo>, cenas: Query<&WorldAssetRoot>, arquivos: Res<AssetServer>) {
+fn dirige(teste: Res<Teste>, mut r: ResMut<Relogio>, tempo: Res<Time<Real>>, mut c: ResMut<Comando>, heroi: Single<(&mut Transform, Option<&Animador>, &Heroi), Without<Inimigo>>, inimigos: Query<(&Transform, &Inimigo, Option<&Animador>)>, mut cam: Single<&mut CameraJogo>, carga: Res<crate::carga::Carga>) {
     *c = Comando::default();
-    r.quadro += 1;
     let (mut ht, anim, h) = heroi.into_inner();
     if !r.comecou {
-        // espera os modelos e dá um tempo (do relógio da parede) para a placa de vídeo compilar os materiais
-        let pronto = anim.is_some() && inimigos.iter().all(|i| i.2.is_some()) && cenas.iter().all(|c| arquivos.is_loaded_with_dependencies(&c.0));
-        if !pronto {
-            r.pronto = None;
-        } else {
-            r.comecou = r.pronto.get_or_insert_with(std::time::Instant::now).elapsed().as_secs_f32() > teste.espera;
-        }
+        r.comecou = carga.pronto;
         return;
     }
     let antes = r.t;
@@ -90,18 +87,26 @@ fn dirige(teste: Res<Teste>, mut r: ResMut<Relogio>, tempo: Res<Time<Real>>, mut
             c.esquiva = em(0.4);
         }
         // chega no primeiro ídolo e bate até cair
-        "luta" | "caminho" | "apanha" => {
+        "luta" | "caminho" | "apanha" | "joga" => {
             if em(0.034) || t <= 0.05 {
-                ht.translation = Vec3::new(1.2, 0.0, 0.2);
+                ht.translation = Vec3::new(1.4, 0.0, -1.0);
                 cam.dist = 4.8;
             }
             c.trava = em(0.1);
             if teste.roteiro == "luta" {
                 c.golpe = (t * 5.0) as u32 != (antes * 5.0) as u32 && t > 0.3;
             }
-            if teste.roteiro == "caminho" {
+            if teste.roteiro == "joga" {
+                // um jogador razoável: bate quando pode, esquiva quando o martelo vem, avança se está longe
+                c.golpe = (t * 5.0) as u32 != (antes * 5.0) as u32;
+                c.mover = Vec2::new(0.0, 0.0);
+                if !inimigos.iter().any(|i| i.0.translation.distance(ht.translation) < 2.3) {
+                    c.mover.y = 1.0;
+                }
+            }
+            if teste.roteiro == "caminho" || teste.roteiro == "joga" {
                 // esquiva para o lado logo antes de o martelo descer
-                c.mover = Vec2::new(1.0, 0.0) * (inimigos.iter().any(|i| i.1.vai_bater(0.12)) as i32 as f32);
+                c.mover += Vec2::new(1.0, 0.0) * (inimigos.iter().any(|i| i.1.vai_bater(0.12)) as i32 as f32);
                 c.esquiva = inimigos.iter().any(|i| i.1.vai_bater(0.12)) && !h.invulneravel();
             }
         }
@@ -130,6 +135,12 @@ fn enquadra(teste: Res<Teste>, cam: Single<&mut Transform, (With<CameraJogo>, Wi
 
 fn fotografa(mut cmd: Commands, teste: Res<Teste>, mut r: ResMut<Relogio>, mut feitas: Local<usize>, mut sair: MessageWriter<AppExit>) {
     if !r.comecou {
+        return;
+    }
+    if teste.sem_tela {
+        if teste.fotos.last().is_none_or(|&x| r.t >= x) {
+            sair.write(AppExit::Success);
+        }
         return;
     }
     if let Some(&x) = teste.fotos.get(*feitas) {
