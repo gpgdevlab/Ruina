@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 use bevy::prelude::*;
 use serde::Deserialize;
 
+use crate::bicho::{Bicho, Bichos};
 use crate::coisa::{Catalogo, Quebrou};
 use crate::comando::Fase;
 use crate::heroi::{Estado, Heroi};
@@ -69,12 +70,14 @@ pub fn plugin(app: &mut App) {
 }
 
 /// Traduz o que os outros sistemas já avisam. Eles não sabem que existe roteiro.
-fn observa(cat: Res<Catalogo>, mut mundo: MessageReader<Aconteceu>, mut quebras: MessageReader<Quebrou>, mut fato: MessageWriter<Fato>, corpos: Query<(Has<Inimigo>, Has<Heroi>)>, caidos: Query<(Entity, &Inimigo, &Vida)>, heroi: Single<&Heroi>, mut antes: Local<(Vec<Entity>, bool)>) {
+#[allow(clippy::too_many_arguments)]
+fn observa(cat: Res<Catalogo>, mut mundo: MessageReader<Aconteceu>, mut quebras: MessageReader<Quebrou>, mut fato: MessageWriter<Fato>, corpos: Query<(Has<Inimigo>, Has<Heroi>, Option<&Bicho>)>, bichos: Res<Bichos>, caidos: Query<(Entity, &Inimigo, &Vida)>, heroi: Single<&Heroi>, mut antes: Local<(Vec<Entity>, bool)>) {
     for a in mundo.read() {
         let (Acontece::Pegou(_), Some(e)) = (a.o, a.quem) else { continue };
         match corpos.get(e) {
-            Ok((true, _)) => drop(fato.write(Fato("incendiou:idolo".into()))),
-            Ok((_, true)) => drop(fato.write(Fato("incendiou:heroi".into()))),
+            Ok((_, _, Some(b))) => drop(fato.write(Fato(format!("incendiou:{}", bichos.especies[b.especie].id)))),
+            Ok((true, ..)) => drop(fato.write(Fato("incendiou:idolo".into()))),
+            Ok((_, true, _)) => drop(fato.write(Fato("incendiou:heroi".into()))),
             _ => {}
         }
     }
@@ -175,9 +178,12 @@ mod testes {
     /// Erro de digitação no roteiro passaria calado: a reação só nunca aconteceria.
     #[test]
     fn o_roteiro_so_pergunta_por_fatos_que_existem() {
-        let mut existe: Vec<String> = ["queimou:bandeira", "incendiou:idolo", "incendiou:heroi", "caiu:idolo", "caiu:idolo_pelo_calor", "caiu:idolo_pela_lamina", "caiu:heroi", "agora:calmo", "agora:em_chamas", "agora:bebado", "agora:molhado", "agora:com_oleo", "agora:vida"].map(String::from).into();
+        let mut existe: Vec<String> = ["queimou:bandeira", "incendiou:idolo", "incendiou:heroi", "caiu:idolo", "caiu:idolo_pelo_calor", "caiu:idolo_pela_lamina", "caiu:heroi", "agora:calmo", "agora:em_chamas", "agora:bebado", "agora:molhado", "agora:com_oleo", "agora:vida", "agora:bando", "agora:bando_bebado", "lambeu:heroi", "lambeu:idolo"].map(String::from).into();
         for t in Catalogo::carrega().tipos {
             existe.extend(["pegou", "jogou", "quebrou", "queimou"].map(|v| format!("{v}:{}", t.id)));
+        }
+        for e in Bichos::carrega().especies {
+            existe.extend(["viu", "carinho", "apegou", "perdeu", "feriu", "incendiou", "nasceu", "brotou", "virou_fuligem"].map(|v| format!("{v}:{}", e.id)));
         }
         existe.extend(Regras::carrega().substancias.iter().map(|s| format!("bebeu:{}", s.nome)));
         let r = Roteiro::carrega().0;

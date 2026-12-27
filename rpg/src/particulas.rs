@@ -80,6 +80,14 @@ struct Caco {
     vida: f32,
 }
 
+/// Nuvem de fuligem: alguém nasceu, sumiu ou se sacudiu aqui.
+#[derive(Message, Clone, Copy)]
+pub struct Puf {
+    pub onde: Vec3,
+    pub tam: f32,
+    pub quantos: usize,
+}
+
 #[derive(Resource)]
 struct Cacos {
     malha: Handle<Mesh>,
@@ -89,8 +97,9 @@ struct Cacos {
 pub fn plugin(app: &mut App) {
     app.init_resource::<Particulas>()
         .init_resource::<Focos>()
+        .add_message::<Puf>()
         .add_systems(Startup, prepara)
-        .add_systems(Update, (escuta, despedaca, fornos, voa, acende, cacos).chain().in_set(Fase::Mostrar))
+        .add_systems(Update, (escuta, pufs, despedaca, fornos, voa, acende, cacos).chain().in_set(Fase::Mostrar))
         .add_systems(PostUpdate, desenha);
 }
 
@@ -255,6 +264,15 @@ fn escuta(regras: Res<Regras>, cat: Res<Catalogo>, mut oque: MessageReader<Acont
             // gota no ar pega mais luz que poça no chão
             let claro = 1.0 - c[3];
             p.gotas(q.onde, Vec4::new(c[0] + 0.45 * claro, c[1] + 0.55 * claro, c[2] + 0.62 * claro, (c[3] + 0.2).min(1.0)), 34);
+        }
+    }
+}
+
+fn pufs(mut q: MessageReader<Puf>, mut p: ResMut<Particulas>) {
+    for x in q.read() {
+        for _ in 0..x.quantos {
+            let v = p.vetor();
+            p.nuvem(x.onde + v * x.tam * 0.4, x.tam * 0.6, Vec4::new(0.030, 0.026, 0.034, 0.62), 0.5, 1.5);
         }
     }
 }

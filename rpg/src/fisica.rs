@@ -18,6 +18,8 @@ pub enum Camada {
     Coisa,
     /// coisa pesada: empurra-se, mas não se atravessa
     Pesada,
+    /// bicho pequeno: desvia de gente, mas não segura ninguém
+    Bicho,
 }
 
 pub const GRAVIDADE: f32 = 13.0;
@@ -39,12 +41,19 @@ pub struct Andador {
     pub no_chao: bool,
     /// caído ou desligado: não ocupa espaço
     pub fantasma: bool,
+    /// 1 = gente. Quanto empurra o que está solto no caminho
+    pub forca: f32,
     colisor: Option<Entity>,
 }
 
 impl Andador {
     pub fn novo(raio: f32, altura: f32, camada: Camada) -> Self {
-        Self { quer: Vec3::ZERO, real: Vec3::ZERO, raio, altura, camada, queda: 0.0, vel: Vec3::ZERO, no_chao: true, fantasma: false, colisor: None }
+        Self { quer: Vec3::ZERO, real: Vec3::ZERO, raio, altura, camada, queda: 0.0, vel: Vec3::ZERO, no_chao: true, fantasma: false, forca: 1.0, colisor: None }
+    }
+    /// Tira do chão com esta velocidade para cima.
+    pub fn salta(&mut self, v: f32) {
+        self.queda = -v;
+        self.no_chao = false;
     }
 }
 
@@ -117,7 +126,7 @@ fn anda(tempo: Res<Time>, regras: Res<Regras>, piso: Res<Chao>, fisica: MoveAndS
         let desce = a.queda * dt;
         let chao = SpatialQueryFilter::from_mask(Camada::Cenario);
         match fisica.spatial_query.cast_ray(p + Vec3::Y * DEGRAU * 1.5, Dir3::NEG_Y, DEGRAU * 2.5 + desce, true, &chao) {
-            Some(c) if a.queda < 2.5 || c.distance <= DEGRAU * 1.5 + desce => {
+            Some(c) if a.queda >= 0.0 && (a.queda < 2.5 || c.distance <= DEGRAU * 1.5 + desce) => {
                 p.y += DEGRAU * 1.5 - c.distance;
                 a.queda = 0.0;
                 a.no_chao = true;
@@ -147,9 +156,9 @@ fn empurra(andadores: Query<(&Andador, &Transform)>, mut coisas: Query<(&Transfo
         for (ct, mut v, massa) in &mut coisas {
             let d = ct.translation - t.translation;
             let perto = d.xz().length();
-            if perto < a.raio + 0.36 && d.y < a.altura && d.xz().dot(a.quer.xz()) > 0.0 {
+            if perto < a.raio + 0.36 * a.forca.max(0.3) && d.y < a.altura && d.xz().dot(a.quer.xz()) > 0.0 {
                 // o que é pesado vai mais devagar
-                let quer = a.quer.normalize() * (a.quer.length() * 1.2 / (1.0 + massa.0 * 0.12)).min(4.0);
+                let quer = a.quer.normalize() * (a.quer.length() * 1.2 / (1.0 + massa.0 * 0.12 / a.forca)).min(4.0);
                 if v.0.dot(quer.normalize()) < quer.length() {
                     v.0 = v.0.lerp(quer.with_y(v.0.y), 0.35);
                 }

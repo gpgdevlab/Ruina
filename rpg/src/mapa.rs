@@ -18,6 +18,9 @@ pub struct Mapa {
 }
 
 impl Mapa {
+    pub fn carrega() -> Self {
+        serde_json::from_str(include_str!("../assets/templo.json")).expect("templo.json inválido: rode ferramentas/templo.py")
+    }
     /// Empurra a posição para fora de paredes e obstáculos.
     pub fn resolve(&self, mut p: Vec3, raio: f32) -> Vec3 {
         for &[x, z, r] in &self.obstaculos {
@@ -37,6 +40,6 @@ impl Mapa {
 }
 
 pub fn plugin(app: &mut App) {
-    let mapa: Mapa = serde_json::from_str(include_str!("../assets/templo.json")).expect("templo.json inválido: rode ferramentas/templo.py");
+    let mapa = Mapa::carrega();
     app.insert_resource(mapa);
 }

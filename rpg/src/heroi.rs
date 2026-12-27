@@ -62,6 +62,7 @@ pub enum Gesto {
     Pega,
     Bebe,
     Joga,
+    Carinho,
 }
 
 impl Gesto {
@@ -71,6 +72,8 @@ impl Gesto {
             Gesto::Pega => ("pega", 1.9, 0.38, 0.80),
             Gesto::Bebe => ("bebe", 1.3, 0.75, 1.25),
             Gesto::Joga => ("joga", 1.8, 0.55, 0.90),
+            // o mesmo agachar de quem pega algo do chão, sem pressa
+            Gesto::Carinho => ("pega", 0.95, 0.75, 1.60),
         }
     }
 }
@@ -332,8 +335,8 @@ fn comeca_golpe(h: &mut Heroi, n: usize, quer: Vec3, perto: Option<Vec3>) {
 
 /// A lâmina encosta em alguém?
 #[allow(clippy::too_many_arguments)]
-fn corta(tempo: Res<Time>, mut ritmo: ResMut<Ritmo>, mut faiscas: MessageWriter<Faiscas>, mut pancadas: MessageWriter<Pancada>, mut cam: Single<&mut CameraJogo>, q: Single<(&mut Heroi, &Transform)>, mut inimigos: Query<(Entity, &Transform, &mut Inimigo, &mut Vida)>) {
-    let (mut h, t) = q.into_inner();
+fn corta(tempo: Res<Time>, mut ritmo: ResMut<Ritmo>, mut faiscas: MessageWriter<Faiscas>, mut pancadas: MessageWriter<Pancada>, mut cam: Single<&mut CameraJogo>, q: Single<(Entity, &mut Heroi, &Transform)>, mut inimigos: Query<(Entity, &Transform, &mut Inimigo, &mut Vida)>) {
+    let (eu, mut h, t) = q.into_inner();
     let Estado::Golpe { n, t: tg } = h.estado else { return };
     let g = golpe(n);
     if tg < g.ativo.0 || tg > g.ativo.1 {
@@ -343,7 +346,7 @@ fn corta(tempo: Res<Time>, mut ritmo: ResMut<Ritmo>, mut faiscas: MessageWriter<
     let dt = tempo.delta_secs();
     if tg - dt < g.ativo.0 {
         // a lâmina também leva o que estiver solto pela frente
-        pancadas.write(Pancada { onde: t.translation + frente * 1.1 + Vec3::Y * 0.5, raio: 1.25, impulso: (frente + Vec3::Y * 0.25) * g.dano * 0.36 });
+        pancadas.write(Pancada { onde: t.translation + frente * 1.1 + Vec3::Y * 0.5, raio: 1.25, impulso: (frente + Vec3::Y * 0.25) * g.dano * 0.36, de: eu });
         if n == 3 {
             // o pesado termina no chão de chapa, e chapa com aço solta faísca
             faiscas.write(Faiscas { onde: t.translation + frente * 1.5 + Vec3::Y * 0.05, dir: Vec3::Y * 0.7, quantas: 10, forca: 4.0 });

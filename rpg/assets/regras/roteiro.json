@@ -11,5 +11,15 @@
   {"quando": {"pegou:martelinho": 6, "agora:calmo": 1}, "diz": "Seis pedidos no bolso. Pesa mais do que devia.", "vira": ["achou_as_promessas"]},
   {"quando": {"bebeu:caldo": 1, "agora:calmo": 1}, "diz": "Ainda morno. Então não estou sozinho."},
   {"quando": {"agora:com_oleo": 40, "agora:calmo": 1}, "diz": "Óleo até nos ossos. Melhor longe do fogo."},
-  {"quando": {"caiu:heroi": 2, "agora:calmo": 1}, "diz": "De pé. De novo."}
+  {"quando": {"caiu:heroi": 2, "agora:calmo": 1}, "diz": "De pé. De novo."},
+  {"quando": {"viu:felugem": 1, "agora:calmo": 1}, "diz": "Isso não é fuligem. Fuligem não pisca."},
+  {"quando": {"carinho:felugem": 1, "agora:calmo": 1}, "diz": "Minha mão ficou preta. Valeu a pena."},
+  {"quando": {"apegou:felugem": 1, "agora:calmo": 1}, "diz": "Eu não chamei. Veio porque quis."},
+  {"quando": {"lambeu:heroi": 1, "agora:calmo": 1}, "diz": "Língua de lixa. Mas limpa."},
+  {"quando": {"lambeu:idolo": 1, "agora:calmo": 1}, "diz": "Eles lambem até a imagem. E ela deixa."},
+  {"quando": {"agora:bando_bebado": 3, "agora:calmo": 1}, "diz": "Um bebeu do chão. Os outros beberam dele."},
+  {"quando": {"incendiou:felugem": 1, "agora:calmo": 1}, "diz": "Um pavio com seis pernas. Ótimo."},
+  {"quando": {"virou_fuligem:felugem": 1, "agora:calmo": 1}, "diz": "Virou pó. O mesmo pó que ele comia."},
+  {"quando": {"feriu:felugem": 1, "agora:calmo": 1}, "diz": "Ele só estava lambendo o chão."},
+  {"quando": {"perdeu:felugem": 1, "agora:calmo": 1}, "diz": "Olhei para trás e não vinha ninguém."}
 ]

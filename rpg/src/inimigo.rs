@@ -91,13 +91,13 @@ fn nasce(mut cmd: Commands, regras: Res<Regras>) {
     }
 }
 
-type Corpos<'a> = (&'a mut Inimigo, &'a mut Transform, &'a mut Andador, &'a mut Vida, &'a mut Materia);
+type Corpos<'a> = (Entity, &'a mut Inimigo, &'a mut Transform, &'a mut Andador, &'a mut Vida, &'a mut Materia);
 
 #[allow(clippy::too_many_arguments)]
 fn pensa(tempo: Res<Time>, regras: Res<Regras>, mut faiscas: MessageWriter<Faiscas>, mut pancadas: MessageWriter<Pancada>, mut cam: Single<&mut CameraJogo>, heroi: Single<(&mut Heroi, &Transform, &mut Vida, &Vivo), Without<Inimigo>>, mut q: Query<Corpos>) {
     let dt = tempo.delta_secs();
     let (mut h, ht, mut hv, sangue) = heroi.into_inner();
-    for (mut i, mut t, mut a, mut v, mut corpo) in &mut q {
+    for (eu, mut i, mut t, mut a, mut v, mut corpo) in &mut q {
         // não importa se foi lâmina, fogo ou água fria: sem vida, cai
         if !v.viva() && i.vivo() {
             i.estado = Estado::Cai { t: 0.0 };
@@ -150,7 +150,7 @@ fn pensa(tempo: Res<Time>, regras: Res<Regras>, mut faiscas: MessageWriter<Faisc
                 if qual == 0 && tb - dt < b.ativo.0 + 0.08 && tb >= b.ativo.0 + 0.08 {
                     cam.tremor = cam.tremor.max(0.6);
                     faiscas.write(Faiscas { onde: t.translation + i.frente * 1.9 + Vec3::Y * 0.1, dir: Vec3::Y * 0.9, quantas: 34, forca: 6.0 });
-                    pancadas.write(Pancada { onde: t.translation + i.frente * 1.9 + Vec3::Y * 0.2, raio: 1.7, impulso: i.frente * 5.0 + Vec3::Y * 4.0 });
+                    pancadas.write(Pancada { onde: t.translation + i.frente * 1.9 + Vec3::Y * 0.2, raio: 1.7, impulso: i.frente * 5.0 + Vec3::Y * 4.0, de: eu });
                 }
                 i.estado = if tb > b.fim { Estado::Descansa { t: 0.0 } } else { Estado::Bate { qual, t: tb, valeu } };
             }

@@ -5,6 +5,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod aparencia;
+mod bicho;
 mod boneco;
 mod bolsa;
 mod caminho;
@@ -14,6 +15,7 @@ mod cena;
 mod coisa;
 mod comando;
 mod fatos;
+mod felugem;
 mod fisica;
 mod foto;
 mod heroi;
@@ -58,6 +60,10 @@ fn main() {
     } else {
         app.add_plugins(base);
     }
+    // antes do resto: o teste escolhe a semente da partida
+    if let Some(t) = teste {
+        app.add_plugins(t);
+    }
     app.add_plugins((
         mapa::plugin,
         comando::plugin,
@@ -75,9 +81,6 @@ fn main() {
         som::plugin,
         memoria::plugin,
     ))
-    .add_plugins((mundo::plugin, fisica::plugin, vida::plugin, coisa::plugin, bolsa::plugin, fatos::plugin, particulas::plugin, manchas::plugin, aparencia::plugin, pano::plugin));
-    if let Some(t) = teste {
-        app.add_plugins(t);
-    }
+    .add_plugins((mundo::plugin, fisica::plugin, vida::plugin, coisa::plugin, bolsa::plugin, fatos::plugin, particulas::plugin, manchas::plugin, aparencia::plugin, pano::plugin, bicho::plugin, felugem::plugin));
     app.run();
 }

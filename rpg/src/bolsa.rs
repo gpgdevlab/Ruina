@@ -25,10 +25,7 @@ impl Guardado {
     }
     /// Tira uma parte do que tem dentro.
     fn tira(&mut self, litros: f32) -> Mistura {
-        let k = (litros / self.litros().max(1e-6)).min(1.0);
-        let sai = self.conteudo.map(|q| q * k);
-        self.conteudo = self.conteudo.map(|q| q * (1.0 - k));
-        sai
+        crate::materia::tira(&mut self.conteudo, litros)
     }
 }
 
@@ -112,7 +109,8 @@ fn faz(
     if matches!(h.estado, Estado::Livre) {
         *alvo = b.perto.map(|x| x.0);
     }
-    let Some(g) = h.fez.take() else { return };
+    // carinho não é com a bolsa: `bicho.rs` cuida
+    let Some(g) = h.fez.take_if(|g| *g != Gesto::Carinho) else { return };
     let mao = t.translation + h.frente * 0.55 + Vec3::Y * 1.35;
     match g {
         Gesto::Pega => {
@@ -140,6 +138,7 @@ fn faz(
                 fato.write(Fato(format!("bebeu:{}", s.nome)));
             }
         }
+        Gesto::Carinho => {}
         Gesto::Joga => {
             let i = b.mao;
             let Some(g) = b.espacos[i].take() else { return };

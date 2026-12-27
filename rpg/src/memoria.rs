@@ -21,7 +21,7 @@ pub struct Lembranca {
     /// 0 = inteira, 2 = já não sobrou nada
     pub gasto: usize,
     /// o jogador já ouviu alguma vez?
-    ouvida: bool,
+    pub ouvida: bool,
 }
 
 #[derive(Resource)]
@@ -107,7 +107,7 @@ fn cobra(mut dobras: MessageReader<Dobra>, mut m: ResMut<Memoria>) {
     }
 }
 
-fn olha(comando: Res<Comando>, tempo: Res<Time>, mut m: ResMut<Memoria>, mut f: ResMut<Fala>, heroi: Single<(&Heroi, &Transform)>, inimigos: Query<&Inimigo>, bolsa: Res<crate::bolsa::Bolsa>) {
+fn olha(comando: Res<Comando>, tempo: Res<Time>, mut m: ResMut<Memoria>, mut f: ResMut<Fala>, heroi: Single<(&Heroi, &Transform)>, inimigos: Query<&Inimigo>, bolsa: Res<crate::bolsa::Bolsa>, afago: Res<crate::bicho::Afago>) {
     let (h, t) = *heroi;
     let aqui = t.translation.xz();
     f.resta = (f.resta - tempo.delta_secs()).max(0.0);
@@ -123,8 +123,8 @@ fn olha(comando: Res<Comando>, tempo: Res<Time>, mut m: ResMut<Memoria>, mut f: 
     } else {
         None
     };
-    // o mesmo botão pega e olha: o que está ao alcance da mão vem primeiro
-    if bolsa.perto.is_some() {
+    // o mesmo botão pega, afaga e olha: o que está ao alcance da mão vem primeiro
+    if bolsa.perto.is_some() || afago.perto.is_some() {
         f.perto = None;
     }
     if let (true, Some(i)) = (comando.olha, f.perto) {

@@ -49,6 +49,9 @@ pub struct Material {
     dura: f32,
     #[serde(default)]
     potencia: f32,
+    /// litros de fuligem por segundo que cada metro quadrado solta queimando
+    #[serde(default)]
+    fuma: f32,
     /// quantas vezes mais rápido que o comum volta à temperatura de repouso (corpo vivo tem sangue para isso)
     #[serde(default = "um")]
     esfria: f32,
@@ -70,6 +73,9 @@ pub struct Substancia {
     pub nome: String,
     /// vermelho, verde, azul e quanto cobre
     pub cor: [f32; 4],
+    /// a cor que deixa em pelo encharcado
+    #[serde(default)]
+    pub tinge: [f32; 3],
     #[serde(default = "infinito")]
     inflama: f32,
     #[serde(default = "infinito")]
@@ -122,6 +128,12 @@ impl Regras {
     }
     pub fn sub(&self, nome: &str) -> usize {
         self.substancias.iter().position(|s| s.nome == nome).unwrap_or_else(|| panic!("não existe a substância {nome}"))
+    }
+    /// Uma tabela "substância: número" do JSON na ordem que a mistura usa.
+    pub fn vetor(&self, t: &std::collections::BTreeMap<String, f32>) -> Mistura {
+        let mut m = [0.0; N];
+        t.iter().for_each(|(n, k)| m[self.sub(n)] = *k);
+        m
     }
     pub fn mistura(&self, nome: &str, litros: f32) -> Mistura {
         let mut m = [0.0; N];
@@ -282,6 +294,8 @@ impl Materia {
 pub struct Vivo {
     pub massa: f32,
     pub sangue: Mistura,
+    /// tudo que passou pela garganta desde a última vez que alguém leu; quem cuida da fome lê e zera
+    pub engoliu: Mistura,
     /// litros por segundo que tira do próprio corpo com a língua (0 para quem não se lambe)
     pub lambe: f32,
 }
@@ -296,10 +310,17 @@ pub struct Efeitos {
 
 impl Vivo {
     pub fn novo(massa: f32, lambe: f32) -> Self {
-        Self { massa, sangue: [0.0; N], lambe }
+        Self { massa, sangue: [0.0; N], engoliu: [0.0; N], lambe }
     }
     pub fn engole(&mut self, m: &Mistura) {
         self.sangue.iter_mut().zip(m).for_each(|(a, b)| *a += b);
+        self.engoliu.iter_mut().zip(m).for_each(|(a, b)| *a += b);
+    }
+    /// Engole o que lambeu de outra coisa. Um pouco sempre fica no focinho: é assim que uma sujeira passa de um para o outro.
+    pub fn lambeu(&mut self, pelo: &mut Materia, m: &Mistura) {
+        const FOCINHO: f32 = 0.15;
+        let sobra = pelo.molha(&m.map(|q| q * FOCINHO));
+        self.engole(&std::array::from_fn(|i| m[i] * (1.0 - FOCINHO) + sobra[i]));
     }
     /// O efeito depende do tamanho de quem bebe: um gole que não faz nada em gente derruba um bicho pequeno.
     pub fn efeitos(&self, r: &Regras) -> Efeitos {
@@ -311,13 +332,18 @@ impl Vivo {
         self.sangue.iter_mut().for_each(|q| *q *= 0.5f32.powf(dt / 35.0));
         let total = m.total();
         if self.lambe > 0.0 && total > 0.02 * m.cabe() {
-            let k = (self.lambe * dt / total).min(1.0);
-            for (s, q) in self.sangue.iter_mut().zip(&mut m.cobre) {
-                *s += *q * k;
-                *q *= 1.0 - k;
-            }
+            let sai = tira(&mut m.cobre, self.lambe * dt);
+            self.engole(&sai);
         }
     }
+}
+
+/// Tira um tanto de uma mistura, um pouco de cada coisa.
+pub fn tira(de: &mut Mistura, litros: f32) -> Mistura {
+    let k = (litros / de.iter().sum::<f32>().max(1e-9)).min(1.0);
+    let sai = de.map(|q| q * k);
+    de.iter_mut().zip(&sai).for_each(|(a, b)| *a -= b);
+    sai
 }
 
 /// O chão em quadrados. Cada um é um pedaço de matéria como outro qualquer.
@@ -483,6 +509,11 @@ pub fn tique(r: &Regras, chao: &mut Chao, coisas: &mut [Presente], fixas: &[Font
         conta(&mut out, quem, &s);
         if let Some(v) = &mut c.vivo {
             v.passo(c.m, dt);
+        }
+        // o que queima de sólido vira fuligem, e a fuligem cai embaixo
+        let fuma = r.materiais[c.m.material].fuma;
+        if c.m.arde && c.m.resta > 0.0 && fuma > 0.0 {
+            chao.derrama(c.pos, c.raio, &r.mistura("fuligem", fuma * c.m.area * dt));
         }
         if !c.no_chao {
             continue;
@@ -738,5 +769,34 @@ mod testes {
         let total: f32 = c.chao.cel.iter().map(|m| m.total()).sum();
         assert!((total - 3.0).abs() < 0.01, "{total}");
         assert!(area(&c) > antes * 3, "{antes} -> {}", area(&c));
+    }
+
+    /// A epidemia: só o primeiro pisou na poça. O segundo limpou o primeiro.
+    #[test]
+    fn lamber_um_bebado_embebeda() {
+        let r = Regras::carrega();
+        let pelo = || Materia::viva(r.material("pelo"), 0.6, 0.28);
+        let (mut sujo, mut limpo, mut quem) = (pelo(), pelo(), Vivo::novo(3.0, 0.0));
+        sujo.molha(&r.mistura("aguardente", 0.05));
+        let antes = sujo.total();
+        for _ in 0..80 {
+            let m = tira(&mut sujo.cobre, 0.004 * 0.1);
+            quem.lambeu(&mut limpo, &m);
+        }
+        assert!(quem.efeitos(&r).embriaguez > 0.5, "{:?}", quem.efeitos(&r));
+        // nada se perdeu no caminho, e o focinho dele agora também está sujo
+        assert!((sujo.total() + limpo.total() + quem.engoliu.iter().sum::<f32>() - antes).abs() < 1e-5);
+        assert!(limpo.cobre[r.sub("aguardente")] > 0.001);
+    }
+
+    #[test]
+    fn o_que_queima_deixa_fuligem_no_chao() {
+        let mut c = Cena::nova();
+        let pano = Materia::nova(c.r.material("pano"), 0.4, 0.6);
+        c.poe(Vec3::new(0.0, 0.3, 0.0), 0.3, pano, None);
+        c.fixas.push(Fonte { pos: Vec3::new(0.0, 0.2, 0.3), raio: 0.2, potencia: 8.0 });
+        c.roda(8.0);
+        let f = c.r.sub("fuligem");
+        assert!(c.chao.cel.iter().map(|m| m.cobre[f]).sum::<f32>() > 0.01);
     }
 }

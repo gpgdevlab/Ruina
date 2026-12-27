@@ -75,4 +75,17 @@ grava("gole", x + ruido(.85, 200, 900) * .03, .4)
 N = 4; t = t_(N); x = ruido(N, 45, 260) * (.75 + .25 * np.sin(2 * np.pi * t * 5 / N) * np.sin(2 * np.pi * t * 11 / N)) + ruido(N, 300, 1600) * .12
 for _ in range(46): i = int(R.uniform(0, N - .05) * SR); c = ruido(.02, 1200, 7000) * np.exp(-t_(.02) * R.uniform(150, 400)) * R.uniform(.08, .38); x[i:i + len(c)] += c
 k = int(.3 * SR); r = np.linspace(0, 1, k); f = x[-k:] * (1 - r) + x[:k] * r; x = np.concatenate([f, x[k:-k]]); grava("fogo", x, .6, 3)
+# o felugem: uma garganta só, com o tom que escorrega. `curva` é o tom ao longo do som, em Hz
+def garganta(s, curva, treme=0, fundo=.0, aspero=.0):
+    n = int(s * SR); u = np.linspace(0, 1, n); f = np.interp(u, np.linspace(0, 1, len(curva)), curva); t = t_(s)[:n]
+    if treme: f = f * (1 + .10 * np.sin(2 * np.pi * treme * t))
+    p = 2 * np.pi * np.cumsum(f) / SR; x = np.sin(p) + .45 * np.sin(2 * p) + .22 * np.sin(3 * p) + aspero * np.sign(np.sin(p)) * .4
+    return (x * (1 + .4 * np.sin(2 * np.pi * (treme or 1) * t)) + ruido(s, 900, 5000)[:n] * fundo) * np.sin(np.pi * u ** .6) ** .8
+for i, (a, b) in enumerate(((520, 830), (610, 980), (470, 760))): grava(f"trina{i+1}", garganta(.42, (a, a * 1.05, b, b * .94), 27, .05), .45)
+for i, a in enumerate((900, 1080)): grava(f"guincho{i+1}", garganta(.26, (a * .7, a * 1.5, a * 1.2, a * .6), 0, .25, .5), .45)
+for i, a in enumerate((420, 510)): grava(f"soluco{i+1}", garganta(.13, (a * .6, a * 1.6, a * 1.9), 0, .1), .4)
+for i in range(2):   # língua áspera: ruído curto que abre e fecha
+    t = t_(.12); grava(f"lambida{i+1}", ruido(.12, 700 + 200 * i, 4200) * np.sin(np.pi * t / .12) ** 2 * (1 + .6 * np.sin(2 * np.pi * 95 * t)), .3)
+t = t_(1.7); grava("ronrona", ruido(1.7, 45, 420) * (.5 + .5 * np.sin(2 * np.pi * 24 * t)) ** 2 * (.75 + .25 * np.sin(2 * np.pi * 1.2 * t)) * np.minimum(1, np.minimum(t * 5, (1.7 - t) * 3)), .6)
+t = t_(.7); grava("puf", ruido(.7, 80, 1400) * (1 - np.exp(-t * 90)) * np.exp(-t * 7), .55)
 print(sum(os.path.getsize(f"{OUT}/{f}") for f in os.listdir(OUT)) // 1024, "KB", len(os.listdir(OUT)), "sons")

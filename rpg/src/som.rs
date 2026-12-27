@@ -19,15 +19,15 @@ use crate::mundo::Aconteceu;
 struct Sons(HashMap<&'static str, Vec<Handle<AudioSource>>>);
 
 pub fn plugin(app: &mut App) {
-    app.add_systems(Startup, carrega).add_systems(Update, (ambiente, do_heroi, dos_inimigos, do_mundo).in_set(Fase::Mostrar));
+    app.add_message::<Voz>().add_systems(Startup, carrega).add_systems(Update, (ambiente, do_heroi, dos_inimigos, do_mundo, vozes).in_set(Fase::Mostrar));
 }
 
 fn carrega(mut cmd: Commands, arquivos: Res<AssetServer>) {
     let mut m = HashMap::new();
-    for (nome, n) in [("corte", 3), ("acerto", 3), ("passo", 4), ("pesado", 2), ("vidro", 2), ("barro", 2), ("madeira", 2)] {
+    for (nome, n) in [("corte", 3), ("acerto", 3), ("passo", 4), ("pesado", 2), ("vidro", 2), ("barro", 2), ("madeira", 2), ("trina", 3), ("guincho", 2), ("soluco", 2), ("lambida", 2)] {
         m.insert(nome, (1..=n).map(|i| arquivos.load(format!("sons/{nome}{i}.ogg"))).collect());
     }
-    for nome in ["martelo", "rola", "dor", "cai", "caminho", "ambiente", "vapor", "acende", "trinca", "gole", "fogo"] {
+    for nome in ["martelo", "rola", "dor", "cai", "caminho", "ambiente", "vapor", "acende", "trinca", "gole", "fogo", "ronrona", "puf"] {
         m.insert(nome, vec![arquivos.load(format!("sons/{nome}.ogg"))]);
     }
     cmd.insert_resource(Sons(m));
@@ -55,6 +55,22 @@ fn ambiente(mut cmd: Commands, sons: Res<Sons>, carga: Res<Carga>, mut feito: Lo
 /// Mais longe, mais baixo.
 fn longe(a: Vec3, b: Vec3) -> f32 {
     1.0 / (1.0 + (a.distance(b) / 6.0).powi(2))
+}
+
+/// Alguém fez um barulho. `qual` é o nome de um som de `carrega`.
+#[derive(Message, Clone, Copy)]
+pub struct Voz {
+    pub qual: &'static str,
+    pub onde: Vec3,
+    pub volume: f32,
+}
+
+fn vozes(mut cmd: Commands, sons: Res<Sons>, real: Res<Time<Real>>, cam: Single<&Transform, With<CameraJogo>>, mut q: MessageReader<Voz>) {
+    // o que está longe demais não conta, e um bando inteiro assustado de uma vez não pode virar gritaria
+    let perto = q.read().map(|v| (v.qual, v.volume * longe(v.onde, cam.translation))).filter(|v| v.1 > 0.02);
+    for (i, (qual, volume)) in perto.enumerate().take(4) {
+        sons.toca(&mut cmd, qual, volume, real.elapsed_secs() + i as f32 * 0.37);
+    }
 }
 
 #[derive(Component)]
@@ -148,7 +164,7 @@ fn do_heroi(mut cmd: Commands, sons: Res<Sons>, real: Res<Time<Real>>, q: Single
         Estado::Apanha { .. } | Estado::Caido { .. } if mudou => sons.toca(&mut cmd, "dor", 0.9, s),
         Estado::Gesto { qual, .. } if mudou => match qual {
             Gesto::Bebe => sons.toca(&mut cmd, "gole", 0.7, s),
-            Gesto::Pega | Gesto::Joga => sons.toca(&mut cmd, "rola", 0.25, s),
+            Gesto::Pega | Gesto::Joga | Gesto::Carinho => sons.toca(&mut cmd, "rola", 0.25, s),
         },
         _ => {}
     }

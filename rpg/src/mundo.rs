@@ -2,6 +2,7 @@
 //! Quem desenha fogo, toca som ou escreve roteiro escuta `Aconteceu`; ninguém precisa mexer aqui para isso.
 use bevy::prelude::*;
 
+use crate::cena::acaso;
 use crate::comando::Fase;
 use crate::mapa::Mapa;
 use crate::rastro::Faiscas;
@@ -18,6 +19,27 @@ pub struct Presenca {
 
 #[derive(Resource, Default)]
 pub struct Fornos(pub Vec<Fonte>);
+
+impl Fornos {
+    /// Litros de fuligem por segundo de cada fogareiro.
+    pub const FUMA: f32 = 0.0007;
+
+    /// As luzes mais fortes do templo são os fogareiros.
+    pub fn do_mapa(mapa: &Mapa) -> Self {
+        Self(mapa.luzes.iter().filter(|l| l[3] > 0.9).map(|l| Fonte { pos: Vec3::new(l[0], 0.75, l[2]), raio: 0.45, potencia: 25.0 }).collect())
+    }
+
+    /// Fogareiro fuma, e a fuligem cai sempre do mesmo lado, para onde vai a corrente de ar.
+    fn fuma(&self, regras: &Regras, chao: &mut Chao, n: f32, dt: f32) {
+        let m = regras.mistura("fuligem", Self::FUMA * dt);
+        for (i, f) in self.0.iter().enumerate() {
+            let k = n * 1.37 + i as f32 * 5.1;
+            let espalha = Vec3::new(acaso(k) + acaso(k + 0.4) - 1.0, 0.0, acaso(k + 0.7) + acaso(k + 0.9) - 1.0) * 0.42;
+            let lado = Vec3::new(f.pos.x.signum() * 0.62, 0.0, if i % 4 < 2 { 0.86 } else { -0.86 });
+            chao.derrama(f.pos + lado + espalha, 0.05, &m);
+        }
+    }
+}
 
 #[derive(Message, Clone, Copy, Debug)]
 pub struct Aconteceu {
@@ -44,9 +66,12 @@ pub fn plugin(app: &mut App) {
         }
         chao.solido[i] = mapa.obstaculos.iter().any(|o| Vec2::new(o[0], o[1]).distance(p.xz()) < o[2]);
     }
-    // os dez primeiros pontos de luz do templo são os fogareiros
-    let fornos = mapa.luzes.iter().filter(|l| l[3] > 0.9).map(|l| Fonte { pos: Vec3::new(l[0], 0.75, l[2]), raio: 0.45, potencia: 25.0 }).collect();
-    app.insert_resource(regras).insert_resource(chao).insert_resource(Fornos(fornos)).add_message::<Aconteceu>().init_resource::<Fagulhas>().add_systems(Update, (fagulhas, passa_o_tempo).chain().in_set(Fase::Mostrar));
+    let fornos = Fornos::do_mapa(mapa);
+    // o templo já estava aceso quando a partida começou
+    for n in 0..60 {
+        fornos.fuma(&regras, &mut chao, n as f32, 0.8);
+    }
+    app.insert_resource(regras).insert_resource(chao).insert_resource(fornos).add_message::<Aconteceu>().init_resource::<Fagulhas>().add_systems(Update, (fagulhas, passa_o_tempo).chain().in_set(Fase::Mostrar));
 }
 
 /// Faísca de lâmina ou martelo é fogo por um instante: não queima pano, mas acende aguardente.
@@ -79,11 +104,13 @@ pub fn com_presentes<R>(q: &mut Tudo, menos: Option<Entity>, f: impl FnOnce(&mut
     f(&mut v, &quem)
 }
 
-fn passa_o_tempo(tempo: Res<Time>, soltas: Res<Fagulhas>, regras: Res<Regras>, fornos: Res<Fornos>, mut chao: ResMut<Chao>, mut q: Tudo, mut avisa: MessageWriter<Aconteceu>, mut resto: Local<f32>) {
+fn passa_o_tempo(tempo: Res<Time>, soltas: Res<Fagulhas>, regras: Res<Regras>, fornos: Res<Fornos>, mut chao: ResMut<Chao>, mut q: Tudo, mut avisa: MessageWriter<Aconteceu>, mut resto: Local<f32>, mut conta: Local<u32>) {
     *resto = (*resto + tempo.delta_secs()).min(TIQUE * 3.0);
     while *resto >= TIQUE {
         *resto -= TIQUE;
         let chao = &mut *chao;
+        *conta = conta.wrapping_add(1) % 100_000;
+        fornos.fuma(&regras, chao, 60.0 + *conta as f32, TIQUE);
         let fogos: Vec<Fonte> = fornos.0.iter().copied().chain(soltas.0.iter().map(|x| x.0)).collect();
         com_presentes(&mut q, None, |v, ids| {
             for a in tique(&regras, chao, v, &fogos, TIQUE) {

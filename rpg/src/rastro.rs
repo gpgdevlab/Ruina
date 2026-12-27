@@ -6,7 +6,8 @@ use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 use bevy::transform::TransformSystems;
 
-use crate::heroi::Heroi;
+use crate::camera::suave;
+use crate::heroi::{Estado, Gesto, Heroi};
 
 /// Pede um punhado de faíscas em um ponto.
 #[derive(Message)]
@@ -48,7 +49,7 @@ pub fn plugin(app: &mut App) {
     app.add_message::<Faiscas>()
         .add_systems(Startup, prepara)
         .add_systems(Update, (acha_mao, solta, voa))
-        .add_systems(PostUpdate, risca.after(TransformSystems::Propagate));
+        .add_systems(PostUpdate, (recolhe.after(bevy::app::AnimationSystems).before(TransformSystems::Propagate), risca.after(TransformSystems::Propagate)));
 }
 
 fn prepara(mut cmd: Commands, mut malhas: ResMut<Assets<Mesh>>, mut mats: ResMut<Assets<StandardMaterial>>) {
@@ -73,6 +74,21 @@ fn acha_mao(mut cmd: Commands, novos: Query<(Entity, &Name), Added<Name>>, pais:
             cmd.entity(e).insert(MaoDaLamina);
         }
     }
+}
+
+/// Ninguém faz carinho com a lâmina apontada para o bicho: vira o pulso e deixa ela para trás. A animação já foi aplicada
+/// neste quadro e vai ser de novo no próximo, então aqui basta corrigir por cima.
+fn recolhe(tempo: Res<Time>, heroi: Single<(&Heroi, &GlobalTransform)>, mao: Option<Single<(&mut Transform, &ChildOf), With<MaoDaLamina>>>, ossos: Query<&GlobalTransform>, mut k: Local<f32>) {
+    let afaga = matches!(heroi.0.estado, Estado::Gesto { qual: Gesto::Carinho, .. });
+    *k += (afaga as i32 as f32 - *k) * suave(9.0, tempo.delta_secs());
+    let Some(mao) = mao.filter(|_| *k > 0.01) else { return };
+    let (mut m, pai) = mao.into_inner();
+    let Ok(braco) = ossos.get(pai.parent()) else { return };
+    let frente = heroi.0.frente;
+    let quer = Vec3::Y * 0.14 - frente - frente.cross(Vec3::Y) * -0.25;
+    let agora = m.rotation * (PONTA - PE).normalize();
+    let alvo = Quat::from_rotation_arc(agora, (braco.rotation().inverse() * quer).normalize()) * m.rotation;
+    m.rotation = m.rotation.slerp(alvo, *k);
 }
 
 fn risca(tempo: Res<Time>, heroi: Single<&Heroi>, mao: Option<Single<&GlobalTransform, With<MaoDaLamina>>>, rastro: Single<(&mut Rastro, &Mesh3d)>, mut malhas: ResMut<Assets<Mesh>>) {

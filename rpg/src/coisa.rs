@@ -76,6 +76,7 @@ pub struct Pancada {
     pub onde: Vec3,
     pub raio: f32,
     pub impulso: Vec3,
+    pub de: Entity,
 }
 
 /// Uma coisa se desfez.

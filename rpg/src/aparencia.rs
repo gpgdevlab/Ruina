@@ -23,7 +23,7 @@ fn veste(
     tempo: Res<Time>,
     regras: Res<Regras>,
     mut espera: Local<f32>,
-    mut q: Query<(Entity, &Materia, Option<&mut Pele>), With<Children>>,
+    mut q: Query<(Entity, &Materia, Option<&mut Pele>), (With<Children>, Without<crate::felugem::Esqueleto>)>,
     filhos: Query<&Children>,
     mut malhas: Query<&mut MeshMaterial3d<StandardMaterial>>,
     mut mats: ResMut<Assets<StandardMaterial>>,

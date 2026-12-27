@@ -8,6 +8,7 @@ use bevy::render::view::screenshot::{save_to_disk, Screenshot};
 use bevy::time::TimeUpdateStrategy;
 
 use crate::boneco::Animador;
+use crate::bicho::Bicho;
 use crate::bolsa::{Bolsa, Guardado};
 use crate::camera::CameraJogo;
 use crate::coisa::{Catalogo, Coisa};
@@ -29,6 +30,8 @@ pub struct Teste {
     leve: bool,
     /// `--sem-tela`: só simula, até o último tempo de `--fotos`
     pub sem_tela: bool,
+    /// `--semente N`: a mesma semente dá o mesmo bando
+    semente: f32,
 }
 
 #[derive(Resource, Default)]
@@ -47,19 +50,20 @@ impl Teste {
         let roteiro = pega("--roteiro")?;
         let fotos = pega("--fotos").unwrap_or("0.5".into()).split(',').filter_map(|x| x.parse().ok()).collect();
         let lado = pega("--lado").and_then(|x| x.split_once('x').and_then(|(l, h)| Some((l.parse().ok()?, h.parse().ok()?)))).unwrap_or((1280, 720));
-        Some(Self { sem_tela: a.iter().any(|x| x == "--sem-tela"), leve: a.iter().any(|x| x == "--leve"), roteiro, fotos, lado, saida: pega("--saida").unwrap_or("capturas/foto".into()), passo: pega("--passo").and_then(|x| x.parse().ok()).unwrap_or(1.0 / 30.0) })
+        Some(Self { semente: pega("--semente").and_then(|x| x.parse().ok()).unwrap_or(1.0), sem_tela: a.iter().any(|x| x == "--sem-tela"), leve: a.iter().any(|x| x == "--leve"), roteiro, fotos, lado, saida: pega("--saida").unwrap_or("capturas/foto".into()), passo: pega("--passo").and_then(|x| x.parse().ok()).unwrap_or(1.0 / 30.0) })
     }
 }
 
 impl Plugin for Teste {
     fn build(&self, app: &mut App) {
         app.insert_resource(self.clone())
+            .insert_resource(crate::bicho::Semente(self.semente))
             .init_resource::<Relogio>()
             .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f32(self.passo)))
             .add_systems(Startup, janela)
             .add_systems(Update, dirige.in_set(Fase::Ler).after(Leitura))
             .add_systems(Update, dirige_base.in_set(Fase::Ler).after(dirige))
-            .add_systems(Update, (anota, anota_mundo).after(Fase::Mostrar))
+            .add_systems(Update, (anota, anota_mundo, anota_bando).after(Fase::Mostrar))
             .add_systems(Update, enquadra.after(Fase::Mostrar))
             .add_systems(Update, poupa.after(Fase::Mostrar))
             .add_systems(Last, fotografa);
@@ -154,7 +158,7 @@ fn dirige(teste: Res<Teste>, mut r: ResMut<Relogio>, tempo: Res<Time<Real>>, mut
 
 /// Roteiros que exercitam os sistemas de base: bolsa, fogo, água, bebida, pano. Cada um é uma lista de "em tal segundo, faça isto".
 #[allow(clippy::too_many_arguments)]
-fn dirige_base(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c: ResMut<Comando>, heroi: Single<(&mut Transform, &mut Heroi), Without<Inimigo>>, mut cam: Single<&mut CameraJogo>, mut bolsa: ResMut<Bolsa>, cat: Res<Catalogo>, regras: Res<Regras>, mut inimigos: Query<&mut Transform, With<Inimigo>>) {
+fn dirige_base(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c: ResMut<Comando>, heroi: Single<(&mut Transform, &mut Heroi), Without<Inimigo>>, mut cam: Single<&mut CameraJogo>, mut bolsa: ResMut<Bolsa>, cat: Res<Catalogo>, regras: Res<Regras>, mut inimigos: Query<&mut Transform, With<Inimigo>>, bando: Query<(Entity, &Transform), (With<Bicho>, Without<Heroi>, Without<Inimigo>)>, mut amigo: Local<Option<Entity>>) {
     let (mut ht, mut h) = heroi.into_inner();
     let (t, antes) = (r.t, r.t - tempo.delta_secs());
     let em = |x: f32| antes < x && t >= x;
@@ -165,6 +169,7 @@ fn dirige_base(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c
             bolsa.espacos[i] = Some(Guardado { tipo, conteudo: cat.cheio(&regras, tipo) });
         }
     };
+    let livre = h.estado == crate::heroi::Estado::Livre;
     let mut lugar = |x: f32, z: f32, olha: Vec3, giro: f32| {
         ht.translation = Vec3::new(x, 0.0, z);
         h.frente = olha;
@@ -260,7 +265,77 @@ fn dirige_base(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c
             c.mover = if t > 1.4 && t < 2.2 { Vec2::new(-0.2, 1.0) } else { Vec2::ZERO };
             c.esquiva = [3.4, 4.4, 5.4].iter().any(|x| em(*x));
         }
+        // ninguém mexe em nada: o bando vive sozinho. "felugem" é o mesmo, visto de perto
+        "bando" | "felugem" => {
+            if comeco {
+                lugar(-3.6, 13.6, Vec3::NEG_Z, 0.0);
+            }
+        }
+        // duas garrafas quebradas perto do bando, e nada mais
+        // óleo em cima do bando, e depois a segunda botija no fogareiro ao lado
+        "vela" => {
+            if comeco {
+                lugar(3.1, 14.4, Vec3::NEG_Z, 0.0);
+                leva(&["botija", "botija"]);
+            }
+            c.joga = em(0.4) || em(6.4);
+            if em(6.0) {
+                lugar(3.9, 9.2, Vec3::NEG_X, 2.2);
+            }
+            c.escolhe = em(6.2).then_some(1);
+            if em(7.5) {
+                lugar(-3.6, 13.6, Vec3::NEG_Z, 0.0);
+            }
+        }
+        "epidemia" => {
+            if comeco {
+                lugar(3.1, 14.4, Vec3::NEG_Z, 0.0);
+                leva(&["garrafa", "garrafa"]);
+            }
+            c.joga = em(0.4) || em(1.8);
+            c.escolhe = em(1.5).then_some(1);
+            if em(3.0) {
+                lugar(-3.6, 13.6, Vec3::NEG_Z, 0.0);
+            }
+        }
+        // chega perto do mais próximo, faz carinho quatro vezes e vai embora: ele vem atrás?
+        "carinho" => {
+            if t < 9.0 {
+                let perto = |e: &Option<Entity>| e.and_then(|e| bando.get(e).ok()).or_else(|| bando.iter().min_by(|a, b| a.1.translation.distance(Vec3::new(3.0, 0.0, 11.6)).total_cmp(&b.1.translation.distance(Vec3::new(3.0, 0.0, 11.6)))));
+                if let Some((e, p)) = perto(&amigo).filter(|_| livre) {
+                    *amigo = Some(e);
+                    lugar(p.translation.x - 0.55, p.translation.z + 0.55, Vec3::new(0.7, 0.0, -0.7), 0.6);
+                }
+            }
+            c.olha = [0.2, 0.5, 2.5, 4.5, 6.5].iter().any(|x| em(*x));
+            if t > 9.0 && t < 12.0 {
+                c.mover = Vec2::new(-0.6, 0.8);
+            }
+        }
+        // chega batendo
+        "pancada" => {
+            if comeco {
+                lugar(3.0, 12.7, Vec3::NEG_Z, 0.0);
+            }
+            c.golpe = (t * 3.0) as u32 != (antes * 3.0) as u32 && t < 2.5;
+        }
         _ => {}
+    }
+}
+
+/// Com DIARIO=1, uma linha por bicho a cada dois segundos.
+fn anota_bando(r: Res<Relogio>, regras: Res<Regras>, q: Query<(Entity, &Bicho, &Transform, &Materia, &Vida)>, mut antes: Local<i32>) {
+    let t = (r.t * 0.5) as i32;
+    if std::env::var("DIARIO").is_err() || !r.comecou || t == *antes {
+        return;
+    }
+    *antes = t;
+    let mut todos: Vec<_> = q.iter().collect();
+    todos.sort_by_key(|x| x.0);
+    for (i, b, p, m, v) in todos {
+        let pelo = regras.substancias.iter().zip(m.cobre).filter(|x| x.1 > 0.0005).map(|(s, q)| format!("{} {:.0}ml", s.nome, q * 1000.0)).collect::<Vec<_>>().join(" ");
+        let acao = format!("{:?}", b.acao);
+        println!("bicho t={:.0} #{i} ({:.1} {:.1}) {} barriga {:.2} bebado {:.2} apego {:.2} sono {:.2} susto {:.2} vida {:.0} {:.0}°{} [{pelo}]", r.t, p.translation.x, p.translation.z, acao.split(['(', ' ']).next().unwrap_or(""), b.barriga, b.bebado, b.apego, b.sono, b.susto, v.atual, m.temp, if m.arde { " ARDE" } else { "" });
     }
 }
 
@@ -302,13 +377,25 @@ fn anota(fala: Res<crate::memoria::Fala>, memoria: Res<crate::memoria::Memoria>,
 }
 
 /// Enquadramentos fixos para ver o herói e o cenário parados.
-fn enquadra(teste: Res<Teste>, cam: Single<&mut Transform, (With<CameraJogo>, Without<Heroi>)>, heroi: Single<&Transform, With<Heroi>>) {
+fn enquadra(teste: Res<Teste>, cam: Single<&mut Transform, (With<CameraJogo>, Without<Heroi>)>, heroi: Single<&Transform, With<Heroi>>, bando: Query<(Entity, &Transform, &Bicho), (Without<Heroi>, Without<CameraJogo>)>) {
     let mut c = cam.into_inner();
     let h = heroi.translation;
     let (p, a) = match teste.roteiro.as_str() {
         "retrato" => (h + Vec3::new(0.5, 1.62, -1.5), h + Vec3::new(0.0, 1.60, 0.0)),
         "corpo" => (h + Vec3::new(-1.7, 1.35, -3.4), h + Vec3::new(0.0, 0.98, 0.0)),
         "gestos" => (h + Vec3::new(-1.1, 1.5, -3.3), h + Vec3::new(0.0, 0.95, 0.0)),
+        // sempre o mesmo bicho, de três quartos
+        "felugem" => {
+            let Some((_, t, b)) = bando.iter().min_by_key(|x| x.0) else { return };
+            let lado = Vec3::new(b.frente.z, 0.0, -b.frente.x);
+            (t.translation + b.frente * 0.95 + lado * 0.55 + Vec3::Y * 0.50, t.translation + Vec3::Y * 0.22)
+        }
+        "carinho" => (h + Vec3::new(1.9, 1.05, 1.3), h + Vec3::new(0.3, 0.55, -0.3)),
+        "bando" | "epidemia" | "vela" => {
+            let v: Vec<Vec3> = bando.iter().map(|x| x.1.translation).filter(|p| p.z > 6.0).collect();
+            let m = v.iter().sum::<Vec3>() / v.len().max(1) as f32;
+            (m + Vec3::new(-0.75, 0.75, -1.75), m + Vec3::Y * 0.12)
+        }
         "nave" => (Vec3::new(0.6, 2.2, 14.0), Vec3::new(0.0, 3.2, -10.0)),
         "altar" => (Vec3::new(2.4, 1.7, -13.5), Vec3::new(0.0, 3.4, -26.0)),
         "idolo" => (Vec3::new(3.1, 1.6, 0.6), Vec3::new(1.4, 1.35, -3.0)),

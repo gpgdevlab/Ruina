@@ -1,6 +1,7 @@
 //! O que aparece por cima do jogo: vida do herói, vida do inimigo ferido, o que ele diz e a ajuda de controles.
 use bevy::prelude::*;
 
+use crate::bicho::{Afago, Bicho, Bichos};
 use crate::bolsa::{Bolsa, ESPACOS};
 use crate::camera::CameraJogo;
 use crate::coisa::Catalogo;
@@ -89,7 +90,7 @@ fn cria(mut cmd: Commands, arquivos: Res<AssetServer>, teste: Option<Res<crate::
         Legenda,
     ));
     cmd.spawn((
-        Text::new("WASD anda · Shift corre · Mouse olha\nClique golpeia · Botão direito, golpe pesado\nEspaço esquiva · Q trava a mira\nE pega ou olha de perto · Roda ou 1 a 5 escolhe\nF bebe (segure para derramar) · R arremessa\nG qualidade · H esconde esta ajuda"),
+        Text::new("WASD anda · Shift corre · Mouse olha\nClique golpeia · Botão direito, golpe pesado\nEspaço esquiva · Q trava a mira\nE pega, olha ou faz carinho · Roda ou 1 a 5 escolhe\nF bebe (segure para derramar) · R arremessa\nG qualidade · H esconde esta ajuda"),
         letra(&arquivos, 19.0),
         TextColor(TINTA.with_alpha(0.75)),
         TextLayout { justify: Justify::Right, ..default() },
@@ -100,7 +101,7 @@ fn cria(mut cmd: Commands, arquivos: Res<AssetServer>, teste: Option<Res<crate::
 }
 
 /// A fala do herói e, quando ele está calado, o convite para olhar o que está perto.
-fn legenda(fala: Res<Fala>, memoria: Res<Memoria>, bolsa: Res<Bolsa>, cat: Res<Catalogo>, controles: Query<&Gamepad>, l: Single<(&mut Text, &mut TextColor), With<Legenda>>) {
+fn legenda(fala: Res<Fala>, memoria: Res<Memoria>, bolsa: Res<Bolsa>, cat: Res<Catalogo>, afago: Res<Afago>, bichos: Res<Bichos>, bando: Query<&Bicho>, controles: Query<&Gamepad>, l: Single<(&mut Text, &mut TextColor), With<Legenda>>) {
     let (mut texto, mut cor) = l.into_inner();
     let tecla = if controles.is_empty() { "E" } else { "A" };
     let (frase, alfa) = if fala.resta > 0.0 {
@@ -109,6 +110,8 @@ fn legenda(fala: Res<Fala>, memoria: Res<Memoria>, bolsa: Res<Bolsa>, cat: Res<C
         (format!("{tecla} · pegar {}", cat.tipos[tipo].nome), 0.6)
     } else if let Some(i) = fala.perto {
         (format!("{tecla} · olhar {}", memoria.0[i].nome), 0.6)
+    } else if let Some(b) = afago.perto.and_then(|e| bando.get(e).ok()) {
+        (format!("{tecla} · carinho ({})", bichos.especies[b.especie].nome), 0.6)
     } else {
         (String::new(), 0.0)
     };
