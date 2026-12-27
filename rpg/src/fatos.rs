@@ -186,7 +186,7 @@ mod testes {
             for n in x.quando.keys().chain(x.enquanto.keys()) {
                 assert!(existe.contains(n), "o roteiro pergunta por \"{n}\", que nunca acontece");
             }
-            for frase in &x.diz {
+            if let Some(frase) = &x.diz {
                 assert!(!frase.to_lowercase().contains("esqueci"), "a frase entrega o segredo: {frase}");
             }
         }

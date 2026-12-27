@@ -204,7 +204,7 @@ fn roupa_do_heroi(mut cmd: Commands, tecidos: Query<(Entity, &GltfMaterialName, 
         let mut p = Pano::novo(COLUNAS, 11, cintura);
         // o lugar de cada ponto preso só é acertado no primeiro quadro em que o osso já está na pose certa
         p.presos = (0..COLUNAS).map(|i| (i, Vec3::NAN)).collect();
-        p.corta(3, 4);
+        p.corta(5, 2);
         p.osso = Some(e);
         p.corpo = vec![(cl, pl, 0.098), (cr, pr, 0.098), (pl, fl, 0.070), (pr, fr, 0.070), (e, peito, 0.125)];
         p.vento = 0.6;
@@ -217,11 +217,12 @@ fn roupa_do_heroi(mut cmd: Commands, tecidos: Query<(Entity, &GltfMaterialName, 
 
 const COLUNAS: usize = 9;
 
-/// Forma de descanso do pano da cintura, vista do meio da bacia: abraça as costas e abre para baixo.
+/// Forma de descanso do pano da cintura, vista do meio da bacia: uma faixa caída, puxada para um lado do quadril.
+/// Se cobrir a bacia inteira, de costas parece bermuda.
 fn cintura(u: f32, v: f32) -> Vec3 {
-    let a = (u - 0.5) * 2.5;
-    let abre = 1.0 + 0.55 * v;
-    Vec3::new(a.sin() * 0.172 * abre, 0.055 - 0.60 * v, -a.cos() * 0.150 * abre + 0.012)
+    let a = (u - 0.5) * 1.5 + 0.42;
+    let abre = 1.0 + 0.45 * v;
+    Vec3::new(a.sin() * 0.172 * abre, 0.055 - (0.66 - 0.16 * u) * v, -a.cos() * 0.150 * abre + 0.012)
 }
 
 /// Lâmina ou martelo passando perto empurra o pano.
