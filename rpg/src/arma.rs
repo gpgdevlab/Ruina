@@ -6,7 +6,6 @@ use bevy::transform::TransformSystems;
 use crate::bicho::{Afago, Bicho};
 use crate::bolsa::Bolsa;
 use crate::build::{Agora, Build, Treino};
-use crate::camera::suave;
 use crate::coisa::SemCorpo;
 use crate::comando::{Comando, Fase};
 use crate::fatos::Fato;
@@ -41,7 +40,7 @@ pub fn plugin(app: &mut App) {
     app.insert_resource(Armas::carrega())
         .init_resource::<Brasa>()
         .add_systems(Update, (acha_maos, pendura, forja, guarda, esfria, nota).chain().in_set(Fase::Agir).after(AcaoHeroi))
-        .add_systems(PostUpdate, (pulso.after(bevy::app::AnimationSystems).before(TransformSystems::Propagate), onde_esta.after(TransformSystems::Propagate)));
+        .add_systems(PostUpdate, onde_esta.after(TransformSystems::Propagate));
 }
 
 fn acha_maos(mut cmd: Commands, novos: Query<(Entity, &Name), Added<Name>>, pais: Query<&ChildOf>, heroi: Query<(), With<Heroi>>) {
@@ -147,37 +146,6 @@ fn nota(mut a: ResMut<Agora>, armas: Res<Armas>, fornos: Res<Fornos>, chao: Res<
         arma: armas.armas[h.arma].id.clone(),
     };
     a.set_if_neq(novo);
-}
-
-/// Para onde a arma aponta quando não é a animação que manda: longe do bicho no carinho, no ombro quando é grande demais para
-/// carregar na ponta do braço. A animação já foi aplicada neste quadro e vai ser de novo no próximo, então basta corrigir por cima.
-fn pulso(tempo: Res<Time>, armas: Res<Armas>, heroi: Single<&Heroi>, mut maos: Local<Option<Entity>>, todas: Query<(Entity, &Mao)>, mut ossos: ParamSet<(Query<&GlobalTransform>, Query<(&mut Transform, &ChildOf)>)>, mut k: Local<f32>, mut para: Local<Vec3>) {
-    let arma = &armas.armas[heroi.arma];
-    let frente = heroi.frente;
-    let lado = frente.cross(Vec3::Y);
-    let quer = match heroi.estado {
-        Estado::Gesto { qual: Gesto::Carinho, .. } => Some(Vec3::Y * 0.14 - frente - lado * -0.25),
-        Estado::Livre | Estado::Gesto { .. } => arma.ombro.map(|o| lado * -o.x + Vec3::Y * o.y + frente * o.z),
-        _ => None,
-    };
-    if let Some(q) = quer {
-        *para = q.normalize_or(Vec3::Y);
-    }
-    // vai para o ombro com calma e volta para o golpe na hora
-    *k += (quer.is_some() as i32 as f32 - *k) * suave(if quer.is_some() { 8.0 } else { 26.0 }, tempo.delta_secs());
-    if *k < 0.01 {
-        return;
-    }
-    *maos = maos.or_else(|| todas.iter().find(|m| m.1.0 == 0).map(|m| m.0));
-    let Some(osso) = *maos else { return };
-    let Ok(pai) = ossos.p1().get(osso).map(|x| x.1.parent()) else { return };
-    let Ok(braco) = ossos.p0().get(pai).map(|g| g.rotation()) else { return };
-    let mut p1 = ossos.p1();
-    let Ok((mut m, _)) = p1.get_mut(osso) else { return };
-    let eixo = (arma.maos[0].ponta - arma.maos[0].pe).with_x(0.0).with_y(0.0).normalize_or(Vec3::Z);
-    let agora = m.rotation * eixo;
-    let alvo = Quat::from_rotation_arc(agora, (braco.inverse() * *para).normalize()) * m.rotation;
-    m.rotation = m.rotation.slerp(alvo, *k);
 }
 
 /// O meio da parte que corta, no mundo.

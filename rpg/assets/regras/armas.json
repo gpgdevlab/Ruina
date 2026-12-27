@@ -3,6 +3,10 @@
     {
       "id": "facao", "nome": "facão", "material": "ferro", "massa": 1.0, "area": 0.12, "impeto": 1.25,
       "maos": [{"no": "facao", "pe": [-0.031, 0.128, 0.34], "ponta": [-0.031, 0.170, 0.94]}],
+      "porte": [
+        {"braco": [0.30, -0.86, -0.38], "antebraco": [0.20, -0.92, 0.05], "lamina": [0.12, -0.40, -0.90], "quanto": 0.80},
+        {"braco": [0.36, -0.88, -0.05], "antebraco": [0.02, -0.12, 0.98], "lamina": [-0.22, 0.30, 0.92], "quanto": 0.80}
+      ],
       "guarda": "defende",
       "combo": [
         {"anim": "golpe1", "vel": 0.95, "bate": [[0.12, 0.30, 0]], "solta": 0.30, "fim": 0.62, "avanco": 0.9, "alcance": 2.3, "dano": 9, "postura": 8, "tremor": 0.35, "lado": [-1.0, -0.3]},
@@ -15,6 +19,10 @@
     {
       "id": "martelo", "nome": "martelo de forja", "material": "ferro", "massa": 4.0, "area": 0.12, "impeto": 0.95,
       "maos": [{"no": "martelo", "pe": [-0.031, 0.108, 0.10], "ponta": [-0.031, 0.208, 0.73]}],
+      "porte": [
+        {"braco": [0.24, -0.82, 0.42], "antebraco": [-0.02, 0.72, 0.62], "lamina": [-0.25, 0.80, -0.55], "quanto": 0.92},
+        {"braco": [0.30, -0.86, 0.30], "antebraco": [-0.10, 0.55, 0.78], "lamina": [-0.25, 0.80, -0.55], "quanto": 0.92}
+      ],
       "guarda": "defende2", "ombro": [-0.25, 0.80, -0.55],
       "combo": [
         {"anim": "giro", "vel": 1.05, "bate": [[0.38, 0.62, 0]], "solta": 0.84, "fim": 1.30, "avanco": 1.0, "alcance": 2.4, "cone": 0.05, "dano": 16, "postura": 22, "tremor": 0.65, "forte": true, "empurra": 5.0, "lado": [-1.0, 0.0]},
@@ -26,6 +34,10 @@
     {
       "id": "laminas", "nome": "lâminas curtas", "material": "ferro", "massa": 0.45, "area": 0.11, "impeto": 2.1,
       "maos": [{"no": "lamina_d", "pe": [-0.031, 0.12, 0.092], "ponta": [-0.031, 0.12, 0.467]}, {"no": "lamina_e", "pe": [0.031, 0.12, 0.092], "ponta": [0.031, 0.12, 0.467]}],
+      "porte": [
+        {"braco": [0.34, -0.80, -0.48], "antebraco": [0.26, -0.80, -0.40], "lamina": [0.10, -0.30, -0.94], "quanto": 0.70},
+        {"braco": [0.42, -0.84, 0.10], "antebraco": [-0.16, 0.08, 0.98], "lamina": [-0.34, 0.36, 0.86], "quanto": 0.80}
+      ],
       "guarda": "defende",
       "combo": [
         {"anim": "lamina1", "vel": 1.35, "bate": [[0.17, 0.32, 0]], "solta": 0.30, "fim": 0.46, "avanco": 1.1, "alcance": 1.75, "dano": 6, "postura": 4, "tremor": 0.18, "lado": [-0.7, -0.6]},

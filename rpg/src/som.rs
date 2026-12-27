@@ -5,11 +5,13 @@ use bevy::audio::Volume;
 use bevy::prelude::*;
 
 use crate::caminho::Dobra;
+use crate::boneco::Animador;
 use crate::camera::CameraJogo;
 use crate::carga::Carga;
 use crate::cena::acaso;
 use crate::comando::Fase;
 use crate::coisa::{Catalogo, Quebrou};
+use crate::fisica::Andador;
 use crate::heroi::{Estado, Gesto, Heroi};
 use crate::impacto::{Impacto, Tipo};
 use crate::inimigo::Inimigo;
@@ -140,24 +142,19 @@ struct Antes {
     estado: Option<Estado>,
     corta: Option<u8>,
     barras: u8,
-    pos: Vec3,
-    andou: f32,
+    passos: u32,
 }
 
 #[allow(clippy::too_many_arguments)]
-fn do_heroi(mut cmd: Commands, sons: Res<Sons>, armas: Res<Armas>, real: Res<Time<Real>>, q: Single<(&Heroi, &Transform)>, mut dobras: MessageReader<Dobra>, mut a: Local<Antes>) {
-    let (h, t) = *q;
+fn do_heroi(mut cmd: Commands, sons: Res<Sons>, armas: Res<Armas>, real: Res<Time<Real>>, q: Single<(&Heroi, &Animador, &Andador)>, mut dobras: MessageReader<Dobra>, mut a: Local<Antes>) {
+    let (h, anim, anda) = *q;
     let s = real.elapsed_secs();
-    let passo = t.translation.distance(a.pos);
-    a.pos = t.translation;
-    // um passo a cada tanto de chão, só andando; salto grande é teleporte, não passo
-    if h.estado == Estado::Livre && passo < 0.6 {
-        a.andou += passo;
-        if a.andou > 1.45 {
-            a.andou = 0.0;
-            sons.toca(&mut cmd, "passo", 0.5, s);
-        }
+    // o som sai quando o pé da animação toca o chão, e correndo pisa mais forte
+    if anim.passos != a.passos && h.estado == Estado::Livre {
+        let v = anda.real.length();
+        sons.toca(&mut cmd, "passo", 0.28 + 0.045 * v.min(8.0), s);
     }
+    a.passos = anim.passos;
     // golpe de duas mãos seguidas são dois sons
     if h.cortando() && h.corta != a.corta {
         let vento = match armas.armas[h.arma].massa {
@@ -211,21 +208,25 @@ fn dos_impactos(mut cmd: Commands, sons: Res<Sons>, armas: Res<Armas>, real: Res
     }
 }
 
-fn dos_inimigos(mut cmd: Commands, sons: Res<Sons>, real: Res<Time<Real>>, cam: Single<&Transform, With<CameraJogo>>, q: Query<(Entity, &Inimigo, &Transform)>, mut antes: Local<HashMap<Entity, (bool, Vec3, f32)>>) {
+fn dos_inimigos(mut cmd: Commands, sons: Res<Sons>, real: Res<Time<Real>>, cam: Single<&Transform, With<CameraJogo>>, q: Query<(Entity, &Inimigo, &Transform, Option<&Animador>)>, mut antes: Local<HashMap<Entity, (bool, Vec3, f32)>>) {
     let s = real.elapsed_secs();
-    for (e, i, t) in &q {
+    for (e, i, t, anim) in &q {
         let (vivo, pos, andou) = antes.entry(e).or_insert((true, t.translation, 0.0));
         let v = longe(t.translation, cam.translation);
         let chapa = i.id == "idolo";
         if *vivo && !i.vivo() && chapa {
             sons.toca(&mut cmd, "cai", v, s);
         }
-        *andou += t.translation.distance(*pos);
-        if *andou > if chapa { 0.85 } else { 1.0 } {
-            *andou = 0.0;
-            if v > 0.1 {
-                sons.toca(&mut cmd, if chapa { "pesado" } else { "passo" }, v * if chapa { 0.8 } else { 0.3 }, s);
+        // quem tem passada gravada soa quando o pé cai; os outros, a cada metro
+        let pisou = match anim {
+            Some(a) => std::mem::replace(andou, a.passos as f32) != a.passos as f32,
+            None => {
+                *andou += t.translation.distance(*pos);
+                *andou > 1.0 && std::mem::take(andou) > 0.0
             }
+        };
+        if pisou && v > 0.1 {
+            sons.toca(&mut cmd, if chapa { "pesado" } else { "passo" }, v * if chapa { 0.8 } else { 0.3 }, s);
         }
         (*vivo, *pos) = (i.vivo(), t.translation);
     }

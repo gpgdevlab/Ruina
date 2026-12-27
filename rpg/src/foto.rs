@@ -139,7 +139,8 @@ fn segue_quem(teste: Res<Teste>, cam: Single<&mut Transform, With<CameraJogo>>, 
         "felugem" => b.is_some(),
         q => i.is_some_and(|i| i.id == q),
     };
-    let Some((_, t, ..)) = quem.iter().filter(|x| e_ele(x.2, x.3, x.4)).min_by_key(|x| x.0) else { return };
+    // quem está caçando vem na frente: é ele que tem o que mostrar
+    let Some((_, t, ..)) = quem.iter().filter(|x| e_ele(x.2, x.3, x.4)).min_by_key(|x| (!x.3.is_some_and(|i| i.cacando()), x.0)) else { return };
     *cam.into_inner() = Transform::from_translation(t.translation + t.rotation * Vec3::new(l, a, f)).looking_at(t.translation + t.rotation * Vec3::new(0.0, alvo, longe), Vec3::Y);
 }
 
@@ -409,6 +410,14 @@ fn dirige_base(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c
             }
         }
         // para o tempo no meio da matilha, troca de alvo e solta uma habilidade
+        // em volta do ídolo com a mira travada: esquerda, direita, para trás e para a frente
+        "rodeia" => {
+            if comeco {
+                lugar(1.4, 1.6, Vec3::NEG_Z, 0.1);
+            }
+            c.trava = em(0.15);
+            c.mover = if t < 1.2 { Vec2::X } else if t < 2.4 { Vec2::NEG_X } else if t < 3.4 { Vec2::NEG_Y } else { Vec2::Y };
+        }
         "tatico" => {
             if comeco {
                 lugar(-2.6, -4.6, Vec3::NEG_Z, 0.1);

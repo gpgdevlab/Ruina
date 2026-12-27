@@ -56,6 +56,37 @@ pub struct Golpe {
     pub espirra: bool,
 }
 
+/// Direções vistas do corpo: x = para fora, y = para cima, z = para a frente.
+#[derive(Deserialize, Debug, Clone, Copy)]
+pub struct Porte {
+    pub braco: Vec3,
+    pub antebraco: Vec3,
+    pub lamina: Vec3,
+    /// quanto disso vence o balanço da corrida
+    pub quanto: f32,
+}
+
+/// Tempo de clipe para um tempo de jogo. O golpe arma rápido, segura um instante no alto, desce acelerando e assenta devagar; os
+/// momentos que o jogo conhece (`a` = começa a cortar, `b` = para, `fim`) caem exatamente onde cairiam sem isso.
+pub fn curva(t: f32, a: f32, b: f32, fim: f32) -> f32 {
+    match t {
+        t if t < a => {
+            let (u, k) = (t / a, 0.75 * (a / 0.30).min(1.0));
+            a * (u + k * (u * std::f32::consts::TAU).sin() / std::f32::consts::TAU)
+        }
+        t if t < b => t,
+        _ => b + (fim - b) * (1.0 - (1.0 - ((t - b) / (fim - b).max(0.01)).clamp(0.0, 1.0)).powf(1.5)),
+    }
+}
+
+impl Golpe {
+    /// Em que ponto do clipe este golpe está.
+    pub fn quadro(&self, t: f32) -> f32 {
+        let (a, b) = self.bate.iter().fold((self.fim, 0.0f32), |x, j| (x.0.min(j.0), x.1.max(j.1)));
+        self.vel * if b > 0.0 { curva(t, a.max(0.01), b, self.fim) } else { t }
+    }
+}
+
 /// O golpe termina no chão: quem está em volta sente, e a faísca pode acender o que estiver derramado.
 #[derive(Deserialize, Debug, Clone, Copy)]
 #[serde(deny_unknown_fields)]
@@ -89,6 +120,8 @@ pub struct Arma {
     pub guarda: String,
     /// arma grande vai no ombro quando ele não está lutando: para onde ela aponta, visto do corpo
     pub ombro: Option<Vec3>,
+    /// como os braços levam a arma andando: em paz e em luta
+    pub porte: [Porte; 2],
     pub combo: Vec<Golpe>,
     pub pesado: Golpe,
     pub habilidades: Vec<String>,
@@ -376,6 +409,24 @@ mod testes {
         let a = Armas::carrega();
         let q = Qual { arma: a.acha(id) as u8, de: De::Combo, n };
         (a, q)
+    }
+
+    #[test]
+    fn a_curva_do_golpe_nao_mexe_na_hora_do_corte() {
+        let a = Armas::carrega();
+        let todos = a.armas.iter().flat_map(|x| x.combo.iter().chain([&x.pesado])).chain([&a.chute]).chain(a.habilidades.iter().flat_map(|h| &h.golpes));
+        for g in todos.filter(|g| !g.bate.is_empty()) {
+            let (a, b) = (g.bate.iter().fold(9.0f32, |x, j| x.min(j.0)), g.bate.iter().fold(0.0f32, |x, j| x.max(j.1)));
+            for t in [a, b, g.fim] {
+                assert!((g.quadro(t) - g.vel * t).abs() < 1e-3, "{} em {t}", g.anim);
+            }
+            let mut antes = -1.0;
+            for i in 0..200 {
+                let c = g.quadro(g.fim * i as f32 / 199.0);
+                assert!(c >= antes, "{} volta no tempo", g.anim);
+                antes = c;
+            }
+        }
     }
 
     #[test]

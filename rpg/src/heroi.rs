@@ -716,7 +716,7 @@ fn corta(
     }
 }
 
-fn anima(armas: Res<Armas>, q: Single<(&Heroi, &mut Animador, &Andador)>, mut players: Query<(&mut AnimationPlayer, &mut AnimationTransitions)>, mut antes: Local<Option<Estado>>) {
+fn anima(tempo: Res<Time>, armas: Res<Armas>, q: Single<(&Heroi, &mut Animador, &Andador)>, mut antes: Local<Option<Estado>>) {
     let (h, mut a, anda) = q.into_inner();
     // cada golpe ou esquiva novo reinicia o movimento, mesmo que seja o mesmo de antes
     let novo = match (*antes, h.estado) {
@@ -726,27 +726,27 @@ fn anima(armas: Res<Armas>, q: Single<(&Heroi, &mut Animador, &Andador)>, mut pl
         (Some(x), y) => std::mem::discriminant(&x) != std::mem::discriminant(&y),
         (None, _) => true,
     };
+    // sair de um golpe para a corrida pede mais tempo do que trocar de passo
+    let volta = if matches!(*antes, Some(Estado::Golpe { .. } | Estado::Gesto { .. })) { 0.26 } else { 0.18 };
     *antes = Some(h.estado);
     match h.estado {
         Estado::Livre => {
             // a parede segurou? então ele não está correndo de verdade, e a animação precisa saber disso
             let v = h.vel.length().min(anda.real.length() + 0.1);
-            let rumo = h.vel.normalize_or_zero();
-            let (reto, lado) = (rumo.dot(h.frente), rumo.dot(h.frente.cross(Vec3::Y)));
-            let (nome, vel) = match v {
-                v if v < 0.25 => (if h.em_luta { "guarda" } else { "parado" }, 1.0),
-                // de lado ou de costas para onde vai: só acontece com a mira travada
-                v if v < 3.4 && reto < 0.55 => (if reto < -0.7 { "re" } else if lado > 0.0 { "lado_d" } else { "lado_e" }, (v / 1.35).clamp(0.6, 2.1)),
-                v if v < 3.0 => ("andar", (v / 1.35).clamp(0.6, 1.8)),
-                v if v < 6.4 => ("correr", (v / 4.6).clamp(0.7, 1.4)),
-                _ => ("disparar", (v / 6.6).clamp(0.8, 1.4)),
-            };
-            a.toca(&mut players, nome, 0.16, vel, true);
+            if v < 0.35 {
+                a.toca(if h.em_luta { "guarda" } else { "parado" }, volta, 1.0, true);
+                return;
+            }
+            let rumo = Quat::from_rotation_y(h.frente.x.atan2(h.frente.z)).inverse() * h.vel;
+            a.anda(v, rumo.x.atan2(rumo.z), 1.0, volta, tempo.delta_secs());
         }
-        Estado::Defende { .. } if novo => a.toca(&mut players, &armas.armas[h.arma].guarda, 0.06, 1.3, false),
-        Estado::Golpe { q, .. } if novo => {
+        Estado::Defende { .. } if novo => a.toca(&armas.armas[h.arma].guarda, 0.06, 1.3, false),
+        Estado::Golpe { q, t } => {
             let g = armas.golpe(q);
-            a.toca(&mut players, &g.anim, 0.07, g.vel, false);
+            if novo {
+                a.toca(&g.anim, 0.07, g.vel, false);
+            }
+            a.ponto(g.quadro(t));
         }
         Estado::Esquiva { dir, rola, .. } if novo => {
             let lado = dir.dot(h.frente.cross(Vec3::Y));
@@ -756,11 +756,11 @@ fn anima(armas: Res<Armas>, q: Single<(&Heroi, &mut Animador, &Andador)>, mut pl
                 _ => (if lado > 0.0 { "desvia_d" } else { "desvia_e" }, DESVIA.0),
             };
             let v = a.duracao(nome) / (dura + 0.12);
-            a.toca(&mut players, nome, 0.06, v, false);
+            a.toca(nome, 0.06, v, false);
         }
-        Estado::Gesto { qual, .. } if novo => a.toca(&mut players, qual.dados().0, 0.10, qual.dados().1, false),
-        Estado::Apanha { .. } if novo => a.toca(&mut players, "apanha", 0.04, 1.0, false),
-        Estado::Caido { .. } if novo => a.toca(&mut players, "morre", 0.10, 1.4, false),
+        Estado::Gesto { qual, .. } if novo => a.toca(qual.dados().0, 0.12, qual.dados().1, false),
+        Estado::Apanha { .. } if novo => a.toca("apanha", 0.04, 1.0, false),
+        Estado::Caido { .. } if novo => a.toca("morre", 0.10, 1.4, false),
         _ => {}
     }
 }

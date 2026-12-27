@@ -37,6 +37,7 @@ mod memoria;
 mod molde;
 mod mundo;
 mod pano;
+mod postura;
 mod particulas;
 mod qualidade;
 mod rastro;
@@ -93,6 +94,6 @@ fn main() {
         memoria::plugin,
     ))
     .add_plugins((mundo::plugin, fisica::plugin, vida::plugin, coisa::plugin, bolsa::plugin, fatos::plugin, particulas::plugin, manchas::plugin, aparencia::plugin, pano::plugin, bicho::plugin, felugem::plugin))
-    .add_plugins((arma::plugin, build::plugin, impacto::plugin, idolo::plugin, inimigo::plugin, matilha::plugin, brasenho::plugin, tatico::plugin, ficha::plugin, ser::plugin));
+    .add_plugins((arma::plugin, build::plugin, impacto::plugin, idolo::plugin, inimigo::plugin, matilha::plugin, brasenho::plugin, tatico::plugin, ficha::plugin, ser::plugin, postura::plugin));
     app.run();
 }
