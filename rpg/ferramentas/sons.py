@@ -26,7 +26,7 @@ def sala(x, s=1.4, mix=.25):
 
 def grava(nome, x, pico=.8, q=5):
     x = np.asarray(x) / np.abs(x).max() * pico; m = f"{OUT}/{nome}.wav"
-    if nome != "ambiente": k = min(len(x), int(.03 * SR)); x[-k:] *= np.linspace(1, 0, k)
+    if nome not in ("ambiente", "fogo"): k = min(len(x), int(.03 * SR)); x[-k:] *= np.linspace(1, 0, k)
     with wave.open(m, "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x * 32767).astype("<i2").tobytes())
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", m, "-c:a", "libvorbis", "-q:a", str(q), f"{OUT}/{nome}.ogg"], check=True); os.remove(m)
 
@@ -54,4 +54,25 @@ N = 20; t = t_(N); x = ruido(N, 28, 95) * (.8 + .2 * np.sin(2 * np.pi * t * 3 / 
 for _ in range(150): i = int(R.uniform(0, N - .05) * SR); c = ruido(.02, 900, 6000) * np.exp(-t_(.02) * R.uniform(120, 400)) * R.uniform(.03, .17); x[i:i + len(c)] += c
 for a in (3.1, 9.4, 15.2): m = metal(2.6, R.uniform(70, 150), 8, 2.2, .7); m = faixa(m, 40, 700) * np.minimum(t_(2.6) * 6, 1); i = int(a * SR); x[i:i + len(m)] += m * .22
 k = int(.5 * SR); r = np.linspace(0, 1, k); f = x[-k:] * (1 - r) + x[:k] * r; x = np.concatenate([f, x[k:-k]]); grava("ambiente", x, .5, 3)
+# o que quebra: um estalo seco e os cacos caindo depois, cada material com o seu tamanho de caco
+def cacos(s, n, a, b, cai, seco, vida):
+    x = np.zeros(int(s * SR)); k = t_(.05); x[:len(k)] += ruido(.05, *seco) * np.exp(-k * 70)
+    for j in range(n):
+        i = int(SR * min(R.exponential(vida), s - .12)); u = t_(.11); f = R.uniform(a, b); g = R.uniform(.15, .6) * np.exp(-i / SR * 3)
+        x[i:i + len(u)] += (np.sin(2 * np.pi * f * u) + .5 * np.sin(2 * np.pi * f * 1.71 * u)) * np.exp(-u * cai) * g
+    return x
+for i in range(2):
+    grava(f"vidro{i+1}", sala(cacos(.8, 34, 2600, 7800, 55, (1500, 9000), .10), .8, .12), .6)
+    grava(f"barro{i+1}", sala(cacos(.6, 20, 420, 1500, 80, (120, 2600), .07), .8, .12), .75)
+    grava(f"madeira{i+1}", sala(cacos(.55, 12, 160, 620, 60, (90, 1800), .05), .8, .12), .8)
+t = t_(1.3); x = ruido(1.3, 1800, 9000) * (1 - np.exp(-t * 60)) * np.exp(-t * 3.4) * (1 + .35 * faixa(R.normal(size=len(t)), 8, 40) * 12); grava("vapor", x, .5)
+t = t_(.9); x = (ruido(.9, 60, 420) + ruido(.9, 420, 1800) * .35) * (1 - np.exp(-t * 22)) * np.exp(-t * 5.5); grava("acende", x, .7)
+t = t_(.9); x = metal(.9, 520, 9, 7, .6) * .5; k = t_(.04); x[:len(k)] += ruido(.04, 700, 9000) * np.exp(-k * 90) * 1.4; grava("trinca", sala(x, 1., .2), .7)
+x = np.zeros(int(.85 * SR))   # três goles
+for a in (.05, .32, .58): u = t_(.13); i = int(a * SR); x[i:i + len(u)] += np.sin(2 * np.pi * (150 * u + 520 * u * u)) * np.sin(np.pi * u / .13) ** 2
+grava("gole", x + ruido(.85, 200, 900) * .03, .4)
+# chama em laço de 4 s: sopro grave que ondula e estalos miúdos
+N = 4; t = t_(N); x = ruido(N, 45, 260) * (.75 + .25 * np.sin(2 * np.pi * t * 5 / N) * np.sin(2 * np.pi * t * 11 / N)) + ruido(N, 300, 1600) * .12
+for _ in range(46): i = int(R.uniform(0, N - .05) * SR); c = ruido(.02, 1200, 7000) * np.exp(-t_(.02) * R.uniform(150, 400)) * R.uniform(.08, .38); x[i:i + len(c)] += c
+k = int(.3 * SR); r = np.linspace(0, 1, k); f = x[-k:] * (1 - r) + x[:k] * r; x = np.concatenate([f, x[k:-k]]); grava("fogo", x, .6, 3)
 print(sum(os.path.getsize(f"{OUT}/{f}") for f in os.listdir(OUT)) // 1024, "KB", len(os.listdir(OUT)), "sons")

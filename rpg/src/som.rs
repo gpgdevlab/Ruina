@@ -9,22 +9,25 @@ use crate::camera::CameraJogo;
 use crate::carga::Carga;
 use crate::cena::acaso;
 use crate::comando::Fase;
-use crate::heroi::{Estado, Heroi};
+use crate::coisa::{Catalogo, Quebrou};
+use crate::heroi::{Estado, Gesto, Heroi};
 use crate::inimigo::Inimigo;
+use crate::materia::Acontece;
+use crate::mundo::Aconteceu;
 
 #[derive(Resource)]
 struct Sons(HashMap<&'static str, Vec<Handle<AudioSource>>>);
 
 pub fn plugin(app: &mut App) {
-    app.add_systems(Startup, carrega).add_systems(Update, (ambiente, do_heroi, dos_inimigos).in_set(Fase::Mostrar));
+    app.add_systems(Startup, carrega).add_systems(Update, (ambiente, do_heroi, dos_inimigos, do_mundo).in_set(Fase::Mostrar));
 }
 
 fn carrega(mut cmd: Commands, arquivos: Res<AssetServer>) {
     let mut m = HashMap::new();
-    for (nome, n) in [("corte", 3), ("acerto", 3), ("passo", 4), ("pesado", 2)] {
+    for (nome, n) in [("corte", 3), ("acerto", 3), ("passo", 4), ("pesado", 2), ("vidro", 2), ("barro", 2), ("madeira", 2)] {
         m.insert(nome, (1..=n).map(|i| arquivos.load(format!("sons/{nome}{i}.ogg"))).collect());
     }
-    for nome in ["martelo", "rola", "dor", "cai", "caminho", "ambiente"] {
+    for nome in ["martelo", "rola", "dor", "cai", "caminho", "ambiente", "vapor", "acende", "trinca", "gole", "fogo"] {
         m.insert(nome, vec![arquivos.load(format!("sons/{nome}.ogg"))]);
     }
     cmd.insert_resource(Sons(m));
@@ -44,6 +47,73 @@ fn ambiente(mut cmd: Commands, sons: Res<Sons>, carga: Res<Carga>, mut feito: Lo
     if carga.pronto && !*feito {
         *feito = true;
         cmd.spawn((AudioPlayer::new(sons.0["ambiente"][0].clone()), PlaybackSettings::LOOP.with_volume(Volume::Linear(0.55))));
+        // a chama toca sempre, muda; quem dá volume a ela é o fogo que houver por perto
+        cmd.spawn((AudioPlayer::new(sons.0["fogo"][0].clone()), PlaybackSettings::LOOP.with_volume(Volume::Linear(0.0)), Chama(0.0)));
+    }
+}
+
+/// Mais longe, mais baixo.
+fn longe(a: Vec3, b: Vec3) -> f32 {
+    1.0 / (1.0 + (a.distance(b) / 6.0).powi(2))
+}
+
+#[derive(Component)]
+struct Chama(f32);
+
+#[allow(clippy::too_many_arguments)]
+fn do_mundo(
+    mut cmd: Commands,
+    sons: Res<Sons>,
+    cat: Res<Catalogo>,
+    real: Res<Time<Real>>,
+    cam: Single<&Transform, With<CameraJogo>>,
+    mut quebrou: MessageReader<Quebrou>,
+    mut mundo: MessageReader<Aconteceu>,
+    mut chama: Query<(&mut Chama, &mut AudioSink)>,
+    mut ultimo: Local<HashMap<&'static str, f32>>,
+) {
+    let (s, dt) = (real.elapsed_secs(), real.delta_secs());
+    for q in quebrou.read() {
+        let nome = match cat.tipos[q.tipo].material.as_str() {
+            "vidro" => "vidro",
+            "barro" => "barro",
+            _ => "madeira",
+        };
+        sons.toca(&mut cmd, nome, longe(q.onde, cam.translation) * 1.1, s);
+    }
+    // muita célula acende no mesmo instante: um som de cada tipo por vez, o do lugar mais perto
+    let (mut perto, mut fogo, mut ouviu) = (HashMap::<&'static str, f32>::new(), 0.0, false);
+    for a in mundo.read() {
+        ouviu = true;
+        let v = longe(a.onde, cam.translation);
+        let (nome, v) = match a.o {
+            Acontece::Arde(_, kw) => {
+                fogo += v * (kw / 60.0).min(1.0);
+                continue;
+            }
+            Acontece::Pegou(_) => ("acende", v * 0.7),
+            Acontece::Vapor(_, q) => ("vapor", v * (q * 40.0).clamp(0.15, 0.8)),
+            Acontece::Trincou(_, dano) => ("trinca", v * (dano / 25.0).clamp(0.3, 1.0)),
+            Acontece::Apagou(_) => continue,
+        };
+        let maior = perto.entry(nome).or_insert(0.0);
+        *maior = maior.max(v);
+    }
+    for (nome, v) in perto {
+        if ultimo.get(nome).is_none_or(|t| s - t > 0.35) {
+            ultimo.insert(nome, s);
+            sons.toca(&mut cmd, nome, v, s);
+        }
+    }
+    for (mut c, mut som) in &mut chama {
+        // as regras rodam a 10 Hz; entre um tique e outro o volume só desliza
+        if ouviu {
+            c.0 = 1.0 - (-fogo * 0.5).exp();
+        } else {
+            c.0 *= (-1.5 * dt).exp();
+        }
+        let agora = som.volume().to_linear();
+        som.set_volume(Volume::Linear(agora + (c.0 * 0.9 - agora) * (1.0 - (-5.0 * dt).exp())));
     }
 }
 
@@ -76,6 +146,10 @@ fn do_heroi(mut cmd: Commands, sons: Res<Sons>, real: Res<Time<Real>>, q: Single
     match h.estado {
         Estado::Esquiva { .. } if mudou => sons.toca(&mut cmd, "rola", 0.6, s),
         Estado::Apanha { .. } | Estado::Caido { .. } if mudou => sons.toca(&mut cmd, "dor", 0.9, s),
+        Estado::Gesto { qual, .. } if mudou => match qual {
+            Gesto::Bebe => sons.toca(&mut cmd, "gole", 0.7, s),
+            Gesto::Pega | Gesto::Joga => sons.toca(&mut cmd, "rola", 0.25, s),
+        },
         _ => {}
     }
     a.estado = Some(h.estado);
@@ -88,8 +162,7 @@ fn dos_inimigos(mut cmd: Commands, sons: Res<Sons>, real: Res<Time<Real>>, cam: 
     let s = real.elapsed_secs();
     for (e, i, t, vida) in &q {
         let (ferido, vivo, chao, pos, andou) = antes.entry(e).or_insert((99.0, true, false, t.translation, 0.0));
-        // mais longe, mais baixo
-        let v = 1.0 / (1.0 + (t.translation.distance(cam.translation) / 6.0).powi(2));
+        let v = longe(t.translation, cam.translation);
         if vida.ferido < *ferido && vida.causa == crate::vida::Causa::Golpe {
             sons.toca(&mut cmd, "acerto", 0.9, s);
         }

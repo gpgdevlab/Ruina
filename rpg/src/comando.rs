@@ -55,6 +55,15 @@ fn prende_mouse(botoes: Res<ButtonInput<MouseButton>>, teclas: Res<ButtonInput<K
     }
 }
 
+/// Um botão, duas ações: soltar logo é um toque, passar disso é segurar. O toque só vale ao soltar, porque antes disso
+/// ainda não dá para saber qual dos dois é.
+fn toque_ou_segura(apertado: bool, dt: f32, ha: &mut f32) -> (bool, bool) {
+    const TOQUE: f32 = 0.25;
+    let antes = *ha;
+    *ha = if apertado { antes + dt } else { 0.0 };
+    (!apertado && antes > 0.0 && antes <= TOQUE, *ha > TOQUE)
+}
+
 fn le(
     mut c: ResMut<Comando>,
     teclas: Res<ButtonInput<KeyCode>>,
@@ -65,6 +74,7 @@ fn le(
     cursor: Single<&CursorOptions, With<PrimaryWindow>>,
     tempo: Res<Time<Real>>,
     mut antes: Local<bool>,
+    mut segurou: Local<f32>,
 ) {
     let preso = cursor.grab_mode != CursorGrabMode::None;
     // o clique que prende o mouse não pode virar golpe: só valem os cliques de quando ele já estava preso
@@ -80,12 +90,12 @@ fn le(
         esquiva: teclas.just_pressed(KeyCode::Space),
         trava: teclas.any_just_pressed([KeyCode::KeyQ, KeyCode::Tab]),
         olha: teclas.just_pressed(KeyCode::KeyE),
-        usa: teclas.just_pressed(KeyCode::KeyF),
-        usando: teclas.pressed(KeyCode::KeyF),
         joga: teclas.just_pressed(KeyCode::KeyR),
         escolhe: [KeyCode::Digit1, KeyCode::Digit2, KeyCode::Digit3, KeyCode::Digit4, KeyCode::Digit5].iter().position(|k| teclas.just_pressed(*k)),
         roda: if preso && rodinha.delta.y != 0.0 { -rodinha.delta.y.signum() as i32 } else { 0 },
+        ..default()
     };
+    let mut usar = teclas.pressed(KeyCode::KeyF);
     for g in &controles {
         // zona morta: analógico parado nunca marca zero exato
         let zona = |v: Vec2| if v.length() < 0.18 { Vec2::ZERO } else { v };
@@ -97,11 +107,32 @@ fn le(
         n.esquiva |= g.just_pressed(GamepadButton::East);
         n.olha |= g.just_pressed(GamepadButton::South);
         n.trava |= g.just_pressed(GamepadButton::RightThumb);
-        n.usa |= g.just_pressed(GamepadButton::DPadUp);
-        n.usando |= g.pressed(GamepadButton::DPadUp);
+        usar |= g.pressed(GamepadButton::DPadUp);
         n.joga |= g.just_pressed(GamepadButton::RightTrigger);
         n.roda += g.just_pressed(GamepadButton::DPadRight) as i32 - g.just_pressed(GamepadButton::DPadLeft) as i32;
     }
+    (n.usa, n.usando) = toque_ou_segura(usar, tempo.delta_secs(), &mut segurou);
     n.mover = n.mover.clamp_length_max(1.0);
     *c = n;
+}
+
+#[cfg(test)]
+mod testes {
+    use super::toque_ou_segura;
+
+    /// Aperta por `quadros` quadros, solta, e conta quantos toques e quantos quadros segurando saíram.
+    fn aperta(quadros: usize) -> (usize, usize) {
+        let mut ha = 0.0;
+        let saiu: Vec<_> = (0..quadros + 3).map(|i| toque_ou_segura(i < quadros, 1.0 / 60.0, &mut ha)).collect();
+        (saiu.iter().filter(|x| x.0).count(), saiu.iter().filter(|x| x.1).count())
+    }
+
+    #[test]
+    fn beber_e_derramar_nunca_acontecem_juntos() {
+        assert_eq!(aperta(1), (1, 0));
+        assert_eq!(aperta(10), (1, 0));
+        let (toques, segurando) = aperta(60);
+        assert_eq!(toques, 0);
+        assert!(segurando > 40);
+    }
 }

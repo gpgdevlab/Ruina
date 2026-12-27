@@ -159,12 +159,12 @@ fn faz(
     }
 }
 
-/// Segurar o botão com algo que não se bebe vai deixando um fio no chão. Um rastro de óleo é um pavio.
-fn derrama(tempo: Res<Time>, c: Res<Comando>, cat: Res<Catalogo>, mut b: ResMut<Bolsa>, mut chao: ResMut<Chao>, heroi: Single<(&Heroi, &Transform)>) {
+/// Segurar o botão vai deixando um fio no chão. Um rastro de óleo é um pavio; um de aguardente, um convite.
+fn derrama(tempo: Res<Time>, c: Res<Comando>, mut b: ResMut<Bolsa>, mut chao: ResMut<Chao>, heroi: Single<(&Heroi, &Transform)>) {
     let (h, t) = *heroi;
     let i = b.mao;
     let Some(g) = &mut b.espacos[i] else { return };
-    if c.usando && h.estado == Estado::Livre && cat.tipos[g.tipo].gole == 0.0 && g.litros() > 0.0 {
+    if c.usando && h.estado == Estado::Livre && g.litros() > 0.0 {
         let m = g.tira(0.45 * tempo.delta_secs());
         chao.derrama(t.translation + h.frente * 0.5, 0.16, &m);
     }

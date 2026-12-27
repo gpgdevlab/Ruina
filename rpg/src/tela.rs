@@ -89,7 +89,7 @@ fn cria(mut cmd: Commands, arquivos: Res<AssetServer>, teste: Option<Res<crate::
         Legenda,
     ));
     cmd.spawn((
-        Text::new("WASD anda · Shift corre · Mouse olha\nClique golpeia · Botão direito, golpe pesado\nEspaço esquiva · Q trava a mira\nE pega ou olha de perto · Roda ou 1 a 5 escolhe\nF bebe (segure para derramar óleo) · R arremessa\nG qualidade · H esconde esta ajuda"),
+        Text::new("WASD anda · Shift corre · Mouse olha\nClique golpeia · Botão direito, golpe pesado\nEspaço esquiva · Q trava a mira\nE pega ou olha de perto · Roda ou 1 a 5 escolhe\nF bebe (segure para derramar) · R arremessa\nG qualidade · H esconde esta ajuda"),
         letra(&arquivos, 19.0),
         TextColor(TINTA.with_alpha(0.75)),
         TextLayout { justify: Justify::Right, ..default() },
