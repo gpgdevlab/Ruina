@@ -13,7 +13,7 @@ use bevy::mesh::skinning::SkinnedMeshInverseBindposes;
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 
-use crate::bicho::{Acao, Bicho};
+use crate::bicho::{Acao, Bicho, ESPREITA};
 use crate::camera::suave;
 use crate::cena::acaso;
 use crate::comando::Fase;
@@ -553,6 +553,13 @@ fn move_corpo(tempo: Res<Time>, mut q: Query<(&Bicho, &Materia, &Transform, &And
         // no banho a pata sobe, fica um tempo na boca e desce
         let banho = degrau(0.0, 0.35, (s * 0.8).sin().abs());
         let carinho = b.acao == Acao::Carinho;
+        // a natureza aparece no corpo antes de aparecer no que ele faz
+        let j = b.jeito;
+        let bufa = matches!(b.acao, Acao::Bufa(_));
+        let espreita = matches!(b.acao, Acao::Brinca(_)) && b.fase > 0.0 && b.fase < ESPREITA;
+        let cheira = matches!(b.acao, Acao::Xereta(_)) && b.fase > 0.0;
+        // passando perto do que já o queimou, até o valente se encolhe
+        let medroso = ((0.5 - j.coragem).max(0.0) * 2.0 * (1.0 - b.apego.max(0.0))).max((b.aflito * 1.6).min(1.0));
         let bebado = b.bebado.min(1.8);
         let tam = b.tamanho * (0.75 + 0.25 * m.resta);
         let pe = em_pe(r);
@@ -571,6 +578,10 @@ fn move_corpo(tempo: Res<Time>, mut q: Query<(&Bicho, &Materia, &Transform, &And
         // e devagar o corpo serpenteia de lado, atrás das patas
         let cobra = [0, 1, 2].map(|p| (TAU * (e.passo - pisa(p, trota, corre))).sin() * 0.0065 * (1.0 - corre) * (rapidez / 0.6).min(1.0));
 
+        // bufando, as costas viram um arco; antes do pulo, a garupa rebola
+        let onda = [onda[0], onda[1] + if bufa { 0.034 * degrau(0.0, 0.25, b.desde) } else { 0.0 }, onda[2]];
+        let cobra = [cobra[0], cobra[1], cobra[2] + if espreita { 0.013 * (s * 21.0).sin() } else { 0.0 }];
+
         // corpo: altura, inclinação e o aperto de quem pousa ou se encolhe
         e.soluco -= dt * if bebado > 0.6 { 1.0 } else { 0.0 };
         if e.soluco < 0.0 {
@@ -580,20 +591,24 @@ fn move_corpo(tempo: Res<Time>, mut q: Query<(&Bicho, &Materia, &Transform, &And
         }
         let respira = (s * if deitado { 1.5 } else { 3.2 }).sin();
         e.parado = if rapidez < 0.10 { e.parado + dt } else { 0.0 };
-        let sentado = e.parado > 1.1 && matches!(b.acao, Acao::Passeia(_) | Acao::Segue | Acao::Carinho | Acao::SeLambe);
+        // o preguiçoso nem senta: esparrama
+        let folga = e.parado > 3.5 && j.preguica > 0.7 && matches!(b.acao, Acao::Passeia(_)) && b.susto < 0.2;
+        let deitado = deitado || folga;
+        let sentado = !folga && e.parado > 1.1 && matches!(b.acao, Acao::Passeia(_) | Acao::Segue | Acao::Carinho | Acao::SeLambe);
         let no_chao = b.olhar.is_some_and(|o| o.y < 0.1);
-        let alvo = if deitado { 0.074 * r.corpo + 0.010 } else if tombado { 0.090 } else if sentado { pe - 0.044 } else if lambe && no_chao { pe - 0.030 } else if carinho { pe + 0.02 * (s * 5.0).sin() } else { pe - 0.030 * corre };
+        let alvo = if deitado { 0.074 * r.corpo + 0.010 } else if tombado { 0.090 } else if sentado { pe - 0.044 } else if lambe && no_chao { pe - 0.030 } else if carinho { pe + 0.02 * (s * 5.0).sin() } else if espreita { pe - 0.048 } else if bufa { pe + 0.022 } else { pe - 0.030 * corre - 0.026 * medroso + 0.010 * (j.coragem - 0.5).max(0.0) };
         let y = e.altura.vai(alvo + respira * 0.003, 190.0, 16.0, dt);
         let bate = if no_ar { 1.18 } else { 1.0 - (sobe * 0.02).clamp(-0.2, 0.2) };
         let aperta = e.aperta.vai(if deitado { 0.82 } else { bate } + respira * 0.012, 260.0, 14.0, dt);
         let tomba = e.tomba.vai(if tombado { PI * 0.94 } else { 0.0 }, 70.0, 9.0, dt);
         let olha_baixo = b.olhar.map_or(0.0, |o| ((t.translation.y + y - o.y) / o.xz().distance(t.translation.xz()).max(0.25)).atan().clamp(-0.9, 0.7));
         let mergulha = if lambe { olha_baixo * 0.35 + 0.05 * (s * 13.0).sin() } else { olha_baixo * 0.25 };
-        let empina = e.empina.vai(mergulha - if sentado { 0.50 } else { 0.0 }, 120.0, 14.0, dt);
+        // espreitando, o peito vai ao chão e a garupa fica em cima
+        let empina = e.empina.vai(mergulha + if espreita { 0.24 } else { 0.0 } - if sentado { 0.50 } else { 0.0 }, 120.0, 14.0, dt);
         let balanca = (s * 2.1).sin() * 0.26 * bebado + if carinho { 0.14 * (s * 3.0).sin() } else { 0.0 } - (virou * rapidez * 0.014).clamp(-0.28, 0.28);
         let inclina = e.inclina.vai(balanca, 60.0, 9.0, dt);
         let curva = e.curva.vai(if deitado { 0.95 } else if se_lambe { 0.30 * (s * 0.8).sin().signum() } else { (virou * 0.10).clamp(-0.5, 0.5) }, 90.0, 13.0, dt);
-        let arrepio = e.arrepia.vai(1.0 + 0.24 * b.susto.max(m.arde as i32 as f32), 300.0, 15.0, dt);
+        let arrepio = e.arrepia.vai(1.0 + 0.24 * b.susto.max((m.arde || bufa) as i32 as f32), 300.0, 15.0, dt);
         let volta = t.rotation.inverse();
 
         // ---- espinha, no espaço do bicho. Cada osso é posto direto, sem herdar o aperto do vizinho
@@ -637,12 +652,12 @@ fn move_corpo(tempo: Res<Time>, mut q: Query<(&Bicho, &Materia, &Transform, &And
             (e.olhar.x * 0.5, 0.16 + 0.08 * (s * 13.0).sin(), 0.0)
         } else {
             // cafuné: empurra a cabeça para cima, contra a mão
-            (e.olhar.x * 1.0, -empina * 0.85 - e.olhar.y * 0.6 - firme - if carinho { 0.25 } else { 0.0 } + if sentado { 0.24 } else { 0.0 }, if carinho { 0.35 * (s * 2.6).sin() } else { 0.16 * bebado * (s * 1.7).sin() })
+            (e.olhar.x * 1.0, -empina * 0.85 - e.olhar.y * 0.6 - firme - if carinho { 0.25 } else { 0.0 } + if sentado { 0.24 } else { 0.0 } + 0.30 * medroso - 0.16 * (j.coragem - 0.5).max(0.0) * 2.0, if carinho { 0.35 * (s * 2.6).sin() } else if cheira { 0.38 * (s * 1.9).sin().signum() } else { 0.16 * bebado * (s * 1.7).sin() })
         };
         let quer = Quat::from_rotation_y(vira) * Quat::from_rotation_x(baixa) * Quat::from_rotation_z(rola);
         e.nuca = e.nuca.slerp(quer, suave(12.0, dt));
         // o pescoço desce para lamber o chão, e estica para a frente na corrida
-        let desce = e.desce.vai(if lambe && no_chao { 0.85 } else if deitado { 1.15 } else { 0.30 * trota + 0.35 * corre }, 80.0, 13.0, dt);
+        let desce = e.desce.vai(if lambe && no_chao { 0.85 } else if cheira && no_chao { 0.62 + 0.06 * (s * 11.0).sin() } else if espreita { 0.55 } else if deitado { 1.15 } else { 0.30 * trota + 0.35 * corre }, 80.0, 13.0, dt);
         let meio = Quat::IDENTITY.slerp(e.nuca, 0.45) * Quat::from_rotation_x(desce);
         g[PESCOCO] = segue(&g[PEITO], PEITO, PESCOCO, meio);
         g[CABECA] = segue(&g[PESCOCO], PESCOCO, CABECA, Quat::IDENTITY);
@@ -653,7 +668,8 @@ fn move_corpo(tempo: Res<Time>, mut q: Query<(&Bicho, &Materia, &Transform, &And
         if e.pisca < -0.13 {
             e.pisca = 1.5 + 4.0 * acaso(s * 0.71);
         }
-        let fechado = deitado || carinho && b.desde > 0.5 || se_lambe && (s * 1.3).sin() > 0.0;
+        let dorme = matches!(b.acao, Acao::Dorme(_)) && b.desde > 12.0;
+        let fechado = dorme || carinho && b.desde > 0.5 || se_lambe && (s * 1.3).sin() > 0.0;
         for i in 0..2 {
             let l = i as f32 * 2.0 - 1.0;
             let (_, g0, raio) = olho(r, l);
@@ -665,12 +681,12 @@ fn move_corpo(tempo: Res<Time>, mut q: Query<(&Bicho, &Materia, &Transform, &And
             }
             if let Ok(mut x) = pecas.get_mut(e.pupilas[i]) {
                 // fenda de gato: abre com medo ou interesse
-                let larga = 0.30 + 0.60 * b.susto + 0.30 * (b.olhar.is_some() as i32 as f32) + 0.2 * (bebado * 0.7).min(1.0);
+                let larga = 0.30 + if espreita { 0.45 } else { 0.0 } + 0.60 * b.susto + 0.30 * (b.olhar.is_some() as i32 as f32) + 0.2 * (bebado * 0.7).min(1.0);
                 x.scale = Vec3::new(larga.min(1.0), 1.0, 1.0);
                 x.translation = Vec3::Z * 0.345;
             }
             // assustado arregala; bêbado, pesa; na corrida, aperta contra o vento
-            let quer = if fechado || e.pisca < 0.0 { 1.0 } else { (0.10 + 0.36 * (bebado * 0.7).min(1.0) + 0.10 * corre - 0.30 * b.susto).clamp(-0.1, 0.7) };
+            let quer = if fechado || e.pisca < 0.0 { 1.0 } else { (0.10 + 0.36 * (bebado * 0.7).min(1.0) + 0.10 * corre - 0.30 * b.susto + 0.50 * (j.preguica - 0.5).max(0.0) + 0.45 * (0.5 - j.grude).max(0.0) + if folga { 0.25 } else { 0.0 } + if bufa { 0.10 } else { 0.0 } - if espreita || cheira { 0.15 } else { 0.0 }).clamp(-0.1, 0.7) };
             e.pesa[i] += (quer - e.pesa[i]) * suave(30.0, dt);
             if let Ok(mut x) = pecas.get_mut(e.capuzes[i]) {
                 x.rotation = g0 * Quat::from_rotation_z(l * 0.15) * Quat::from_rotation_x(-1.02 + 1.75 * e.pesa[i]);
@@ -692,7 +708,7 @@ fn move_corpo(tempo: Res<Time>, mut q: Query<(&Bicho, &Materia, &Transform, &And
         }
 
         // ---- orelhas: murcham de sono, bebida ou medo, e deitam na corrida
-        let murcha = if deitado || bebado > 0.7 { 0.9 } else { 0.0 } + b.susto * 1.0 + 0.55 * corre;
+        let murcha = if dorme || bebado > 0.7 { 0.9 } else { 0.0 } + b.susto * 1.0 + 0.55 * corre + 0.45 * medroso + if bufa { 1.1 } else { 0.0 };
         let o = e.orelha.vai(murcha + (s * 9.0).sin().powi(20) * 0.4, 150.0, 11.0, dt);
         for i in 0..2 {
             let l = i as f32 * 2.0 - 1.0;
@@ -701,9 +717,11 @@ fn move_corpo(tempo: Res<Time>, mut q: Query<(&Bicho, &Materia, &Transform, &And
 
         // ---- rabo: em pé quando gosta de quem está perto, atrás quando anda, em volta do corpo quando dorme
         let feliz = b.apego.max(0.0) * matches!(b.acao, Acao::Segue | Acao::Carinho | Acao::Lambe(_)) as i32 as f32;
-        let abana = e.abana.vai((s * (2.2 + 9.0 * feliz)).sin() * (0.16 + 0.4 * feliz) - inclina * 0.8 - curva * 0.3, 90.0, 9.0, dt);
-        let ergue = e.ergue.vai(if deitado { 0.0 } else if feliz > 0.2 || b.susto > 0.4 { 1.0 } else { 0.35 + 0.10 * corre }, 60.0, 11.0, dt);
-        let grosso = 1.0 + 1.1 * b.susto;
+        // o arteiro não para o rabo; o rabugento chicoteia devagar e largo
+        let (vivo, bravo) = ((j.arte - 0.5).max(0.0) * 2.0, (0.5 - j.grude).max(0.0) * 2.0);
+        let abana = e.abana.vai((s * (2.2 + 9.0 * feliz + 2.5 * vivo)).sin() * (0.16 + 0.4 * feliz + 0.10 * vivo + 0.26 * bravo * (s * 0.6).sin().max(0.0)) - inclina * 0.8 - curva * 0.3, 90.0, 9.0, dt);
+        let ergue = e.ergue.vai(if deitado { 0.0 } else if feliz > 0.2 || b.susto > 0.4 || bufa { 1.0 } else if espreita { 0.05 } else { (0.35 + 0.10 * corre + 0.45 * (j.coragem - 0.5) + 0.20 * vivo).max(0.0) }, 60.0, 11.0, dt);
+        let grosso = 1.0 + 1.1 * b.susto.max(bufa as i32 as f32);
         let comp = GOMO * r.rabo * tam;
         let (mut raiz, mut rot) = (g[QUADRIL].translation + g[QUADRIL].rotation * ((e.base[RABO].translation - e.base[QUADRIL].translation) * tam), g[QUADRIL].rotation);
         for i in 0..GOMOS {
@@ -729,10 +747,12 @@ fn move_corpo(tempo: Res<Time>, mut q: Query<(&Bicho, &Materia, &Transform, &And
             }
             e.lambia = toca;
             // boca: fechada é um risco; abre para lamber, no susto e no soluço
-            let abre = if lambe || se_lambe { 0.55 } else { 0.9 * b.susto.min(1.0) + if e.altura.v > 0.6 && bebado > 0.6 { 0.6 } else { 0.0 } };
+            // o guloso lambe os beiços à toa
+            let beico = if j.gula > 0.7 && !dorme && !bufa { degrau(0.93, 0.97, (s * 0.9).sin()) } else { 0.0 };
+            let abre = if lambe || se_lambe { 0.55 } else if bufa { 0.95 } else if beico > 0.1 { 0.25 } else { 0.9 * b.susto.min(1.0) + if e.altura.v > 0.6 && bebado > 0.6 { 0.6 } else { 0.0 } };
             e.boca += (abre - e.boca) * suave(18.0, dt);
             g[QUEIXO] = segue(&g[CABECA], CABECA, QUEIXO, Quat::from_rotation_x(e.boca * 0.75));
-            let fora = if lambe { 0.62 + 0.38 * vai } else if se_lambe { (0.62 + 0.38 * vai) * banho } else if tombado { 0.55 } else if bebado > 0.8 { 0.35 } else { 0.0 };
+            let fora = if lambe { 0.62 + 0.38 * vai } else if se_lambe { (0.62 + 0.38 * vai) * banho } else if tombado { 0.55 } else if bebado > 0.8 { 0.35 } else { 0.24 * beico };
             // aponta para o que está lambendo e estica até lá
             let mut mira = if tombado { Vec3::new(0.7, -0.2, 0.6) } else if se_lambe { Vec3::new(0.0, -0.1, 1.0) } else { Vec3::new(0.0, -0.4, 0.9) };
             let mut alcance = if se_lambe { 0.42 } else if tombado { 0.7 } else { 0.8 };

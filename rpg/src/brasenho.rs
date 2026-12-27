@@ -22,7 +22,7 @@ use crate::fisica::Andador;
 use crate::heroi::Heroi;
 use crate::inimigo::Inimigo;
 use crate::materia::{Materia, Regras};
-use crate::matilha::{Acao, Brasenho};
+use crate::matilha::{Acao, Brasenho, SACODE};
 use crate::molde::{casca, comprido, degrau, joelho, Mola, Molde, Passada, Ritmo};
 use crate::raca::{Canino, Racas};
 use crate::ser::{pelo, Ser};
@@ -590,7 +590,7 @@ fn move_corpo(tempo: Res<Time>, heroi: Single<&Transform, With<Heroi>>, mut q: Q
             Acao::Ronda { .. } => (0.0, 0.0, 0.0, 0.55 + 0.25 * (s * 0.5).sin(), 0.06, 0.0),
             Acao::Cerca => (-0.13, 0.03, 0.0, 0.92 + 0.05 * (s * 2.0).sin(), 0.22, 0.5),
             // agacha a frente e ergue o quadril: é o aviso
-            Acao::Arma { t } => (-0.15 * (t * 6.0).min(1.0), 0.30, 0.0, 0.70, 0.55, 1.0),
+            Acao::Arma { t, .. } => (-0.15 * (t * 6.0).min(1.0), 0.30, 0.0, 0.70, 0.55, 1.0),
             Acao::Bote { t, .. } => (0.05, -0.55 + 1.7 * t, 0.0, -0.15, 1.0 - 1.6 * (t - 0.30).max(0.0), 1.0),
             Acao::Recua { .. } => (-0.12, -0.16, 0.0, 0.45, 0.6, 0.8),
             Acao::Volta { .. } => (-0.03, 0.0, 0.0, 0.30, 0.3, 0.2),
@@ -598,9 +598,20 @@ fn move_corpo(tempo: Res<Time>, heroi: Single<&Transform, With<Heroi>>, mut q: Q
             Acao::Voa { t } => (-0.05, -0.5, 1.2 * (1.0 - (t * 1.6 - 0.4).abs()).max(0.0), -0.4, 0.8, 0.6),
             Acao::Aberto => (-0.41, 0.0, 1.30, 0.0, 0.5 + 0.2 * (s * 9.0).sin(), 0.7),
             Acao::Foge => (-0.06, 0.0, 0.0, 0.2, 0.4, 1.0),
+            Acao::Sacode { .. } => (-0.05, 0.04, 0.0, 0.62, 0.12, 0.35),
             Acao::Acende { .. } => (-0.02, -0.1, 0.0, 0.40, 0.7, 0.0),
             Acao::Cai { .. } => (-0.44, 0.0, 1.50, 0.1, 0.25, 0.3),
         };
+        // a natureza no corpo: cabeça e rabo do corajoso ficam altos, os do medroso se escondem
+        let j = b.jeito;
+        let finge = matches!(b.acao, Acao::Arma { finta: true, .. });
+        let (medroso, valente) = ((0.5 - j.coragem).max(0.0) * 2.0, (j.coragem - 0.5).max(0.0) * 2.0);
+        let livre = matches!(b.acao, Acao::Ronda { .. } | Acao::Cerca | Acao::Volta { .. }) as i32 as f32;
+        let alto = alto - livre * (0.030 * medroso + if b.acuado { 0.05 } else { 0.0 }) + livre * 0.020 * valente;
+        let baixa = baixa + livre * (0.22 * medroso - 0.24 * valente + 0.20 * (j.preguica - 0.5).max(0.0));
+        let orelha = orelha + livre * 0.5 * medroso;
+        // o esfomeado anda de boca aberta
+        let abre = abre + livre * 0.28 * (j.gula - 0.5).max(0.0);
         // pancada nova: o corpo cede para onde foi empurrado antes de a mola trazer de volta
         if matches!(b.acao, Acao::Treme { t, .. } if t <= dt * 1.5) {
             let d = volta * ini.sacode.normalize_or_zero();
@@ -641,30 +652,41 @@ fn move_corpo(tempo: Res<Time>, heroi: Single<&Transform, With<Heroi>>, mut q: Q
         let no_corpo = |p: Vec3| eixo + gira * (p - Vec3::new(0.0, em_pe, -0.10));
         // no passo e no trote, ombro e quadril gingam ao contrário. Frio, a garupa balança mais: as patas de trás vêm arrastadas
         let ginga = (TAU * (e.passo - 0.12)).sin() * (0.10 + 0.06 * frio) * (vel / 1.2).min(1.0) * (1.0 - galopa);
-        let r = gira * Quat::from_rotation_y(curva * 0.5 + ginga * 0.6) * Quat::from_rotation_x(dobra * 0.45);
+        // sacudida de cachorro: começa na cabeça e corre até o rabo, que é o último a parar
+        let sacode = |atraso: f32, quanto: f32| match b.acao {
+            Acao::Sacode { t } => {
+                let k = t - atraso;
+                quanto * degrau(0.0, 0.10, k) * (1.0 - degrau(SACODE - 0.30, SACODE - 0.10, k)) * (TAU * 4.6 * k).sin()
+            }
+            _ => 0.0,
+        };
+        let torce = [sacode(0.0, 0.75), sacode(0.03, 0.55), sacode(0.06, 0.38), sacode(0.09, 0.42), sacode(0.12, 0.46)];
+        let r = gira * Quat::from_rotation_y(curva * 0.5 + ginga * 0.6) * Quat::from_rotation_x(dobra * 0.45) * Quat::from_rotation_z(torce[2]);
         g[PEITO] = Transform::from_translation(no_corpo(e.base[PEITO].translation)).with_rotation(r);
         let segue = |g: &[Transform], pai: usize, i: usize, r: Quat| {
             let p = g[pai];
             Transform::from_translation(p.translation + p.rotation * (e.base[i].translation - e.base[pai].translation)).with_rotation(p.rotation * r)
         };
-        g[LOMBO] = segue(&g, PEITO, LOMBO, Quat::from_rotation_y(-curva * 0.7 - ginga * 0.6) * Quat::from_rotation_x(-dobra * 0.9));
-        g[QUADRIL] = segue(&g, LOMBO, QUADRIL, Quat::from_rotation_y(-curva * 0.7 - ginga * 0.6) * Quat::from_rotation_x(-dobra * 0.9));
+        g[LOMBO] = segue(&g, PEITO, LOMBO, Quat::from_rotation_y(-curva * 0.7 - ginga * 0.6) * Quat::from_rotation_x(-dobra * 0.9) * Quat::from_rotation_z(torce[3] - torce[2]));
+        g[QUADRIL] = segue(&g, LOMBO, QUADRIL, Quat::from_rotation_y(-curva * 0.7 - ginga * 0.6) * Quat::from_rotation_x(-dobra * 0.9) * Quat::from_rotation_z(torce[4] - torce[3]));
 
         // ---- cabeça: o pescoço abaixa e a cabeça continua no nível, virada para quem ele caça
-        let caca = !matches!(b.acao, Acao::Ronda { .. } | Acao::Foge | Acao::Acende { .. } | Acao::Aberto | Acao::Voa { .. }) && !caido;
+        let caca = !matches!(b.acao, Acao::Ronda { .. } | Acao::Foge | Acao::Sacode { .. } | Acao::Acende { .. } | Acao::Aberto | Acao::Voa { .. }) && !caido;
         let alvo = if caca { volta * (heroi.translation + Vec3::Y * 1.25 - t.translation) } else { Vec3::new((s * 0.7).sin() * 1.2, 0.5, 3.0) };
         let d = alvo - Vec3::new(0.0, 0.8, 0.45);
         let (quer_y, quer_x) = (d.x.atan2(d.z.max(0.05)).clamp(-1.15, 1.15), (-d.y).atan2(d.xz().length()).clamp(-0.55, 0.60));
         let olha = (e.olha.0.vai(quer_y * firme, 120.0, 16.0, dt), e.olha.1.vai(quer_x * firme, 120.0, 16.0, dt));
         let nuca = baixa * 0.62 - empina * 0.55 + (2.0 * TAU * (e.passo - 0.10)).cos() * 0.05 * (vel / 2.0).min(1.0) + 0.05 * calafrio * (s * 58.0).sin();
-        g[PESCOCO] = segue(&g, PEITO, PESCOCO, Quat::from_rotation_y(olha.0 * 0.42 - curva * 0.3) * Quat::from_rotation_x(nuca) * Quat::from_rotation_z(-tomba * 0.35 * firme));
+        g[PESCOCO] = segue(&g, PEITO, PESCOCO, Quat::from_rotation_y(olha.0 * 0.42 - curva * 0.3) * Quat::from_rotation_x(nuca) * Quat::from_rotation_z(torce[1] - torce[2] - tomba * 0.35 * firme));
         g[CABECA] = segue(&g, PESCOCO, CABECA, Quat::IDENTITY);
-        let nivel = Quat::from_rotation_y(olha.0 * 0.95) * Quat::from_rotation_x(0.10 + olha.1 + 0.10 * abre * -1.0);
+        let nivel = Quat::from_rotation_y(olha.0 * 0.95) * Quat::from_rotation_x(0.10 + olha.1 + 0.10 * abre * -1.0) * Quat::from_rotation_z(torce[0]);
         let mole = g[PESCOCO].rotation * Quat::from_rotation_x(0.35) * Quat::from_rotation_z(0.25 * lado);
         g[CABECA].rotation = mole.slerp(nivel, firme);
         g[QUEIXO] = segue(&g, CABECA, QUEIXO, Quat::from_rotation_x(abre * 0.60));
         // rosnando o beiço sobe e treme, e os dentes aparecem
         let rosna = match b.acao {
+            // quem finge não mostra os dentes
+            Acao::Arma { finta: true, .. } => 0.0,
             Acao::Arma { .. } | Acao::Bote { .. } => 1.0,
             Acao::Cerca => 0.55 + 0.45 * (s * 0.9).sin(),
             Acao::Recua { .. } | Acao::Treme { .. } => 0.8,
@@ -682,6 +704,8 @@ fn move_corpo(tempo: Res<Time>, heroi: Single<&Transform, With<Heroi>>, mut q: Q
             Acao::Cai { t } => (t * 1.5).min(1.0),
             Acao::Treme { .. } | Acao::Voa { .. } | Acao::Foge => -0.25,
             Acao::Aberto => 0.45,
+            // ninguém se sacode de olho aberto
+            Acao::Sacode { .. } => 0.95,
             Acao::Arma { .. } | Acao::Bote { .. } | Acao::Cerca => 0.12,
             _ => 0.05 + 0.30 * frio,
         };
@@ -700,7 +724,7 @@ fn move_corpo(tempo: Res<Time>, heroi: Single<&Transform, With<Heroi>>, mut q: Q
         }
         for l in 0..2 {
             let x = if l == 0 { -1.0 } else { 1.0 };
-            g[ORELHA + l] = segue(&g, CABECA, ORELHA + l, Quat::from_rotation_x(-0.75 * orelha) * Quat::from_rotation_z(-x * 0.35 * orelha));
+            g[ORELHA + l] = segue(&g, CABECA, ORELHA + l, Quat::from_rotation_x(-0.75 * orelha) * Quat::from_rotation_z(-x * 0.35 * orelha - sacode(0.05, 0.8)));
         }
 
         // ---- rabo: corrente que quer uma pose mas tem inércia própria
@@ -709,9 +733,11 @@ fn move_corpo(tempo: Res<Time>, heroi: Single<&Transform, With<Heroi>>, mut q: Q
             Acao::Arma { .. } | Acao::Bote { .. } | Acao::Cerca => 0.55,
             Acao::Foge => -0.75,
             _ => 0.15,
-        } + 0.35 * galopa - 0.75 * frio;
+        } + 0.35 * galopa - 0.75 * frio + livre * (0.35 * valente - 0.75 * medroso) + if finge { 0.35 } else { 0.0 };
         let comp = gomo(&e.raca);
-        let abana = (s * 2.6).sin() * if matches!(b.acao, Acao::Cerca | Acao::Arma { .. }) { 0.10 } else { 0.24 };
+        // brincalhão abana; e na finta o rabo entrega
+        let arte = (j.arte - 0.5).max(0.0) * 2.0;
+        let abana = if finge { 0.75 * (s * 15.0).sin() } else if matches!(b.acao, Acao::Sacode { .. }) { sacode(0.16, 0.7) } else { (s * (2.6 + 2.0 * arte)).sin() * (0.14 * arte + if matches!(b.acao, Acao::Cerca | Acao::Arma { .. }) { 0.10 } else { 0.24 }) };
         let mut base = t.transform_point(raiz.translation);
         let mut dir = t.rotation * g[QUADRIL].rotation * Quat::from_rotation_y(abana) * Quat::from_rotation_x(ergue) * Vec3::new(0.0, -0.30, -0.95).normalize();
         let direita = t.rotation * g[QUADRIL].rotation * Vec3::X;
@@ -819,7 +845,8 @@ fn move_corpo(tempo: Res<Time>, heroi: Single<&Transform, With<Heroi>>, mut q: Q
         }
 
         // a crina deita para trás na corrida, arrepia antes do bote e chicoteia quando ele vira
-        let arrepia = matches!(b.acao, Acao::Arma { .. } | Acao::Bote { .. }) as i32 as f32;
+        // a crina só levanta quando é para valer
+        let arrepia = matches!(b.acao, Acao::Arma { finta: false, .. } | Acao::Bote { .. }) as i32 as f32;
         for (i, (c, p)) in e.chamas.iter().enumerate() {
             let k = i as f32;
             let no_rabo = p.is_nan();

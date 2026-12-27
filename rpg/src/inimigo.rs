@@ -22,7 +22,10 @@ pub struct Levou {
 pub struct Inimigo {
     /// o nome que entra nos fatos: "caiu:idolo"
     pub id: &'static str,
-    pub nome: &'static str,
+    /// com a natureza junto: "Brasenho matreiro"
+    pub nome: String,
+    /// o que esperar dele numa luta, em poucas palavras
+    pub modo: String,
     pub raio: f32,
     /// onde fica a cabeça
     pub alto: f32,
@@ -42,8 +45,8 @@ pub struct Inimigo {
 }
 
 impl Inimigo {
-    pub fn novo(id: &'static str, nome: &'static str, raio: f32, alto: f32, postura: Postura) -> Self {
-        Self { id, nome, raio, alto, postura, levou: None, aviso: None, atacando: false, caiu: false, caca: false, empurra: Vec3::ZERO, sacode: Vec3::ZERO, seguidos: 0.0 }
+    pub fn novo(id: &'static str, nome: &str, raio: f32, alto: f32, postura: Postura) -> Self {
+        Self { id, nome: nome.into(), modo: String::new(), raio, alto, postura, levou: None, aviso: None, atacando: false, caiu: false, caca: false, empurra: Vec3::ZERO, sacode: Vec3::ZERO, seguidos: 0.0 }
     }
     pub fn vivo(&self) -> bool {
         !self.caiu

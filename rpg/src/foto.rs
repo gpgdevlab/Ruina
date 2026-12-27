@@ -40,6 +40,8 @@ pub struct Teste {
     quem: String,
     /// `--raca 3`: todo ser com fenótipo nasce desta linha de `racas.json`
     raca: Option<usize>,
+    /// `--natureza arteiro`: todos nascem com esta
+    natureza: Option<String>,
     /// `--faz dorme`: com `--esteira 0`, o felugem fica preso nesta ação
     faz: String,
     /// `--esteira 2.0`: o `--quem` anda reto nessa velocidade, sozinho no estúdio. `--frio`: apagado
@@ -76,13 +78,15 @@ impl Teste {
             v.resize(5, 0.0);
             v.try_into().ok()
         });
-        Some(Self { estudio: a.iter().any(|x| x == "--estudio"), quem: pega("--quem").unwrap_or("heroi".into()), faz: pega("--faz").unwrap_or_default(), raca: pega("--raca").and_then(|x| x.parse().ok()), esteira: pega("--esteira").and_then(|x| x.parse().ok()), frio: a.iter().any(|x| x == "--frio"), olho, arma: pega("--arma"), semente: pega("--semente").and_then(|x| x.parse().ok()).unwrap_or(1.0), sem_tela: a.iter().any(|x| x == "--sem-tela"), leve: a.iter().any(|x| x == "--leve"), roteiro, fotos, lado, saida: pega("--saida").unwrap_or("capturas/foto".into()), passo: pega("--passo").and_then(|x| x.parse().ok()).unwrap_or(1.0 / 30.0) })
+        Some(Self { estudio: a.iter().any(|x| x == "--estudio"), quem: pega("--quem").unwrap_or("heroi".into()), faz: pega("--faz").unwrap_or_default(), natureza: pega("--natureza"), raca: pega("--raca").and_then(|x| x.parse().ok()), esteira: pega("--esteira").and_then(|x| x.parse().ok()), frio: a.iter().any(|x| x == "--frio"), olho, arma: pega("--arma"), semente: pega("--semente").and_then(|x| x.parse().ok()).unwrap_or(1.0), sem_tela: a.iter().any(|x| x == "--sem-tela"), leve: a.iter().any(|x| x == "--leve"), roteiro, fotos, lado, saida: pega("--saida").unwrap_or("capturas/foto".into()), passo: pega("--passo").and_then(|x| x.parse().ok()).unwrap_or(1.0 / 30.0) })
     }
 }
 
 impl Plugin for Teste {
     fn build(&self, app: &mut App) {
         app.world_mut().resource_mut::<crate::raca::Racas>().so = self.raca;
+        let mut n = app.world_mut().resource_mut::<crate::natureza::Naturezas>();
+        n.so = self.natureza.as_ref().map(|x| n.todas.iter().position(|y| y.nome == *x).unwrap_or_else(|| panic!("não existe a natureza {x}")));
         app.insert_resource(self.clone())
             .insert_resource(crate::bicho::Semente(self.semente))
             .init_resource::<Relogio>()
@@ -164,12 +168,20 @@ fn esteira(teste: Res<Teste>, r: Res<Relogio>, mut q: Query<(Entity, &mut Transf
                 "bebado" => { b.bebado = 1.5; Passeia(Vec3::ZERO) }
                 "tomba" => { b.bebado = 1.8; Tomba }
                 "assusta" => { b.susto = 1.0; Passeia(Vec3::ZERO) }
+                "bufa" => { b.desde = 0.5; Bufa(chao) }
+                "espreita" => { b.fase = 0.5; b.olhar = Some(chao * Vec3::new(1.0, 0.0, 1.0) + Vec3::new(0.0, 0.15, -1.0)); Brinca(e) }
+                "xereta" => { b.olhar = Some(chao); Xereta(chao) }
                 "filhote" => { b.tamanho = 0.5; Passeia(Vec3::ZERO) }
                 _ => Passeia(Vec3::ZERO),
             };
         }
         if let Some(mut b) = lobo {
-            (b.frente, b.acao) = (Vec3::NEG_Z, crate::matilha::Acao::Ronda { para: Vec3::ZERO, espera: 9.0 });
+            use crate::matilha::Acao::*;
+            b.frente = Vec3::NEG_Z;
+            b.acao = match teste.faz.as_str() {
+                "sacode" => Sacode { t: r.t.max(0.0) % crate::matilha::SACODE },
+                _ => Ronda { para: Vec3::ZERO, espera: 9.0 },
+            };
         }
         if teste.frio {
             m.temp = 20.0;
@@ -538,7 +550,7 @@ fn dirige_base(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c
 }
 
 /// Com DIARIO=1, uma linha por bicho a cada dois segundos.
-fn anota_bando(r: Res<Relogio>, regras: Res<Regras>, q: Query<(Entity, &Bicho, &Transform, &Materia, &Vida)>, mut antes: Local<i32>) {
+fn anota_bando(r: Res<Relogio>, naturezas: Res<crate::natureza::Naturezas>, regras: Res<Regras>, q: Query<(Entity, &Bicho, &Transform, &Materia, &Vida)>, mut antes: Local<i32>) {
     let t = (r.t * 0.5) as i32;
     if std::env::var("DIARIO").is_err() || !r.comecou || t == *antes {
         return;
@@ -549,7 +561,7 @@ fn anota_bando(r: Res<Relogio>, regras: Res<Regras>, q: Query<(Entity, &Bicho, &
     for (i, b, p, m, v) in todos {
         let pelo = regras.substancias.iter().zip(m.cobre).filter(|x| x.1 > 0.0005).map(|(s, q)| format!("{} {:.0}ml", s.nome, q * 1000.0)).collect::<Vec<_>>().join(" ");
         let acao = format!("{:?}", b.acao);
-        println!("bicho t={:.0} #{i} ({:.1} {:.1}) {} barriga {:.2} bebado {:.2} apego {:.2} sono {:.2} susto {:.2} vida {:.0} {:.0}°{} [{pelo}]", r.t, p.translation.x, p.translation.z, acao.split(['(', ' ']).next().unwrap_or(""), b.barriga, b.bebado, b.apego, b.sono, b.susto, v.atual, m.temp, if m.arde { " ARDE" } else { "" });
+        println!("bicho t={:.0} #{i} {} ({:.1} {:.1}) {} barriga {:.2} bebado {:.2} apego {:.2} sono {:.2} susto {:.2} fogo {:.2} pinga {:.2} vida {:.0} {:.0}°{} [{pelo}]", r.t, naturezas.todas[b.natureza].nome, p.translation.x, p.translation.z, acao.split(['(', ' ']).next().unwrap_or(""), b.barriga, b.bebado, b.apego, b.sono, b.susto, b.licoes.valor(crate::aprende::FOGO), b.licoes.valor(regras.sub("aguardente")), v.atual, m.temp, if m.arde { " ARDE" } else { "" });
     }
 }
 

@@ -69,7 +69,8 @@ A **build** tem quatro fontes, cada uma com um papel, para não virarem quatro �
 - **amuletos** são achados, e cabem dois.
 
 **Brasenhos** (`matilha.rs`) caçam juntos: cercam, revezam o bote e atacam mais quem está ocupado com outro. A crina é brasa de verdade.
-Água apaga, e apagado ele morde fraco e foge para se acender num fogareiro. Onde ele pousa cai brasa, e em cima de óleo isso é incêndio.
+Água apaga, e apagado ele morde fraco e foge para se acender num fogareiro. Antes ele se sacode, porque reacender molhado trinca a crina:
+com poça em volta do fogareiro ele não consegue. Onde ele pousa cai brasa, e em cima de óleo isso é incêndio.
 
 A build ainda não é salva: fechou o jogo, recomeça.
 
@@ -77,7 +78,7 @@ A build ainda não é salva: fechou o jogo, recomeça.
 
 Gato de fuligem com seis patas, língua comprida e rabo de escova de chaminé. Vive em bando no templo e come a fuligem que os
 fogareiros soltam. `bicho.rs` não diz o que ele faz, só o que ele **quer** (comer, limpar os outros, dormir junto, fugir,
-seguir quem gosta), e a vontade mais forte ganha. Cada um nasce com coragem, gula, grude e preguiça próprios.
+seguir quem gosta), e a vontade mais forte ganha.
 
 O resto sai das regras de matéria:
 
@@ -89,6 +90,23 @@ O resto sai das regras de matéria:
 Carinho faz um deles se apegar e seguir o herói. Bater faz o que apanhou fugir dele, e quem viu fica desconfiado; comida por perto traz a
 confiança de volta aos poucos.
 
+## Raça, natureza e o que se aprende
+
+Vale para felugem e brasenho. São três coisas separadas, e elas se misturam:
+
+- **raça** (`racas.json`) é o corpo: seis de felugem, cinco de brasenho (lobo, mastim, galgo, hiena, raposo). Filhote quase sempre puxa ao bando;
+- **natureza** (`naturezas.json`) é o jeito, e não muda. São vinte, e em cada uma um impulso sobe e outro desce, como em Pokémon. A diferença é que aqui
+  isso não mexe em número de ataque: muda **como ele age**. Felugem arteiro chama os outros para brincar, mesquinho rosna em cima da comida; brasenho
+  matreiro finge o bote (o rabo abanando entrega), altivo não recua, leal acelera quando um companheiro cai. O corpo mostra, e o nome aparece no
+  convite de carinho e, no brasenho, ao lado da mira;
+- **lições** (`aprende.rs`) são o que a vida ensinou, e mudam o tempo todo. Ninguém é proibido de brincar do lado do fogo: ele se queima e passa a
+  desconfiar. Quem viu também aprende um pouco, e o filhote herda metade.
+
+Como aprende: cada um guarda por uns segundos o que estava por perto. Quando sente dor ou prazer, isso leva a culpa ou o crédito, e só surpresa ensina.
+Medroso aprende na primeira, valente precisa de duas ou três; medo que não se confirma passa devagar; e **fome vence parte do medo**, então o mesmo bicho
+pode se queimar de novo se estiver faminto. Dá para aprender errado (levar um susto comendo e pegar nojo da comida), e é de propósito.
+Brasenho aprende com o bote: quem é aparado demora mais e finge mais, quem acerta toma gosto. Os que nascem depois não sabem nada disso.
+
 ### Criar conteúdo sem programar
 
 | Quero | Arquivo em `assets/regras/` |
@@ -96,6 +114,8 @@ confiança de volta aos poucos.
 | material ou líquido novo | `materia.json`: calor, ponto de inflamar, quanto molha, escorrega, embriaga, cura, cor |
 | objeto novo, ou mudar onde ficam | `coisas.json`: do que é feito, peso, forma, o que tem dentro, com que força quebra |
 | bicho: do que gosta, fome, velocidade, tamanho do bando, onde vive | `bichos.json` (espécie nova ainda precisa de um corpo, como `src/felugem.rs`) |
+| raça nova: porte, orelha, focinho, pelo, rabo, cor | `racas.json` |
+| natureza nova: qual impulso sobe e qual desce | `naturezas.json` |
 | arma, golpe, habilidade ou dificuldade | `armas.json`: tempo de cada corte, alcance, dano, postura, empurrão, custo |
 | prática, ramo, promessa, amuleto, o que dá ponto | `build.json`: só multiplicadores e fatos, sem código |
 | fala que reage ao que o jogador fez | `roteiro.json`: `quando` (fatos), `enquanto` (fatos que ainda não podem ter acontecido), `diz`, `vira` |
@@ -124,6 +144,8 @@ Os modelos estão no Git LFS: rode `git lfs pull` depois de clonar.
 | `src/fisica.rs`, `src/coisa.rs` | colisão, andar, empurrar, cair; objetos soltos e como quebram |
 | `src/bolsa.rs` | os cinco espaços, pegar, beber, derramar, arremessar, colecionar |
 | `src/bicho.rs` | as vontades dos bichos, o bando, o apego, nascer e morrer |
+| `src/natureza.rs`, `src/aprende.rs` | os cinco impulsos e as vinte naturezas; como um bicho aprende. Contas puras, com testes |
+| `src/raca.rs` | o que varia no corpo de cada raça |
 | `src/felugem.rs` | o corpo do felugem: malha feita em código e animação sem gravação, com cada pata plantada no chão. Não decide nada |
 | `src/fatos.rs` | o que já aconteceu nesta partida e o roteiro que reage a isso |
 | `src/pano.rs` | bandeiras e o pano da cintura: tecido simulado, que queima, rasga e desvia de gente |
@@ -138,6 +160,7 @@ Os modelos estão no Git LFS: rode `git lfs pull` depois de clonar.
 | `src/inimigo.rs` | o que todo inimigo tem em comum |
 | `src/idolo.rs` | o ídolo. A tabela `BATIDAS` define os golpes dele |
 | `src/matilha.rs`, `src/brasenho.rs` | a cabeça dos brasenhos e o corpo deles |
+| `src/couro.rs` | pele contínua: as partes do corpo se fundem numa malha só |
 | `src/molde.rs` | peças para montar bicho em código: pelo, osso, mola, joelho |
 | `src/caminho.rs` | o Caminho: o que acontece quando ele escapa por um triz |
 | `src/memoria.rs` | o preço do Caminho e as frases do protagonista |
@@ -157,6 +180,11 @@ DIARIO=1 cargo run -- --sem-tela --roteiro joga --fotos 40
 ```
 
 Roteiros: `corre`, `golpes`, `pesado`, `rola`, `luta`, `caminho`, `apanha`, `joga`, `memoria`; da base, `pega`, `gestos`, `poca`, `pavio`, `bandeira`, `brasa`, `tocha`, `bebado`; do bando, `bando`, `epidemia`, `vela`, `carinho`, `pancada`; do combate, `matilha`, `matilha_esquiva`, `matilha_bruta`, `tatico`, `forja`, `armas`, `ficha`, `promessa`; e, só para fotos, `retrato`, `corpo`, `nave`, `altar`, `idolo`, `felugem`, `brasenho`. `--arma martelo` (ou `laminas`) começa com outra arma. `--semente N` troca o temperamento do bando (no jogo de verdade ela muda a cada partida).
+
+Para olhar um ser só, no estúdio: `--estudio --quem felugem --raca 3 --natureza arteiro --esteira 0 --faz bufa --olho 1.2,0.6,1.2,0.3`. `--esteira` é a
+velocidade em que ele anda; `--faz` prende numa ação (felugem: `dorme`, `lambe`, `come`, `carinho`, `bebado`, `tomba`, `assusta`, `filhote`, `bufa`,
+`espreita`, `xereta`; brasenho: `sacode`); `--frio` apaga o brasenho; `--filme a,b,n` tira n fotos entre dois instantes. No `DIARIO`, cada felugem mostra a
+natureza e o que pensa do fogo e da pinga, de −1 (pavor) a 1 (adora).
 
 ## Regras da história que o código respeita
 
@@ -178,6 +206,7 @@ baixa tudo e explica a ordem dos programas.
 
 - Malha-base do corpo: [MakeHuman / MPFB2](https://static.makehumancommunity.org/) (CC0). O jogo de luta também partiu dela, mas o corpo, o rosto e a roupa daqui foram feitos do zero.
 - Movimentos: [Mesh2Motion](https://mesh2motion.org) (CC0), ajustados ao nosso esqueleto.
+- Referência de proporção e de passada para os bichos (medidos, nada copiado): os animais do Mesh2Motion (raposa, cão, gato, cavalo) e esculturas do Poly Haven, todos CC0.
 - Física: [Avian](https://github.com/avianphysics/avian) (MIT/Apache 2.0).
 - Texturas e objetos de cenário: [Poly Haven](https://polyhaven.com) (CC0), repintados.
 - Fonte: Barlow Condensed, de The Barlow Project Authors (SIL OFL 1.1, em `assets/fontes/`).

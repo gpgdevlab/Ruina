@@ -441,7 +441,7 @@ mod testes {
             }
         }
         for x in &a.armas {
-            x.habilidades.iter().for_each(|h| drop(a.habilidade(h)));
+            x.habilidades.iter().for_each(|h| { a.habilidade(h); });
             assert!(x.habilidades.iter().any(|h| !a.habilidades[a.habilidade(h)].ramo), "{} começa sem habilidade nenhuma", x.id);
         }
     }

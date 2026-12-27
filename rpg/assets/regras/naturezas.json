@@ -1,0 +1,38 @@
+{
+  "sobe": 0.90,
+  "desce": 0.12,
+  "varia": 0.08,
+  "todas": [
+    {"nome": "valente",    "sobe": "coragem",  "desce": "preguica"},
+    {"nome": "altivo",     "sobe": "coragem",  "desce": "gula"},
+    {"nome": "rabugento",  "sobe": "coragem",  "desce": "grude"},
+    {"nome": "sisudo",     "sobe": "coragem",  "desce": "arte"},
+
+    {"nome": "sorrateiro", "sobe": "gula",     "desce": "coragem"},
+    {"nome": "mesquinho",  "sobe": "gula",     "desce": "grude"},
+    {"nome": "esfomeado",  "sobe": "gula",     "desce": "preguica"},
+    {"nome": "guloso",     "sobe": "gula",     "desce": "arte"},
+
+    {"nome": "manhoso",    "sobe": "grude",    "desce": "coragem"},
+    {"nome": "leal",       "sobe": "grude",    "desce": "gula"},
+    {"nome": "grudento",   "sobe": "grude",    "desce": "preguica"},
+    {"nome": "manso",      "sobe": "grude",    "desce": "arte"},
+
+    {"nome": "dengoso",    "sobe": "preguica", "desce": "coragem"},
+    {"nome": "sonhador",   "sobe": "preguica", "desce": "gula"},
+    {"nome": "sossegado",  "sobe": "preguica", "desce": "grude"},
+    {"nome": "dorminhoco", "sobe": "preguica", "desce": "arte"},
+
+    {"nome": "arisco",     "sobe": "arte",     "desce": "coragem"},
+    {"nome": "xereta",     "sobe": "arte",     "desce": "gula"},
+    {"nome": "matreiro",   "sobe": "arte",     "desce": "grude"},
+    {"nome": "arteiro",    "sobe": "arte",     "desce": "preguica"}
+  ],
+  "caca": {
+    "coragem":  ["foge ferido",      "não recua"],
+    "gula":     ["morde pouco",      "morde sem parar"],
+    "grude":    ["caça afastado",    "defende os outros"],
+    "preguica": ["não para quieto",  "espera a vez"],
+    "arte":     ["ataca de frente",  "finge o bote"]
+  }
+}

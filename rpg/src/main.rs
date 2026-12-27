@@ -5,6 +5,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod aparencia;
+mod aprende;
 mod arma;
 mod bicho;
 mod boneco;
@@ -36,6 +37,7 @@ mod matilha;
 mod memoria;
 mod molde;
 mod mundo;
+mod natureza;
 mod pano;
 mod postura;
 mod particulas;
@@ -74,7 +76,7 @@ fn main() {
     } else {
         app.add_plugins(base);
     }
-    app.insert_resource(raca::Racas::carrega());
+    app.insert_resource(raca::Racas::carrega()).insert_resource(natureza::Naturezas::carrega());
     // antes do resto: o teste escolhe a semente da partida
     if let Some(t) = teste {
         app.add_plugins(t);

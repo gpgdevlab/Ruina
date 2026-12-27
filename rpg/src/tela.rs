@@ -162,7 +162,7 @@ fn cria(mut cmd: Commands, arquivos: Res<AssetServer>, teste: Option<Res<crate::
 
 /// A fala do herói e, quando ele está calado, o convite para olhar o que está perto.
 #[allow(clippy::too_many_arguments)]
-fn legenda(ritmo: Res<Ritmo>, fala: Res<Fala>, memoria: Res<Memoria>, bolsa: Res<Bolsa>, cat: Res<Catalogo>, afago: Res<Afago>, bichos: Res<Bichos>, bando: Query<&Bicho>, brasa: Res<Brasa>, build: Res<Build>, controles: Query<&Gamepad>, l: Single<(&mut Text, &mut TextColor), With<Legenda>>) {
+fn legenda(ritmo: Res<Ritmo>, fala: Res<Fala>, memoria: Res<Memoria>, bolsa: Res<Bolsa>, cat: Res<Catalogo>, (afago, naturezas): (Res<Afago>, Res<crate::natureza::Naturezas>), bichos: Res<Bichos>, bando: Query<&Bicho>, brasa: Res<Brasa>, build: Res<Build>, controles: Query<&Gamepad>, l: Single<(&mut Text, &mut TextColor), With<Legenda>>) {
     let (mut texto, mut cor) = l.into_inner();
     let tecla = if controles.is_empty() { "E" } else { "A" };
     let (frase, alfa) = if ritmo.pausa {
@@ -176,7 +176,7 @@ fn legenda(ritmo: Res<Ritmo>, fala: Res<Fala>, memoria: Res<Memoria>, bolsa: Res
         let promete = memoria.0[i].nome == Memoria::IMAGEM && memoria.0[i].ouvida && build.promessa.is_none();
         (if promete { format!("{tecla} · fazer uma promessa") } else { format!("{tecla} · olhar {}", memoria.0[i].nome) }, 0.6)
     } else if let Some(b) = afago.perto.and_then(|e| bando.get(e).ok()) {
-        (format!("{tecla} · carinho ({})", bichos.especies[b.especie].nome), 0.6)
+        (format!("{tecla} · carinho ({} {})", bichos.especies[b.especie].nome, naturezas.todas[b.natureza].nome), 0.6)
     } else if brasa.0.is_some() {
         (format!("{tecla} · pôr a arma na brasa"), 0.6)
     } else {
@@ -309,9 +309,14 @@ fn inimigos(
         let Some((_, ini, vida, na_mira)) = v.get(*i) else { continue };
         match d {
             Dentro::Nome(_) => {
-                let quer = if *na_mira || tatico.aberto { ini.nome } else { "" };
+                // com o tempo parado dá para ler o jeito de quem está na mira
+                let quer = match (*na_mira, tatico.aberto) {
+                    (true, true) if !ini.modo.is_empty() => format!("{}\n{}", ini.nome, ini.modo),
+                    (true, _) | (_, true) => ini.nome.clone(),
+                    _ => String::new(),
+                };
                 if let Some(mut t) = texto.filter(|t| t.0 != quer) {
-                    t.0 = quer.into();
+                    t.0 = quer;
                 }
             }
             Dentro::Vida(_) => n.width = percent(vida.fracao().max(0.0) * 100.0),

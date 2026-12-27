@@ -357,7 +357,7 @@ mod testes {
         }
         for n in &l.nos {
             assert!(n.ramo < l.ramos.len());
-            n.pede_um.iter().for_each(|p| drop(acha(&l, p)));
+            n.pede_um.iter().for_each(|p| { acha(&l, p); });
             if let Some(h) = &n.habilidade {
                 assert!(armas.habilidades[armas.habilidade(h)].ramo, "{h} já vem de graça");
             }
@@ -369,7 +369,7 @@ mod testes {
             armas.acha(p);
         }
         let cat = crate::coisa::Catalogo::carrega();
-        l.amuletos.iter().for_each(|a| drop(cat.acha(&a.id)));
+        l.amuletos.iter().for_each(|a| { cat.acha(&a.id); });
         assert!(l.promessas.iter().all(|p| l.gostos.contains_key(&p.gosto)));
     }
 

@@ -374,6 +374,15 @@ impl Vivo {
     }
 }
 
+/// Quanto de cada coisa um corpo joga longe ao se sacudir por `dt` segundos. Fuligem é pó grudado e fica.
+pub fn sacode(r: &Regras, de: &mut Mistura, dt: f32) -> Mistura {
+    let k = 1.0 - (-6.0 * dt).exp();
+    let po = r.sub("fuligem");
+    let sai: Mistura = std::array::from_fn(|i| if i == po { 0.0 } else { de[i] * k });
+    de.iter_mut().zip(&sai).for_each(|(a, b)| *a -= b);
+    sai
+}
+
 /// Tira um tanto de uma mistura, um pouco de cada coisa.
 pub fn tira(de: &mut Mistura, litros: f32) -> Mistura {
     let k = (litros / de.iter().sum::<f32>().max(1e-9)).min(1.0);
@@ -918,12 +927,30 @@ mod testes {
         assert!(b.temp < 160.0 && b.dano > 30.0, "{:.0} graus, dano {:.0}", b.temp, b.dano);
     }
 
+    /// Reacender molhado é têmpera: a água ferve de uma vez e a crina trinca. Por isso ele se sacode antes.
+    #[test]
+    fn reacender_molhado_machuca_e_seco_nao() {
+        let r = Regras::carrega();
+        let doi = |agua: f32| {
+            let mut b = Materia::crina(&r, 90.0);
+            b.molha(&r.mistura("agua", agua));
+            b.forja(&r, 400.0);
+            (0..10).for_each(|_| drop(b.passo(&r, 0.0, false, 0.1)));
+            b.dano
+        };
+        // encharcado, uma sacudida inteira basta
+        let mut pelo = r.mistura("agua", 0.12);
+        (0..25).for_each(|_| { sacode(&r, &mut pelo, crate::matilha::SACODE / 25.0); });
+        let sobra = pelo[r.sub("agua")];
+        assert!(doi(0.09) > 15.0 && doi(sobra) == 0.0 && doi(0.0) == 0.0, "sobrou {sobra}");
+    }
+
     #[test]
     fn laminas_molhadas_apagam_a_crina_aos_poucos() {
         let r = Regras::carrega();
         let mut b = crina(&r);
         let mut par = [0, 1].map(|_| Materia::nova(r.material("ferro"), 0.45, 0.11));
-        par.iter_mut().for_each(|l| drop(l.molha(&r.mistura("agua", 0.1))));
+        par.iter_mut().for_each(|l| { l.molha(&r.mistura("agua", 0.1)); });
         let mut golpes = 0;
         while b.temp > 160.0 && golpes < 40 {
             encosta(&r, &mut par[golpes % 2], &mut b, 2.0);

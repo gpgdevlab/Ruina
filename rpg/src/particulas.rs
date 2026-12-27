@@ -88,6 +88,15 @@ pub struct Puf {
     pub quantos: usize,
 }
 
+/// Alguém se sacudiu e espirrou isto em volta.
+#[derive(Message, Clone, Copy)]
+pub struct Respinga {
+    pub onde: Vec3,
+    /// qual substância, na ordem da tabela
+    pub qual: usize,
+    pub quantas: usize,
+}
+
 #[derive(Resource)]
 struct Cacos {
     malha: Handle<Mesh>,
@@ -98,6 +107,7 @@ pub fn plugin(app: &mut App) {
     app.init_resource::<Particulas>()
         .init_resource::<Focos>()
         .add_message::<Puf>()
+        .add_message::<Respinga>()
         .add_systems(Startup, prepara)
         .add_systems(Update, (escuta, pufs, despedaca, fornos, voa, acende, cacos).chain().in_set(Fase::Mostrar))
         .add_systems(PostUpdate, desenha);
@@ -206,7 +216,7 @@ impl Particulas {
     }
 }
 
-fn escuta(regras: Res<Regras>, cat: Res<Catalogo>, mut oque: MessageReader<Aconteceu>, mut quebras: MessageReader<Quebrou>, mut p: ResMut<Particulas>, mut focos: ResMut<Focos>) {
+fn escuta(regras: Res<Regras>, cat: Res<Catalogo>, mut oque: MessageReader<Aconteceu>, mut quebras: MessageReader<Quebrou>, mut respingos: MessageReader<Respinga>, mut p: ResMut<Particulas>, mut focos: ResMut<Focos>) {
     let mut novos: Vec<Foco> = vec![];
     let mut houve = false;
     for a in oque.read() {
@@ -258,13 +268,19 @@ fn escuta(regras: Res<Regras>, cat: Res<Catalogo>, mut oque: MessageReader<Acont
     } else {
         focos.0.iter_mut().for_each(|f| f.pot *= 0.97);
     }
+    // gota no ar pega mais luz que poça no chão
+    let cor = |i: usize| {
+        let c = regras.substancias[i].cor;
+        let claro = 1.0 - c[3];
+        Vec4::new(c[0] + 0.45 * claro, c[1] + 0.55 * claro, c[2] + 0.62 * claro, (c[3] + 0.2).min(1.0))
+    };
     for q in quebras.read() {
         if let Some((s, _)) = &cat.tipos[q.tipo].conteudo {
-            let c = regras.substancias[regras.sub(s)].cor;
-            // gota no ar pega mais luz que poça no chão
-            let claro = 1.0 - c[3];
-            p.gotas(q.onde, Vec4::new(c[0] + 0.45 * claro, c[1] + 0.55 * claro, c[2] + 0.62 * claro, (c[3] + 0.2).min(1.0)), 34);
+            p.gotas(q.onde, cor(regras.sub(s)), 34);
         }
+    }
+    for q in respingos.read() {
+        p.gotas(q.onde, cor(q.qual), q.quantas);
     }
 }
 

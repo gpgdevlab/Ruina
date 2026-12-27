@@ -6,9 +6,10 @@ use std::f32::consts::{PI, TAU};
 
 use bevy::prelude::*;
 
+use crate::aprende::{taxa_da_dor, Licoes, BOTE};
 use crate::camera::{suave, CameraJogo};
 use crate::cena::acaso;
-use crate::coisa::{Catalogo, Poe};
+use crate::coisa::{Catalogo, Poe, Quebrou};
 use crate::comando::Fase;
 use crate::fatos::Fato;
 use crate::fisica::{Andador, Camada, Movimento};
@@ -17,8 +18,10 @@ use crate::impacto::Impacto;
 use crate::inimigo::{bate_no_heroi, Especies, Fichas, Inimigo};
 use crate::luta::{Armas, Ataque, Postura};
 use crate::mapa::Mapa;
-use crate::materia::{encosta, Chao, Materia, Regras};
+use crate::materia::{encosta, sacode, Chao, Materia, Regras};
 use crate::mundo::{Fornos, Presenca};
+use crate::natureza::{Jeito, Naturezas};
+use crate::particulas::Respinga;
 use crate::rastro::Faiscas;
 use crate::som::Voz;
 use crate::vida::Vida;
@@ -32,6 +35,8 @@ pub const BRASA: f32 = 520.0;
 const APAGA: f32 = 160.0;
 /// segundos agachado antes do bote: é o que dá para ver e responder
 const ARMA: f32 = 0.45;
+/// quanto dura a sacudida de quem está molhado
+pub const SACODE: f32 = 0.85;
 const VOO: f32 = 0.42;
 /// por mais perto que ele salte, a mordida não fecha antes disso
 const MINIMO: f32 = 0.14;
@@ -42,7 +47,8 @@ const RODA: f32 = 3.3;
 pub enum Acao {
     Ronda { para: Vec3, espera: f32 },
     Cerca,
-    Arma { t: f32 },
+    /// `finta`: agacha igual, mas não vai pular
+    Arma { t: f32, finta: bool },
     Bote { t: f32, dir: Vec3, passo: f32, valeu: bool },
     /// viu a lâmina vindo e pulou para trás
     Recua { t: f32 },
@@ -55,6 +61,8 @@ pub enum Acao {
     Aberto,
     /// apagado, atrás de fogo
     Foge,
+    /// joga a água longe, como cachorro: reacender molhado é têmpera, e a crina trinca
+    Sacode { t: f32 },
     Acende { t: f32 },
     Cai { t: f32 },
 }
@@ -66,6 +74,13 @@ pub struct Brasenho {
     pub semente: f32,
     /// fenótipo, em `raca.rs`
     pub raca: usize,
+    pub jeito: Jeito,
+    /// ferido e sem coragem: fica longe, e só morde encurralado
+    pub acuado: bool,
+    licoes: Licoes,
+    vida_antes: f32,
+    /// a última investida foi de mentira
+    fingiu: bool,
     /// a crina ainda está acesa?
     pub aceso: bool,
     /// lugar dele na roda
@@ -76,9 +91,46 @@ pub struct Brasenho {
     notou: bool,
 }
 
+/// A natureza virada em caçada. Tudo que é 0,5 dá o brasenho comum.
+#[derive(Clone, Copy, PartialEq, Debug)]
+struct Modo {
+    /// a que distância ele roda
+    raio: f32,
+    /// chance de pular para trás quando vê a lâmina vindo
+    assusta: f32,
+    /// quanto espera entre uma mordida e outra, e que chance tem de a próxima ser fingida
+    intervalo: f32,
+    finta: f32,
+    corre: f32,
+    /// quanto quer os outros longe dele
+    espaco: f32,
+}
+
+impl Modo {
+    fn de(j: &Jeito) -> Self {
+        let d = |x: f32| x - 0.5;
+        Self {
+            raio: RODA - 1.5 * d(j.coragem),
+            assusta: (0.45 - 0.85 * d(j.coragem)).clamp(0.05, 0.85),
+            intervalo: (1.0 - 0.85 * d(j.gula)) * (1.0 + 0.25 * d(j.preguica)),
+            finta: ((j.arte - 0.6) * 1.7).max(0.0),
+            corre: 1.0 - 0.35 * d(j.preguica),
+            espaco: 1.1 - 0.9 * d(j.grude),
+        }
+    }
+    /// Quem teve o bote aparado desconfia: demora mais e finge mais. Quem acertou toma gosto.
+    fn aprendido(mut self, l: &Licoes) -> Self {
+        let (medo, gosto) = (l.medo(BOTE), l.valor(BOTE).max(0.0));
+        self.finta = (self.finta + 0.45 * medo).min(0.75);
+        self.intervalo *= 1.0 + 0.5 * medo - 0.2 * gosto;
+        self
+    }
+}
+
 /// O que a matilha sabe junto.
 #[derive(Resource, Default)]
 struct Matilha {
+    caidos: usize,
     caca: bool,
     /// a roda gira devagar, e às vezes troca de lado
     giro: f32,
@@ -91,13 +143,16 @@ pub fn plugin(app: &mut App) {
     app.init_resource::<Matilha>().add_systems(Startup, nasce).add_systems(Update, (junta, pensa).chain().in_set(Fase::Agir).in_set(Especies).after(AcaoHeroi).before(Movimento));
 }
 
-fn nasce(mut cmd: Commands, regras: Res<Regras>, racas: Res<crate::raca::Racas>, semente: Res<crate::bicho::Semente>, mapa: Res<Mapa>) {
+fn nasce(mut cmd: Commands, regras: Res<Regras>, racas: Res<crate::raca::Racas>, naturezas: Res<Naturezas>, semente: Res<crate::bicho::Semente>, mapa: Res<Mapa>) {
     for i in 0..QUANTOS {
+        let qual = naturezas.da_vez(i, semente.0 + 9.0);
+        let mut ini = Inimigo::novo("brasenho", &format!("Brasenho {}", naturezas.todas[qual].nome), 0.42, 0.95, Postura::nova(42.0, 3.0));
+        ini.modo = naturezas.caca(qual);
         let g = i as f32 / QUANTOS as f32 * TAU;
         let onde = mapa.resolve(TOCA + Vec3::new(g.cos(), 0.0, g.sin()) * 1.1, 0.4);
         cmd.spawn((
-            Inimigo::novo("brasenho", "Brasenho", 0.42, 0.95, Postura::nova(42.0, 3.0)),
-            Brasenho { acao: Acao::Ronda { para: onde, espera: g }, frente: Vec3::new(g.sin(), 0.0, g.cos()), semente: i as f32 * 17.3 + 2.0, raca: racas.da_vez(racas.brasenho.len(), i, semente.0 + 4.0), aceso: true, vaga: i, fome: 0.6 + 0.8 * i as f32, notou: false },
+            ini,
+            Brasenho { acao: Acao::Ronda { para: onde, espera: g }, frente: Vec3::new(g.sin(), 0.0, g.cos()), semente: i as f32 * 17.3 + 2.0, raca: racas.da_vez(racas.brasenho.len(), i, semente.0 + 4.0), jeito: naturezas.jeito(qual, semente.0 + i as f32 * 2.3), acuado: false, fingiu: false, licoes: Licoes::default(), vida_antes: VIDA, aceso: true, vaga: i, fome: 0.6 + 0.8 * i as f32, notou: false },
             Transform::from_translation(onde),
             Visibility::default(),
             (Vida::nova(VIDA), Materia::crina(&regras, BRASA), Presenca { raio: 0.28, meio: 0.42, no_chao: true }, Andador::novo(0.36, 0.95, Camada::Corpo)),
@@ -107,9 +162,31 @@ fn nasce(mut cmd: Commands, regras: Res<Regras>, racas: Res<crate::raca::Racas>,
 
 /// Um viu, todos viram. Caiu a matilha inteira, outra aparece depois, longe dos olhos dele.
 #[allow(clippy::too_many_arguments)]
-fn junta(tempo: Res<Time>, cat: Res<Catalogo>, regras: Res<Regras>, mapa: Res<Mapa>, heroi: Single<(&Transform, &Vida), (With<Heroi>, Without<Brasenho>)>, mut m: ResMut<Matilha>, mut q: Query<(&mut Brasenho, &mut Inimigo, &mut Transform, &mut Vida, &mut Materia, &mut Andador)>, mut poe: MessageWriter<Poe>, mut voz: MessageWriter<Voz>) {
+fn junta(tempo: Res<Time>, cat: Res<Catalogo>, regras: Res<Regras>, mapa: Res<Mapa>, heroi: Single<(&Transform, &Vida), (With<Heroi>, Without<Brasenho>)>, mut m: ResMut<Matilha>, mut q: Query<(&mut Brasenho, &mut Inimigo, &mut Transform, &mut Vida, &mut Materia, &mut Andador)>, mut quebras: MessageReader<Quebrou>, mut poe: MessageWriter<Poe>, mut voz: MessageWriter<Voz>) {
     let dt = tempo.delta_secs();
     let (h, hv) = *heroi;
+    // barulho longe: o curioso larga a toca e vai ver. Uma garrafa jogada separa a matilha
+    for x in quebras.read() {
+        for (mut b, ..) in q.iter_mut().filter(|y| y.0.jeito.arte > 0.65 && y.1.vivo() && y.2.translation.distance(x.onde) < 16.0) {
+            if matches!(b.acao, Acao::Ronda { .. }) {
+                b.acao = Acao::Ronda { para: mapa.resolve(x.onde.with_y(0.0), 0.5), espera: 4.0 };
+            }
+        }
+    }
+    // caiu um: quem gosta dos outros vem para cima, quem tem medo abre distância
+    let caidos = q.iter().filter(|x| !x.1.vivo()).count();
+    if caidos > m.caidos {
+        for (mut b, _, t, ..) in q.iter_mut().filter(|y| y.1.vivo()) {
+            if b.jeito.grude > 0.7 {
+                b.fome = 0.0;
+                voz.write(Voz { qual: "uiva", onde: t.translation, volume: 0.7 });
+            } else if b.jeito.coragem < 0.3 && b.acao == Acao::Cerca {
+                b.acao = Acao::Volta { t: 0.0 };
+                b.fome += 1.5;
+            }
+        }
+    }
+    m.caidos = caidos;
     let perto = q.iter().filter(|x| x.1.vivo()).map(|x| x.2.translation.distance(h.translation)).fold(f32::INFINITY, f32::min);
     let apanhou = q.iter().any(|x| x.1.vivo() && x.3.ferido < 0.2);
     let era = m.caca;
@@ -139,9 +216,16 @@ fn junta(tempo: Res<Time>, cat: Res<Catalogo>, regras: Res<Regras>, mapa: Res<Ma
             t.translation = mapa.resolve(TOCA + Vec3::new(g.cos(), 0.0, g.sin()) * 1.1, 0.4);
             (*v, *c, a.fantasma) = (Vida::nova(VIDA), Materia::crina(&regras, BRASA), false);
             (i.caiu, i.postura) = (false, Postura::nova(i.postura.cheia, i.postura.dura));
-            (b.acao, b.aceso) = (Acao::Ronda { para: t.translation, espera: g }, true);
+            // são outros: não sabem o que estes aprenderam
+            (b.acao, b.aceso, b.licoes, b.vida_antes) = (Acao::Ronda { para: t.translation, espera: g }, true, Licoes::default(), VIDA);
         }
     }
+}
+
+/// Tem água no caminho? Brasenho nasce sabendo olhar um passo à frente. Quem já se apagou olha mais longe e mais para os lados.
+fn poca(chao: &Chao, regras: &Regras, p: Vec3, rumo: Vec3, medo: f32) -> bool {
+    let longe = if medo > 0.2 { &[(0.6, 0.0), (0.7, 0.6), (0.7, -0.6), (1.2, 0.0)][..] } else { &[(0.6, 0.0)][..] };
+    longe.iter().any(|(d, g)| molhado(chao, regras, p + Quat::from_rotation_y(*g) * rumo * *d))
 }
 
 /// Tem água empoçada aqui?
@@ -157,7 +241,7 @@ fn pensa(
     tempo: Res<Time>,
     regras: Res<Regras>,
     armas: Res<Armas>,
-    chao: Res<Chao>,
+    mut chao: ResMut<Chao>,
     fornos: Res<Fornos>,
     mapa: Res<Mapa>,
     m: Res<Matilha>,
@@ -165,7 +249,7 @@ fn pensa(
     cam: Single<&CameraJogo>,
     heroi: Single<(&mut Heroi, &Transform, &mut Vida, &mut Materia), Without<Inimigo>>,
     mut q: Query<Corpos>,
-    mut faiscas: MessageWriter<Faiscas>,
+    (mut faiscas, mut respingos): (MessageWriter<Faiscas>, MessageWriter<Respinga>),
     mut impactos: MessageWriter<Impacto>,
     mut fato: MessageWriter<Fato>,
     mut voz: MessageWriter<Voz>,
@@ -179,11 +263,29 @@ fn pensa(
     let encharcado = hm.cobre[regras.sub("agua")] > hm.cabe() * 0.25;
     let outros: Vec<(Entity, Vec3)> = q.iter().filter(|x| x.2.vivo()).map(|x| (x.0, x.3.translation)).collect();
     let vivos = outros.len().max(1);
+    let agua = regras.sub("agua");
+    // apagou agora: os que estão olhando aprendem com ele
+    let apagou: Vec<Vec3> = q.iter().filter(|x| x.1.aceso && x.6.temp < APAGA && x.2.vivo()).map(|x| x.3.translation).collect();
+    let aberto: Vec<Entity> = q.iter().filter(|x| x.2.vivo() && x.2.aberto()).map(|x| x.0).collect();
     for (eu, mut b, mut ini, mut t, mut a, v, mut corpo) in &mut q {
         let aqui = t.translation;
         let d = (ht.translation - aqui).with_y(0.0);
         let (dist, dir) = (d.length(), d.normalize_or(b.frente));
         let s = tempo.elapsed_secs() + b.semente;
+        // o que doeu, e o que estava em volta quando doeu
+        let taxa = taxa_da_dor(b.jeito.coragem);
+        b.licoes.nota(agua, corpo.cobre[agua] / corpo.cabe() * 2.0);
+        let dor = (b.vida_antes - v.atual) / v.cheia;
+        b.vida_antes = v.atual;
+        if dor > 0.01 {
+            b.licoes.sente(-(dor * 3.0).min(1.0), taxa);
+        }
+        b.licoes.passa(dt);
+        if apagou.iter().any(|p| (0.1..9.0).contains(&p.distance(aqui))) {
+            b.licoes.viu(agua, taxa * 0.5);
+        }
+        let modo = Modo::de(&b.jeito).aprendido(&b.licoes);
+        b.acuado = ini.vivo() && b.jeito.coragem < 0.3 && v.fracao() < 0.45;
         let mut muda = |acao| b.acao = acao;
 
         if !v.viva() && ini.vivo() {
@@ -222,8 +324,12 @@ fn pensa(
         }
         // ocupado com outro, o herói é convite
         b.fome -= dt * if encharcado { 0.4 } else if h.cortando() { 2.2 } else { 1.0 };
+        // companheiro no chão: quem é de grude não espera a vez
+        if b.jeito.grude > 0.7 && aberto.iter().any(|x| *x != eu) {
+            b.fome -= dt * 3.0;
+        }
         let vem_golpe = h.cortando() && dist < 2.5 && h.frente.dot(-dir) > 0.4;
-        let assusta = vem_golpe && !b.notou && acaso(s * 3.1) < 0.45;
+        let assusta = vem_golpe && !b.notou && acaso(s * 3.1) < modo.assusta;
         b.notou = vem_golpe;
 
         let mut anda = Vec3::ZERO;
@@ -260,11 +366,11 @@ fn pensa(
                     b.acao = Acao::Recua { t: 0.0 };
                     a.salta(1.3);
                 } else {
-                    let raio = RODA + if encharcado { 1.3 } else { 0.0 } + 0.35 * (s * 0.9).sin();
+                    let raio = modo.raio + if encharcado { 1.3 } else { 0.0 } + if b.acuado { 2.2 } else { 0.0 } + 0.35 * (s * 0.9).sin();
                     let g = m.giro + b.vaga as f32 / vivos as f32 * TAU;
                     let lugar = mapa.resolve(ht.translation + Vec3::new(g.cos(), 0.0, g.sin()) * raio, 0.5);
                     let falta = (lugar - aqui).with_y(0.0);
-                    anda = falta.clamp_length_max(1.0) * if dist > 6.0 { 6.2 } else { 3.4 };
+                    anda = falta.clamp_length_max(1.0) * modo.corre * if dist > 6.0 { 6.2 } else { 3.4 };
                     // atravessar por cima dele não é cercar: contorna
                     if dist < 1.9 && anda.dot(dir) > 0.0 {
                         anda = (anda - dir * anda.dot(dir)) - dir * 1.6;
@@ -279,20 +385,29 @@ fn pensa(
                     }
                     if b.fome < 0.0 && dist < 4.6 && dist > 1.2 && fichas.0 < armas.modo().fichas {
                         fichas.0 += 1;
-                        b.acao = Acao::Arma { t: 0.0 };
+                        // duas mentiras seguidas não: a segunda é de verdade, e é essa que pega quem relaxou
+                        let finta = !b.fingiu && acaso(s * 2.7) < modo.finta;
+                        b.fingiu = finta;
+                        b.acao = Acao::Arma { t: 0.0, finta };
                         voz.write(Voz { qual: "rosna", onde: aqui, volume: 0.5 });
                     }
                 }
             }
-            Acao::Arma { t: ta } => {
+            Acao::Arma { t: ta, finta } => {
                 let ta = ta + dt;
                 vira = 9.0;
                 anda = -dir * 0.8;
-                ini.aviso = Some(ARMA - ta + chega(salto).max(MINIMO));
-                b.acao = Acao::Arma { t: ta };
-                if ta > ARMA {
+                // o aviso na tela nunca mente: na finta ele não aparece, e o rabo do bicho entrega
+                ini.aviso = (!finta).then(|| ARMA - ta + chega(salto).max(MINIMO));
+                b.acao = Acao::Arma { t: ta, finta };
+                if finta && ta > ARMA * 0.9 {
+                    b.fome = 0.35;
+                    b.acao = Acao::Volta { t: 0.40 };
+                    fato.write(Fato("fingiu:brasenho".into()));
+                } else if ta > ARMA {
                     // mira um pouco além dele: quem desvia de lado o vê passar
                     b.acao = Acao::Bote { t: 0.0, dir, passo: salto, valeu: false };
+                    b.licoes.nota(BOTE, 1.0);
                     a.salta(2.7);
                     voz.write(Voz { qual: "morde", onde: aqui, volume: 0.45 });
                 }
@@ -309,6 +424,12 @@ fn pensa(
                     valeu = true;
                     let golpe = Ataque { dano: if b.aceso { 11.0 } else { 6.0 }, dir: rumo, de: aqui, forte: false };
                     let r = bate_no_heroi(&mut h, &mut hv, &golpe, eu, ht.translation - rumo * 0.4 + Vec3::Y * 1.0, &mut impactos);
+                    b.licoes.nota(BOTE, 1.0);
+                    b.licoes.sente(match r {
+                        Recebeu::Machucou | Recebeu::Aguentou => 0.7,
+                        Recebeu::Aparou => -1.0,
+                        _ => -0.3,
+                    }, taxa * 0.7);
                     if matches!(r, Recebeu::Machucou | Recebeu::Aguentou) {
                         // a mordida troca o que cada um tem por cima: calor, óleo, fogo
                         encosta(&regras, &mut corpo, &mut hm, 1.0);
@@ -326,7 +447,7 @@ fn pensa(
                     b.acao = if ini.aparado(26.0, eu, aqui, &mut impactos) { Acao::Aberto } else { Acao::Voa { t: 0.0 } };
                 }
                 if !matches!(b.acao, Acao::Bote { .. }) {
-                    b.fome = 1.5 + 2.2 * acaso(s * 1.3);
+                    b.fome = (1.5 + 2.2 * acaso(s * 1.3)) * modo.intervalo;
                 }
             }
             Acao::Recua { t: tr } => {
@@ -356,6 +477,8 @@ fn pensa(
                 let forno = fornos.0.iter().map(|f| f.pos.with_y(0.0)).min_by(|x, y| x.distance(aqui).total_cmp(&y.distance(aqui)));
                 match forno {
                     _ if b.aceso => b.acao = Acao::Cerca,
+                    // chegando perto do fogo, primeiro se livra da água. Com poça em volta do fogareiro ele não se acende: dá para usar isso
+                    Some(f) if corpo.cobre[agua] > 0.006 && (f.distance(aqui) < 1.15 || f.distance(aqui) < 2.4 && !molhado(&chao, &regras, aqui)) => b.acao = Acao::Sacode { t: 0.0 },
                     Some(f) if f.distance(aqui) < 1.15 => b.acao = Acao::Acende { t: 0.0 },
                     Some(f) => {
                         anda = (f - aqui).normalize_or(dir) * 4.6;
@@ -363,6 +486,16 @@ fn pensa(
                     }
                     None => b.acao = Acao::Volta { t: 0.0 },
                 }
+            }
+            Acao::Sacode { t: ts } => {
+                vira = 0.0;
+                let sai = sacode(&regras, &mut corpo.cobre, dt);
+                chao.derrama(aqui, 0.9, &sai);
+                // umas gotas por quadro, enquanto ainda sai alguma coisa
+                if sai[agua] > 1e-4 {
+                    respingos.write(Respinga { onde: aqui + Vec3::Y * 0.6 - b.frente * (ts - 0.4), qual: agua, quantas: 4 });
+                }
+                b.acao = if ts + dt > SACODE { Acao::Foge } else { Acao::Sacode { t: ts + dt } };
             }
             Acao::Acende { t: ta } => {
                 if let Some(f) = fornos.0.iter().map(|f| f.pos.with_y(0.0)).min_by(|x, y| x.distance(aqui).total_cmp(&y.distance(aqui))) {
@@ -382,16 +515,21 @@ fn pensa(
             }
         }
         // água no caminho: contorna, a não ser que já esteja no ar ou sem nada a perder
-        let pisa = !matches!(b.acao, Acao::Bote { .. } | Acao::Voa { .. } | Acao::Foge | Acao::Cai { .. });
-        if pisa && b.aceso && anda.length() > 0.3 && molhado(&chao, &regras, aqui + anda.normalize() * 0.6) {
+        let pisa = !matches!(b.acao, Acao::Bote { .. } | Acao::Voa { .. } | Acao::Foge | Acao::Sacode { .. } | Acao::Cai { .. });
+        let medo = b.licoes.medo(agua);
+        // apagado ele corre para o fogo sem olhar por onde; escaldado, olha
+        let cuida = pisa && b.aceso || b.acao == Acao::Foge && medo > 0.2;
+        if cuida && anda.length() > 0.3 && poca(&chao, &regras, aqui, anda.normalize(), medo) {
             let desvia = [0.9, -0.9, 1.7, -1.7].map(|g| Quat::from_rotation_y(g) * anda);
-            anda = *desvia.iter().find(|x| !molhado(&chao, &regras, aqui + x.normalize() * 0.6)).unwrap_or(&(-anda * 0.5));
+            anda = *desvia.iter().find(|x| !poca(&chao, &regras, aqui, x.normalize(), medo)).unwrap_or(&(-anda * 0.5));
         }
         // um não pisa no outro
         for (_, p) in outros.iter().filter(|x| x.0 != eu) {
             let longe = (aqui - *p).with_y(0.0);
-            if longe.length() < 1.1 && pisa {
-                anda += longe.normalize_or(Vec3::X) * (1.1 - longe.length()) * 3.0;
+            // na toca todos se apertam igual; caçando, o solitário abre espaço
+            let espaco = if m.caca { modo.espaco } else { 1.1 };
+            if longe.length() < espaco && pisa {
+                anda += longe.normalize_or(Vec3::X) * (espaco - longe.length()) * 3.0;
             }
         }
         ini.atacando = matches!(b.acao, Acao::Arma { .. } | Acao::Bote { .. });
@@ -404,5 +542,25 @@ fn pensa(
         }
         a.quer = if ini.caiu { ini.empurra * 0.5 } else { anda + ini.empurra };
         t.rotation = Quat::from_rotation_y(b.frente.x.atan2(b.frente.z));
+    }
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    /// Os números da luta foram acertados com o brasenho comum. Natureza espalha em volta disso, sem deixar a matilha mais forte.
+    #[test]
+    fn a_natureza_espalha_mas_nao_muda_a_media() {
+        let comum = Modo::de(&Jeito::COMUM);
+        assert_eq!(comum, Modo { raio: RODA, assusta: 0.45, intervalo: 1.0, finta: 0.0, corre: 1.0, espaco: 1.1 });
+        let n = Naturezas::carrega();
+        let todos: Vec<Modo> = (0..n.todas.len()).map(|i| Modo::de(&n.jeito(i, i as f32 * 1.7))).collect();
+        let media = |f: fn(&Modo) -> f32| todos.iter().map(f).sum::<f32>() / todos.len() as f32;
+        assert!((media(|m| m.raio) - RODA).abs() < 0.1 && (media(|m| m.intervalo) - 1.0).abs() < 0.06 && (media(|m| m.corre) - 1.0).abs() < 0.03);
+        for m in &todos {
+            // longe demais ele nunca morderia; perto demais, ficaria dentro do herói
+            assert!((2.4..4.1).contains(&m.raio) && (0.5..1.6).contains(&m.intervalo) && m.finta < 0.7, "{m:?}");
+        }
     }
 }
