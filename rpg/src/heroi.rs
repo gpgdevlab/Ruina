@@ -53,6 +53,26 @@ pub enum Estado {
     Esquiva { t: f32, dir: Vec3 },
     Apanha { t: f32 },
     Caido { t: f32 },
+    /// mexendo com a mão livre
+    Gesto { qual: Gesto, t: f32 },
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Gesto {
+    Pega,
+    Bebe,
+    Joga,
+}
+
+impl Gesto {
+    /// (movimento, velocidade, quando a mão faz o que foi fazer, quando acaba)
+    fn dados(self) -> (&'static str, f32, f32, f32) {
+        match self {
+            Gesto::Pega => ("pega", 1.9, 0.38, 0.80),
+            Gesto::Bebe => ("bebe", 1.3, 0.75, 1.25),
+            Gesto::Joga => ("joga", 1.8, 0.55, 0.90),
+        }
+    }
 }
 
 #[derive(Component)]
@@ -65,6 +85,8 @@ pub struct Heroi {
     /// um inimigo teria acertado durante a esquiva: o Caminho dobra em volta dele
     quase: Option<Vec3>,
     dobrou: bool,
+    /// gesto que acabou de surtir efeito; `bolsa.rs` lê e limpa
+    pub fez: Option<Gesto>,
 }
 
 /// Os inimigos agem depois do herói, no mesmo quadro.
@@ -84,10 +106,17 @@ impl Heroi {
             self.quase = Some(inimigo);
         }
     }
+    pub fn gesto(&mut self, qual: Gesto) {
+        self.estado = Estado::Gesto { qual, t: 0.0 };
+        self.fila = None;
+        self.fez = None;
+    }
     pub fn cortando(&self) -> bool {
         matches!(self.estado, Estado::Golpe { n, t } if t > golpe(n).ativo.0 - 0.05 && t < golpe(n).ativo.1 + 0.03)
     }
-    pub fn apanha(&mut self, vida: &mut Vida, dano: f32, de: Vec3) {
+    /// Quem está bêbado sente menos: `alivio` vai de 0 a 1.
+    pub fn apanha(&mut self, vida: &mut Vida, dano: f32, alivio: f32, de: Vec3) {
+        let dano = dano * (1.0 - 0.25 * alivio.min(1.0));
         vida.tira(dano, Causa::Golpe);
         self.vel = de * 3.5;
         self.estado = Estado::Apanha { t: 0.0 };
@@ -110,7 +139,7 @@ const PRESENCA: Presenca = Presenca { raio: 0.35, meio: 0.9, no_chao: true };
 
 fn nasce(mut cmd: Commands, mapa: Res<Mapa>, regras: Res<Regras>) {
     cmd.spawn((
-        Heroi { estado: Estado::Livre, vel: Vec3::ZERO, frente: Vec3::NEG_Z, fila: None, acertou: vec![], quase: None, dobrou: false },
+        Heroi { estado: Estado::Livre, vel: Vec3::ZERO, frente: Vec3::NEG_Z, fila: None, acertou: vec![], quase: None, dobrou: false, fez: None },
         Corpo { arquivo: "heroi.glb", escala: 1.0 },
         Transform::from_xyz(0.0, 0.0, mapa.z1 - 3.0),
         Visibility::default(),
@@ -236,6 +265,24 @@ fn age(
                 }
             }
         }
+        Estado::Gesto { qual, t: tg } => {
+            let (_, _, efeito, fim) = qual.dados();
+            // bebendo ainda dá para andar devagar; o resto pede o corpo parado
+            let alvo = if qual == Gesto::Bebe { quer * PASSO * 0.7 } else { Vec3::ZERO };
+            h.vel = h.vel.lerp(alvo, suave(12.0, dt));
+            if tg < efeito && tg + dt >= efeito {
+                h.fez = Some(qual);
+            }
+            if qual == Gesto::Joga && tg < efeito {
+                let mira = perto.unwrap_or(giro * Vec3::NEG_Z);
+                h.frente = vira(h.frente, mira, suave(14.0, dt));
+            }
+            h.estado = if tg + dt > fim { Estado::Livre } else { Estado::Gesto { qual, t: tg + dt } };
+            if comando.esquiva {
+                comeca_esquiva(&mut h, quer);
+                rola_no_chao(&mut corpo, &mut chao, t.translation);
+            }
+        }
         Estado::Apanha { t: ta } => {
             h.vel *= 1.0 - suave(8.0, dt);
             h.estado = if ta + dt > 0.42 { Estado::Livre } else { Estado::Apanha { t: ta + dt } };
@@ -342,6 +389,7 @@ fn anima(q: Single<(&Heroi, &mut Animador, &Andador)>, mut players: Query<(&mut 
             let v = a.duracao("rolar") / (ESQUIVA + 0.12);
             a.toca(&mut players, "rolar", 0.06, v, false);
         }
+        Estado::Gesto { qual, .. } if novo => a.toca(&mut players, qual.dados().0, 0.10, qual.dados().1, false),
         Estado::Apanha { .. } if novo => a.toca(&mut players, "apanha", 0.04, 1.0, false),
         Estado::Caido { .. } if novo => a.toca(&mut players, "morre", 0.10, 1.4, false),
         _ => {}

@@ -3,8 +3,10 @@
 use avian3d::prelude::*;
 use bevy::prelude::*;
 
+use crate::camera::suave;
 use crate::comando::Fase;
 use crate::mapa::Mapa;
+use crate::materia::{Chao, Regras};
 
 /// Quem é quem na hora de esbarrar.
 #[derive(PhysicsLayer, Clone, Copy, Debug, Default)]
@@ -32,6 +34,8 @@ pub struct Andador {
     pub altura: f32,
     camada: Camada,
     queda: f32,
+    /// velocidade que o corpo leva: em chão firme é a que ele quer, em chão liso demora a mudar
+    vel: Vec3,
     pub no_chao: bool,
     /// caído ou desligado: não ocupa espaço
     pub fantasma: bool,
@@ -40,7 +44,7 @@ pub struct Andador {
 
 impl Andador {
     pub fn novo(raio: f32, altura: f32, camada: Camada) -> Self {
-        Self { quer: Vec3::ZERO, real: Vec3::ZERO, raio, altura, camada, queda: 0.0, no_chao: true, fantasma: false, colisor: None }
+        Self { quer: Vec3::ZERO, real: Vec3::ZERO, raio, altura, camada, queda: 0.0, vel: Vec3::ZERO, no_chao: true, fantasma: false, colisor: None }
     }
 }
 
@@ -90,7 +94,7 @@ fn veste(mut cmd: Commands, mut q: Query<(Entity, &mut Andador), Changed<Andador
     }
 }
 
-fn anda(tempo: Res<Time>, fisica: MoveAndSlide, mut q: Query<(&mut Andador, &mut Transform)>) {
+fn anda(tempo: Res<Time>, regras: Res<Regras>, piso: Res<Chao>, fisica: MoveAndSlide, mut q: Query<(&mut Andador, &mut Transform)>) {
     let dt = tempo.delta_secs();
     if dt == 0.0 {
         return;
@@ -102,8 +106,10 @@ fn anda(tempo: Res<Time>, fisica: MoveAndSlide, mut q: Query<(&mut Andador, &mut
         let forma = Collider::capsule(a.raio, (alto - 2.0 * a.raio).max(0.05));
         let meio = Vec3::Y * (DEGRAU + alto * 0.5);
         let filtro = SpatialQueryFilter::from_mask([Camada::Cenario, Camada::Corpo, Camada::Heroi, Camada::Pesada]).with_excluded_entities(a.colisor);
+        let liso = if a.no_chao { piso.liso(&regras, antes) } else { 0.0 };
+        a.vel = if liso > 0.0 { a.vel.lerp(a.quer, suave(1.2 + 40.0 * (1.0 - liso).powi(2), dt)) } else { a.quer }.with_y(0.0);
         let alvo = if a.fantasma { SpatialQueryFilter::from_mask(Camada::Cenario) } else { filtro };
-        let saida = fisica.move_and_slide(&forma, antes + meio, Quat::IDENTITY, a.quer.with_y(0.0), tempo.delta(), &MoveAndSlideConfig::default(), &alvo, |_| MoveAndSlideHitResponse::Accept);
+        let saida = fisica.move_and_slide(&forma, antes + meio, Quat::IDENTITY, a.vel, tempo.delta(), &MoveAndSlideConfig::default(), &alvo, |_| MoveAndSlideHitResponse::Accept);
         let mut p = saida.position - meio;
         // deslizar numa cápsula pode levantar um pouquinho; a altura é decidida só aqui embaixo
         p.y = antes.y;
@@ -123,6 +129,8 @@ fn anda(tempo: Res<Time>, fisica: MoveAndSlide, mut q: Query<(&mut Andador, &mut
         }
         t.translation = p;
         a.real = (p - antes).with_y(0.0) / dt;
+        // bateu de lado na parede? perde o embalo
+        a.vel = a.vel.clamp_length_max(a.real.length() + 0.5);
     }
 }
 

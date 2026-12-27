@@ -7,7 +7,7 @@ use crate::coisa::Pancada;
 use crate::comando::Fase;
 use crate::fisica::{Andador, Camada, Movimento};
 use crate::heroi::{AcaoHeroi, Heroi};
-use crate::materia::{Materia, Regras};
+use crate::materia::{Materia, Regras, Vivo};
 use crate::mundo::Presenca;
 use crate::rastro::Faiscas;
 use crate::vida::{Causa, Vida};
@@ -94,9 +94,9 @@ fn nasce(mut cmd: Commands, regras: Res<Regras>) {
 type Corpos<'a> = (&'a mut Inimigo, &'a mut Transform, &'a mut Andador, &'a mut Vida, &'a mut Materia);
 
 #[allow(clippy::too_many_arguments)]
-fn pensa(tempo: Res<Time>, regras: Res<Regras>, mut faiscas: MessageWriter<Faiscas>, mut pancadas: MessageWriter<Pancada>, mut cam: Single<&mut CameraJogo>, heroi: Single<(&mut Heroi, &Transform, &mut Vida), Without<Inimigo>>, mut q: Query<Corpos>) {
+fn pensa(tempo: Res<Time>, regras: Res<Regras>, mut faiscas: MessageWriter<Faiscas>, mut pancadas: MessageWriter<Pancada>, mut cam: Single<&mut CameraJogo>, heroi: Single<(&mut Heroi, &Transform, &mut Vida, &Vivo), Without<Inimigo>>, mut q: Query<Corpos>) {
     let dt = tempo.delta_secs();
-    let (mut h, ht, mut hv) = heroi.into_inner();
+    let (mut h, ht, mut hv, sangue) = heroi.into_inner();
     for (mut i, mut t, mut a, mut v, mut corpo) in &mut q {
         // não importa se foi lâmina, fogo ou água fria: sem vida, cai
         if !v.viva() && i.vivo() {
@@ -143,7 +143,7 @@ fn pensa(tempo: Res<Time>, regras: Res<Regras>, mut faiscas: MessageWriter<Faisc
                     if h.invulneravel() {
                         h.por_um_triz(t.translation);
                     } else {
-                        h.apanha(&mut hv, b.dano, dir);
+                        h.apanha(&mut hv, b.dano, sangue.efeitos(&regras).embriaguez, dir);
                         cam.tremor = 0.9;
                     }
                 }

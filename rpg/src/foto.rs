@@ -8,10 +8,14 @@ use bevy::render::view::screenshot::{save_to_disk, Screenshot};
 use bevy::time::TimeUpdateStrategy;
 
 use crate::boneco::Animador;
+use crate::bolsa::{Bolsa, Guardado};
 use crate::camera::CameraJogo;
+use crate::coisa::{Catalogo, Coisa};
 use crate::comando::{Comando, Fase, Leitura};
+use crate::fatos::Fatos;
 use crate::heroi::Heroi;
 use crate::inimigo::Inimigo;
+use crate::materia::{Chao, Materia, Regras};
 use crate::vida::Vida;
 
 #[derive(Resource, Clone)]
@@ -54,8 +58,10 @@ impl Plugin for Teste {
             .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f32(self.passo)))
             .add_systems(Startup, janela)
             .add_systems(Update, dirige.in_set(Fase::Ler).after(Leitura))
-            .add_systems(Update, anota.after(Fase::Mostrar))
+            .add_systems(Update, dirige_base.in_set(Fase::Ler).after(dirige))
+            .add_systems(Update, (anota, anota_mundo).after(Fase::Mostrar))
             .add_systems(Update, enquadra.after(Fase::Mostrar))
+            .add_systems(Update, poupa.after(Fase::Mostrar))
             .add_systems(Last, fotografa);
     }
 }
@@ -146,8 +152,142 @@ fn dirige(teste: Res<Teste>, mut r: ResMut<Relogio>, tempo: Res<Time<Real>>, mut
     }
 }
 
+/// Roteiros que exercitam os sistemas de base: bolsa, fogo, água, bebida, pano. Cada um é uma lista de "em tal segundo, faça isto".
+#[allow(clippy::too_many_arguments)]
+fn dirige_base(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c: ResMut<Comando>, heroi: Single<(&mut Transform, &mut Heroi), Without<Inimigo>>, mut cam: Single<&mut CameraJogo>, mut bolsa: ResMut<Bolsa>, cat: Res<Catalogo>, regras: Res<Regras>, mut inimigos: Query<&mut Transform, With<Inimigo>>) {
+    let (mut ht, mut h) = heroi.into_inner();
+    let (t, antes) = (r.t, r.t - tempo.delta_secs());
+    let em = |x: f32| antes < x && t >= x;
+    let comeco = t > 0.0 && antes <= 0.0;
+    let mut leva = |v: &[&str]| {
+        for (i, id) in v.iter().enumerate() {
+            let tipo = cat.acha(id);
+            bolsa.espacos[i] = Some(Guardado { tipo, conteudo: cat.cheio(&regras, tipo) });
+        }
+    };
+    let mut lugar = |x: f32, z: f32, olha: Vec3, giro: f32| {
+        ht.translation = Vec3::new(x, 0.0, z);
+        h.frente = olha;
+        cam.giro = giro;
+    };
+    match teste.roteiro.as_str() {
+        // pega duas moringas do chão, bebe de uma e arremessa a outra
+        "pega" => {
+            if comeco {
+                lugar(-4.4, 8.75, Vec3::Z, 2.6);
+            }
+            c.olha = em(0.3) || em(1.6);
+            c.usa = em(2.8);
+            c.joga = em(4.6);
+        }
+        // óleo no ídolo, aguardente em cima, e o golpe pesado dá a faísca. Depois, água no ferro em brasa
+        "brasa" => {
+            if comeco {
+                lugar(1.4, 0.6, Vec3::NEG_Z, 0.0);
+                leva(&["botija", "garrafa", "moringa", "moringa"]);
+            }
+            c.trava = em(0.1);
+            c.joga = [0.4, 1.6, 9.0, 10.2].iter().any(|x| em(*x));
+            c.escolhe = if em(1.45) { Some(1) } else if em(8.8) { Some(2) } else if em(10.05) { Some(3) } else { None };
+            c.pesado = em(2.7);
+            // depois de acender, recua
+            c.mover.y = if t > 4.2 && t < 5.4 { -1.0 } else { 0.0 };
+            c.esquiva = em(4.3) || em(5.6);
+        }
+        // botija no fogareiro que fica embaixo da bandeira
+        "bandeira" => {
+            if comeco {
+                lugar(1.1, 5.4, Vec3::new(0.57, 0.0, -0.82), -0.60);
+                leva(&["botija", "botija"]);
+                inimigos.iter_mut().for_each(|mut t| t.translation.z = -19.0);
+                cam.altura = 0.42;
+            }
+            c.joga = em(0.4) || em(1.8);
+            c.escolhe = em(1.5).then_some(1);
+        }
+        // rastro de óleo do fogareiro até longe
+        "pavio" => {
+            if comeco {
+                lugar(3.05, 9.55, Vec3::new(-0.3, 0.0, 0.95), 0.0);
+                leva(&["botija"]);
+            }
+            c.usando = t > 0.2 && t < 5.0;
+            if t > 5.0 {
+                lugar(-0.6, 10.6, Vec3::NEG_Z, -0.75);
+            }
+            c.mover = if t > 0.7 && t < 4.4 { Vec2::new(0.08, 0.45) } else { Vec2::ZERO };
+        }
+        // poça de óleo e moringa quebrada lado a lado, vistas de cima
+        "poca" => {
+            if comeco {
+                lugar(3.6, 12.9, Vec3::NEG_Z, 0.0);
+                leva(&["botija", "moringa"]);
+                cam.altura = 0.75;
+            }
+            c.usando = t > 0.1 && t < 3.0;
+            c.mover = if t > 0.6 && t < 1.2 { Vec2::new(0.4, 0.1) } else if t > 3.0 && t < 3.15 { Vec2::new(0.0, -0.4) } else { Vec2::ZERO };
+            c.escolhe = em(3.1).then_some(1);
+            c.joga = em(3.2);
+        }
+        // os três gestos, vistos de frente
+        "gestos" => {
+            if comeco {
+                lugar(0.0, 12.6, Vec3::NEG_Z, 0.0);
+                leva(&["garrafa", "moringa"]);
+            }
+            if em(0.05) {
+                h.gesto(crate::heroi::Gesto::Pega);
+            }
+            c.usa = em(1.2);
+            c.joga = em(2.8);
+        }
+        "bebado" => {
+            if comeco {
+                lugar(0.0, 12.0, Vec3::NEG_Z, 0.0);
+                leva(&["garrafa", "garrafa"]);
+            }
+            c.usa = [0.2, 1.6, 3.0, 4.4].iter().any(|x| em(*x));
+            c.mover.y = (t > 5.7) as i32 as f32;
+        }
+        // ele mesmo coberto de óleo, em cima do fogo; rola para se livrar
+        "tocha" => {
+            if comeco {
+                lugar(3.9, 9.2, Vec3::NEG_X, 2.2);
+                leva(&["botija"]);
+                cam.altura = 1.0;
+            }
+            c.joga = em(0.3);
+            c.mover = if t > 1.4 && t < 2.2 { Vec2::new(-0.2, 1.0) } else { Vec2::ZERO };
+            c.esquiva = [3.4, 4.4, 5.4].iter().any(|x| em(*x));
+        }
+        _ => {}
+    }
+}
+
+/// Com DIARIO=1, o que há de matéria no mundo: fogo, poças, temperatura e cada fato novo.
+fn anota_mundo(r: Res<Relogio>, chao: Res<Chao>, regras: Res<Regras>, fatos: Res<Fatos>, bolsa: Res<Bolsa>, q: Query<(&Materia, &Transform, Has<Heroi>, Has<Inimigo>, Has<Coisa>)>, mut antes: Local<(i32, String)>) {
+    if std::env::var("DIARIO").is_err() || !r.comecou {
+        return;
+    }
+    let f = fatos.0.iter().filter(|x| !x.0.starts_with("agora:")).map(|(n, q)| format!("{n}={q}")).collect::<Vec<_>>().join(" ");
+    if f != antes.1 {
+        println!("fatos: {f}");
+        antes.1 = f;
+    }
+    let t = (r.t * 2.0) as i32;
+    if t == antes.0 {
+        return;
+    }
+    antes.0 = t;
+    let cobre = |m: &Materia| regras.substancias.iter().zip(m.cobre).filter(|x| x.1 > 0.002).map(|(s, q)| format!("{} {q:.2}", s.nome)).collect::<Vec<_>>().join(" ");
+    let corpos = q.iter().filter(|x| x.2 || x.3).map(|(m, _, h, ..)| format!("{} {:.0}°{} [{}]", if h { "heroi" } else { "idolo" }, m.temp, if m.arde { " ARDE" } else { "" }, cobre(m))).collect::<Vec<_>>().join(" | ");
+    let (panos, coisas) = (q.iter().filter(|x| !x.2 && !x.3 && !x.4 && x.0.arde).count(), q.iter().filter(|x| x.4).count());
+    let bolso = bolsa.espacos.iter().flatten().map(|g| format!("{}:{:.2}", g.tipo, g.litros())).collect::<Vec<_>>().join(",");
+    println!("mundo t={:.1} chão em fogo {} molhado {} | panos em fogo {panos} | coisas {coisas} | bolsa {bolso} | {corpos}", r.t, chao.cel.iter().filter(|c| c.arde).count(), chao.cel.iter().filter(|c| c.total() > 0.001).count());
+}
+
 /// Com DIARIO=1, escreve cada frase e cada lembrança cobrada.
-fn anota(fala: Res<crate::memoria::Fala>, memoria: Res<crate::memoria::Memoria>, mut antes: Local<(&'static str, usize)>) {
+fn anota(fala: Res<crate::memoria::Fala>, memoria: Res<crate::memoria::Memoria>, mut antes: Local<(String, usize)>) {
     if std::env::var("DIARIO").is_err() {
         return;
     }
@@ -158,7 +298,7 @@ fn anota(fala: Res<crate::memoria::Fala>, memoria: Res<crate::memoria::Memoria>,
     if gasto != antes.1 {
         println!("cobrou: {}", memoria.0.iter().map(|l| format!("{} {}", l.nome, l.gasto)).collect::<Vec<_>>().join(", "));
     }
-    *antes = (fala.texto, gasto);
+    *antes = (fala.texto.clone(), gasto);
 }
 
 /// Enquadramentos fixos para ver o herói e o cenário parados.
@@ -168,12 +308,24 @@ fn enquadra(teste: Res<Teste>, cam: Single<&mut Transform, (With<CameraJogo>, Wi
     let (p, a) = match teste.roteiro.as_str() {
         "retrato" => (h + Vec3::new(0.5, 1.62, -1.5), h + Vec3::new(0.0, 1.60, 0.0)),
         "corpo" => (h + Vec3::new(-1.7, 1.35, -3.4), h + Vec3::new(0.0, 0.98, 0.0)),
+        "gestos" => (h + Vec3::new(-1.1, 1.5, -3.3), h + Vec3::new(0.0, 0.95, 0.0)),
         "nave" => (Vec3::new(0.6, 2.2, 14.0), Vec3::new(0.0, 3.2, -10.0)),
         "altar" => (Vec3::new(2.4, 1.7, -13.5), Vec3::new(0.0, 3.4, -26.0)),
         "idolo" => (Vec3::new(3.1, 1.6, 0.6), Vec3::new(1.4, 1.35, -3.0)),
         _ => return,
     };
     *c = Transform::from_translation(p).looking_at(a, Vec3::Y);
+}
+
+/// Desenhar por software é lento: só liga a câmera um pouco antes de cada foto. A simulação não muda.
+fn poupa(teste: Res<Teste>, r: Res<Relogio>, mut cam: Single<&mut Camera, With<CameraJogo>>) {
+    // a suavização da qualidade alta junta vários quadros seguidos; a baixa não precisa
+    let antes = if teste.leve { 0.07 } else { 0.27 };
+    let perto = teste.fotos.iter().any(|x| r.t > x - antes && r.t < x + 0.04);
+    let liga = !r.comecou || perto;
+    if cam.is_active != liga {
+        cam.is_active = liga;
+    }
 }
 
 fn fotografa(mut cmd: Commands, teste: Res<Teste>, mut r: ResMut<Relogio>, mut feitas: Local<usize>, mut sair: MessageWriter<AppExit>) {

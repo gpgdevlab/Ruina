@@ -4,22 +4,28 @@
 // no Windows, a versão final abre sem a janela preta do terminal
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod aparencia;
 mod boneco;
+mod bolsa;
 mod caminho;
 mod camera;
 mod carga;
 mod cena;
 mod coisa;
 mod comando;
+mod fatos;
 mod fisica;
 mod foto;
 mod heroi;
 mod inimigo;
 mod lenco;
+mod manchas;
 mod mapa;
 mod materia;
 mod memoria;
 mod mundo;
+mod pano;
+mod particulas;
 mod qualidade;
 mod rastro;
 mod som;
@@ -69,7 +75,7 @@ fn main() {
         som::plugin,
         memoria::plugin,
     ))
-    .add_plugins((mundo::plugin, fisica::plugin, vida::plugin, coisa::plugin));
+    .add_plugins((mundo::plugin, fisica::plugin, vida::plugin, coisa::plugin, bolsa::plugin, fatos::plugin, particulas::plugin, manchas::plugin, aparencia::plugin, pano::plugin));
     if let Some(t) = teste {
         app.add_plugins(t);
     }

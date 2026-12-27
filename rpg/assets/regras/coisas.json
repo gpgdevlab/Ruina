@@ -4,8 +4,8 @@
     {"id": "moringa",    "nome": "moringa d'água",     "material": "barro",   "massa": 2.4, "area": 0.20, "cilindro": [0.12, 0.34],  "quebra": 4.0, "conteudo": ["agua", 1.6],       "gole": 0.30},
     {"id": "botija",     "nome": "botija de óleo",     "material": "barro",   "massa": 2.6, "area": 0.18, "cilindro": [0.11, 0.30],  "quebra": 4.0, "conteudo": ["oleo", 1.8],       "gole": 0.0},
     {"id": "marmita",    "nome": "marmita de caldo",   "material": "ferro",   "massa": 0.8, "area": 0.09, "cilindro": [0.073, 0.14],                 "conteudo": ["caldo", 0.6],     "gole": 0.60},
-    {"id": "martelinho", "nome": "promessa de alguém", "material": "madeira", "massa": 0.2, "area": 0.02, "caixa": [0.12, 0.21, 0.05]},
-    {"id": "caixote",    "nome": "caixote",            "material": "madeira", "massa": 9.0, "area": 0.90, "caixa": [0.62, 0.27, 0.32], "quebra": 9.0, "fixo_no_mundo": true}
+    {"id": "martelinho", "nome": "promessa de alguém", "material": "madeira", "massa": 0.2, "area": 0.02, "caixa": [0.12, 0.21, 0.05], "coleciona": true},
+    {"id": "caixote",    "nome": "caixote",            "material": "madeira", "massa": 9.0, "area": 0.90, "caixa": [0.62, 0.20, 0.35], "quebra": 9.0, "fixo_no_mundo": true}
   ],
   "no_templo": [
     ["garrafa", 4.6, 11.0], ["garrafa", 4.75, 11.15], ["moringa", -4.4, 9.6], ["moringa", -4.7, 9.4], ["botija", 4.4, 5.2], ["botija", -4.5, 2.6], ["marmita", -4.4, 5.0],

@@ -28,6 +28,10 @@ fn infinito() -> f32 {
     f32::INFINITY
 }
 
+fn um() -> f32 {
+    1.0
+}
+
 #[derive(Deserialize, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct Material {
@@ -45,6 +49,9 @@ pub struct Material {
     dura: f32,
     #[serde(default)]
     potencia: f32,
+    /// quantas vezes mais rápido que o comum volta à temperatura de repouso (corpo vivo tem sangue para isso)
+    #[serde(default = "um")]
+    esfria: f32,
     /// aguenta até esta temperatura sem se machucar
     #[serde(default = "infinito")]
     resiste: f32,
@@ -84,6 +91,9 @@ pub struct Substancia {
     escorre: f32,
     #[serde(default)]
     gruda: f32,
+    /// 0 = firme, 1 = sabão
+    #[serde(default)]
+    liso: f32,
     /// apaga fogo enquanto cobre
     #[serde(default)]
     abafa: bool,
@@ -197,7 +207,8 @@ impl Materia {
         let mat = &r.materiais[self.material];
         let mut s = Saida::default();
         let antes = self.temp;
-        let seco = self.afogado(r) < AFOGA;
+        let molhado = self.afogado(r).clamp(0.0, 1.0);
+        let seco = molhado < AFOGA;
         let tem = |q: f32| q > 0.004 * self.area;
         let consome = self.resta > 0.0;
 
@@ -229,8 +240,10 @@ impl Materia {
                 self.resta = (self.resta - dt / mat.dura).max(0.0);
                 s.potencia += mat.potencia * self.area;
             }
-            // acabou o que queimar
-            if s.potencia <= 0.0 {
+            // acabou o que queimar? um restinho não segura chama
+            let resto: f32 = r.substancias.iter().zip(self.cobre).filter(|(s, _)| s.queima > 0.0).map(|(_, q)| q).sum();
+            if resto < 0.0015 * self.area && !(consome && mat.potencia > 0.0 && self.resta > 0.0) {
+                r.substancias.iter().zip(&mut self.cobre).filter(|(s, _)| s.queima > 0.0).for_each(|(_, q)| *q = 0.0);
                 self.arde = false;
                 s.apagou = true;
             }
@@ -239,7 +252,7 @@ impl Materia {
         let cap = self.massa * mat.cp + self.total() * 3.0;
         // três décimos do fogo esquentam a própria coisa; o resto vai para a volta
         self.temp += (s.potencia * 0.3 + calor) * dt / cap;
-        self.temp = self.repouso + (self.temp - self.repouso) * (-PERDA * self.area / cap * dt).exp();
+        self.temp = self.repouso + (self.temp - self.repouso) * (-PERDA * mat.esfria * (1.0 + 3.0 * molhado) * self.area / cap * dt).exp();
         for (q, sub) in self.cobre.iter_mut().zip(&r.substancias) {
             if self.temp > sub.ferve_em && *q > 0.0 {
                 // ferver custa energia, então enquanto houver água a coisa não passa muito de 100 graus
@@ -351,6 +364,16 @@ impl Chao {
             v.extend(self.em(p).filter(|&i| !self.solido[i]));
         }
         v
+    }
+    /// Quanto o pé escorrega aqui, de 0 a 1.
+    pub fn liso(&self, r: &Regras, p: Vec3) -> f32 {
+        let Some(c) = self.em(p).map(|i| &self.cel[i]) else { return 0.0 };
+        let total = c.total();
+        if total < 1e-4 || c.arde {
+            return 0.0;
+        }
+        let media = r.substancias.iter().zip(c.cobre).map(|(s, q)| s.liso * q).sum::<f32>() / total;
+        media * (total / (self.lado * self.lado * 0.25)).min(1.0)
     }
     pub fn derrama(&mut self, p: Vec3, raio: f32, m: &Mistura) {
         let v = self.perto(p, raio);

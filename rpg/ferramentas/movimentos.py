@@ -11,7 +11,10 @@ CLIPES = {
     "parado": ("idle-subtle", 0, None), "guarda": ("polearm-idle", 0, None), "investida": ("sword-dash-rm", 0, None), "andar": ("walk", 0, None), "correr": ("jog", 0, None), "disparar": ("sprint", 0, None),
     "rolar": ("roll", 0, None), "golpe1": ("sword-regular-a", 0, None), "golpe2": ("sword-regular-b", 0, None), "golpe3": ("sword-regular-c", 0, None), "pesado": ("two-handed-overhead-slam", 0, None), "giro": ("two-handed-horizontal-swing", 0, None),
     "apanha": ("hit-chest", 0, None), "derruba": ("hit-knockback", 0, None), "morre": ("death-a", 0, None), "reza": ("pray", 0, None), "martela": ("hammering", 0, None),
+    "pega": ("pick-up", 0, None), "bebe": ("consume", 0, None), "joga": ("grenade-throw", 0, None),
 }
+# usam a mão direita na origem, mas a direita dele segura a lâmina ("bebe" já vem com a esquerda)
+ESPELHA = {"pega", "joga"}
 TIPO = {5126: np.float32, 5122: np.int16, 5120: np.int8, 5123: np.uint16, 5125: np.uint32, 5121: np.uint8}; N = {"SCALAR": 1, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 
 
@@ -28,6 +31,28 @@ def gira(v, R):
     for q in v:
         m = R @ quat_mat(q); w = np.sqrt(max(0, 1 + m[0, 0] + m[1, 1] + m[2, 2])) / 2; x, y, z = [np.copysign(np.sqrt(max(0, 1 + a)) / 2, b) for a, b in ((m[0, 0] - m[1, 1] - m[2, 2], m[2, 1] - m[1, 2]), (m[1, 1] - m[0, 0] - m[2, 2], m[0, 2] - m[2, 0]), (m[2, 2] - m[0, 0] - m[1, 1], m[1, 0] - m[0, 1]))]; r.append([x, y, z, w])
     return np.array(r)
+
+
+def espelho(aj, ab, rj):
+    """Troca esquerda e direita de um movimento. A conta é feita no espaço do mundo, em relação à pose de descanso,
+    porque o eixo próprio de cada osso não é espelhado. Devolve {osso: (tempos, giros locais)}."""
+    from corpo import quat_mat
+    ns = rj["nodes"]; idx = {n["name"]: i for i, n in enumerate(ns)}; pai = {c: i for i, n in enumerate(ns) for c in n.get("children", [])}; M = np.diag([-1., 1, 1]); A = aj["animations"][0]; giros = {}
+    for c in A["channels"]:
+        n = aj["nodes"][c["target"]["node"]]["name"]
+        if c["target"]["path"] == "rotation" and n in idx: s = A["samplers"][c["sampler"]]; giros[n] = le(aj, ab, s["input"])[:, 0].astype(float), le(aj, ab, s["output"]).astype(float)
+    T = np.arange(0, max(t[-1] for t, _ in giros.values()) + 1e-6, 1 / 30); L = {}
+    for n, (t, q) in giros.items():
+        q = q.copy(); [q.__setitem__(i, -q[i]) for i in range(1, len(q)) if q[i] @ q[i - 1] < 0]; q = np.stack([np.interp(T, t, q[:, k]) for k in range(4)], 1); L[n] = q / np.linalg.norm(q, axis=1, keepdims=True)
+    troca = lambda n: n[:-2] + {"_l": "_r", "_r": "_l"}[n[-2:]] if n[-2:] in ("_l", "_r") else n; R0 = {n: quat_mat(ns[i].get("rotation", [0, 0, 0, 1])) for n, i in idx.items()}; ordem = []
+    def anda(i): ordem.append(ns[i]["name"]); [anda(c) for c in ns[i].get("children", [])]
+    [anda(i) for i in range(len(ns)) if i not in pai]; sobe = lambda n: ns[pai[idx[n]]]["name"] if idx[n] in pai else None; G0 = {}; [G0.__setitem__(n, G0[sobe(n)] @ R0[n] if sobe(n) else R0[n]) for n in ordem]; sai = {n: [] for n in ordem}
+    for k in range(len(T)):
+        G, E = {}, {}
+        for n in ordem: r = quat_mat(L[n][k]) if n in L else R0[n]; G[n] = G[sobe(n)] @ r if sobe(n) else r
+        for n in ordem:
+            o = troca(n) if troca(n) in G else n; E[n] = M @ G[o] @ G0[o].T @ M @ G0[n]; r = E[sobe(n)].T @ E[n] if sobe(n) else E[n]; sai[n].append(gira([[0, 0, 0, 1]], r)[0])
+    return {n: (T, np.array(v)) for n, v in sai.items()}
 
 
 def abaixa_arma(arq, v):
@@ -48,11 +73,14 @@ def grava(base, destino, clipes=CLIPES):
     j["animations"] = []; rj, _ = le_glb(f"{MOV}/rest-pose.glb"); rest = {n["name"]: n for n in rj["nodes"]}; bacia0 = np.array(rest["pelvis"]["translation"]); alt0 = np.linalg.norm(bacia0); minha = np.array(j["nodes"][nos["pelvis"]]["translation"]); esc = np.linalg.norm(minha) / alt0
     for nome, (arq, ini, fim) in clipes.items():
         aj, ab = le_glb(f"{MOV}/{arq}.glb"); A = aj["animations"][0]; an = {"name": nome, "samplers": [], "channels": []}; tempos = {}
+        outro = espelho(aj, ab, rj) if nome in ESPELHA else {}
         for c in A["channels"]:
             alvo = aj["nodes"][c["target"]["node"]]["name"]; cam = c["target"]["path"]
             if alvo not in nos or not (cam == "rotation" and alvo != "root" or cam == "translation" and alvo == "pelvis"): continue
             s = A["samplers"][c["sampler"]]; t = le(aj, ab, s["input"])[:, 0].astype(float); v = le(aj, ab, s["output"]).astype(float)
             if s.get("interpolation") == "CUBICSPLINE": v = v.reshape(len(t), 3, -1)[:, 1]
+            if outro and cam == "rotation": t, v = outro[alvo]
+            if outro and cam == "translation": v = v * [-1, 1, 1]
             k = (t >= ini - 1e-4) & (t <= (fim or 1e9) + 1e-4); t, v = t[k] - t[k][0], v[k]
             if cam == "translation": v = minha + (v - bacia0) * esc
             else:

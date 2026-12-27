@@ -28,6 +28,9 @@ pub struct Tipo {
     /// grande demais para guardar
     #[serde(default)]
     pub fixo_no_mundo: bool,
+    /// não ocupa espaço na bolsa: só conta
+    #[serde(default)]
+    pub coleciona: bool,
 }
 
 #[derive(Resource, Deserialize)]
@@ -86,9 +89,9 @@ pub struct Quebrou {
 #[derive(Resource)]
 struct Modelos(Handle<Gltf>);
 
-/// Espera o modelo carregar para ganhar corpo visível.
+/// Pede o modelo de um tipo de coisa. Serve para o objeto solto e para o que está na mão de alguém.
 #[derive(Component)]
-struct SemCorpo;
+pub struct SemCorpo(pub usize);
 
 pub fn plugin(app: &mut App) {
     app.insert_resource(Catalogo::carrega())
@@ -130,16 +133,16 @@ fn nasce(mut cmd: Commands, mut pedidos: MessageReader<Poe>, cat: Res<Catalogo>,
             Visibility::default(),
             (RigidBody::Dynamic, forma, Mass(t.massa + p.conteudo.iter().sum::<f32>()), CollisionLayers::new(camada, [Camada::Cenario, Camada::Corpo, Camada::Coisa, Camada::Pesada])),
             (LinearVelocity(p.vel), AngularVelocity(Vec3::new(p.vel.z, 0.0, -p.vel.x) * 0.7), Friction::new(0.75), Restitution::new(0.08), LinearDamping(0.25), AngularDamping(1.6), TransformInterpolation),
-            SemCorpo,
+            SemCorpo(p.tipo),
         ));
     }
 }
 
 #[allow(clippy::too_many_arguments)]
-fn veste(mut cmd: Commands, arquivos: Res<AssetServer>, q: Query<(Entity, &Coisa), With<SemCorpo>>, modelos: Res<Modelos>, gltfs: Res<Assets<Gltf>>, nos: Res<Assets<bevy::gltf::GltfNode>>, malhas: Res<Assets<GltfMesh>>, cat: Res<Catalogo>) {
+fn veste(mut cmd: Commands, arquivos: Res<AssetServer>, q: Query<(Entity, &SemCorpo)>, modelos: Res<Modelos>, gltfs: Res<Assets<Gltf>>, nos: Res<Assets<bevy::gltf::GltfNode>>, malhas: Res<Assets<GltfMesh>>, cat: Res<Catalogo>) {
     let Some(g) = gltfs.get(&modelos.0) else { return };
     for (e, c) in &q {
-        let id = cat.tipos[c.tipo].id.as_str();
+        let id = cat.tipos[c.0].id.as_str();
         let Some(malha) = g.named_nodes.get(id).and_then(|n| nos.get(n)).and_then(|n| n.mesh.as_ref()).and_then(|m| malhas.get(m)) else { continue };
         for p in &malha.primitives {
             // o Bevy guarda, ao lado de cada material do arquivo, a versão pronta para desenhar com o nome "/std"

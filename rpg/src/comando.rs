@@ -1,5 +1,5 @@
 //! Junta teclado, mouse e controle num lugar só. O resto do jogo nunca pergunta "que tecla?", só "o que ele quer fazer?".
-use bevy::input::mouse::AccumulatedMouseMotion;
+use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll};
 use bevy::prelude::*;
 use bevy::window::{CursorGrabMode, CursorOptions, PrimaryWindow};
 
@@ -13,8 +13,17 @@ pub struct Comando {
     pub pesado: bool,
     pub esquiva: bool,
     pub trava: bool,
-    /// olhar de perto alguma coisa do cenário
+    /// pegar o que está perto ou olhar de perto alguma coisa do cenário
     pub olha: bool,
+    /// beber o que está na mão
+    pub usa: bool,
+    /// segurando o botão de usar: derrama
+    pub usando: bool,
+    pub joga: bool,
+    /// espaço da bolsa escolhido direto pelo número
+    pub escolhe: Option<usize>,
+    /// passa para o próximo (1) ou volta (-1)
+    pub roda: i32,
 }
 
 /// Quem roda antes de quem: primeiro ler o que o jogador quer, depois agir.
@@ -51,6 +60,7 @@ fn le(
     teclas: Res<ButtonInput<KeyCode>>,
     botoes: Res<ButtonInput<MouseButton>>,
     mouse: Res<AccumulatedMouseMotion>,
+    rodinha: Res<AccumulatedMouseScroll>,
     controles: Query<&Gamepad>,
     cursor: Single<&CursorOptions, With<PrimaryWindow>>,
     tempo: Res<Time<Real>>,
@@ -70,6 +80,11 @@ fn le(
         esquiva: teclas.just_pressed(KeyCode::Space),
         trava: teclas.any_just_pressed([KeyCode::KeyQ, KeyCode::Tab]),
         olha: teclas.just_pressed(KeyCode::KeyE),
+        usa: teclas.just_pressed(KeyCode::KeyF),
+        usando: teclas.pressed(KeyCode::KeyF),
+        joga: teclas.just_pressed(KeyCode::KeyR),
+        escolhe: [KeyCode::Digit1, KeyCode::Digit2, KeyCode::Digit3, KeyCode::Digit4, KeyCode::Digit5].iter().position(|k| teclas.just_pressed(*k)),
+        roda: if preso && rodinha.delta.y != 0.0 { -rodinha.delta.y.signum() as i32 } else { 0 },
     };
     for g in &controles {
         // zona morta: analógico parado nunca marca zero exato
@@ -82,6 +97,10 @@ fn le(
         n.esquiva |= g.just_pressed(GamepadButton::East);
         n.olha |= g.just_pressed(GamepadButton::South);
         n.trava |= g.just_pressed(GamepadButton::RightThumb);
+        n.usa |= g.just_pressed(GamepadButton::DPadUp);
+        n.usando |= g.pressed(GamepadButton::DPadUp);
+        n.joga |= g.just_pressed(GamepadButton::RightTrigger);
+        n.roda += g.just_pressed(GamepadButton::DPadRight) as i32 - g.just_pressed(GamepadButton::DPadLeft) as i32;
     }
     n.mover = n.mover.clamp_length_max(1.0);
     *c = n;

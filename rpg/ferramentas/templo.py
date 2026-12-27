@@ -175,7 +175,7 @@ def monta():
     for z in (-21.9, -11.4, -.9, 9.6):
         for s in (-1, 1): poe(pipes, (s * (LARG - 1.0), 0, z - .6), giro=s * -np.pi / 2, esc=1.7)
     poe(gru, (0, 7.1, 5.5), giro=0, esc=1.); poe(gru, (0, 7.6, -14), giro=0, esc=1.)
-    for x, z in ((-3.6, -17.3), (3.6, -17.3), (-3.6, -6.8), (3.6, -6.8), (-3.6, 3.7), (3.6, 3.7)): bandeira(x, 7.0, z, 1.25, 5.6)
+    for x, z in ((-3.6, -17.3), (3.6, -17.3), (-3.6, -6.8), (3.6, -6.8), (-3.6, 5.8), (3.6, 5.8)): bandeira(x, 7.0, z, 1.25, 5.6)
     # entrada desabada: o rasgo grande atrás do herói
     for _ in range(26): a = R.uniform(-1, 1); bloco((a * 6, R.uniform(.05, .9) * (1.2 - abs(a) * .3), Z1 + R.uniform(.5, 2.6)), (R.uniform(.5, 1.9), R.uniform(.06, .3), R.uniform(.5, 1.7)), R.choice(["placa", "costela", "pintado", "zinco"]), X=R.normal(size=3), Y=R.normal(size=3))
     for i in range(9):   # casco rasgado: a chapa sobe pelos lados e abre no meio, por onde se vê a noite

@@ -4,6 +4,7 @@ use bevy::prelude::*;
 
 use crate::comando::Fase;
 use crate::mapa::Mapa;
+use crate::rastro::Faiscas;
 use crate::materia::{tique, Acontece, Chao, Fonte, Materia, Presente, Quem, Regras, Vivo};
 
 /// Quanto espaço uma coisa ocupa para as regras de matéria.
@@ -44,8 +45,19 @@ pub fn plugin(app: &mut App) {
         chao.solido[i] = mapa.obstaculos.iter().any(|o| Vec2::new(o[0], o[1]).distance(p.xz()) < o[2]);
     }
     // os dez primeiros pontos de luz do templo são os fogareiros
-    let fornos = mapa.luzes.iter().filter(|l| l[3] > 0.9).map(|l| Fonte { pos: Vec3::new(l[0], 0.85, l[2]), raio: 0.3, potencia: 25.0 }).collect();
-    app.insert_resource(regras).insert_resource(chao).insert_resource(Fornos(fornos)).add_message::<Aconteceu>().add_systems(Update, passa_o_tempo.in_set(Fase::Mostrar));
+    let fornos = mapa.luzes.iter().filter(|l| l[3] > 0.9).map(|l| Fonte { pos: Vec3::new(l[0], 0.75, l[2]), raio: 0.45, potencia: 25.0 }).collect();
+    app.insert_resource(regras).insert_resource(chao).insert_resource(Fornos(fornos)).add_message::<Aconteceu>().init_resource::<Fagulhas>().add_systems(Update, (fagulhas, passa_o_tempo).chain().in_set(Fase::Mostrar));
+}
+
+/// Faísca de lâmina ou martelo é fogo por um instante: não queima pano, mas acende aguardente.
+#[derive(Resource, Default)]
+struct Fagulhas(Vec<(Fonte, f32)>);
+
+fn fagulhas(tempo: Res<Time>, mut novas: MessageReader<Faiscas>, mut f: ResMut<Fagulhas>) {
+    f.0.iter_mut().for_each(|x| x.1 -= tempo.delta_secs());
+    f.0.retain(|x| x.1 > 0.0);
+    // caem no chão embaixo de onde saíram
+    f.0.extend(novas.read().map(|n| (Fonte { pos: n.onde.with_y(n.onde.y.min(0.5)), raio: 0.45, potencia: 0.3 }, 0.16)));
 }
 
 pub type Tudo<'w, 's> = Query<'w, 's, (Entity, &'static Transform, &'static Presenca, &'static mut Materia, Option<&'static mut Vivo>)>;
@@ -67,13 +79,14 @@ pub fn com_presentes<R>(q: &mut Tudo, menos: Option<Entity>, f: impl FnOnce(&mut
     f(&mut v, &quem)
 }
 
-fn passa_o_tempo(tempo: Res<Time>, regras: Res<Regras>, fornos: Res<Fornos>, mut chao: ResMut<Chao>, mut q: Tudo, mut avisa: MessageWriter<Aconteceu>, mut resto: Local<f32>) {
+fn passa_o_tempo(tempo: Res<Time>, soltas: Res<Fagulhas>, regras: Res<Regras>, fornos: Res<Fornos>, mut chao: ResMut<Chao>, mut q: Tudo, mut avisa: MessageWriter<Aconteceu>, mut resto: Local<f32>) {
     *resto = (*resto + tempo.delta_secs()).min(TIQUE * 3.0);
     while *resto >= TIQUE {
         *resto -= TIQUE;
         let chao = &mut *chao;
+        let fogos: Vec<Fonte> = fornos.0.iter().copied().chain(soltas.0.iter().map(|x| x.0)).collect();
         com_presentes(&mut q, None, |v, ids| {
-            for a in tique(&regras, chao, v, &fornos.0, TIQUE) {
+            for a in tique(&regras, chao, v, &fogos, TIQUE) {
                 let quem = match a {
                     Acontece::Pegou(q) | Acontece::Apagou(q) | Acontece::Vapor(q, _) | Acontece::Arde(q, _) | Acontece::Trincou(q, _) => q,
                 };

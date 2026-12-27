@@ -1,0 +1,15 @@
+[
+  {"quando": {"agora:em_chamas": 1}, "diz": "Fogo. Em mim."},
+  {"quando": {"incendiou:heroi": 1, "agora:calmo": 1}, "enquanto": {"agora:em_chamas": 1}, "diz": "Rolar funciona. Anotado."},
+  {"quando": {"agora:bebado": 60, "agora:calmo": 1}, "diz": "Opa. Esse chão sempre foi torto?"},
+  {"quando": {"caiu:idolo_pelo_calor": 1, "agora:calmo": 1}, "diz": "Ferro em brasa e água fria. Racha igual panela."},
+  {"quando": {"caiu:idolo_pela_lamina": 2, "agora:calmo": 1}, "enquanto": {"queimou:bandeira": 1}, "diz": "Duas imagens no chão. Lá fora iam me chamar de herege."},
+  {"quando": {"queimou:bandeira": 1, "agora:calmo": 1}, "diz": "Quem bordou isso levou meses. Eu, dez segundos."},
+  {"quando": {"queimou:bandeira": 4, "agora:calmo": 1}, "diz": "Já não dá para dizer que foi acidente."},
+  {"quando": {"quebrou:moringa": 3, "agora:calmo": 1}, "diz": "Alguém enche essas moringas. Alguém volta aqui."},
+  {"quando": {"pegou:martelinho": 1, "agora:calmo": 1}, "diz": "Caiu do teto. O pedido de alguém."},
+  {"quando": {"pegou:martelinho": 6, "agora:calmo": 1}, "diz": "Seis pedidos no bolso. Pesa mais do que devia.", "vira": ["achou_as_promessas"]},
+  {"quando": {"bebeu:caldo": 1, "agora:calmo": 1}, "diz": "Ainda morno. Então não estou sozinho."},
+  {"quando": {"agora:com_oleo": 40, "agora:calmo": 1}, "diz": "Óleo até nos ossos. Melhor longe do fogo."},
+  {"quando": {"caiu:heroi": 2, "agora:calmo": 1}, "diz": "De pé. De novo."}
+]

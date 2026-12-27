@@ -31,9 +31,17 @@ pub struct Memoria(pub Vec<Lembranca>);
 #[derive(Resource, Default)]
 pub struct Fala {
     pub perto: Option<usize>,
-    pub texto: &'static str,
+    pub texto: String,
     /// segundos que a frase ainda fica na tela
     pub resta: f32,
+}
+
+impl Fala {
+    pub fn diz(&mut self, texto: impl Into<String>) {
+        self.texto = texto.into();
+        // frase comprida fica mais tempo
+        self.resta = 1.8 + self.texto.chars().count() as f32 * 0.05;
+    }
 }
 
 impl Memoria {
@@ -99,7 +107,7 @@ fn cobra(mut dobras: MessageReader<Dobra>, mut m: ResMut<Memoria>) {
     }
 }
 
-fn olha(comando: Res<Comando>, tempo: Res<Time>, mut m: ResMut<Memoria>, mut f: ResMut<Fala>, heroi: Single<(&Heroi, &Transform)>, inimigos: Query<&Inimigo>) {
+fn olha(comando: Res<Comando>, tempo: Res<Time>, mut m: ResMut<Memoria>, mut f: ResMut<Fala>, heroi: Single<(&Heroi, &Transform)>, inimigos: Query<&Inimigo>, bolsa: Res<crate::bolsa::Bolsa>) {
     let (h, t) = *heroi;
     let aqui = t.translation.xz();
     f.resta = (f.resta - tempo.delta_secs()).max(0.0);
@@ -113,13 +121,14 @@ fn olha(comando: Res<Comando>, tempo: Res<Time>, mut m: ResMut<Memoria>, mut f: 
             .min_by(|a, b| a.1.total_cmp(&b.1))
             .map(|(i, _)| i)
     } else {
-        f.resta = f.resta.min(0.3);
         None
     };
+    // o mesmo botão pega e olha: o que está ao alcance da mão vem primeiro
+    if bolsa.perto.is_some() {
+        f.perto = None;
+    }
     if let (true, Some(i)) = (comando.olha, f.perto) {
-        f.texto = m.olha(i);
-        // frase comprida fica mais tempo
-        f.resta = 1.8 + f.texto.chars().count() as f32 * 0.05;
+        f.diz(m.olha(i));
     }
 }
 
