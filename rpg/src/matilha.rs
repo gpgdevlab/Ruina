@@ -64,6 +64,8 @@ pub struct Brasenho {
     pub acao: Acao,
     pub frente: Vec3,
     pub semente: f32,
+    /// fenótipo, em `raca.rs`
+    pub raca: usize,
     /// a crina ainda está acesa?
     pub aceso: bool,
     /// lugar dele na roda
@@ -89,13 +91,13 @@ pub fn plugin(app: &mut App) {
     app.init_resource::<Matilha>().add_systems(Startup, nasce).add_systems(Update, (junta, pensa).chain().in_set(Fase::Agir).in_set(Especies).after(AcaoHeroi).before(Movimento));
 }
 
-fn nasce(mut cmd: Commands, regras: Res<Regras>, mapa: Res<Mapa>) {
+fn nasce(mut cmd: Commands, regras: Res<Regras>, racas: Res<crate::raca::Racas>, semente: Res<crate::bicho::Semente>, mapa: Res<Mapa>) {
     for i in 0..QUANTOS {
         let g = i as f32 / QUANTOS as f32 * TAU;
         let onde = mapa.resolve(TOCA + Vec3::new(g.cos(), 0.0, g.sin()) * 1.1, 0.4);
         cmd.spawn((
             Inimigo::novo("brasenho", "Brasenho", 0.42, 0.95, Postura::nova(42.0, 3.0)),
-            Brasenho { acao: Acao::Ronda { para: onde, espera: g }, frente: Vec3::new(g.sin(), 0.0, g.cos()), semente: i as f32 * 17.3 + 2.0, aceso: true, vaga: i, fome: 0.6 + 0.8 * i as f32, notou: false },
+            Brasenho { acao: Acao::Ronda { para: onde, espera: g }, frente: Vec3::new(g.sin(), 0.0, g.cos()), semente: i as f32 * 17.3 + 2.0, raca: racas.da_vez(racas.brasenho.len(), i, semente.0 + 4.0), aceso: true, vaga: i, fome: 0.6 + 0.8 * i as f32, notou: false },
             Transform::from_translation(onde),
             Visibility::default(),
             (Vida::nova(VIDA), Materia::crina(&regras, BRASA), Presenca { raio: 0.28, meio: 0.42, no_chao: true }, Andador::novo(0.36, 0.95, Camada::Corpo)),

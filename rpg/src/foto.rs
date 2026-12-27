@@ -40,6 +40,8 @@ pub struct Teste {
     quem: String,
     /// `--raca 3`: todo ser com fenótipo nasce desta linha de `racas.json`
     raca: Option<usize>,
+    /// `--faz dorme`: com `--esteira 0`, o felugem fica preso nesta ação
+    faz: String,
     /// `--esteira 2.0`: o `--quem` anda reto nessa velocidade, sozinho no estúdio. `--frio`: apagado
     esteira: Option<f32>,
     frio: bool,
@@ -74,7 +76,7 @@ impl Teste {
             v.resize(5, 0.0);
             v.try_into().ok()
         });
-        Some(Self { estudio: a.iter().any(|x| x == "--estudio"), quem: pega("--quem").unwrap_or("heroi".into()), raca: pega("--raca").and_then(|x| x.parse().ok()), esteira: pega("--esteira").and_then(|x| x.parse().ok()), frio: a.iter().any(|x| x == "--frio"), olho, arma: pega("--arma"), semente: pega("--semente").and_then(|x| x.parse().ok()).unwrap_or(1.0), sem_tela: a.iter().any(|x| x == "--sem-tela"), leve: a.iter().any(|x| x == "--leve"), roteiro, fotos, lado, saida: pega("--saida").unwrap_or("capturas/foto".into()), passo: pega("--passo").and_then(|x| x.parse().ok()).unwrap_or(1.0 / 30.0) })
+        Some(Self { estudio: a.iter().any(|x| x == "--estudio"), quem: pega("--quem").unwrap_or("heroi".into()), faz: pega("--faz").unwrap_or_default(), raca: pega("--raca").and_then(|x| x.parse().ok()), esteira: pega("--esteira").and_then(|x| x.parse().ok()), frio: a.iter().any(|x| x == "--frio"), olho, arma: pega("--arma"), semente: pega("--semente").and_then(|x| x.parse().ok()).unwrap_or(1.0), sem_tela: a.iter().any(|x| x == "--sem-tela"), leve: a.iter().any(|x| x == "--leve"), roteiro, fotos, lado, saida: pega("--saida").unwrap_or("capturas/foto".into()), passo: pega("--passo").and_then(|x| x.parse().ok()).unwrap_or(1.0 / 30.0) })
     }
 }
 
@@ -92,7 +94,7 @@ impl Plugin for Teste {
             .add_systems(Update, dirige_base.in_set(Fase::Ler).after(dirige).before(Menus))
             .add_systems(Update, (anota, anota_mundo, anota_bando).after(Fase::Mostrar))
             .add_systems(Update, enquadra.after(Fase::Mostrar))
-            .add_systems(Update, esteira.after(crate::fisica::Movimento).before(Fase::Mostrar))
+            .add_systems(Update, esteira.after(Fase::Agir).after(crate::fisica::Movimento).before(Fase::Mostrar))
             .add_systems(Update, poupa.after(Fase::Mostrar))
             .add_systems(Last, fotografa);
     }
@@ -151,7 +153,20 @@ fn esteira(teste: Res<Teste>, r: Res<Relogio>, mut q: Query<(Entity, &mut Transf
         t.translation = Vec3::new(0.0, 0.0, 14.0 - v * r.t.max(0.0));
         t.rotation = Quat::from_rotation_y(std::f32::consts::PI);
         if let Some(mut b) = bicho {
-            (b.frente, b.acao, b.olhar, b.susto, b.bebado) = (Vec3::NEG_Z, crate::bicho::Acao::Passeia(Vec3::ZERO), None, 0.0, 0.0);
+            use crate::bicho::Acao::*;
+            let chao = t.translation + Vec3::NEG_Z * 0.35;
+            (b.frente, b.olhar, b.susto, b.bebado, b.desde) = (Vec3::NEG_Z, None, 0.0, 0.0, 20.0);
+            b.acao = match teste.faz.as_str() {
+                "dorme" => Dorme(t.translation),
+                "lambe" => SeLambe,
+                "come" => { b.olhar = Some(chao); Come(chao) }
+                "carinho" => { b.apego = 1.0; Carinho }
+                "bebado" => { b.bebado = 1.5; Passeia(Vec3::ZERO) }
+                "tomba" => { b.bebado = 1.8; Tomba }
+                "assusta" => { b.susto = 1.0; Passeia(Vec3::ZERO) }
+                "filhote" => { b.tamanho = 0.5; Passeia(Vec3::ZERO) }
+                _ => Passeia(Vec3::ZERO),
+            };
         }
         if let Some(mut b) = lobo {
             (b.frente, b.acao) = (Vec3::NEG_Z, crate::matilha::Acao::Ronda { para: Vec3::ZERO, espera: 9.0 });

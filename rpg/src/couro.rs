@@ -55,6 +55,43 @@ pub struct Couro {
     pub grao: f32,
 }
 
+/// Orelha: uma concha fina de varetas em leque, com o lado de dentro cavado. Na pontuda todas se juntam na ponta; na redonda
+/// cada uma acaba num arco.
+pub struct Concha {
+    pub osso: usize,
+    /// a base, do lado do meio da cabeça e do lado de fora
+    pub dentro: Vec3,
+    pub fora: Vec3,
+    pub ponta: Vec3,
+    pub redonda: f32,
+    /// raio das varetas
+    pub grosso: f32,
+    /// para onde a concha abre; zero não cava
+    pub frente: Vec3,
+    pub tom: Tom,
+    pub miolo: Tom,
+}
+
+impl Concha {
+    pub fn volumes(&self) -> Vec<Volume> {
+        let meio = self.dentro.lerp(self.fora, 0.5);
+        let (lado, alto) = ((self.fora - self.dentro) * 0.62, self.ponta - meio);
+        let vareta = |t: f32| {
+            let q = t * 2.0 - 1.0;
+            (self.dentro.lerp(self.fora, t), self.ponta.lerp(self.ponta + lado * q - alto * 0.42 * q * q, self.redonda))
+        };
+        let g = self.grosso;
+        // na redonda as varetas acabam separadas: precisa de mais para o arco não virar serra
+        let n = 5 + (6.0 * self.redonda) as usize;
+        let mut v: Vec<Volume> = (0..=n).map(|i| { let (a, b) = vareta(i as f32 / n as f32); Volume::novo(self.osso, a, b, g, g * (0.48 + 0.42 * self.redonda), self.tom).emenda(g * 1.45) }).collect();
+        if self.frente != Vec3::ZERO {
+            let f = self.frente * g * 1.26;
+            v.extend((0..4).map(|i| { let (a, b) = vareta(0.22 + 0.56 * i as f32 / 3.0); Volume::novo(self.osso, a.lerp(b, 0.06) + f, a.lerp(b, 0.82) + f * 0.80, g * 1.03, g * (0.58 + 0.26 * self.redonda), self.miolo).emenda(g * 0.65).cava() }));
+        }
+        v
+    }
+}
+
 struct Ponto {
     p: Vec3,
     n: Vec3,

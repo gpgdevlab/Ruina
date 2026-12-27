@@ -51,11 +51,43 @@ impl Default for Felino {
 #[serde(deny_unknown_fields, default)]
 pub struct Canino {
     pub id: String,
+    /// tamanho do bicho inteiro
+    pub porte: f32,
+    /// grossura do peito e da cintura
+    pub peito: f32,
+    pub cintura: f32,
+    /// quanto a garupa sobe ou desce em relação aos ombros, em metros
+    pub garupa: f32,
+    pub perna: f32,
+    /// grossura das pernas e das patas
+    pub osso: f32,
+    /// comprimento e grossura do pescoço
+    pub pescoco: [f32; 2],
+    pub cabeca: f32,
+    /// largura do crânio
+    pub cranio: f32,
+    /// comprimento e altura do focinho
+    pub focinho: [f32; 2],
+    pub mandibula: f32,
+    /// altura, largura, e quanto é redonda na ponta (0 a 1)
+    pub orelha: [f32; 3],
+    /// 0 em pé, 1 pendurada
+    pub caida: f32,
+    pub chifre: f32,
+    pub pelo: f32,
+    pub gola: f32,
+    pub rabo: [f32; 2],
+    pub crina: f32,
+    /// manchas: quanto cada parte é mais clara (acima de 1) ou mais escura que o resto
+    pub barriga: f32,
+    pub mascara: f32,
+    pub luva: f32,
+    pub tom: [f32; 3],
 }
 
 impl Default for Canino {
     fn default() -> Self {
-        Self { id: String::new() }
+        Self { id: String::new(), porte: 1.0, peito: 1.0, cintura: 1.0, garupa: 0.0, perna: 1.0, osso: 1.0, pescoco: [1.0, 1.0], cabeca: 1.0, cranio: 1.0, focinho: [1.0, 1.0], mandibula: 1.0, orelha: [1.0, 1.0, 0.0], caida: 0.0, chifre: 1.0, pelo: 1.0, gola: 1.0, rabo: [1.0, 1.0], crina: 1.0, barriga: 1.0, mascara: 1.0, luva: 1.0, tom: [1.0; 3] }
     }
 }
 
@@ -99,6 +131,20 @@ mod testes {
         let igual = (0..500).filter(|i| r.filhote(n, &[2], acaso(*i as f32 * 1.7)) == 2).count();
         assert!((380..=460).contains(&igual), "{igual}");
         assert!((0..500).all(|i| r.filhote(n, &[], acaso(i as f32)) < n));
+    }
+
+    /// Todo traço fica numa faixa em que o corpo ainda fecha: raça escrita errada falha aqui, e não na tela.
+    #[test]
+    fn os_tracos_sao_possiveis() {
+        let r = Racas::carrega();
+        let bom = |x: f32| (0.2..=3.5).contains(&x);
+        for f in &r.felugem {
+            assert!([f.corpo, f.comprido, f.pescoco, f.cabeca, f.bochecha, f.focinho, f.olho, f.pelo, f.juba, f.perna, f.rabo, f.escova, f.orelha[0], f.orelha[1]].into_iter().all(bom), "{}", f.id);
+        }
+        for c in &r.brasenho {
+            assert!([c.porte, c.peito, c.cintura, c.perna, c.osso, c.pescoco[0], c.pescoco[1], c.cabeca, c.cranio, c.focinho[0], c.focinho[1], c.mandibula, c.pelo, c.gola, c.crina].into_iter().all(bom), "{}", c.id);
+            assert!(c.garupa.abs() < 0.12 && (0.0..=1.0).contains(&c.caida), "{}", c.id);
+        }
     }
 
     #[test]

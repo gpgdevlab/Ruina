@@ -17,7 +17,7 @@ use crate::bicho::{Acao, Bicho};
 use crate::camera::suave;
 use crate::cena::acaso;
 use crate::comando::Fase;
-use crate::couro::{arma, descanso, pele, Couro, Espinho, Osso, Tom, Volume};
+use crate::couro::{arma, descanso, pele, Concha, Couro, Espinho, Osso, Tom, Volume};
 use crate::fisica::Andador;
 use crate::materia::{Materia, Regras};
 use crate::molde::{casca, comprido, degrau, joelho, Mola, Molde, Passada, Ritmo};
@@ -158,29 +158,13 @@ fn cabeca(r: &Felino, base: &[Osso]) -> Couro {
             let grosso = 0.0026 + 0.0012 * cima;
             x.push(Volume::novo(CABECA, em(a, 1.04), em(b, 1.04), grosso * k, grosso * k, tom(0.12, 0.0)).emenda(0.0030));
         }
-        // orelha: uma concha fina em triângulo, com o lado de dentro cavado
         let o = ORELHA + (l > 0.0) as usize;
         let [alto, larg, redonda] = r.orelha;
         let (dentro, fora) = (p(l * 0.028, 0.050, -0.002), p(l * (0.036 + 0.034 * larg), 0.050 - 0.020 * larg, -0.008));
         let ponta = p(l * (0.048 + 0.022 * larg), 0.048 + 0.066 * alto, -0.014);
         let meio = dentro.lerp(fora, 0.5);
-        // varetas de leque: na orelha pontuda todas se juntam na ponta, na redonda cada uma acaba num arco
-        let vareta = |t: f32| {
-            let q = t * 2.0 - 1.0;
-            let arco = ponta + Vec3::new(l * q * 0.021 * larg, -0.030 * alto * q * q, 0.0) * k;
-            (dentro.lerp(fora, t), ponta.lerp(arco, redonda))
-        };
-        let t = tom(r.mascara, 0.010 * r.pelo.clamp(0.5, 1.4));
-        for i in 0..6 {
-            let (a, b) = vareta(i as f32 / 5.0);
-            x.push(v(o, a, b, 0.0062, 0.0030 + 0.0026 * redonda, t).emenda(0.009));
-        }
-        let rosa = Tom { cor: Vec3::new(3.4, 1.5, 1.4), brasa: 0.0, pelo: 0.0 };
-        for i in 0..4 {
-            let (a, b) = vareta(0.22 + 0.56 * i as f32 / 3.0);
-            let f = Vec3::Z * 0.0078 * k;
-            x.push(v(o, a.lerp(b, 0.06) + f, a.lerp(b, 0.82) + f * 0.80, 0.0064, 0.0036 + 0.0016 * redonda, rosa).emenda(0.004).cava());
-        }
+        let miolo = Tom { cor: Vec3::new(3.4, 1.5, 1.4), brasa: 0.0, pelo: 0.0 };
+        x.extend(Concha { osso: o, dentro, fora, ponta, redonda, grosso: 0.0062 * k, frente: Vec3::Z, tom: tom(r.mascara, 0.010 * r.pelo.clamp(0.5, 1.4)), miolo }.volumes());
         if r.pincel > 0.0 {
             let d = (ponta - meio).normalize();
             x.push(v(o, ponta, ponta + d * 0.014 * r.pincel, 0.0040, 0.0020, tom(0.30, 0.034 * r.pincel)).emenda(0.004));
@@ -272,7 +256,6 @@ struct Pecas {
     couro: Handle<StandardMaterial>,
     rosa: Handle<StandardMaterial>,
     luz: Handle<StandardMaterial>,
-    claro: Handle<StandardMaterial>,
 }
 
 #[derive(Component)]
@@ -286,6 +269,7 @@ struct Esqueleto {
     capuzes: [Entity; 2],
     /// olho fechado: um risco curvo
     riscos: [Entity; 2],
+    brilhos: [[Entity; 2]; 2],
     lingua: Entity,
     pernas: [[Entity; 3]; 6],
     pelo: Handle<Ser>,
@@ -389,9 +373,9 @@ fn prepara(mut cmd: Commands, racas: Res<Racas>, mut malhas: ResMut<Assets<Mesh>
             let n = 15;
             for i in 0..n {
                 let k = i as f32 / (n - 1) as f32 * 2.0 - 1.0;
-                let (az, el) = (k * 0.98, -0.62 * (k * PI * 0.5).cos() - 0.02);
+                let (az, el) = (k * 0.98, -0.42 * (k * PI * 0.5).cos() - 0.04);
                 let d = |el: f32| Vec3::new(az.sin() * el.cos(), el.sin(), az.cos() * el.cos());
-                let grosso = 0.062 * (1.12 - k.abs());
+                let grosso = 0.080 * (1.15 - k.abs());
                 m.v(d(el - grosso) * 1.085, d(el), 1.0);
                 m.v(d(el + grosso) * 1.085, d(el), 1.0);
                 if i > 0 {
@@ -402,12 +386,14 @@ fn prepara(mut cmd: Commands, racas: Res<Racas>, mut malhas: ResMut<Assets<Mesh>
             m.malha()
         }),
         nariz: malhas.add(nariz()),
-        // deitada em Z, com a base na origem
+        // deitada em Z, com a base na origem, curva para baixo
         lingua: malhas.add({
             let mut m = Molde::default().torno(&[(0.0, 0.0090), (0.09, 0.0135), (0.150, 0.0140), (0.168, 0.009), (0.175, 0.002)], 9, 1.0);
             for v in [&mut m.pos, &mut m.nor] {
                 v.iter_mut().for_each(|p| *p = [p[0], p[2] * 0.30, p[1]]);
             }
+            // língua é mole: sai reta e cai na ponta
+            m.pos.iter_mut().for_each(|p| p[1] -= 2.1 * p[2] * p[2]);
             // trocar dois eixos vira a malha do avesso
             m.idx.chunks_exact_mut(3).for_each(|t| t.swap(1, 2));
             m.malha()
@@ -416,7 +402,6 @@ fn prepara(mut cmd: Commands, racas: Res<Racas>, mut malhas: ResMut<Assets<Mesh>
         preto: liso(0.015, 0.015, 0.02, 0.06),
         couro: liso(0.20, 0.10, 0.10, 0.38),
         rosa: liso(0.80, 0.30, 0.33, 0.30),
-        claro: liso(0.62, 0.52, 0.38, 0.9),
         luz: mats.add(StandardMaterial { base_color: Color::WHITE, unlit: true, ..default() }),
     });
 }
@@ -447,14 +432,14 @@ fn monta(mut cmd: Commands, pecas: Res<Pecas>, racas: Res<Racas>, mut seres: Res
         let olhos = [0, 1].map(|i| poe(&mut cmd, &pecas.olho, &pecas.iris[cores[i]], no_olho(i), cabeca));
         let pupilas = [0, 1].map(|i| poe(&mut cmd, &pecas.pupila, &pecas.preto, Transform::default(), olhos[i]));
         let capuzes = [0, 1].map(|i| poe(&mut cmd, &pecas.capuz, &pelo, no_olho(i), cabeca));
-        let riscos = [0, 1].map(|i| poe(&mut cmd, &pecas.risco, &pecas.claro, no_olho(i), cabeca));
-        for i in 0..2 {
+        let riscos = [0, 1].map(|i| poe(&mut cmd, &pecas.risco, &pecas.preto, no_olho(i), cabeca));
+        let brilhos = [0, 1].map(|i| {
             // o reflexo não acompanha a pupila: fica sempre do mesmo lado, como luz de janela
-            for (d, tam) in [(Vec3::new(0.30, 0.40, 0.88), 1.0), (Vec3::new(-0.34, -0.30, 0.90), 0.45)] {
+            [(Vec3::new(0.30, 0.40, 0.88), 1.0), (Vec3::new(-0.34, -0.30, 0.90), 0.45)].map(|(d, tam)| {
                 let x = no_olho(i);
-                poe(&mut cmd, &pecas.brilho, &pecas.luz, Transform::from_translation(x.transform_point(d.normalize() * 0.985)).with_scale(x.scale * tam), cabeca);
-            }
-        }
+                poe(&mut cmd, &pecas.brilho, &pecas.luz, Transform::from_translation(x.transform_point(d.normalize() * 0.985)).with_scale(x.scale * tam), cabeca)
+            })
+        });
         let k = r.cabeca;
         // focinho comprido termina num nariz menor
         poe(&mut cmd, &pecas.nariz, &pecas.couro, Transform::from_translation(Vec3::new(0.0, -0.0120, ponta(r) + 0.0088) * k).with_rotation(Quat::from_rotation_x(-0.30)).with_scale(Vec3::new(0.0098, 0.0092, 0.0085) * k), cabeca);
@@ -474,6 +459,7 @@ fn monta(mut cmd: Commands, pecas: Res<Pecas>, racas: Res<Racas>, mut seres: Res
                 pupilas,
                 capuzes,
                 riscos,
+                brilhos,
                 lingua,
                 pernas,
                 pelo,
@@ -564,6 +550,8 @@ fn move_corpo(tempo: Res<Time>, mut q: Query<(&Bicho, &Materia, &Transform, &And
         let no_ar = b.acao == Acao::Voa;
         let lambe = b.olhar.is_some() && rapidez < 0.35 && matches!(b.acao, Acao::Come(_) | Acao::Lambe(_));
         let se_lambe = b.acao == Acao::SeLambe;
+        // no banho a pata sobe, fica um tempo na boca e desce
+        let banho = degrau(0.0, 0.35, (s * 0.8).sin().abs());
         let carinho = b.acao == Acao::Carinho;
         let bebado = b.bebado.min(1.8);
         let tam = b.tamanho * (0.75 + 0.25 * m.resta);
@@ -604,7 +592,7 @@ fn move_corpo(tempo: Res<Time>, mut q: Query<(&Bicho, &Materia, &Transform, &And
         let empina = e.empina.vai(mergulha - if sentado { 0.50 } else { 0.0 }, 120.0, 14.0, dt);
         let balanca = (s * 2.1).sin() * 0.26 * bebado + if carinho { 0.14 * (s * 3.0).sin() } else { 0.0 } - (virou * rapidez * 0.014).clamp(-0.28, 0.28);
         let inclina = e.inclina.vai(balanca, 60.0, 9.0, dt);
-        let curva = e.curva.vai(if deitado { 0.95 } else if se_lambe { 0.55 * (s * 0.8).sin().signum() } else { (virou * 0.10).clamp(-0.5, 0.5) }, 90.0, 13.0, dt);
+        let curva = e.curva.vai(if deitado { 0.95 } else if se_lambe { 0.30 * (s * 0.8).sin().signum() } else { (virou * 0.10).clamp(-0.5, 0.5) }, 90.0, 13.0, dt);
         let arrepio = e.arrepia.vai(1.0 + 0.24 * b.susto.max(m.arde as i32 as f32), 300.0, 15.0, dt);
         let volta = t.rotation.inverse();
 
@@ -640,7 +628,7 @@ fn move_corpo(tempo: Res<Time>, mut q: Query<(&Bicho, &Materia, &Transform, &And
         // no trote a cabeça compensa o balanço do corpo, como gato de verdade: os olhos ficam parados no ar
         let firme = -(onda[0] - onda[1]) / passo_z;
         let (vira, baixa, rola) = if se_lambe {
-            (1.05 * lado, 0.70 + 0.10 * (s * 9.0).sin(), 0.3 * lado)
+            (0.45 * lado, 0.42 + 0.16 * (s * 9.0).sin(), 0.35 * lado)
         } else if deitado {
             (0.35, 0.45, 0.25)
         } else if tombado {
@@ -691,9 +679,15 @@ fn move_corpo(tempo: Res<Time>, mut q: Query<(&Bicho, &Materia, &Transform, &And
             if let Ok(mut x) = mostra.get_mut(e.riscos[i]) {
                 x.set_if_neq(if fechado && e.pesa[i] > 0.8 { Visibility::Inherited } else { Visibility::Hidden });
             }
+            // pálpebra no meio do olho já apaga o reflexo
+            for (k, limite) in [0.42, 0.75].into_iter().enumerate() {
+                if let Ok(mut x) = mostra.get_mut(e.brilhos[i][k]) {
+                    x.set_if_neq(if e.pesa[i] < limite { Visibility::Inherited } else { Visibility::Hidden });
+                }
+            }
             // dormindo o arco é para baixo; no cafuné, para cima
             if let Ok(mut x) = pecas.get_mut(e.riscos[i]) {
-                x.rotation = g0 * Quat::from_rotation_z(if carinho { PI } else { 0.0 });
+                x.rotation = g0 * if carinho { Quat::from_rotation_x(0.32) * Quat::from_rotation_z(PI) } else { Quat::IDENTITY };
             }
         }
 
@@ -729,7 +723,7 @@ fn move_corpo(tempo: Res<Time>, mut q: Query<(&Bicho, &Materia, &Transform, &And
         {
             let vai = (s * if se_lambe { 9.0 } else { 13.0 }).sin();
             // uma lambida, um som: na hora em que a língua chega
-            let toca = (lambe || se_lambe) && vai > 0.8;
+            let toca = (lambe || se_lambe && banho > 0.8) && vai > 0.8;
             if toca && !e.lambia {
                 voz.write(Voz { qual: "lambida", onde: t.translation, volume: 0.22 });
             }
@@ -738,13 +732,14 @@ fn move_corpo(tempo: Res<Time>, mut q: Query<(&Bicho, &Materia, &Transform, &And
             let abre = if lambe || se_lambe { 0.55 } else { 0.9 * b.susto.min(1.0) + if e.altura.v > 0.6 && bebado > 0.6 { 0.6 } else { 0.0 } };
             e.boca += (abre - e.boca) * suave(18.0, dt);
             g[QUEIXO] = segue(&g[CABECA], CABECA, QUEIXO, Quat::from_rotation_x(e.boca * 0.75));
-            let fora = if lambe || se_lambe { 0.62 + 0.38 * vai } else if tombado { 0.55 } else if bebado > 0.8 { 0.35 } else { 0.0 };
+            let fora = if lambe { 0.62 + 0.38 * vai } else if se_lambe { (0.62 + 0.38 * vai) * banho } else if tombado { 0.55 } else if bebado > 0.8 { 0.35 } else { 0.0 };
             // aponta para o que está lambendo e estica até lá
-            let mut mira = if tombado { Vec3::new(0.7, -0.2, 0.6) } else if se_lambe { Vec3::new(0.0, -0.6, 0.8) } else { Vec3::new(0.0, -0.7, 0.7) };
-            let mut alcance = 1.0;
+            let mut mira = if tombado { Vec3::new(0.7, -0.2, 0.6) } else if se_lambe { Vec3::new(0.0, -0.1, 1.0) } else { Vec3::new(0.0, -0.4, 0.9) };
+            let mut alcance = if se_lambe { 0.42 } else if tombado { 0.7 } else { 0.8 };
             if let Some(o) = b.olhar.filter(|_| lambe) {
                 let l = g[CABECA].compute_affine().inverse().transform_point3(volta * (o - t.translation)) - boca(r);
-                (mira, alcance) = (l + Vec3::new(0.0, 0.035 * vai, 0.0), (l.length() / 0.175).clamp(0.45, 2.1));
+                // a curva come um pedaço da altura: mira um pouco acima
+                (mira, alcance) = (l + Vec3::new(0.0, 0.035 * vai + 0.30 * l.length(), 0.0), (l.length() / 0.175).clamp(0.40, 1.5));
             }
             if let Ok(mut x) = pecas.get_mut(e.lingua) {
                 let k = x.scale.z + (fora * alcance - x.scale.z) * suave(26.0, dt);
@@ -777,6 +772,14 @@ fn move_corpo(tempo: Res<Time>, mut q: Query<(&Bicho, &Materia, &Transform, &And
                 let q = s * 9.0 + i as f32 * 1.7;
                 let f = h + anca.rotation * Vec3::new(sai.x * 0.4, -0.13 + 0.03 * q.sin(), 0.05 * q.cos()) * grossa;
                 *p = Passada { no_ar: true, ..Passada::em(t.transform_point(f)) };
+                f
+            } else if se_lambe && sentado && i == if lado < 0.0 { 0 } else { 3 } {
+                // banho: a pata da frente sobe até a boca e vai de encontro à língua. Levanta devagar e volta ao chão pelo ajuste normal
+                let k = banho;
+                let boca = g[CABECA].transform_point(boca(r) + Vec3::new(0.0, -0.030, 0.050 + 0.014 * (s * 9.0).cos()));
+                let f = (volta * (p.chao - t.translation) + Vec3::Y * SOLA * grossa).lerp(boca, k);
+                p.no_ar = true;
+                dedo = 1.1 * k;
                 f
             } else {
                 let fase = (e.passo - pisa(i, trota, corre)).rem_euclid(1.0);

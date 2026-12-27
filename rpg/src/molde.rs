@@ -152,11 +152,12 @@ pub fn casca(r: f32) -> Mesh {
         for i in 0..=a {
             let g = i as f32 / a as f32 * TAU;
             let d = Vec3::new(g.cos() * f.cos(), f.sin(), g.sin() * f.cos());
-            m.v(d * r, d, 1.0);
+            // escura, e quase preta na beirada: clara, olho fechado parece olho branco
+            m.v(d * r, d, 0.12 + 0.34 * (f * 5.0).min(1.0));
             if i > 0 && j > 0 {
                 let q = m.pos.len() as u32 - 1;
                 let w = a + 1;
-                m.idx.extend([q, q - 1, q - w, q - 1, q - w - 1, q - w]);
+                m.idx.extend([q, q - w, q - 1, q - 1, q - w, q - w - 1]);
             }
         }
     }
@@ -183,6 +184,19 @@ pub fn comprido(de: Vec3, ate: Vec3, direita: Vec3) -> Transform {
 
 #[cfg(test)]
 mod testes {
+    /// Do avesso, a placa de vídeo joga fora o lado de fora, e o bicho dorme de olho aberto.
+    #[test]
+    fn a_palpebra_vira_para_fora() {
+        let m = casca(1.0);
+        let p = m.attribute(Mesh::ATTRIBUTE_POSITION).unwrap().as_float3().unwrap();
+        let idx: Vec<usize> = m.indices().unwrap().iter().collect();
+        for t in idx.chunks_exact(3) {
+            let [a, b, c] = [t[0], t[1], t[2]].map(|i| Vec3::from(p[i]));
+            let n = (b - a).cross(c - a);
+            assert!(n.length() < 1e-6 || n.dot(a + b + c) > 0.0, "{a} {b} {c}");
+        }
+    }
+
     #[test]
     fn a_pata_no_chao_nao_patina() {
         let r = Ritmo { vel: Vec3::Z, ciclo: 0.5, apoio: 0.6, chao: 0.0, folga: 0.1, ajeita: 0.2, dt: 0.01 };

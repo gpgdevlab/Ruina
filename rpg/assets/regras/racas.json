@@ -8,6 +8,10 @@
     {"id": "rateiro", "corpo": 0.92, "comprido": 1.12, "pescoco": 0.80, "cabeca": 0.94, "bochecha": 0.75, "focinho": 2.50, "olho": 0.80, "afasta": 1.10, "orelha": [0.95, 1.40, 1.0], "pelo": 0.60, "juba": 0.70, "perna": 0.80, "rabo": 1.45, "escova": 0.70, "peito": 1.8, "luva": 2.2, "tom": [0.8, 0.6, 0.55], "iris": ["carvao", "cobre"]}
   ],
   "brasenho": [
-    {"id": "lobo"}
+    {"id": "lobo", "mascara": 1.5, "barriga": 1.4},
+    {"id": "mastim", "porte": 1.07, "peito": 1.20, "cintura": 1.28, "perna": 0.90, "osso": 1.35, "pescoco": [0.85, 1.22], "cabeca": 1.10, "cranio": 1.16, "focinho": [0.60, 1.32], "mandibula": 1.45, "orelha": [0.80, 1.10, 0.6], "caida": 1.0, "chifre": 1.45, "pelo": 0.42, "gola": 0.55, "rabo": [0.80, 0.35], "crina": 0.80, "mascara": 0.35, "barriga": 1.0, "tom": [1.75, 1.05, 0.75]},
+    {"id": "galgo", "porte": 1.03, "peito": 0.90, "cintura": 0.60, "garupa": 0.015, "perna": 1.14, "osso": 0.74, "pescoco": [1.30, 0.66], "cabeca": 0.92, "cranio": 0.82, "focinho": [1.20, 0.84], "mandibula": 0.85, "orelha": [0.80, 0.80, 0.0], "caida": 0.30, "chifre": 0.85, "pelo": 0.30, "gola": 0.30, "rabo": [1.15, 0.25], "crina": 1.05, "tom": [2.6, 2.7, 3.0]},
+    {"id": "hiena", "porte": 1.02, "peito": 1.08, "cintura": 0.95, "garupa": -0.085, "perna": 1.05, "osso": 1.05, "pescoco": [1.10, 1.18], "cabeca": 1.03, "cranio": 1.06, "focinho": [0.78, 1.18], "mandibula": 1.30, "orelha": [0.85, 1.55, 1.0], "chifre": 0.55, "pelo": 0.60, "gola": 1.00, "rabo": [0.62, 1.0], "crina": 1.55, "mascara": 0.38, "luva": 0.35, "barriga": 1.3, "tom": [2.7, 2.1, 1.35]},
+    {"id": "raposo", "porte": 0.86, "peito": 0.86, "cintura": 0.80, "perna": 1.00, "osso": 0.76, "pescoco": [0.95, 0.90], "cabeca": 1.00, "cranio": 0.98, "focinho": [0.98, 0.80], "mandibula": 0.80, "orelha": [1.45, 1.25, 0.0], "chifre": 0.0, "pelo": 1.00, "gola": 1.10, "rabo": [1.12, 1.75], "crina": 0.75, "mascara": 2.6, "luva": 0.28, "barriga": 2.4, "tom": [3.4, 1.55, 0.75]}
   ]
 }
