@@ -5,7 +5,6 @@ use bevy::asset::RenderAssetUsages;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
-use crate::cena::acaso;
 
 /// Valor que persegue outro com inércia: é o que dá balanço a orelha, rabo e corpo.
 #[derive(Clone, Copy, Default)]
@@ -70,53 +69,78 @@ impl Molde {
         }
         self
     }
-    /// Um tufo de pelo: pirâmide torta de três lados. A luz bate nele como se fosse a bola inteira, senão vira ouriço.
-    pub fn tufo(&mut self, base: Vec3, normal: Vec3, cai: Vec3, comp: f32, larg: f32, claro: f32) {
-        let eixo = (normal + cai * 0.45).normalize_or(normal);
-        let ponta = (normal * 0.55 + cai).normalize_or(eixo);
-        let lado = eixo.any_orthonormal_vector();
-        let outro = eixo.cross(lado);
-        let (meio, fim) = (base + eixo * comp * 0.5, base + eixo * comp * 0.5 + ponta * comp * 0.55);
-        let mut v = [0u32; 6];
-        for k in 0..3 {
-            let g = k as f32 / 3.0 * TAU;
-            let d = lado * g.cos() + outro * g.sin();
-            v[k] = self.v(base + d * larg, normal + d * 0.22, claro * 0.38);
-            v[k + 3] = self.v(meio + d * larg * 0.62, normal + d * 0.22, claro * 0.72);
-        }
-        let p = self.v(fim, normal + ponta * 0.3, claro * 1.15);
-        for k in 0..3 {
-            let j = (k + 1) % 3;
-            self.idx.extend([v[k], v[j], v[k + 3], v[j], v[j + 3], v[k + 3], v[k + 3], v[j + 3], p]);
-        }
-    }
 }
 
-/// Bola de pelo. `raios`: meio-tamanhos. `cara`: onde o pelo fica curto para os olhos aparecerem.
-pub fn bola(raios: Vec3, tufos: usize, comp: (f32, f32), larg: f32, claro: f32, cara: bool, semente: f32) -> Mesh {
-    let mut m = Molde::default();
-    // o miolo tapa os vãos entre os tufos
-    let perfil: Vec<(f32, f32)> = (0..=10).map(|i| (-(i as f32 / 10.0 * PI).cos() * 0.94, (i as f32 / 10.0 * PI).sin() * 0.94 + 0.001)).collect();
-    m = m.torno(&perfil, 16, 0.4 * claro);
-    m.pos.iter_mut().for_each(|p| *p = (Vec3::from_array(*p) * raios).to_array());
-    let frente = Vec3::new(0.0, 0.16, 1.0).normalize();
-    for i in 0..tufos {
-        // espiral de Fibonacci: espalha pontos na esfera sem amontoar nos polos
-        let y = 1.0 - 2.0 * (i as f32 + 0.5) / tufos as f32;
-        let g = i as f32 * 2.399_963 + semente;
-        let r = (1.0 - y * y).sqrt();
-        let n = Vec3::new(g.cos() * r, y, g.sin() * r);
-        let s = |k: f32| acaso(i as f32 * 1.93 + semente * 7.1 + k);
-        let rosto = if cara { ((n.dot(frente) - 0.58) / 0.22).clamp(0.0, 1.0) } else { 0.0 };
-        // penteado para trás e para baixo; no rosto, abre em volta dos olhos
-        let vento = Vec3::new(s(0.1) - 0.5, -0.45 + 0.5 * (s(0.2) - 0.5), -0.9);
-        let abre = n - frente * n.dot(frente);
-        let cai = vento.lerp(abre.normalize_or(vento) * 1.2, rosto);
-        let cai = cai - n * cai.dot(n).max(0.0);
-        let c = (comp.0 + (comp.1 - comp.0) * s(0.3).powi(2)) * (1.0 - 0.72 * rosto);
-        m.tufo(n * raios * 0.92, (n / raios).normalize(), cai, c, larg * (0.8 + 0.5 * s(0.4)), (0.78 + 0.34 * s(0.5)) * claro);
+/// 0 até `a`, 1 depois de `b`, macio no meio.
+pub fn degrau(a: f32, b: f32, x: f32) -> f32 {
+    let k = ((x - a) / (b - a)).clamp(0.0, 1.0);
+    k * k * (3.0 - 2.0 * k)
+}
+
+/// Uma pata que planta num ponto do MUNDO e só solta quando chega a vez dela: por isso não patina.
+#[derive(Clone, Copy, Default, Debug)]
+pub struct Passada {
+    pub chao: Vec3,
+    pub de: Vec3,
+    pub no_ar: bool,
+    /// passinho de quem está parado e quer se ajeitar, 0..1
+    pub solto: f32,
+}
+
+/// O que as patas de um bicho têm em comum neste quadro.
+#[derive(Clone, Copy, Debug)]
+pub struct Ritmo {
+    pub vel: Vec3,
+    /// metros andados numa volta completa das patas
+    pub ciclo: f32,
+    /// parte da volta em que a pata fica no chão
+    pub apoio: f32,
+    /// altura do chão
+    pub chao: f32,
+    /// parado, a que distância do lugar certo ela resolve se mexer
+    pub folga: f32,
+    /// quanto dura esse passinho
+    pub ajeita: f32,
+    pub dt: f32,
+}
+
+impl Passada {
+    pub fn em(p: Vec3) -> Self {
+        Self { chao: p, de: p, ..default() }
     }
-    m.malha()
+
+    /// `casa`: onde a pata ficaria se ele parasse agora. `fase` menor que o apoio é no chão. `livre`: nenhuma outra está se ajeitando.
+    /// Devolve onde ela está (na altura do chão) e quanto do voo já passou: 0 é plantada; negativo é o passinho de ajeitar.
+    pub fn anda(&mut self, casa: Vec3, fase: f32, parado: bool, livre: bool, r: &Ritmo) -> (Vec3, f32) {
+        // pisa à frente da casa: o meio do apoio cai debaixo do corpo
+        let adiante = casa + r.vel * (r.apoio * r.ciclo * 0.5 / r.vel.length().max(0.2));
+        if parado && self.solto <= 0.0 && (self.no_ar || livre && self.chao.with_y(casa.y).distance(casa) > r.folga) {
+            (self.solto, self.de, self.no_ar) = (1e-3, self.chao, false);
+        }
+        if self.solto > 0.0 {
+            self.solto = (self.solto + r.dt / r.ajeita).min(1.0);
+            let k = self.solto;
+            let onde = self.de.lerp(casa, degrau(0.0, 1.0, k)).with_y(r.chao);
+            if k >= 1.0 {
+                (self.solto, self.chao) = (0.0, onde);
+            }
+            return (onde, -k);
+        }
+        if parado || fase < r.apoio {
+            if self.no_ar {
+                (self.no_ar, self.chao) = (false, adiante);
+            }
+            // ficou para trás demais (empurrão, curva fechada): escorrega o que faltar
+            self.chao = (casa + (self.chao - casa).clamp_length_max(r.folga * 1.6 + r.ciclo * r.apoio * 0.62)).with_y(r.chao);
+            return (self.chao, 0.0);
+        }
+        if !self.no_ar {
+            (self.no_ar, self.de) = (true, self.chao);
+        }
+        let k = (fase - r.apoio) / (1.0 - r.apoio);
+        self.chao = self.de.lerp(adiante, degrau(-0.05, 1.0, k)).with_y(r.chao);
+        (self.chao, k.max(1e-3))
+    }
 }
 
 /// Meia esfera virada para cima: a pálpebra que desce.
@@ -159,6 +183,20 @@ pub fn comprido(de: Vec3, ate: Vec3, direita: Vec3) -> Transform {
 
 #[cfg(test)]
 mod testes {
+    #[test]
+    fn a_pata_no_chao_nao_patina() {
+        let r = Ritmo { vel: Vec3::Z, ciclo: 0.5, apoio: 0.6, chao: 0.0, folga: 0.1, ajeita: 0.2, dt: 0.01 };
+        let (mut p, mut x, mut fase, mut antes) = (Passada::em(Vec3::ZERO), 0.0f32, 0.0f32, (Vec3::ZERO, 1.0));
+        for i in 0..400 {
+            x += r.dt;
+            fase = (fase + r.dt / r.ciclo).fract();
+            let (onde, voo) = p.anda(Vec3::Z * x, fase, false, true, &r);
+            assert!(i < 60 || voo != 0.0 || antes.1 != 0.0 || onde.distance(antes.0) < 1e-4, "escorregou no quadro {i}");
+            assert!((onde.z - x).abs() < 0.35);
+            antes = (onde, voo);
+        }
+    }
+
     use super::*;
 
     #[test]

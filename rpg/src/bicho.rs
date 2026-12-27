@@ -18,6 +18,7 @@ use crate::inimigo::Inimigo;
 use crate::materia::{tira, Chao, Materia, Mistura, Regras, Vivo, N};
 use crate::mundo::{Fornos, Presenca};
 use crate::particulas::Puf;
+use crate::raca::Racas;
 use crate::som::Voz;
 use crate::vida::{Causa, Vida};
 
@@ -130,6 +131,8 @@ pub struct Bicho {
     desvio: f32,
     voo: Vec3,
     pub semente: f32,
+    /// fenótipo, em `raca.rs`
+    pub raca: usize,
 }
 
 /// Quem se apegou ao herói, e quem está ao alcance da mão.
@@ -185,6 +188,7 @@ impl Bicho {
             desvio: 0.0,
             voo: Vec3::ZERO,
             semente: semente * 17.0,
+            raca: 0,
         }
     }
     fn sorte(&mut self) -> f32 {
@@ -284,19 +288,20 @@ pub fn plugin(app: &mut App) {
         .add_systems(Update, (digere, brota, conta).chain().in_set(Fase::Mostrar));
 }
 
-fn povoa(mut cmd: Commands, cat: Res<Bichos>, regras: Res<Regras>, semente: Res<Semente>) {
+fn povoa(mut cmd: Commands, cat: Res<Bichos>, regras: Res<Regras>, racas: Res<Racas>, semente: Res<Semente>) {
     for (i, (id, x, z)) in cat.no_templo.iter().enumerate() {
         let e = cat.especies.iter().position(|e| e.id == *id).unwrap_or_else(|| panic!("não existe o bicho {id}"));
         let s = semente.0 + i as f32 * 1.31;
-        nasce(&mut cmd, &cat, &regras, e, Vec3::new(*x, 0.0, *z), s, 1.0);
+        nasce(&mut cmd, &cat, &regras, e, Vec3::new(*x, 0.0, *z), s, 1.0, racas.da_vez(racas.felugem.len(), i, semente.0));
     }
 }
 
-fn nasce(cmd: &mut Commands, cat: &Bichos, regras: &Regras, especie: usize, onde: Vec3, semente: f32, tamanho: f32) {
+#[allow(clippy::too_many_arguments)]
+fn nasce(cmd: &mut Commands, cat: &Bichos, regras: &Regras, especie: usize, onde: Vec3, semente: f32, tamanho: f32, raca: usize) {
     let e = &cat.especies[especie];
     let giro = acaso(semente) * std::f32::consts::TAU;
     let mut b = Bicho::novo(especie, semente, Vec3::new(giro.sin(), 0.0, giro.cos()));
-    b.tamanho = tamanho;
+    (b.tamanho, b.raca) = (tamanho, raca);
     let mut a = Andador::novo(e.raio, e.altura, Camada::Bicho);
     a.forca = 0.25;
     cmd.spawn((
@@ -692,7 +697,8 @@ fn lambe(mut linguas: ResMut<Linguas>, mut chao: ResMut<Chao>, mut corpos: Query
 
 /// Pelo cresce de volta, barriga cheia vira filhote, e quem não aguenta mais vira fuligem.
 #[allow(clippy::too_many_arguments)]
-fn digere(mut cmd: Commands, tempo: Res<Time>, cat: Res<Bichos>, regras: Res<Regras>, mut chao: ResMut<Chao>, mut afago: ResMut<Afago>, mut q: Query<(Entity, &mut Bicho, &Transform, &mut Materia, &mut Vida)>, mut fato: MessageWriter<Fato>, mut puf: MessageWriter<Puf>, mut voz: MessageWriter<Voz>) {
+#[allow(clippy::too_many_arguments)]
+fn digere(mut cmd: Commands, tempo: Res<Time>, cat: Res<Bichos>, regras: Res<Regras>, racas: Res<Racas>, mut chao: ResMut<Chao>, mut afago: ResMut<Afago>, mut q: Query<(Entity, &mut Bicho, &Transform, &mut Materia, &mut Vida)>, mut fato: MessageWriter<Fato>, mut puf: MessageWriter<Puf>, mut voz: MessageWriter<Voz>) {
     let dt = tempo.delta_secs();
     let mut quantos = q.iter().count();
     for (eu, mut b, t, mut m, mut v) in &mut q {
@@ -710,7 +716,7 @@ fn digere(mut cmd: Commands, tempo: Res<Time>, cat: Res<Bichos>, regras: Res<Reg
             b.fartura = 0.0;
             b.barriga *= 0.45;
             let s = b.semente + b.sorte() * 31.0;
-            nasce(&mut cmd, &cat, &regras, b.especie, t.translation - b.frente * 0.35, s, 0.45);
+            nasce(&mut cmd, &cat, &regras, b.especie, t.translation - b.frente * 0.35, s, 0.45, racas.filhote(racas.felugem.len(), &[b.raca], acaso(s)));
             fato.write(Fato(format!("nasceu:{}", e.id)));
             puf.write(Puf { onde: t.translation - b.frente * 0.3 + Vec3::Y * 0.15, tam: 0.35, quantos: 8 });
             voz.write(Voz { qual: "trina", onde: t.translation, volume: 0.8 });
@@ -734,7 +740,8 @@ fn digere(mut cmd: Commands, tempo: Res<Time>, cat: Res<Bichos>, regras: Res<Reg
 
 /// Fuligem que se junta num canto sossegado um dia se mexe. Ninguém sabe por quê, e por isso o bando nunca acaba de vez.
 #[allow(clippy::too_many_arguments)]
-fn brota(mut cmd: Commands, tempo: Res<Time>, cat: Res<Bichos>, regras: Res<Regras>, semente: Res<Semente>, mut chao: ResMut<Chao>, heroi: Single<&Transform, With<Heroi>>, q: Query<(&Bicho, &Transform)>, mut espera: Local<f32>, mut fato: MessageWriter<Fato>, mut puf: MessageWriter<Puf>) {
+#[allow(clippy::too_many_arguments)]
+fn brota(mut cmd: Commands, tempo: Res<Time>, cat: Res<Bichos>, regras: Res<Regras>, racas: Res<Racas>, semente: Res<Semente>, mut chao: ResMut<Chao>, heroi: Single<&Transform, With<Heroi>>, q: Query<(&Bicho, &Transform)>, mut espera: Local<f32>, mut fato: MessageWriter<Fato>, mut puf: MessageWriter<Puf>) {
     *espera += tempo.delta_secs();
     if *espera < 6.0 {
         return;
@@ -757,7 +764,9 @@ fn brota(mut cmd: Commands, tempo: Res<Time>, cat: Res<Bichos>, regras: Res<Regr
             chao.cel[j].cobre[s] -= usa;
             falta -= usa;
         }
-        nasce(&mut cmd, &cat, &regras, i, onde, semente.0 + tempo.elapsed_secs() * 0.77, 0.45);
+        let bando: Vec<usize> = q.iter().filter(|x| x.0.especie == i).map(|x| x.0.raca).collect();
+        let sorte = semente.0 + tempo.elapsed_secs() * 0.77;
+        nasce(&mut cmd, &cat, &regras, i, onde, sorte, 0.45, racas.filhote(racas.felugem.len(), &bando, acaso(sorte)));
         puf.write(Puf { onde: onde + Vec3::Y * 0.1, tam: 0.4, quantos: 12 });
         fato.write(Fato(format!("brotou:{}", e.id)));
     }

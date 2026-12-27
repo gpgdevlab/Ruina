@@ -117,6 +117,8 @@ impl Couro {
         // cada osso puxa conforme a distância da pele até a carne dele
         let mut por: Vec<(usize, f32)> = vec![];
         let (mut cor, mut brasa, mut pelo, mut fluxo, mut soma) = (Vec3::ZERO, 0.0, 0.0, Vec3::ZERO, 0.0);
+        // a cor de um pedaço vaza para o vizinho; em malha fina vaza menos, senão a pálpebra pinta o rosto todo
+        let mancha = (self.grao * 1.5).min(0.012);
         for v in self.volumes.iter() {
             let d = v.dist(p).abs();
             if !v.cava {
@@ -126,7 +128,7 @@ impl Couro {
                     None => por.push((v.osso, w)),
                 }
             }
-            let w = (-d / 0.012).exp();
+            let w = (-d / mancha).exp();
             cor += v.tom.cor * w;
             brasa += v.tom.brasa * w;
             pelo += v.tom.pelo * w;
@@ -277,7 +279,9 @@ impl Couro {
                 let fogo = t[0].tom.brasa * w + t[1].tom.brasa * u + t[2].tom.brasa * v;
                 // deita na direção do corpo, com um pouco de peso e um pouco de desalinho
                 let torto = Vec3::new(s(0.5) - 0.5, s(0.6) - 0.5, s(0.7) - 0.5) * 0.45;
-                let cai = t[0].fluxo + Vec3::NEG_Y * 0.35 + torto;
+                // na ponta de um volume (o peito, visto de frente) a direção do corpo sai da pele: ali o pelo só cai
+                let de_ponta = n.dot(t[0].fluxo).powi(2);
+                let cai = t[0].fluxo * (1.0 - de_ponta) + Vec3::NEG_Y * (0.35 + 0.9 * de_ponta) + torto;
                 let cai = (cai - n * cai.dot(n)).normalize_or(Vec3::NEG_Y);
                 let larg = comp * largo * (0.8 + 0.5 * s(0.8));
                 // tufo chato e curvo: duas fileiras de base larga e uma ponta. A luz bate nele como se fosse o corpo
@@ -296,9 +300,9 @@ impl Couro {
                     poe(fim, n + cai * 0.25, c * 1.22, 0.0, t[0]),
                 ];
                 for (a, b, c, d) in [(0, 1, 3, 4), (1, 2, 4, 5)] {
-                    idx.extend([q[a], q[b], q[c], q[b], q[d], q[c]]);
+                    idx.extend([q[a], q[c], q[b], q[b], q[c], q[d]]);
                 }
-                idx.extend([q[3], q[4], q[6], q[4], q[5], q[6]]);
+                idx.extend([q[3], q[6], q[4], q[4], q[6], q[5]]);
             }
         }
         idx.extend(espinhos);
@@ -377,6 +381,21 @@ mod testes {
         assert!(volume > 0.01, "{volume}");
         let certas = i.chunks_exact(3).filter(|t| { let [a, b, c] = [t[0], t[1], t[2]].map(|k| &p[k as usize]); (b.p - a.p).cross(c.p - a.p).dot(a.n) >= 0.0 }).count();
         assert!(certas * 100 > i.len() / 3 * 97);
+    }
+
+    /// Pelo do avesso só aparece na silhueta: visto de frente, o bicho fica careca.
+    #[test]
+    fn o_pelo_vira_para_fora() {
+        let mut c = bicho();
+        c.volumes.iter_mut().for_each(|v| v.tom.pelo = 0.03);
+        let careca = c.superficie().1.len();
+        let m = c.malha(4000.0, 0.2, 0.5);
+        let p = m.attribute(Mesh::ATTRIBUTE_POSITION).unwrap().as_float3().unwrap();
+        let n = m.attribute(Mesh::ATTRIBUTE_NORMAL).unwrap().as_float3().unwrap();
+        let i: Vec<usize> = m.indices().unwrap().iter().skip(careca).collect();
+        assert!(i.len() > 3000);
+        let certas = i.chunks_exact(3).filter(|t| { let [a, b, c] = [t[0], t[1], t[2]].map(|k| Vec3::from(p[k])); (b - a).cross(c - a).dot(Vec3::from(n[t[1]])) > 0.0 }).count();
+        assert!(certas * 100 > i.len() / 3 * 95, "{certas} de {}", i.len() / 3);
     }
 
     #[test]

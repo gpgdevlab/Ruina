@@ -40,6 +40,7 @@ mod pano;
 mod postura;
 mod particulas;
 mod qualidade;
+mod raca;
 mod rastro;
 mod ser;
 mod som;
@@ -73,6 +74,7 @@ fn main() {
     } else {
         app.add_plugins(base);
     }
+    app.insert_resource(raca::Racas::carrega());
     // antes do resto: o teste escolhe a semente da partida
     if let Some(t) = teste {
         app.add_plugins(t);

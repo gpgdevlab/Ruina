@@ -38,6 +38,11 @@ pub struct Teste {
     estudio: bool,
     /// `--quem brasenho --olho lado,altura,frente,alvo[,alvo_frente]`: câmera presa a um ser, em metros a partir dos pés dele
     quem: String,
+    /// `--raca 3`: todo ser com fenótipo nasce desta linha de `racas.json`
+    raca: Option<usize>,
+    /// `--esteira 2.0`: o `--quem` anda reto nessa velocidade, sozinho no estúdio. `--frio`: apagado
+    esteira: Option<f32>,
+    frio: bool,
     olho: Option<[f32; 5]>,
 }
 
@@ -69,12 +74,13 @@ impl Teste {
             v.resize(5, 0.0);
             v.try_into().ok()
         });
-        Some(Self { estudio: a.iter().any(|x| x == "--estudio"), quem: pega("--quem").unwrap_or("heroi".into()), olho, arma: pega("--arma"), semente: pega("--semente").and_then(|x| x.parse().ok()).unwrap_or(1.0), sem_tela: a.iter().any(|x| x == "--sem-tela"), leve: a.iter().any(|x| x == "--leve"), roteiro, fotos, lado, saida: pega("--saida").unwrap_or("capturas/foto".into()), passo: pega("--passo").and_then(|x| x.parse().ok()).unwrap_or(1.0 / 30.0) })
+        Some(Self { estudio: a.iter().any(|x| x == "--estudio"), quem: pega("--quem").unwrap_or("heroi".into()), raca: pega("--raca").and_then(|x| x.parse().ok()), esteira: pega("--esteira").and_then(|x| x.parse().ok()), frio: a.iter().any(|x| x == "--frio"), olho, arma: pega("--arma"), semente: pega("--semente").and_then(|x| x.parse().ok()).unwrap_or(1.0), sem_tela: a.iter().any(|x| x == "--sem-tela"), leve: a.iter().any(|x| x == "--leve"), roteiro, fotos, lado, saida: pega("--saida").unwrap_or("capturas/foto".into()), passo: pega("--passo").and_then(|x| x.parse().ok()).unwrap_or(1.0 / 30.0) })
     }
 }
 
 impl Plugin for Teste {
     fn build(&self, app: &mut App) {
+        app.world_mut().resource_mut::<crate::raca::Racas>().so = self.raca;
         app.insert_resource(self.clone())
             .insert_resource(crate::bicho::Semente(self.semente))
             .init_resource::<Relogio>()
@@ -86,6 +92,7 @@ impl Plugin for Teste {
             .add_systems(Update, dirige_base.in_set(Fase::Ler).after(dirige).before(Menus))
             .add_systems(Update, (anota, anota_mundo, anota_bando).after(Fase::Mostrar))
             .add_systems(Update, enquadra.after(Fase::Mostrar))
+            .add_systems(Update, esteira.after(crate::fisica::Movimento).before(Fase::Mostrar))
             .add_systems(Update, poupa.after(Fase::Mostrar))
             .add_systems(Last, fotografa);
     }
@@ -128,6 +135,30 @@ fn estudio(mut cmd: Commands, t: Res<Teste>, mut malhas: ResMut<Assets<Mesh>>, m
 fn limpa_estudio(t: Res<Teste>, mut q: Query<&mut Visibility, Or<(With<Cenario>, With<Node>)>>) {
     if t.estudio {
         q.iter_mut().filter(|v| **v != Visibility::Hidden).for_each(|mut v| *v = Visibility::Hidden);
+    }
+}
+
+/// Um ser só, andando reto: é onde se vê se o passo dele presta.
+#[allow(clippy::type_complexity)]
+fn esteira(teste: Res<Teste>, r: Res<Relogio>, mut q: Query<(Entity, &mut Transform, &mut Materia, Option<&mut Bicho>, Option<&mut crate::matilha::Brasenho>), Or<(With<Bicho>, With<crate::matilha::Brasenho>, With<Heroi>)>>) {
+    let Some(v) = teste.esteira else { return };
+    let quem = q.iter().filter(|x| x.3.is_some() == (teste.quem == "felugem") && x.4.is_some() == (teste.quem == "brasenho")).map(|x| x.0).min();
+    for (e, mut t, mut m, bicho, lobo) in &mut q {
+        if Some(e) != quem {
+            t.translation = Vec3::new(60.0 + (e.index_u32() % 50) as f32 * 2.0, 0.0, 60.0);
+            continue;
+        }
+        t.translation = Vec3::new(0.0, 0.0, 14.0 - v * r.t.max(0.0));
+        t.rotation = Quat::from_rotation_y(std::f32::consts::PI);
+        if let Some(mut b) = bicho {
+            (b.frente, b.acao, b.olhar, b.susto, b.bebado) = (Vec3::NEG_Z, crate::bicho::Acao::Passeia(Vec3::ZERO), None, 0.0, 0.0);
+        }
+        if let Some(mut b) = lobo {
+            (b.frente, b.acao) = (Vec3::NEG_Z, crate::matilha::Acao::Ronda { para: Vec3::ZERO, espera: 9.0 });
+        }
+        if teste.frio {
+            m.temp = 20.0;
+        }
     }
 }
 

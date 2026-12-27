@@ -1,0 +1,13 @@
+{
+  "felugem": [
+    {"id": "comum"},
+    {"id": "fiapo", "corpo": 0.80, "comprido": 1.14, "pescoco": 1.45, "cabeca": 0.90, "bochecha": 0.70, "focinho": 1.35, "olho": 1.00, "orelha": [1.75, 1.35, 0.0], "pelo": 0.42, "juba": 0.60, "perna": 1.22, "rabo": 1.25, "escova": 0.80, "luva": 0.22, "mascara": 0.25, "tom": [3.0, 2.6, 2.2], "iris": ["azul", "azul", "verde"]},
+    {"id": "novelo", "corpo": 1.12, "comprido": 0.88, "pescoco": 0.70, "cabeca": 1.12, "bochecha": 1.35, "focinho": 0.35, "olho": 1.10, "orelha": [0.62, 0.90, 0.6], "pelo": 1.65, "juba": 1.30, "perna": 0.86, "rabo": 0.85, "escova": 1.35, "peito": 2.2, "tom": [1.45, 1.65, 2.15], "iris": ["cobre", "ambar"]},
+    {"id": "juba", "corpo": 1.18, "comprido": 1.05, "pescoco": 0.95, "cabeca": 1.08, "bochecha": 1.20, "focinho": 1.45, "olho": 0.86, "orelha": [0.72, 1.00, 1.0], "pelo": 0.75, "juba": 2.30, "perna": 1.02, "rabo": 1.10, "escova": 1.60, "peito": 0.45, "tom": [2.3, 1.2, 0.62], "iris": ["ambar", "cobre"]},
+    {"id": "pavio", "corpo": 0.98, "comprido": 0.95, "pescoco": 1.05, "cabeca": 1.00, "bochecha": 1.55, "focinho": 0.95, "olho": 0.95, "orelha": [1.30, 0.95, 0.0], "pincel": 1.0, "pelo": 0.90, "juba": 1.15, "perna": 1.12, "rabo": 0.42, "escova": 1.25, "peito": 2.8, "focinho_cor": 2.6, "luva": 2.6, "tom": [2.1, 1.55, 1.0], "iris": ["verde", "ambar"]},
+    {"id": "rateiro", "corpo": 0.92, "comprido": 1.12, "pescoco": 0.80, "cabeca": 0.94, "bochecha": 0.75, "focinho": 2.50, "olho": 0.80, "afasta": 1.10, "orelha": [0.95, 1.40, 1.0], "pelo": 0.60, "juba": 0.70, "perna": 0.80, "rabo": 1.45, "escova": 0.70, "peito": 1.8, "luva": 2.2, "tom": [0.8, 0.6, 0.55], "iris": ["carvao", "cobre"]}
+  ],
+  "brasenho": [
+    {"id": "lobo"}
+  ]
+}
