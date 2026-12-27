@@ -12,7 +12,6 @@ use crate::vida::{Causa, Vida};
 /// O golpe que acabou de chegar. A espécie lê e limpa.
 #[derive(Clone, Copy, Debug)]
 pub struct Levou {
-    pub dir: Vec3,
     pub forte: bool,
     /// foi este que quebrou a postura
     pub quebrou: bool,
@@ -64,7 +63,7 @@ impl Inimigo {
     pub fn apanha(&mut self, vida: &mut Vida, c: &Conta, g: &Golpe, dir: Vec3) -> bool {
         vida.tira(c.dano, Causa::Golpe);
         let quebrou = self.postura.bate(c.postura);
-        self.levou = Some(Levou { dir, forte: g.forte || c.contra, quebrou, empurra: g.empurra });
+        self.levou = Some(Levou { forte: g.forte || c.contra, quebrou, empurra: g.empurra });
         self.empurra = dir * g.empurra;
         quebrou
     }

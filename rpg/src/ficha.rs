@@ -145,6 +145,8 @@ fn escolhe(
                 fala.diz(p.diz.clone());
                 avisa.write(Aviso("Prometido".into()));
                 fato.write(Fato("prometeu".into()));
+                // o roteiro pode reagir a uma promessa em especial
+                fato.write(Fato(format!("prometeu:{}", p.id)));
                 toca("promessa", 1.0);
                 a.folha = Folha::Fechada;
             } else if c.volta || c.ficha {
@@ -183,20 +185,21 @@ fn desenha(mut cmd: Commands, a: Res<Aberta>, livro: Res<Livro>, build: Res<Buil
             cmd.spawn(raiz).with_children(|c| {
                 c.spawn(Node { column_gap: px(26), align_items: AlignItems::FlexStart, ..default() }).with_children(|c| {
                     // o que ele pratica: sobe sozinho, não se escolhe
-                    c.spawn(coluna(200)).with_children(|c| {
+                    c.spawn(coluna(225)).with_children(|c| {
                         c.spawn(texto("Prática".into(), 26.0, OURO));
+                        c.spawn(texto("sobe sozinha".into(), 17.0, fraca));
                         for (x, xp) in livro.praticas.iter().zip(&build.xp) {
                             let n = livro.nivel(*xp);
-                            c.spawn(Node { justify_content: JustifyContent::SpaceBetween, margin: UiRect::top(px(4)), ..default() }).with_children(|c| {
+                            c.spawn(Node { justify_content: JustifyContent::SpaceBetween, ..default() }).with_children(|c| {
                                 c.spawn(texto(x.nome.clone(), 21.0, TINTA));
                                 c.spawn(texto(n.to_string(), 21.0, if n > 0 { OURO } else { fraca }));
                             });
+                            c.spawn(texto(x.faz.clone(), 15.0, fraca));
                             c.spawn((Node { height: px(4), ..default() }, BackgroundColor(TINTA.with_alpha(0.15)))).with_child((Node { width: percent(100.0 * livro.parte(*xp)), height: percent(100), ..default() }, BackgroundColor(OURO)));
                         }
-                        c.spawn((texto("Sobe sozinha com o que ele mais faz.".into(), 17.0, fraca), Node { margin: UiRect::top(px(8)), ..default() }));
                     });
                     for (x, itens) in colunas.iter().enumerate() {
-                        c.spawn(coluna(if x < 3 { 185 } else { 235 })).with_children(|c| {
+                        c.spawn(coluna(if x < 3 { 185 } else { 225 })).with_children(|c| {
                             c.spawn(texto(livro.ramos.get(x).cloned().unwrap_or("Amuletos".into()), 26.0, OURO));
                             if x == 3 && build.achados.is_empty() {
                                 c.spawn(texto("nenhum ainda".into(), 19.0, fraca));

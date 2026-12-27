@@ -189,12 +189,12 @@ fn pensa(
             ini.caiu = true;
             a.fantasma = true;
             corpo.repouso = 40.0;
-            voz.write(Voz { qual: "ganido", onde: aqui, volume: 1.0 });
+            voz.write(Voz { qual: "ganido", onde: aqui, volume: 0.5 });
         }
         if let Some(l) = ini.levou.take().filter(|_| ini.vivo()) {
             if l.quebrou {
                 muda(Acao::Aberto);
-                voz.write(Voz { qual: "ganido", onde: aqui, volume: 0.9 });
+                voz.write(Voz { qual: "ganido", onde: aqui, volume: 0.5 });
             } else if !ini.aberto() {
                 if l.forte {
                     muda(Acao::Voa { t: 0.0 });
@@ -212,7 +212,7 @@ fn pensa(
             b.aceso = false;
             corpo.repouso = 40.0;
             fato.write(Fato("apagou:brasenho".into()));
-            voz.write(Voz { qual: "ganido", onde: aqui, volume: 0.8 });
+            voz.write(Voz { qual: "ganido", onde: aqui, volume: 0.5 });
         } else if !b.aceso && corpo.temp > 420.0 {
             b.aceso = true;
             corpo.repouso = BRASA;
@@ -278,7 +278,7 @@ fn pensa(
                     if b.fome < 0.0 && dist < 4.6 && dist > 1.2 && fichas.0 < armas.modo().fichas {
                         fichas.0 += 1;
                         b.acao = Acao::Arma { t: 0.0 };
-                        voz.write(Voz { qual: "rosna", onde: aqui, volume: 1.0 });
+                        voz.write(Voz { qual: "rosna", onde: aqui, volume: 0.5 });
                     }
                 }
             }
@@ -292,7 +292,7 @@ fn pensa(
                     // mira um pouco além dele: quem desvia de lado o vê passar
                     b.acao = Acao::Bote { t: 0.0, dir, passo: salto, valeu: false };
                     a.salta(2.7);
-                    voz.write(Voz { qual: "morde", onde: aqui, volume: 0.9 });
+                    voz.write(Voz { qual: "morde", onde: aqui, volume: 0.45 });
                 }
             }
             Acao::Bote { t: tb, dir: rumo, passo, mut valeu } => {

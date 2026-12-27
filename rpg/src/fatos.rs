@@ -154,6 +154,7 @@ pub fn conhecidos() -> Vec<String> {
         existe.extend([format!("incendiou:{i}"), format!("abriu:{i}"), format!("caiu:{i}"), format!("caiu:{i}_pelo_calor"), format!("caiu:{i}_pela_lamina")]);
     }
     existe.extend(crate::luta::Armas::carrega().armas.iter().map(|a| format!("bateu:{}", a.id)));
+    existe.extend(crate::build::Livro::carrega().promessas.iter().map(|p| format!("prometeu:{}", p.id)));
     for t in Catalogo::carrega().tipos {
         existe.extend(["pegou", "jogou", "quebrou", "queimou"].map(|v| format!("{v}:{}", t.id)));
     }
