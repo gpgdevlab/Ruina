@@ -23,6 +23,8 @@ pub struct CameraJogo {
     foco: Vec3,
     /// coice das pancadas: (deslocamento, velocidade) de uma mola
     empurrao: (Vec3, Vec3),
+    /// metros para a direita do herói: abre com a mira travada, senão ele tampa o alvo
+    ombro: f32,
     /// quanto da distância ela usa agora: encolhe quando um corpo grande entra na frente
     folga: f32,
     /// mouse acumulado para trocar de alvo com um puxão
@@ -43,7 +45,7 @@ pub fn plugin(app: &mut App) {
 fn cria(mut cmd: Commands, imagens: ResMut<Assets<Image>>) {
     cmd.spawn((
         Camera3d::default(),
-        CameraJogo { giro: 0.0, altura: 0.12, dist: 3.7, alvo: None, tremor: 0.0, foco: Vec3::new(0.0, 1.4, 11.0), empurrao: (Vec3::ZERO, Vec3::ZERO), folga: 1.0, puxao: 0.0 },
+        CameraJogo { giro: 0.0, altura: 0.12, dist: 3.7, alvo: None, tremor: 0.0, foco: Vec3::new(0.0, 1.4, 11.0), empurrao: (Vec3::ZERO, Vec3::ZERO), ombro: 0.42, folga: 1.0, puxao: 0.0 },
         Projection::Perspective(PerspectiveProjection { fov: 0.86, near: 0.1, far: 120.0, ..default() }),
         Transform::from_xyz(0.0, 2.0, 16.0),
         Hdr,
@@ -127,12 +129,16 @@ fn segue(ritmo: Res<Ritmo>, comando: Res<Comando>, tempo: Res<Time>, real: Res<T
     let (mut c, mut t) = cam.into_inner();
     // escolhendo habilidade o jogo quase para, mas a câmera ainda precisa virar para o alvo novo
     let dt = if ritmo.tatico { real.delta_secs().min(0.05) } else { tempo.delta_secs() };
-    if let Some((a, _)) = c.alvo.and_then(|e| inimigos.get(e).ok()) {
+    let mut ombro = 0.42;
+    if let Some((a, i)) = c.alvo.and_then(|e| inimigos.get(e).ok()) {
         let d = a.translation - heroi.translation;
         let quer = (-d.x).atan2(-d.z);
         let dif = (quer - c.giro + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU) - std::f32::consts::PI;
         c.giro += dif * suave(6.0, dt);
-        c.altura += (0.20 - c.altura) * suave(4.0, dt);
+        // bicho baixo some atrás das pernas dele: a câmera sobe e abre mais
+        let baixo = (1.6 - i.alto).clamp(0.0, 0.7) / 0.7;
+        c.altura += (0.20 + 0.24 * baixo - c.altura) * suave(4.0, dt);
+        ombro = 0.60 + 0.25 * baixo;
     } else {
         c.giro -= comando.olhar.x;
         c.altura = (c.altura + comando.olhar.y).clamp(-0.35, 1.05);
@@ -141,7 +147,8 @@ fn segue(ritmo: Res<Ritmo>, comando: Res<Comando>, tempo: Res<Time>, real: Res<T
     c.foco = c.foco.lerp(quer, suave(14.0, dt));
     let giro = Quat::from_euler(EulerRot::YXZ, c.giro, -c.altura, 0.0);
     // olha um pouco por cima do ombro direito, para o herói não tapar o que está na frente
-    let ombro = giro * Vec3::X * 0.42;
+    c.ombro += (ombro - c.ombro) * suave(4.0, dt);
+    let ombro = giro * Vec3::X * c.ombro;
     // ídolo entre a câmera e o herói tampa a luta: ela passa para a frente dele
     let tras = giro * Vec3::Z;
     let corpos = inimigos.iter().filter(|x| x.1.vivo() && x.1.alto > 1.4).map(|(t, i)| (t.translation, i.raio));

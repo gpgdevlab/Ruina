@@ -3,8 +3,8 @@
 RPG de ação em terceira pessoa no universo de Ruina, muito depois de Ruina, quando ninguém mais lembra o que aconteceu.
 Feito em Rust com [Bevy](https://bevy.org) 0.20.
 
-Por enquanto é a **base de sistemas** que o jogo todo vai usar, testada numa cena só: um templo de VULKAR em Karvan, montado
-dentro do casco de uma nave caída, com dois ídolos que os fiéis construíram.
+Por enquanto são a **base de sistemas** e o **combate** que o jogo todo vai usar, testados numa cena só: um templo de VULKAR em
+Karvan, montado dentro do casco de uma nave caída, com dois ídolos que os fiéis construíram e uma matilha de brasenhos.
 
 ## Jogar
 
@@ -12,16 +12,22 @@ dentro do casco de uma nave caída, com dois ídolos que os fiéis construíram.
 |---|---|---|
 | Andar / correr | WASD / Shift | analógico esquerdo / R2 |
 | Câmera | mouse (clique uma vez na janela para prender; Esc solta) | analógico direito |
-| Golpe (combo de 3) | clique esquerdo ou J | X / quadrado |
+| Golpe (combo) | clique esquerdo ou J | X / quadrado |
 | Golpe pesado | clique direito ou K | Y / triângulo |
 | Esquiva | Espaço | B / círculo |
-| Travar a mira | Q ou Tab | R3 |
-| Pegar / olhar de perto / fazer carinho | E | A / xis |
+| Defender; em cima da hora, apara | Ctrl, C ou botão lateral do mouse | L2 |
+| Chute (defendendo) | clique esquerdo | X / quadrado |
+| Parar o tempo e escolher habilidade | Tab | L1 |
+| Trocar de arma | X | direcional para baixo |
+| Travar a mira (puxe o mouse para trocar de alvo) | Q | R3 |
+| Ficha do personagem | I | Start |
+| Pegar / olhar de perto / fazer carinho / pôr a arma na brasa / prometer | E | A / xis |
 | Beber (toque) / derramar (segurar) | F | direcional para cima |
 | Arremessar o que está na mão | R | R1 |
 | Escolher o que está na mão | 1 a 5 ou rodinha | direcional para os lados |
 | Qualidade (alta, média, baixa) | G | |
 | Esconder a ajuda | H | |
+| Números de dano | N | |
 
 O jogo desce a qualidade sozinho se ficar abaixo de 42 quadros por segundo.
 
@@ -40,6 +46,32 @@ Por isso acontecem coisas que ninguém escreveu. Um rastro de óleo derramado do
 
 O roteiro convive com isso porque **não manda, reage**. Cada coisa que acontece vira um fato (`quebrou:botija`, `incendiou:heroi`),
 e `roteiro.json` diz que fala combina com que fatos. Duas partidas com fatos diferentes têm falas diferentes.
+
+## Combate
+
+Bater enche o **ímpeto** (duas partes). Com uma parte cheia dá para parar o tempo e gastar numa habilidade. Todo inimigo tem **postura**:
+golpe pesado, aparo e contra-golpe a derrubam, e com ela quebrada ele fica aberto e apanha mais.
+
+| Arma | Onde está | Para quê |
+|---|---|---|
+| facão | na mão | o equilíbrio, e o único que atravessa a briga (Investida) |
+| martelo de forja | na nave, à esquerda | lento, quebra postura e joga longe |
+| lâminas curtas | perto da entrada, à direita | rápidas, enchem o ímpeto e passam o que estiver nelas |
+
+Arma também é matéria. Encostada no fogareiro, fica em brasa e queima quem apanha; banhada de óleo ou aguardente, molha o alvo; as duas
+coisas juntas pegam fogo. Nada disso é "encantamento": é a mesma conta do resto do mundo.
+
+A **build** tem quatro fontes, cada uma com um papel, para não virarem quatro árvores repetidas:
+
+- **prática** sobe sozinha com o que ele mais faz: são os números;
+- **ramos** (Ferro, Fogo, Pé) custam pontos e dão golpes e jeitos novos. Ponto vem de fazer algo pela primeira vez, não de matar muito;
+- **promessa** é feita diante da imagem: uma regra que ele se impõe, com ganho e preço. As três ofertas saem do que ele mais fez, e a que ele quebrar não volta. A imagem nunca responde;
+- **amuletos** são achados, e cabem dois.
+
+**Brasenhos** (`matilha.rs`) caçam juntos: cercam, revezam o bote e atacam mais quem está ocupado com outro. A crina é brasa de verdade.
+Água apaga, e apagado ele morde fraco e foge para se acender num fogareiro. Onde ele pousa cai brasa, e em cima de óleo isso é incêndio.
+
+A build ainda não é salva: fechou o jogo, recomeça.
 
 ## Bichos: o felugem
 
@@ -64,6 +96,8 @@ confiança de volta aos poucos.
 | material ou líquido novo | `materia.json`: calor, ponto de inflamar, quanto molha, escorrega, embriaga, cura, cor |
 | objeto novo, ou mudar onde ficam | `coisas.json`: do que é feito, peso, forma, o que tem dentro, com que força quebra |
 | bicho: do que gosta, fome, velocidade, tamanho do bando, onde vive | `bichos.json` (espécie nova ainda precisa de um corpo, como `src/felugem.rs`) |
+| arma, golpe, habilidade ou dificuldade | `armas.json`: tempo de cada corte, alcance, dano, postura, empurrão, custo |
+| prática, ramo, promessa, amuleto, o que dá ponto | `build.json`: só multiplicadores e fatos, sem código |
 | fala que reage ao que o jogador fez | `roteiro.json`: `quando` (fatos), `enquanto` (fatos que ainda não podem ter acontecido), `diz`, `vira` |
 
 Objeto novo também precisa de um modelo com o mesmo `id`, em `ferramentas/coisas.py`.
@@ -95,8 +129,16 @@ Os modelos estão no Git LFS: rode `git lfs pull` depois de clonar.
 | `src/pano.rs` | bandeiras e o pano da cintura: tecido simulado, que queima, rasga e desvia de gente |
 | `src/particulas.rs`, `src/manchas.rs`, `src/aparencia.rs` | mostram o que as regras fizeram: chama, vapor, poça, brasa, roupa molhada. Não decidem nada |
 | `src/vida.rs` | vida e do que se morre (golpe ou calor) |
-| `src/heroi.rs` | o protagonista. A tabela `COMBO` no topo define o peso de cada golpe |
-| `src/inimigo.rs` | o ídolo. A tabela `BATIDAS` define os golpes dele |
+| `src/luta.rs` | as regras de luta: golpes, postura, ímpeto, guarda, escolha de alvo. Conta pura, com testes |
+| `src/heroi.rs` | o protagonista: o que ele está fazendo e o que pode fazer em seguida |
+| `src/arma.rs` | a arma presa na mão, com a matéria dela, e a forja |
+| `src/build.rs`, `src/ficha.rs` | o que cada escolha muda, e a tela onde se escolhe (com a promessa) |
+| `src/tatico.rs` | parar o tempo e escolher habilidade |
+| `src/impacto.rs` | o que faz um golpe pesar: parada, coice da câmera, clarão, número |
+| `src/inimigo.rs` | o que todo inimigo tem em comum |
+| `src/idolo.rs` | o ídolo. A tabela `BATIDAS` define os golpes dele |
+| `src/matilha.rs`, `src/brasenho.rs` | a cabeça dos brasenhos e o corpo deles |
+| `src/molde.rs` | peças para montar bicho em código: pelo, osso, mola, joelho |
 | `src/caminho.rs` | o Caminho: o que acontece quando ele escapa por um triz |
 | `src/memoria.rs` | o preço do Caminho e as frases do protagonista |
 | `src/camera.rs`, `src/cena.rs`, `src/qualidade.rs` | câmera, luz e níveis de qualidade |
@@ -114,7 +156,7 @@ cargo run -- --roteiro caminho --fotos 1.1,1.3 --saida capturas/caminho
 DIARIO=1 cargo run -- --sem-tela --roteiro joga --fotos 40
 ```
 
-Roteiros: `corre`, `golpes`, `pesado`, `rola`, `luta`, `caminho`, `apanha`, `joga`, `memoria`; da base, `pega`, `gestos`, `poca`, `pavio`, `bandeira`, `brasa`, `tocha`, `bebado`; do bando, `bando`, `epidemia`, `vela`, `carinho`, `pancada`; e, só para fotos, `retrato`, `corpo`, `nave`, `altar`, `idolo`, `felugem`. `--semente N` troca o temperamento do bando (no jogo de verdade ela muda a cada partida).
+Roteiros: `corre`, `golpes`, `pesado`, `rola`, `luta`, `caminho`, `apanha`, `joga`, `memoria`; da base, `pega`, `gestos`, `poca`, `pavio`, `bandeira`, `brasa`, `tocha`, `bebado`; do bando, `bando`, `epidemia`, `vela`, `carinho`, `pancada`; do combate, `matilha`, `matilha_esquiva`, `matilha_bruta`, `tatico`, `forja`, `armas`, `ficha`, `promessa`; e, só para fotos, `retrato`, `corpo`, `nave`, `altar`, `idolo`, `felugem`, `brasenho`. `--arma martelo` (ou `laminas`) começa com outra arma. `--semente N` troca o temperamento do bando (no jogo de verdade ela muda a cada partida).
 
 ## Regras da história que o código respeita
 
@@ -126,7 +168,7 @@ Roteiros: `corre`, `golpes`, `pesado`, `rola`, `luta`, `caminho`, `apanha`, `jog
 ## Como os modelos são feitos
 
 Tudo em `assets/` sai dos programas em `ferramentas/`, em Python com o Blender como biblioteca (`pip install bpy numpy pillow`):
-`heroi.py`, `idolo.py`, `templo.py`, `coisas.py`, `bandeira.py` e `sons.py`. As superfícies passam por um filtro de pincelada (`pincel.py`), que é o que
+`heroi.py`, `armas.py`, `idolo.py`, `templo.py`, `coisas.py`, `bandeira.py` e `sons.py`. As superfícies passam por um filtro de pincelada (`pincel.py`), que é o que
 afasta o visual do realismo.
 
 Nenhum modelo ou animação do jogo de luta é usado aqui. Os dados de origem não ficam no repositório: `ferramentas/baixa.py`

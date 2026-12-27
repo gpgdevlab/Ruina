@@ -403,6 +403,21 @@ fn dirige_base(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c
             c.confirma = em(3.6);
             c.golpe = em(6.4) || em(6.9);
         }
+        // junta tudo que o templo tem para lutar e passa de uma arma para a outra
+        "armas" => {
+            for (i, (x, z)) in [(-2.5, 7.0), (2.3, 10.6), (-5.2, -6.6), (5.3, 8.4), (-4.9, -20.9)].iter().enumerate() {
+                let k = 0.3 + i as f32 * 0.9;
+                if em(k) {
+                    lugar(*x, *z + 0.5, Vec3::NEG_Z, 0.0);
+                    inimigos.iter_mut().for_each(|mut x| x.0.translation = Vec3::new(4.0, 0.0, -3.0));
+                }
+                c.olha |= em(k + 0.4);
+            }
+            c.troca = em(5.0) || em(5.8) || em(6.6);
+            if (t * 2.0) as u32 != (antes * 2.0) as u32 {
+                println!("armas t={t:.1} na mão {} tem {:?} amuletos {:?}", h.arma, build.armas, build.achados);
+            }
+        }
         // chega batendo
         "pancada" => {
             if comeco {

@@ -13,10 +13,10 @@ CLIPES = {
     "apanha": ("hit-chest", 0, None), "derruba": ("hit-knockback", 0, None), "morre": ("death-a", 0, None), "reza": ("pray", 0, None), "martela": ("hammering", 0, None),
     "pega": ("pick-up", 0, None), "bebe": ("consume", 0, None), "joga": ("grenade-throw", 0, None),
     # armas novas: o combo de duas lâminas vira três golpes soltos, e inteiro é a habilidade
-    "lamina1": ("dual-wield-combo", .02, .62), "lamina2": ("dual-wield-combo", .38, .92), "lamina3": ("dual-wield-combo", .84, 1.80), "enxame": ("dual-wield-combo", 0, None), "cruz": ("dual-wield-cross-slash", 0, None), "estoca": ("dagger-stab", 0, None),
-    "salto": ("jump-attack", .25, None), "sopapo": ("attack-ground-pound", .95, 2.7),
+    "lamina1": ("dual-wield-combo", 0.02, .62), "lamina2": ("dual-wield-combo", 0.38, .92), "lamina3": ("dual-wield-combo", 0.84, 1.80), "enxame": ("dual-wield-combo", 0, None), "cruz": ("dual-wield-cross-slash", 0, None), "estoca": ("dagger-stab", 0, None),
+    "salto": ("jump-attack", 0.25, None), "sopapo": ("attack-ground-pound", 0.95, 2.7),
     # defesa e pés de quem está de olho no inimigo
-    "defende": ("sword-block", 0, .45), "defende2": ("weapon-block", 0, .60), "chute": ("kick-front", .05, None), "recua": ("dodge-back", 0, None), "desvia_e": ("dodge-left", 0, None), "desvia_d": ("dodge-right", 0, None),
+    "defende": ("sword-block", 0, .45), "defende2": ("weapon-block", 0, .60), "chute": ("kick-front", 0.05, None), "recua": ("dodge-back", 0, None), "desvia_e": ("dodge-left", 0, None), "desvia_d": ("dodge-right", 0, None),
     "lado_e": ("strafe-left", 0, None), "lado_d": ("strafe-right", 0, None), "re": ("walk-backwards", 0, None),
 }
 # usam a mão direita na origem, mas a direita dele segura a lâmina ("bebe" já vem com a esquerda)

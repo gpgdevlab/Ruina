@@ -110,12 +110,15 @@ fn desenha(marcas: &[(Vec3, Vec3, f32)], brasa: f32, malha: &Mesh3d, malhas: &mu
     let cor_da_ponta = Vec3::new(1.5, 1.7, 1.9).lerp(Vec3::new(5.0, 1.9, 0.45), brasa);
     for (i, (a, b, idade)) in marcas.iter().enumerate() {
         let k = (1.0 - idade / DURA).max(0.0).powi(2);
-        pos.extend([a.to_array(), b.to_array()]);
+        // quase todo o brilho fica na ponta: o rastro sai como um risco em arco, e não como um leque branco
+        pos.extend([a.to_array(), a.lerp(*b, 0.68).to_array(), b.to_array()]);
         let c = cor_da_ponta * k;
-        cor.extend([[0.05 * k, 0.09 * k, 0.12 * k, 1.0], [c.x, c.y, c.z, 1.0]]);
+        cor.extend([[0.0, 0.0, 0.0, 1.0], [c.x * 0.09, c.y * 0.09, c.z * 0.09, 1.0], [c.x, c.y, c.z, 1.0]]);
         if i > 0 {
-            let j = i as u32 * 2;
-            idx.extend([j - 2, j - 1, j, j, j - 1, j + 1]);
+            let j = i as u32 * 3;
+            for j in [j, j + 1] {
+                idx.extend([j - 3, j - 2, j, j, j - 2, j + 1]);
+            }
         }
     }
     if idx.is_empty() {
