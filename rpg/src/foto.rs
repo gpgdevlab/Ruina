@@ -34,7 +34,16 @@ pub struct Teste {
     semente: f32,
     /// `--arma martelo`: já começa com ela
     arma: Option<String>,
+    /// `--estudio`: some com o templo e a tela, põe chão quadriculado e luz neutra. Para olhar corpo e movimento
+    estudio: bool,
+    /// `--quem brasenho --olho lado,altura,frente,alvo[,alvo_frente]`: câmera presa a um ser, em metros a partir dos pés dele
+    quem: String,
+    olho: Option<[f32; 5]>,
 }
+
+/// O que some no estúdio.
+#[derive(Component)]
+pub struct Cenario;
 
 #[derive(Resource, Default)]
 struct Relogio {
@@ -52,7 +61,15 @@ impl Teste {
         let roteiro = pega("--roteiro")?;
         let fotos = pega("--fotos").unwrap_or("0.5".into()).split(',').filter_map(|x| x.parse().ok()).collect();
         let lado = pega("--lado").and_then(|x| x.split_once('x').and_then(|(l, h)| Some((l.parse().ok()?, h.parse().ok()?)))).unwrap_or((1280, 720));
-        Some(Self { arma: pega("--arma"), semente: pega("--semente").and_then(|x| x.parse().ok()).unwrap_or(1.0), sem_tela: a.iter().any(|x| x == "--sem-tela"), leve: a.iter().any(|x| x == "--leve"), roteiro, fotos, lado, saida: pega("--saida").unwrap_or("capturas/foto".into()), passo: pega("--passo").and_then(|x| x.parse().ok()).unwrap_or(1.0 / 30.0) })
+        // `--filme 1.0,1.8,12`: doze fotos espalhadas entre os dois tempos
+        let filme: Vec<f32> = pega("--filme").unwrap_or_default().split(',').filter_map(|x| x.parse().ok()).collect();
+        let fotos = if let [a, b, n] = filme[..] { (0..n as usize).map(|i| a + (b - a) * i as f32 / (n - 1.0).max(1.0)).collect() } else { fotos };
+        let olho = pega("--olho").and_then(|x| {
+            let mut v = x.split(',').map(|n| n.parse().ok()).collect::<Option<Vec<f32>>>()?;
+            v.resize(5, 0.0);
+            v.try_into().ok()
+        });
+        Some(Self { estudio: a.iter().any(|x| x == "--estudio"), quem: pega("--quem").unwrap_or("heroi".into()), olho, arma: pega("--arma"), semente: pega("--semente").and_then(|x| x.parse().ok()).unwrap_or(1.0), sem_tela: a.iter().any(|x| x == "--sem-tela"), leve: a.iter().any(|x| x == "--leve"), roteiro, fotos, lado, saida: pega("--saida").unwrap_or("capturas/foto".into()), passo: pega("--passo").and_then(|x| x.parse().ok()).unwrap_or(1.0 / 30.0) })
     }
 }
 
@@ -63,7 +80,8 @@ impl Plugin for Teste {
             .init_resource::<Relogio>()
             .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f32(self.passo)))
             .add_systems(Startup, janela)
-            .add_systems(PostStartup, arma)
+            .add_systems(PostStartup, (arma, estudio))
+            .add_systems(Update, (limpa_estudio, segue_quem).chain().after(enquadra))
             .add_systems(Update, dirige.in_set(Fase::Ler).after(Leitura).before(Menus))
             .add_systems(Update, dirige_base.in_set(Fase::Ler).after(dirige).before(Menus))
             .add_systems(Update, (anota, anota_mundo, anota_bando).after(Fase::Mostrar))
@@ -88,6 +106,41 @@ fn arma(t: Res<Teste>, armas: Res<crate::luta::Armas>, mut b: ResMut<crate::buil
     for mut h in &mut h {
         h.arma = a;
     }
+}
+
+fn estudio(mut cmd: Commands, t: Res<Teste>, mut malhas: ResMut<Assets<Mesh>>, mut mats: ResMut<Assets<StandardMaterial>>, mut amb: ResMut<GlobalAmbientLight>) {
+    if !t.estudio {
+        return;
+    }
+    amb.brightness = 420.0;
+    amb.color = Color::WHITE;
+    // quadrados de meio metro: pé que escorrega aparece na hora
+    let piso = malhas.add(Cuboid::new(0.5, 0.04, 0.5));
+    let cor = [0.16, 0.24].map(|c| mats.add(StandardMaterial { base_color: Color::linear_rgb(c, c, c * 1.05), perceptual_roughness: 0.95, ..default() }));
+    for i in 0..18 {
+        for j in 0..76 {
+            cmd.spawn((Mesh3d(piso.clone()), MeshMaterial3d(cor[(i + j) % 2].clone()), Transform::from_xyz(i as f32 * 0.5 - 4.25, -0.02, 15.0 - j as f32 * 0.5)));
+        }
+    }
+    cmd.spawn((DirectionalLight { color: Color::srgb(1.0, 0.94, 0.86), illuminance: 9000.0, ..default() }, Transform::from_xyz(-3.0, 5.0, 4.0).looking_at(Vec3::ZERO, Vec3::Y)));
+}
+
+fn limpa_estudio(t: Res<Teste>, mut q: Query<&mut Visibility, Or<(With<Cenario>, With<Node>)>>) {
+    if t.estudio {
+        q.iter_mut().filter(|v| **v != Visibility::Hidden).for_each(|mut v| *v = Visibility::Hidden);
+    }
+}
+
+/// Câmera presa a um ser: `--olho` é (lado, altura, frente, altura do alvo), girando junto com ele.
+fn segue_quem(teste: Res<Teste>, cam: Single<&mut Transform, With<CameraJogo>>, quem: Query<(Entity, &Transform, Option<&Heroi>, Option<&Inimigo>, Option<&Bicho>), Without<CameraJogo>>) {
+    let Some([l, a, f, alvo, longe]) = teste.olho else { return };
+    let e_ele = |h: Option<&Heroi>, i: Option<&Inimigo>, b: Option<&Bicho>| match teste.quem.as_str() {
+        "heroi" => h.is_some(),
+        "felugem" => b.is_some(),
+        q => i.is_some_and(|i| i.id == q),
+    };
+    let Some((_, t, ..)) = quem.iter().filter(|x| e_ele(x.2, x.3, x.4)).min_by_key(|x| x.0) else { return };
+    *cam.into_inner() = Transform::from_translation(t.translation + t.rotation * Vec3::new(l, a, f)).looking_at(t.translation + t.rotation * Vec3::new(0.0, alvo, longe), Vec3::Y);
 }
 
 #[allow(clippy::too_many_arguments)]

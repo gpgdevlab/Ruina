@@ -119,14 +119,22 @@ pub fn bola(raios: Vec3, tufos: usize, comp: (f32, f32), larg: f32, claro: f32, 
     m.malha()
 }
 
-/// Osso com a base na origem e a ponta em Y. `meia`: raio da pata na ponta. `tom`: da base até a ponta.
-pub fn osso(comp: f32, a: f32, b: f32, meia: f32, tom: (f32, f32)) -> Mesh {
-    let mut p = vec![(-a * 0.8, 0.002), (0.0, a), (comp * 0.5, (a + b) * 0.46), (comp - meia * 1.2, b)];
-    p.extend([(comp - meia * 0.6, b.max(meia * 0.9)), (comp, b.max(meia)), (comp + meia * 0.7, 0.001)]);
-    let mut m = Molde::default().torno(&p, 7, 1.0);
-    for (c, p) in m.cor.iter_mut().zip(&m.pos) {
-        let k = tom.0 + (tom.1 - tom.0) * (p[1] / comp).clamp(0.0, 1.0).powi(2);
-        *c = [k, k, k, 1.0];
+/// Meia esfera virada para cima: a pálpebra que desce.
+pub fn casca(r: f32) -> Mesh {
+    let mut m = Molde::default();
+    let (a, b) = (16, 7);
+    for j in 0..=b {
+        let f = j as f32 / b as f32 * PI * 0.5;
+        for i in 0..=a {
+            let g = i as f32 / a as f32 * TAU;
+            let d = Vec3::new(g.cos() * f.cos(), f.sin(), g.sin() * f.cos());
+            m.v(d * r, d, 1.0);
+            if i > 0 && j > 0 {
+                let q = m.pos.len() as u32 - 1;
+                let w = a + 1;
+                m.idx.extend([q, q - 1, q - w, q - 1, q - w - 1, q - w]);
+            }
+        }
     }
     m.malha()
 }
@@ -142,8 +150,11 @@ pub fn joelho(a: Vec3, b: Vec3, l1: f32, l2: f32, dobra: Vec3) -> (Vec3, Vec3) {
     (a + eixo * x + fora * h, a + eixo * c)
 }
 
-pub fn deita(de: Vec3, para: Vec3) -> Transform {
-    Transform::from_translation(de).with_rotation(Quat::from_rotation_arc(Vec3::Y, (para - de).normalize_or(Vec3::Y)))
+/// Osso comprido: Y corre por ele e X fica sempre para a direita do corpo. Sem isso, a perna torceria ao passar pela vertical.
+pub fn comprido(de: Vec3, ate: Vec3, direita: Vec3) -> Transform {
+    let y = (ate - de).normalize_or(Vec3::NEG_Y);
+    let z = direita.cross(y).normalize_or(Vec3::Z);
+    Transform::from_translation(de).with_rotation(Quat::from_mat3(&Mat3::from_cols(y.cross(z), y, z)))
 }
 
 #[cfg(test)]

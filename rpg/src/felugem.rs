@@ -4,22 +4,29 @@
 //! pelo, e não existe animação gravada: cada pata planta no chão e só levanta quando o corpo já foi longe demais dela.
 use std::f32::consts::{PI, TAU};
 
+use bevy::asset::RenderAssetUsages;
 use bevy::light::NotShadowCaster;
+use bevy::mesh::skinning::SkinnedMeshInverseBindposes;
 use bevy::prelude::*;
+use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 
 use crate::bicho::{Acao, Bicho};
 use crate::camera::suave;
 use crate::cena::acaso;
 use crate::comando::Fase;
+use crate::couro::{descanso, pele, Couro, Espinho, Osso, Tom, Volume};
 use crate::fisica::Andador;
 use crate::materia::{Materia, Regras};
-use crate::molde::{bola, deita, joelho, osso, Mola, Molde};
+use crate::molde::{bola, casca, comprido, joelho, Mola, Molde};
+use crate::ser::{pelo, Ser};
 use crate::som::Voz;
 
 /// quantos corpos diferentes existem; mais que isso ninguém nota
 const FEITIOS: usize = 7;
 const COXA: f32 = 0.105;
 const CANELA: f32 = 0.120;
+/// do tornozelo ao chão
+const SOLA: f32 = 0.0165;
 /// altura do meio do corpo, em pé
 const EM_PE: f32 = 0.215;
 /// no espaço do corpo: onde a cabeça gira
@@ -35,11 +42,16 @@ struct Pecas {
     corpos: Vec<Handle<Mesh>>,
     cabecas: Vec<Handle<Mesh>>,
     bochecha: Handle<Mesh>,
+    queixo: Handle<Mesh>,
+    boca: Handle<Mesh>,
+    presa: Handle<Mesh>,
+    capuz: Handle<Mesh>,
     bigodes: Handle<Mesh>,
     orelha: Handle<Mesh>,
     dentro: Handle<Mesh>,
-    coxa: Handle<Mesh>,
-    canela: Handle<Mesh>,
+    /// três ossos (coxa, canela, pata), uma pele só
+    perna: Handle<Mesh>,
+    bind: Handle<SkinnedMeshInverseBindposes>,
     olho: Handle<Mesh>,
     brilho: Handle<Mesh>,
     focinho: Handle<Mesh>,
@@ -52,6 +64,7 @@ struct Pecas {
     vidro: Handle<StandardMaterial>,
     preto: Handle<StandardMaterial>,
     rosa: Handle<StandardMaterial>,
+    goela: Handle<StandardMaterial>,
     luz: Handle<StandardMaterial>,
     osso: Handle<StandardMaterial>,
     risco: Handle<StandardMaterial>,
@@ -68,18 +81,21 @@ struct Pata {
 }
 
 #[derive(Component)]
-pub struct Esqueleto {
+struct Esqueleto {
     tronco: Entity,
     cabeca: Entity,
     olhos: [Entity; 2],
     pupilas: [Entity; 2],
     palpebras: [Entity; 2],
+    /// pálpebra de cima, que pesa conforme o humor
+    capuzes: [Entity; 2],
+    boca: Entity,
+    queixo: Entity,
     orelhas: [Entity; 2],
     lingua: Entity,
     rabo: [Entity; GOMOS],
-    coxas: [Entity; 6],
-    canelas: [Entity; 6],
-    pelo: Handle<StandardMaterial>,
+    pernas: [[Entity; 3]; 6],
+    pelo: Handle<Ser>,
     patas: [Pata; 6],
     altura: Mola,
     tomba: Mola,
@@ -106,7 +122,35 @@ pub fn plugin(app: &mut App) {
     app.add_systems(Startup, prepara).add_systems(Update, (monta, move_corpo, pinta).chain().in_set(Fase::Mostrar));
 }
 
-fn prepara(mut cmd: Commands, mut malhas: ResMut<Assets<Mesh>>, mut mats: ResMut<Assets<StandardMaterial>>) {
+/// A perna deitada em Y, da raiz para baixo; a pata sai dela em ângulo reto, apontando para Z.
+fn ossos_da_perna() -> [Osso; 3] {
+    [0.0, COXA, COXA + CANELA].map(|y| Osso { pai: None, onde: Transform::from_xyz(0.0, y, 0.0) })
+}
+
+/// Perna de gato: coxa peluda, canela fina, e uma pata redonda de quatro dedos com almofadinha.
+fn perna() -> Couro {
+    let t = |cor: f32, pelo: f32| Tom { cor: Vec3::splat(cor), brasa: 0.0, pelo };
+    let c = COXA + CANELA;
+    let em = |x: f32, baixo: f32, z: f32| Vec3::new(x, c + baixo, z);
+    let mut volumes = vec![
+        Volume::novo(0, Vec3::new(0.0, -0.004, 0.0), Vec3::Y * COXA, 0.0280, 0.0160, t(1.0, 0.040)).emenda(0.02),
+        Volume::novo(1, Vec3::Y * COXA, em(0.0, -0.014, 0.0), 0.0150, 0.0110, t(0.90, 0.015)).emenda(0.014),
+        Volume::novo(2, em(0.0, -0.012, 0.001), em(0.0, -0.003, 0.015), 0.0145, 0.0165, t(0.85, 0.010)).emenda(0.010),
+        // almofada, por baixo
+        Volume::novo(2, em(0.0, 0.0085, 0.004), em(0.0, 0.0085, 0.012), 0.0085, 0.0085, Tom { cor: Vec3::new(9.0, 3.2, 3.0), brasa: 0.0, pelo: 0.0 }).largo(1.3).emenda(0.002),
+    ];
+    let mut espinhos = vec![];
+    for d in 0..4 {
+        let x = d as f32 - 1.5;
+        let longe = if d == 1 || d == 2 { 1.0 } else { 0.70 };
+        let b = em(x * 0.0082, 0.0045, 0.018 + 0.0125 * longe);
+        volumes.push(Volume::novo(2, em(x * 0.0062, 0.000, 0.012), b, 0.0088, 0.0082, t(0.82, 0.005)).emenda(0.003));
+        espinhos.push(Espinho { osso: 2, base: b + Vec3::new(0.0, 0.000, 0.005), ponta: b + Vec3::new(x * 0.0008, 0.0050, 0.0135), raio: 0.0022, cor: Vec3::splat(9.0), brasa: 0.0 });
+    }
+    Couro { volumes, espinhos, grao: 0.0040 }
+}
+
+fn prepara(mut cmd: Commands, mut malhas: ResMut<Assets<Mesh>>, mut mats: ResMut<Assets<StandardMaterial>>, mut binds: ResMut<Assets<SkinnedMeshInverseBindposes>>, mut imagens: ResMut<Assets<Image>>) {
     let s = |i: usize, k: f32| acaso(i as f32 * 2.7 + k);
     let corpos = (0..FEITIOS)
         .map(|i| {
@@ -131,11 +175,30 @@ fn prepara(mut cmd: Commands, mut malhas: ResMut<Assets<Mesh>>, mut mats: ResMut
         m.pos.iter_mut().for_each(|p| p[2] *= 0.42);
         m.malha()
     };
+    // amarelo no meio, verde-oliva para fora e um aro escuro: sem o aro o olho é uma bola de pingue-pongue
+    const N: usize = 96;
+    let cores: Vec<u8> = (0..N * N)
+        .flat_map(|i| {
+            let p = Vec2::new((i % N) as f32, (i / N) as f32) / (N - 1) as f32 * 2.0 - 1.0;
+            let (r, g) = (p.length(), p.y.atan2(p.x));
+            let risca = 0.90 + 0.10 * (g * 31.0 + (g * 9.0).sin() * 2.0).sin() * r;
+            let c = Vec3::new(0.94, 0.88, 0.36).lerp(Vec3::new(0.56, 0.66, 0.16), (r * 1.15).powi(2).min(1.0)) * risca;
+            let aro = ((0.97 - r) / 0.16).clamp(0.0, 1.0);
+            // a pálpebra faz sombra em cima
+            let c = c * (0.12 + 0.88 * aro) * (1.0 - 0.45 * ((-p.y - 0.15) / 0.7).clamp(0.0, 1.0));
+            [c.x, c.y, c.z, 1.0].map(|c| (c * 255.0) as u8)
+        })
+        .collect();
+    let iris = imagens.add(Image::new(Extent3d { width: N as u32, height: N as u32, depth_or_array_layers: 1 }, TextureDimension::D2, cores, TextureFormat::Rgba8UnormSrgb, RenderAssetUsages::RENDER_WORLD));
     let esfera = |r: f32| Sphere::new(r).mesh().ico(3).unwrap();
     cmd.insert_resource(Pecas {
         corpos,
         cabecas,
         bochecha: malhas.add(bola(Vec3::new(0.026, 0.020, 0.022), 90, (0.006, 0.012), 0.005, 1.9, false, 0.4)),
+        queixo: malhas.add(bola(Vec3::new(0.024, 0.013, 0.022), 80, (0.006, 0.012), 0.005, 1.5, false, 0.9)),
+        boca: malhas.add(esfera(0.01)),
+        presa: malhas.add(Molde::default().torno(&[(0.0, 0.0030), (-0.007, 0.0022), (-0.0125, 0.0002)], 7, 1.0).malha()),
+        capuz: malhas.add(casca(0.037 * 1.07)),
         bigodes: malhas.add({
             let mut m = Molde::default();
             for i in 0..6 {
@@ -149,9 +212,14 @@ fn prepara(mut cmd: Commands, mut malhas: ResMut<Assets<Mesh>>, mut mats: ResMut
         }),
         orelha: malhas.add(orelha(0.044, 0.118, true)),
         dentro: malhas.add(orelha(0.030, 0.088, false)),
-        coxa: malhas.add(osso(COXA, 0.0230, 0.0130, 0.0130, (0.75, 0.75))),
-        canela: malhas.add(osso(CANELA, 0.0125, 0.0082, 0.0175, (0.75, 1.9))),
-        olho: malhas.add(esfera(0.037)),
+        perna: malhas.add(perna().malha(15000.0, 0.17, 0.6)),
+        bind: binds.add(descanso(&ossos_da_perna())),
+        olho: malhas.add({
+            // a íris é projetada de frente
+            let m = esfera(0.037);
+            let uv: Vec<[f32; 2]> = m.attribute(Mesh::ATTRIBUTE_POSITION).unwrap().as_float3().unwrap().iter().map(|p| [0.5 + p[0] / 0.076, 0.5 - p[1] / 0.076]).collect();
+            m.with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, uv)
+        }),
         brilho: malhas.add(esfera(0.0070)),
         focinho: malhas.add(esfera(0.0095)),
         pupila: malhas.add(esfera(0.0245)),
@@ -186,71 +254,84 @@ fn prepara(mut cmd: Commands, mut malhas: ResMut<Assets<Mesh>>, mut mats: ResMut
         escova: malhas.add(bola(Vec3::new(0.026, 0.052, 0.026), 130, (0.030, 0.050), 0.0105, 1.25, false, 1.7)),
         pele: mats.add(StandardMaterial { base_color: Color::srgb(0.38, 0.22, 0.20), perceptual_roughness: 0.75, ..default() }),
         // o olho guarda um pouco de luz: no escuro do templo, é a primeira coisa que se vê do bando
-        vidro: mats.add(StandardMaterial { base_color: Color::srgb(0.86, 0.90, 0.46), emissive: LinearRgba::rgb(0.42, 0.46, 0.10), perceptual_roughness: 0.12, ..default() }),
+        vidro: mats.add(StandardMaterial { base_color_texture: Some(iris.clone()), emissive: LinearRgba::rgb(0.42, 0.42, 0.42), emissive_texture: Some(iris), perceptual_roughness: 0.12, ..default() }),
         preto: mats.add(StandardMaterial { base_color: Color::srgb(0.02, 0.02, 0.03), perceptual_roughness: 0.08, ..default() }),
         osso: mats.add(StandardMaterial { base_color: Color::srgb(0.80, 0.76, 0.70), perceptual_roughness: 0.6, ..default() }),
         risco: mats.add(StandardMaterial { base_color: Color::srgb(0.72, 0.62, 0.42), perceptual_roughness: 0.9, cull_mode: None, double_sided: true, ..default() }),
         luz: mats.add(StandardMaterial { base_color: Color::WHITE, unlit: true, ..default() }),
+        goela: mats.add(StandardMaterial { base_color: Color::srgb(0.13, 0.03, 0.04), perceptual_roughness: 0.6, ..default() }),
         rosa: mats.add(StandardMaterial { base_color: Color::srgb(0.88, 0.30, 0.34), perceptual_roughness: 0.25, ..default() }),
     });
 }
 
+fn poe<M: Material>(cmd: &mut Commands, malha: &Handle<Mesh>, mat: &Handle<M>, onde: Transform, pai: Entity, sombra: bool) -> Entity {
+    let mut x = cmd.spawn((Mesh3d(malha.clone()), MeshMaterial3d(mat.clone()), onde, ChildOf(pai)));
+    if !sombra {
+        x.insert(NotShadowCaster);
+    }
+    x.id()
+}
+
 /// Dá corpo a quem acabou de nascer.
-fn monta(mut cmd: Commands, pecas: Res<Pecas>, mut mats: ResMut<Assets<StandardMaterial>>, q: Query<(Entity, &Bicho, &Transform), Without<Esqueleto>>) {
+fn monta(mut cmd: Commands, pecas: Res<Pecas>, mut seres: ResMut<Assets<Ser>>, q: Query<(Entity, &Bicho, &Transform), Without<Esqueleto>>) {
     for (e, b, t) in &q {
         let s = |k: f32| acaso(b.semente * 1.17 + k);
-        let pelo = mats.add(StandardMaterial { base_color: Color::srgb(0.2, 0.19, 0.2), perceptual_roughness: 0.95, reflectance: 0.25, ..default() });
-        let mut poe = |malha: &Handle<Mesh>, mat: &Handle<StandardMaterial>, onde: Transform, pai: Entity, sombra: bool| {
-            let mut x = cmd.spawn((Mesh3d(malha.clone()), MeshMaterial3d(mat.clone()), onde, ChildOf(pai)));
-            if !sombra {
-                x.insert(NotShadowCaster);
-            }
-            x.id()
-        };
+        let pelo = seres.add(pelo(StandardMaterial { base_color: Color::srgb(0.2, 0.19, 0.2), perceptual_roughness: 0.95, reflectance: 0.25, ..default() }));
         let feitio = (s(0.1) * FEITIOS as f32) as usize % FEITIOS;
-        let tronco = poe(&pecas.corpos[feitio], &pelo, Transform::from_xyz(0.0, EM_PE, 0.0), e, true);
-        let cabeca = poe(&pecas.cabecas[(s(0.4) * FEITIOS as f32) as usize % FEITIOS], &pelo, Transform::from_translation(PESCOCO), tronco, true);
+        let tronco = poe(&mut cmd, &pecas.corpos[feitio], &pelo, Transform::from_xyz(0.0, EM_PE, 0.0), e, true);
+        let cabeca = poe(&mut cmd, &pecas.cabecas[(s(0.4) * FEITIOS as f32) as usize % FEITIOS], &pelo, Transform::from_translation(PESCOCO), tronco, true);
         let grande = 0.88 + 0.35 * s(0.2);
-        let olhos = [-1.0, 1.0].map(|l| poe(&pecas.olho, &pecas.vidro, Transform::from_xyz(l * 0.043, 0.014, 0.074), cabeca, false));
+        let olhos = [-1.0, 1.0].map(|l| poe(&mut cmd, &pecas.olho, &pecas.vidro, Transform::from_xyz(l * 0.043, 0.014, 0.074), cabeca, false));
         for (i, o) in olhos.iter().enumerate() {
             // o reflexo não acompanha a pupila: fica sempre do mesmo lado, como luz de janela
-            poe(&pecas.brilho, &pecas.luz, Transform::from_xyz(0.011 - 0.003 * i as f32, 0.015, 0.032), *o, false);
+            poe(&mut cmd, &pecas.brilho, &pecas.luz, Transform::from_xyz(0.011 - 0.003 * i as f32, 0.015, 0.032), *o, false);
         }
         for l in [-1.0, 1.0] {
-            poe(&pecas.bochecha, &pelo, Transform::from_xyz(l * 0.017, -0.026, 0.084), cabeca, false);
+            poe(&mut cmd, &pecas.bochecha, &pelo, Transform::from_xyz(l * 0.017, -0.026, 0.084), cabeca, false);
         }
-        poe(&pecas.focinho, &pecas.rosa, Transform::from_xyz(0.0, -0.009, 0.103).with_scale(Vec3::new(1.2, 0.8, 0.7)), cabeca, false);
-        poe(&pecas.bigodes, &pecas.osso, Transform::default(), cabeca, false);
-        let pupilas = [0, 1].map(|i| poe(&pecas.pupila, &pecas.preto, Transform::default(), olhos[i], false));
-        let palpebras = [-1.0, 1.0].map(|l| poe(&pecas.palpebra, &pecas.risco, Transform::from_xyz(l * 0.043, 0.012, 0.104).with_rotation(Quat::from_rotation_y(l * 0.34)), cabeca, false));
+        let capuzes = olhos.map(|o| poe(&mut cmd, &pecas.capuz, &pelo, Transform::default(), o, false));
+        let boca = poe(&mut cmd, &pecas.boca, &pecas.goela, Transform::from_xyz(0.0, -0.0400, 0.090), cabeca, false);
+        let queixo = poe(&mut cmd, &pecas.queixo, &pelo, Transform::from_xyz(0.0, -0.052, 0.078), cabeca, false);
+        for l in [-1.0, 1.0] {
+            poe(&mut cmd, &pecas.presa, &pecas.osso, Transform::from_xyz(l * 0.0115, -0.0385, 0.1050), cabeca, false);
+        }
+        poe(&mut cmd, &pecas.focinho, &pecas.rosa, Transform::from_xyz(0.0, -0.009, 0.103).with_scale(Vec3::new(1.2, 0.8, 0.7)), cabeca, false);
+        poe(&mut cmd, &pecas.bigodes, &pecas.osso, Transform::default(), cabeca, false);
+        let pupilas = [0, 1].map(|i| poe(&mut cmd, &pecas.pupila, &pecas.preto, Transform::default(), olhos[i], false));
+        let palpebras = [-1.0, 1.0].map(|l| poe(&mut cmd, &pecas.palpebra, &pecas.risco, Transform::from_xyz(l * 0.043, 0.012, 0.104).with_rotation(Quat::from_rotation_y(l * 0.34)), cabeca, false));
         let orelhas = [-1.0, 1.0].map(|l| {
-            let o = poe(&pecas.orelha, &pelo, Transform::from_xyz(l * 0.056, 0.058, -0.004).with_scale(Vec3::splat(grande)), cabeca, true);
-            poe(&pecas.dentro, &pecas.pele, Transform::from_xyz(0.0, 0.010, 0.012), o, false);
+            let o = poe(&mut cmd, &pecas.orelha, &pelo, Transform::from_xyz(l * 0.056, 0.058, -0.004).with_scale(Vec3::splat(grande)), cabeca, true);
+            poe(&mut cmd, &pecas.dentro, &pecas.pele, Transform::from_xyz(0.0, 0.010, 0.012), o, false);
             o
         });
-        let lingua = poe(&pecas.lingua, &pecas.rosa, Transform::from_translation(BOCA).with_scale(Vec3::splat(0.01)), cabeca, false);
+        let lingua = poe(&mut cmd, &pecas.lingua, &pecas.rosa, Transform::from_translation(BOCA).with_scale(Vec3::splat(0.01)), cabeca, false);
         let mut pai = tronco;
         let rabo = std::array::from_fn(|i| {
             let onde = if i == 0 { Transform::from_xyz(0.0, 0.040, -0.140) } else { Transform::from_xyz(0.0, GOMO, 0.0) };
             // o gomo é um ponto de giro; o pelo dele fica meio gomo adiante
-            pai = poe(if i == GOMOS - 1 { &pecas.escova } else { &pecas.gomo }, &pelo, onde, pai, true);
+            pai = poe(&mut cmd, if i == GOMOS - 1 { &pecas.escova } else { &pecas.gomo }, &pelo, onde, pai, true);
             pai
         });
-        let coxas = std::array::from_fn(|_| poe(&pecas.coxa, &pelo, Transform::default(), e, false));
-        let canelas = std::array::from_fn(|_| poe(&pecas.canela, &pelo, Transform::default(), e, true));
+        let pernas = std::array::from_fn(|_| {
+            let o: [Entity; 3] = std::array::from_fn(|_| cmd.spawn((Transform::default(), Visibility::default(), ChildOf(e))).id());
+            cmd.spawn((pele(pecas.perna.clone(), pecas.bind.clone(), o.to_vec()), MeshMaterial3d(pelo.clone()), ChildOf(e)));
+            o
+        });
         let perna = 0.92 + 0.2 * s(0.3);
         let patas = std::array::from_fn(|i| Pata { chao: t.transform_point(casa(i, 1.0)), k: 1.0, ..default() });
-        cmd.entity(e).insert(Esqueleto {
+        cmd.entity(e).insert((crate::aparencia::Propria, Esqueleto {
             tronco,
             cabeca,
             olhos,
             pupilas,
             palpebras,
+            capuzes,
+            boca,
+            queixo,
             orelhas,
             lingua,
             rabo,
-            coxas,
-            canelas,
+            pernas,
             pelo,
             patas,
             altura: Mola { x: EM_PE, v: 0.0 },
@@ -270,7 +351,7 @@ fn monta(mut cmd: Commands, pecas: Res<Pecas>, mut mats: ResMut<Assets<StandardM
             cor: Vec3::splat(0.05),
             antes: t.translation,
             perna,
-        });
+        }));
     }
 }
 
@@ -387,6 +468,11 @@ fn move_corpo(tempo: Res<Time>, mut q: Query<(&Bicho, &Materia, &Transform, &And
                 // o canto de fora mais alto: olho de gato
                 x.rotation = Quat::from_rotation_y(l * 0.34) * Quat::from_rotation_x(-0.10) * Quat::from_rotation_z(l * 0.24);
             }
+            if let Ok(mut x) = pecas.get_mut(e.capuzes[i]) {
+                // assustado arregala; bêbado ou no colo, pesa. Mais baixa do lado do nariz, como gato
+                let pesa = 0.30 - 0.55 * b.susto + 0.45 * (bebado * 0.7).min(1.0) + 0.25 * (carinho as i32 as f32);
+                x.rotation = x.rotation.slerp(Quat::from_rotation_z(l * 0.16) * Quat::from_rotation_x(-0.92 + pesa.max(-0.25)), suave(14.0, dt));
+            }
             // dormindo o arco é para baixo; no cafuné, para cima
             for (peca, ve) in [(e.olhos[i], !fechado), (e.palpebras[i], fechado)] {
                 if let Ok(mut x) = mostra.get_mut(peca) {
@@ -433,7 +519,7 @@ fn move_corpo(tempo: Res<Time>, mut q: Query<(&Bicho, &Materia, &Transform, &And
         }
 
         // língua: estica, passa e recolhe
-        if let Ok(mut x) = pecas.get_mut(e.lingua) {
+        {
             let ciclo = (s * if se_lambe { 9.0 } else { 13.0 }).sin();
             // uma lambida, um som: na hora em que a língua chega
             let toca = (lambe || se_lambe) && ciclo > 0.8;
@@ -441,7 +527,16 @@ fn move_corpo(tempo: Res<Time>, mut q: Query<(&Bicho, &Materia, &Transform, &And
                 voz.write(Voz { qual: "lambida", onde: t.translation, volume: 0.22 });
             }
             e.lambia = toca;
+            // boca: fechada é um risco; abre para lamber, no susto e no soluço
+            let abre = if lambe || se_lambe { 0.55 } else { 0.10 + 0.9 * b.susto.min(1.0) + if e.altura.v > 0.6 && bebado > 0.6 { 0.6 } else { 0.0 } };
+            if let Ok([mut boca, mut queixo]) = pecas.get_many_mut([e.boca, e.queixo]) {
+                let k = suave(18.0, dt);
+                boca.scale = boca.scale.lerp(Vec3::new(1.7, 0.45 + 1.1 * abre, 1.5), k);
+                boca.translation.y = -0.0385 - 0.006 * abre;
+                queixo.translation.y += (-0.0500 - 0.013 * abre - queixo.translation.y) * k;
+            }
             let fora = if lambe || se_lambe { 0.62 + 0.38 * ciclo } else if tombado { 0.55 } else if bebado > 0.8 { 0.35 } else { 0.0 };
+            let Ok(mut x) = pecas.get_mut(e.lingua) else { continue };
             // aponta para o que está lambendo e estica até lá
             let mut mira = if tombado { Vec3::new(0.7, -0.2, 0.6) } else if se_lambe { Vec3::new(0.0, -0.6, 0.8) } else { Vec3::new(0.0, -0.7, 0.7) };
             let mut alcance = 1.0;
@@ -489,17 +584,22 @@ fn move_corpo(tempo: Res<Time>, mut q: Query<(&Bicho, &Materia, &Transform, &And
             }
             let (l1, l2) = (COXA * e.perna * tam, CANELA * e.perna * tam);
             let h = Vec3::Y * y * tam + deforma * (quadril(i) * tam);
-            let f = volta * (p.chao - t.translation);
+            // a sola fica abaixo do tornozelo
+            let f = volta * (p.chao - t.translation) + if solta { Vec3::ZERO } else { Vec3::Y * SOLA * e.perna * tam };
             // cotovelo para trás na frente, joelho para a frente atrás: é isso que lê como gato
             let vira = [-1.0, 0.7, 1.0][i % 3];
             let fora = if solta { deforma * Vec3::new(quadril(i).x * 5.0, 0.5, vira) } else { Vec3::new(quadril(i).x * 3.5, 0.2, vira) };
             let (j, f) = joelho(h, f, l1, l2, fora);
             let grossa = e.perna * tam;
-            if let Ok(mut x) = pecas.get_mut(e.coxas[i]) {
-                *x = deita(h, j).with_scale(Vec3::splat(grossa));
-            }
-            if let Ok(mut x) = pecas.get_mut(e.canelas[i]) {
-                *x = deita(j, f).with_scale(Vec3::splat(grossa));
+            let de_lado = if solta { deforma * Vec3::NEG_X } else { Vec3::NEG_X };
+            // no ar a pata pende; no chão ela é chata, e o calcanhar sobe quando o corpo passa dela
+            let dedo = if solta { 0.9 } else if p.k < 1.0 { (p.k * PI).sin() * 0.9 } else { ((h.z - f.z) * 3.0).clamp(0.0, 0.5) };
+            let pata = if solta { deforma } else { Quat::IDENTITY } * Quat::from_rotation_x(dedo) * Quat::from_rotation_x(PI) * Quat::from_rotation_y(PI);
+            let ossos = [comprido(h, j, de_lado), comprido(j, f, de_lado), Transform::from_translation(f).with_rotation(pata)];
+            for (o, x) in e.pernas[i].iter().zip(ossos) {
+                if let Ok(mut y) = pecas.get_mut(*o) {
+                    *y = x.with_scale(Vec3::splat(grossa));
+                }
             }
         }
         let _ = a;
@@ -507,7 +607,7 @@ fn move_corpo(tempo: Res<Time>, mut q: Query<(&Bicho, &Materia, &Transform, &And
 }
 
 /// A cor diz o que ele tem dentro e fora: cinza-claro é fome, preto é barriga cheia de fuligem, e o que molha o pelo tinge.
-fn pinta(tempo: Res<Time>, regras: Res<Regras>, mut q: Query<(&Bicho, &Materia, &mut Esqueleto)>, mut mats: ResMut<Assets<StandardMaterial>>, mut espera: Local<f32>) {
+fn pinta(tempo: Res<Time>, regras: Res<Regras>, mut q: Query<(&Bicho, &Materia, &mut Esqueleto)>, mut seres: ResMut<Assets<Ser>>, mut espera: Local<f32>) {
     *espera -= tempo.delta_secs();
     if *espera > 0.0 {
         return;
@@ -530,7 +630,8 @@ fn pinta(tempo: Res<Time>, regras: Res<Regras>, mut q: Query<(&Bicho, &Materia, 
             continue;
         }
         e.cor = e.cor.lerp(quer, 0.35);
-        let Some(mut x) = mats.get_mut(&e.pelo) else { continue };
+        let Some(mut x) = seres.get_mut(&e.pelo) else { continue };
+        let x = &mut x.base;
         x.base_color = Color::linear_rgb(e.cor.x, e.cor.y, e.cor.z);
         x.perceptual_roughness = 0.95 - 0.65 * (liquido / m.cabe() * 1.6).min(1.0);
     }

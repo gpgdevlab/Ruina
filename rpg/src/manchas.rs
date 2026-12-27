@@ -32,7 +32,7 @@ fn prepara(mut cmd: Commands, chao: Res<Chao>, mut imagens: ResMut<Assets<Image>
     let tam = Vec2::new(chao.nx as f32, chao.nz as f32) * chao.lado;
     let meio = chao.origem + tam * 0.5;
     let mat = mats.add(StandardMaterial { base_color_texture: Some(imagem.clone()), perceptual_roughness: 0.24, reflectance: 0.42, alpha_mode: AlphaMode::Blend, depth_bias: 40.0, ..default() });
-    cmd.spawn((Mesh3d(malhas.add(Plane3d::default().mesh().size(tam.x, tam.y))), MeshMaterial3d(mat.clone()), Transform::from_xyz(meio.x, 0.014, meio.y), NotShadowCaster));
+    cmd.spawn((Mesh3d(malhas.add(Plane3d::default().mesh().size(tam.x, tam.y))), MeshMaterial3d(mat.clone()), Transform::from_xyz(meio.x, 0.014, meio.y), NotShadowCaster, crate::foto::Cenario));
     cmd.insert_resource(Manchas { imagem, mat, espera: 0.0, havia: false });
 }
 

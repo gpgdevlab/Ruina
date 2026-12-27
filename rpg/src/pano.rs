@@ -53,6 +53,10 @@ pub struct Pano {
 struct Retalho;
 
 impl Pano {
+    /// Roupa de alguém, e não bandeira.
+    pub fn vestido(&self) -> bool {
+        self.osso.is_some()
+    }
     /// `onde(u, v)`: posição de descanso, u da esquerda para a direita e v de cima para baixo, de 0 a 1.
     fn novo(nx: usize, ny: usize, onde: impl Fn(f32, f32) -> Vec3) -> Self {
         let p: Vec<Vec3> = (0..nx * ny).map(|i| onde((i % nx) as f32 / (nx - 1) as f32, (i / nx) as f32 / (ny - 1) as f32)).collect();
@@ -189,13 +193,13 @@ fn bandeiras(mut cmd: Commands, mapa: Res<Mapa>, regras: Res<Regras>, arquivos: 
         let (l, h) = (larg / rx as f32, comp / ry as f32);
         let ids = (0..rx * ry).map(|_| cmd.spawn((Retalho, Materia::nova(regras.material("pano"), 0.14 * l * h * 4.0, l * h), Presenca { raio: h * 0.5, meio: 0.0, no_chao: false }, Transform::from_xyz(x, y, z))).id()).collect();
         p.retalhos = (rx, ry, ids);
-        cmd.spawn((Mesh3d(malhas.add(p.malha())), MeshMaterial3d(mat.clone()), NoFrustumCulling, p));
+        cmd.spawn((Mesh3d(malhas.add(p.malha())), MeshMaterial3d(mat.clone()), NoFrustumCulling, p, crate::foto::Cenario));
     }
 }
 
 /// O pano da cintura, do mesmo tecido do lenço, preso no osso da bacia.
 #[allow(clippy::too_many_arguments)]
-fn roupa_do_heroi(mut cmd: Commands, tecidos: Query<(Entity, &GltfMaterialName, &MeshMaterial3d<StandardMaterial>)>, novos: Query<(Entity, &Name, &GlobalTransform), Added<Name>>, nomes: Query<(Entity, &Name)>, pais: Query<&ChildOf>, heroi: Query<&GlobalTransform, With<Heroi>>, mut malhas: ResMut<Assets<Mesh>>) {
+pub fn roupa_do_heroi(mut cmd: Commands, tecidos: Query<(Entity, &GltfMaterialName, &MeshMaterial3d<StandardMaterial>)>, novos: Query<(Entity, &Name, &GlobalTransform), Added<Name>>, nomes: Query<(Entity, &Name)>, pais: Query<&ChildOf>, heroi: Query<&GlobalTransform, With<Heroi>>, mut malhas: ResMut<Assets<Mesh>>) {
     for (e, n, _) in novos.iter().filter(|x| x.1.as_str() == "pelvis") {
         let Some(h) = pais.iter_ancestors(e).find(|p| heroi.contains(*p)) else { continue };
         let acha = |nome: &str| nomes.iter().find(|(x, n)| n.as_str() == nome && pais.iter_ancestors(*x).any(|p| p == h)).map(|x| x.0);

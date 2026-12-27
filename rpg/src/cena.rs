@@ -28,7 +28,7 @@ pub fn plugin(app: &mut App) {
 }
 
 fn monta(mut cmd: Commands, arquivos: Res<AssetServer>, mapa: Res<Mapa>, mut malhas: ResMut<Assets<Mesh>>, mut mats: ResMut<Assets<StandardMaterial>>) {
-    cmd.spawn(WorldAssetRoot(arquivos.load(GltfAssetLabel::Scene(0).from_asset("templo.glb"))));
+    cmd.spawn((WorldAssetRoot(arquivos.load(GltfAssetLabel::Scene(0).from_asset("templo.glb"))), crate::foto::Cenario));
     // a lua só entra pelos rasgos do casco: a sombra do próprio casco recorta os feixes
     cmd.spawn((
         DirectionalLight { color: LUA, illuminance: 16000.0, shadow_maps_enabled: true, ..default() },
@@ -57,7 +57,7 @@ fn monta(mut cmd: Commands, arquivos: Res<AssetServer>, mapa: Res<Mapa>, mut mal
     let malha = malhas.add(Sphere::new(0.012).mesh().ico(0).unwrap());
     let mat = mats.add(StandardMaterial { base_color: Color::BLACK, emissive: LinearRgba::rgb(26.0, 7.5, 1.4), ..default() });
     for i in 0..220 {
-        cmd.spawn((Mesh3d(malha.clone()), MeshMaterial3d(mat.clone()), Transform::default(), NotShadowCaster, Brasa { semente: i as f32 }));
+        cmd.spawn((Mesh3d(malha.clone()), MeshMaterial3d(mat.clone()), Transform::default(), NotShadowCaster, Brasa { semente: i as f32 }, crate::foto::Cenario));
     }
 }
 
