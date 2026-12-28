@@ -56,6 +56,9 @@ struct Apaga(f32);
 /// some sozinha depois de tantos segundos
 #[derive(Component)]
 struct Ajuda(f32);
+/// linha da ajuda que só aparece quando se pede
+#[derive(Component)]
+struct Extra;
 #[derive(Component)]
 struct Mirinha;
 #[derive(Component)]
@@ -92,16 +95,18 @@ pub fn plugin(app: &mut App) {
     app.add_systems(Startup, cria).add_systems(Update, (vida, inimigos, setas, avisos, ajuda, legenda, bolsa, estados, mirinha, titulo, mapinha).in_set(Fase::Mostrar));
 }
 
+/// O que se precisa saber no primeiro minuto. O resto só aparece com H.
+const ESSENCIAL: usize = 6;
 const AJUDA: [(&str, &str); 14] = [
     ("WASD", "anda"),
-    ("Shift", "corre"),
     ("Mouse", "mira"),
     ("Clique", "golpeia"),
-    ("Direito", "golpe pesado"),
     ("Espaço", "esquiva"),
+    ("E", "pega, olha, desce"),
+    ("Tab", "para o tempo na luta"),
+    ("Shift", "corre"),
+    ("Direito", "golpe pesado"),
     ("Ctrl", "defende, e na hora certa apara"),
-    ("Tab", "para o tempo e escolhe habilidade"),
-    ("E", "pega, olha, faz carinho, desce"),
     ("F", "bebe; segurando, derrama"),
     ("R", "arremessa"),
     ("Roda", "escolhe o que está na mão"),
@@ -113,11 +118,11 @@ const AJUDA: [(&str, &str); 14] = [
 pub const LETRA: f32 = 11.0;
 
 pub fn letra(arquivos: &AssetServer, tamanho: f32) -> TextFont {
-    TextFont { font: arquivos.load("fontes/PixelifySans.ttf").into(), font_size: tamanho.into(), font_smoothing: FontSmoothing::None, ..default() }
+    TextFont { font: arquivos.load("fontes/templo.ttf").into(), font_size: tamanho.into(), font_smoothing: FontSmoothing::None, ..default() }
 }
 
 /// As letras são altas, mas quase todas usam só o meio: linha apertada junta melhor o que é da mesma frase.
-pub const LINHA: LineHeight = LineHeight::Px(11.0);
+pub const LINHA: LineHeight = LineHeight::Px(12.0);
 pub const SOMBRA: TextShadow = TextShadow { offset: Vec2::ONE, color: Color::srgb(0.04, 0.03, 0.07) };
 /// Fundo escuro das barras.
 const VAZIO: Color = Color::srgba(0.05, 0.03, 0.08, 0.85);
@@ -177,14 +182,17 @@ fn cria(mut cmd: Commands, arquivos: Res<AssetServer>, teste: Option<Res<crate::
     });
     cmd.spawn((solto(Node { right: px(8), top: px(8), ..default() }), ImageNode::default(), Visibility::Hidden, Mapinha));
     let mostra = |sim| if sim && teste.is_none() { Visibility::Inherited } else { Visibility::Hidden };
-    cmd.spawn((solto(Node { left: px(8), top: px(24), flex_direction: FlexDirection::Column, padding: UiRect::all(px(6)), row_gap: px(1), ..default() }), BackgroundColor(FUNDO.with_alpha(0.82)), mostra(true), Ajuda(40.0))).with_children(|c| {
-        for (tecla, faz) in AJUDA {
-            c.spawn(Node::default()).with_children(|c| {
+    cmd.spawn((solto(Node { left: px(8), top: px(24), flex_direction: FlexDirection::Column, padding: UiRect::all(px(6)), row_gap: px(1), ..default() }), BackgroundColor(FUNDO.with_alpha(0.82)), mostra(true), Ajuda(25.0))).with_children(|c| {
+        for (i, (tecla, faz)) in AJUDA.into_iter().enumerate() {
+            let linha = c.spawn(Node { display: if i < ESSENCIAL { Display::Flex } else { Display::None }, ..default() }).with_children(|c| {
                 c.spawn((Text::new(tecla), fonte.clone(), LINHA, TextColor(OURO), Node { width: px(48), ..default() }));
                 c.spawn((Text::new(faz), fonte.clone(), LINHA, TextColor(TINTA)));
-            });
+            }).id();
+            if i >= ESSENCIAL {
+                c.commands().entity(linha).insert(Extra);
+            }
         }
-        c.spawn((Text::new("H esconde e mostra isto"), fonte.clone(), LINHA, TextColor(TINTA.with_alpha(0.6)), Node { margin: UiRect::top(px(3)), ..default() }));
+        c.spawn((Text::new("H mostra tudo e esconde"), fonte.clone(), LINHA, TextColor(TINTA.with_alpha(0.6)), Node { margin: UiRect::top(px(3)), ..default() }));
     });
 }
 
@@ -200,8 +208,9 @@ fn mirinha(comando: Res<Comando>, ponto: Res<Ponto>, ritmo: Res<Ritmo>, q: Singl
     (n.left, n.top) = (px(p.x - 5.0), px(p.y - 5.0));
 }
 
-fn titulo(l: Res<Lugar>, j: Res<Jornada>, mut q: Query<(&Titulo, &mut Text, &mut TextColor, &mut Visibility), Without<Velas>>, velas: Single<&mut Visibility, With<Velas>>, mut n: Single<&mut Text, (With<NumeroVelas>, Without<Titulo>)>) {
-    let k = (l.titulo.2.min(1.0) * (4.0 - l.titulo.2).max(0.0)).clamp(0.0, 1.0);
+fn titulo(l: Res<Lugar>, j: Res<Jornada>, ritmo: Res<Ritmo>, mut q: Query<(&Titulo, &mut Text, &mut TextColor, &mut Visibility), Without<Velas>>, velas: Single<&mut Visibility, With<Velas>>, mut n: Single<&mut Text, (With<NumeroVelas>, Without<Titulo>)>) {
+    // com menu ou pausa tática na frente, o nome do lugar só atrapalha
+    let k = if ritmo.pausa || ritmo.tatico { 0.0 } else { (l.titulo.2.min(1.0) * (4.0 - l.titulo.2).max(0.0)).clamp(0.0, 1.0) };
     for (t, mut texto, mut cor, mut v) in &mut q {
         // a sombra da letra não acompanha a cor: some junto com o texto
         v.set_if_neq(if k > 0.0 { Visibility::Inherited } else { Visibility::Hidden });
@@ -486,12 +495,14 @@ fn avisos(mut cmd: Commands, arquivos: Res<AssetServer>, real: Res<Time<Real>>, 
     }
 }
 
-fn ajuda(tempo: Res<Time>, teclas: Res<ButtonInput<KeyCode>>, mut numeros: ResMut<Numeros>, a: Single<(&mut Visibility, &mut Ajuda)>) {
+fn ajuda(tempo: Res<Time>, teclas: Res<ButtonInput<KeyCode>>, mut numeros: ResMut<Numeros>, a: Single<(&mut Visibility, &mut Ajuda)>, mut extras: Query<&mut Node, With<Extra>>) {
     let (mut v, mut a) = a.into_inner();
     let antes = a.0;
     a.0 -= tempo.delta_secs();
     if teclas.just_pressed(KeyCode::KeyH) {
-        v.toggle_inherited_hidden();
+        let inteira = *v != Visibility::Hidden && extras.iter().any(|n| n.display == Display::Flex);
+        *v = if inteira { Visibility::Hidden } else { Visibility::Inherited };
+        extras.iter_mut().for_each(|mut n| n.display = Display::Flex);
         a.0 = 0.0;
     } else if antes > 0.0 && a.0 <= 0.0 {
         *v = Visibility::Hidden;

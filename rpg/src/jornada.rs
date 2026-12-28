@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::andar::{Andar, Dado, Povo, LUGARES, SORTEADOS};
 use crate::boneco::{Animador, Corpo};
-use crate::cena::{DoAndar, FOGO};
+use crate::cena::{Casca, DoAndar, FOGO};
 use crate::coisa::{cria, Catalogo, Coisa, Oferenda, Poe, PEDESTAL};
 use crate::comando::{Comando, Fase};
 use crate::fatos::Fato;
@@ -192,22 +192,24 @@ pub fn plugin(app: &mut App) {
 
 /// O que só existe por causa da descida: boca, pedestais, corpos e o altar.
 #[allow(clippy::too_many_arguments)]
-pub fn monta(mut cmd: Commands, j: Res<Jornada>, mapa: Res<Mapa>, povo: Res<Povo>, mut lugar: ResMut<Lugar>, mut malhas: ResMut<Assets<Mesh>>, mut mats: ResMut<Assets<StandardMaterial>>) {
+pub fn monta(mut cmd: Commands, j: Res<Jornada>, mapa: Res<Mapa>, povo: Res<Povo>, mut lugar: ResMut<Lugar>, mut malhas: ResMut<Assets<Mesh>>, mut mats: ResMut<Assets<StandardMaterial>>, mut cascas: ResMut<Assets<Casca>>) {
     *lugar = Lugar { titulo: (j.lugar().into(), if j.andar == 0 { j.quem().apresenta() } else { String::new() }, 4.0), ..default() };
     let caixa = malhas.add(Cuboid::from_length(1.0));
     let mut tinta = |c: [f32; 3], brilha: f32| mats.add(StandardMaterial { base_color: Color::srgb(c[0], c[1], c[2]), emissive: LinearRgba::rgb(c[0], c[1] * 0.5, c[2] * 0.2) * brilha, perceptual_roughness: 0.9, ..default() });
-    let (pedra, ferro, breu, brasa, cera, chama) = (tinta([0.52, 0.44, 0.48], 0.0), tinta([0.26, 0.22, 0.28], 0.0), tinta([0.0, 0.0, 0.0], 0.0), tinta([1.0, 0.5, 0.2], 3.0), tinta([0.86, 0.76, 0.58], 0.0), tinta([1.0, 0.85, 0.5], 14.0));
+    let (tranca, ferro, breu, brasa, cera, chama) = (tinta([0.44, 0.38, 0.46], 0.0), tinta([0.26, 0.22, 0.28], 0.0), tinta([0.0, 0.0, 0.0], 0.0), tinta([1.0, 0.5, 0.2], 3.0), tinta([0.86, 0.76, 0.58], 0.0), tinta([1.0, 0.85, 0.5], 14.0));
     let bloco = |cmd: &mut Commands, p: Vec3, t: Vec3, m: &Handle<StandardMaterial>| cmd.spawn((Mesh3d(caixa.clone()), MeshMaterial3d(m.clone()), Transform::from_translation(p).with_scale(t), DoAndar)).id();
+    let pedra = cascas.add(crate::cena::pedra(mapa.lugar));
+    let talha = |cmd: &mut Commands, p: Vec3, t: Vec3| cmd.spawn((Mesh3d(caixa.clone()), MeshMaterial3d(pedra.clone()), Transform::from_translation(p).with_scale(t), DoAndar)).id();
     if let Some(b) = mapa.boca {
         // um buraco com degraus descendo para o escuro
         bloco(&mut cmd, b + Vec3::Y * 0.012, Vec3::new(1.7, 0.01, 1.7), &breu);
         for k in 0..4 {
             let f = k as f32;
-            let e = bloco(&mut cmd, b + Vec3::new(0.0, 0.02 + 0.002 * f, 0.62 - 0.32 * f), Vec3::new(1.5 - 0.1 * f, 0.01, 0.14), &pedra);
+            let e = talha(&mut cmd, b + Vec3::new(0.0, 0.02 + 0.002 * f, 0.62 - 0.32 * f), Vec3::new(1.5 - 0.1 * f, 0.01, 0.14));
             cmd.entity(e).insert(NotShadowCaster);
         }
         for (d, t) in [(Vec3::X, Vec3::new(0.26, 0.22, 2.2)), (Vec3::NEG_X, Vec3::new(0.26, 0.22, 2.2)), (Vec3::Z, Vec3::new(2.2, 0.22, 0.26)), (Vec3::NEG_Z, Vec3::new(2.2, 0.22, 0.26))] {
-            bloco(&mut cmd, b + d * 0.98 + Vec3::Y * 0.11, t, &pedra);
+            talha(&mut cmd, b + d * 0.98 + Vec3::Y * 0.11, t);
         }
         cmd.spawn((PointLight { color: FOGO, intensity: 0.0, range: 5.0, ..default() }, Transform::from_translation(b + Vec3::Y * 1.0), LuzDaBoca, DoAndar));
         // duas folhas de ferro com brasa na fresta, e duas trancas por cima
@@ -215,15 +217,15 @@ pub fn monta(mut cmd: Commands, j: Res<Jornada>, mapa: Res<Mapa>, povo: Res<Povo
             (Vec3::new(-0.45, 0.10, 0.0), Vec3::new(0.82, 0.10, 1.75), &ferro),
             (Vec3::new(0.45, 0.10, 0.0), Vec3::new(0.82, 0.10, 1.75), &ferro),
             (Vec3::new(0.0, 0.06, 0.0), Vec3::new(0.10, 0.06, 1.75), &brasa),
-            (Vec3::new(0.0, 0.20, -0.45), Vec3::new(1.80, 0.12, 0.17), &pedra),
-            (Vec3::new(0.0, 0.20, 0.45), Vec3::new(1.80, 0.12, 0.17), &pedra),
+            (Vec3::new(0.0, 0.20, -0.45), Vec3::new(1.80, 0.12, 0.17), &tranca),
+            (Vec3::new(0.0, 0.20, 0.45), Vec3::new(1.80, 0.12, 0.17), &tranca),
         ] {
             let e = bloco(&mut cmd, b + p, t, m);
             cmd.entity(e).insert(Tampa);
         }
     }
     for (_, p) in &povo.oferendas {
-        let e = bloco(&mut cmd, *p + Vec3::Y * PEDESTAL * 0.5, Vec3::new(0.62, PEDESTAL, 0.62), &pedra);
+        let e = talha(&mut cmd, *p + Vec3::Y * PEDESTAL * 0.5, Vec3::new(0.62, PEDESTAL, 0.62));
         cmd.entity(e).insert((avian3d::prelude::RigidBody::Static, avian3d::prelude::Collider::cuboid(1.0, 1.0, 1.0)));
         bloco(&mut cmd, *p + Vec3::Y * (PEDESTAL + 0.02), Vec3::new(0.74, 0.06, 0.74), &ferro);
     }
@@ -236,7 +238,7 @@ pub fn monta(mut cmd: Commands, j: Res<Jornada>, mapa: Res<Mapa>, povo: Res<Povo
         let fundo = Vec3::new(0.0, 0.0, mapa.centro(IVec2::new(0, 4)).z - 0.5);
         for k in 0..3 {
             let f = k as f32;
-            bloco(&mut cmd, fundo + Vec3::new(0.0, 0.12 + 0.22 * f, 0.75 - 0.25 * f), Vec3::new(7.0 - 1.2 * f, 0.24 + 0.02 * f, 1.5 - 0.5 * f), &pedra);
+            talha(&mut cmd, fundo + Vec3::new(0.0, 0.12 + 0.22 * f, 0.75 - 0.25 * f), Vec3::new(7.0 - 1.2 * f, 0.24 + 0.02 * f, 1.5 - 0.5 * f));
         }
         cmd.spawn((Corpo { arquivo: "idolo.glb", escala: 1.35 }, Transform::from_translation(fundo + Vec3::new(0.0, 0.62, 0.25)), Visibility::default(), DoAndar));
         let mut d = Dado::novo(3.0, 5);

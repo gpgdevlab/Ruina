@@ -478,7 +478,8 @@ fn povoa(d: &mut Dado, m: &mut Mapa, salas: &[Sala], n: usize) -> Povo {
         // bandeira na parede do fundo, longe das portas
         for x in (s.canto.x + 1..s.fim().x - 1).step_by(3) {
             let c = IVec2::new(x, s.canto.y);
-            if d.chance(0.5) && mapa.anda(c) && mapa.piso(c - IVec2::Y) == Piso::Parede && mapa.piso(c + IVec2::X - IVec2::Y) == Piso::Parede && mapa.piso(c - IVec2::X - IVec2::Y) == Piso::Parede {
+            let longe_do_fogo = l.fogo.iter().all(|f| (*f - c).abs().max_element() > 2);
+            if d.chance(0.5) && longe_do_fogo && mapa.anda(c) && mapa.piso(c - IVec2::Y) == Piso::Parede && mapa.piso(c + IVec2::X - IVec2::Y) == Piso::Parede && mapa.piso(c - IVec2::X - IVec2::Y) == Piso::Parede {
                 let q = mapa.centro(c);
                 bandeiras.push([q.x, 2.0, q.z - 0.5 + 0.1, 0.9, 1.5]);
             }
@@ -579,6 +580,16 @@ fn povoa(d: &mut Dado, m: &mut Mapa, salas: &[Sala], n: usize) -> Povo {
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn nenhuma_bandeira_nasce_ao_alcance_do_fogo() {
+        for (n, a) in todos().into_iter().filter(|x| x.0 < SORTEADOS) {
+            for b in &a.mapa.bandeiras {
+                let perto = a.mapa.luzes.iter().map(|l| Vec2::new(l[0] - b[0], l[2] - b[2]).length()).fold(9.0, f32::min);
+                assert!(perto > 1.9, "andar {n}: fogo a {perto:.1} m de uma bandeira");
+            }
+        }
+    }
 
     fn todos() -> Vec<(usize, Andar)> {
         let cat = Catalogo::carrega();

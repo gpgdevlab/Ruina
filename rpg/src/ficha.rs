@@ -184,21 +184,9 @@ fn desenha(mut cmd: Commands, a: Res<Aberta>, livro: Res<Livro>, build: Res<Buil
             let agora = colunas[p.x as usize][(p.y as usize).min(colunas[p.x as usize].len() - 1)];
             let pontos = build.pontos(&livro);
             cmd.spawn(raiz).with_children(|c| {
-                c.spawn(Node { column_gap: px(8), align_items: AlignItems::FlexStart, ..default() }).with_children(|c| {
-                    // o que ele pratica: sobe sozinho, não se escolhe
-                    c.spawn(coluna(66)).with_children(|c| {
-                        c.spawn(texto("Prática".into(), OURO));
-                        for (x, xp) in livro.praticas.iter().zip(&build.xp) {
-                            let n = livro.nivel(*xp);
-                            c.spawn(Node { justify_content: JustifyContent::SpaceBetween, ..default() }).with_children(|c| {
-                                c.spawn(texto(x.nome.clone(), TINTA));
-                                c.spawn(texto(n.to_string(), if n > 0 { OURO } else { fraca }));
-                            });
-                            c.spawn((Node { height: px(2), margin: UiRect::bottom(px(2)), ..default() }, BackgroundColor(TINTA.with_alpha(0.15)))).with_child((Node { width: percent(100.0 * livro.parte(*xp)), height: percent(100), ..default() }, BackgroundColor(OURO)));
-                        }
-                    });
+                c.spawn(Node { column_gap: px(6), align_items: AlignItems::FlexStart, ..default() }).with_children(|c| {
                     for (x, itens) in colunas.iter().enumerate() {
-                        c.spawn(coluna(if x < 3 { 98 } else { 110 })).with_children(|c| {
+                        c.spawn(coluna(if x < 3 { 94 } else { 110 })).with_children(|c| {
                             c.spawn(texto(livro.ramos.get(x).cloned().unwrap_or("Amuletos".into()), OURO));
                             if x == 3 && build.achados.is_empty() {
                                 c.spawn(texto("nenhum ainda".into(), fraca));
@@ -256,9 +244,22 @@ fn desenha(mut cmd: Commands, a: Res<Aberta>, livro: Res<Livro>, build: Res<Buil
                         (n.diz.clone(), falta)
                     }
                     Item::Amuleto(i) => (livro.amuletos[i].diz.clone(), if build.usa.contains(&i) { "E tira.".into() } else { format!("E usa. Cabem {}.", livro.espacos) }),
-                    Item::Modo => ("Muda o dano que ele leva, a janela para aparar e quantos atacam juntos.".into(), "E troca.".into()),
+                    Item::Modo => ("Muda o dano que você leva, a janela para aparar e quantos atacam juntos.".into(), "E troca.".into()),
                     Item::Numeros => ("Mostra quanto cada golpe tirou.".into(), "E troca.".into()),
                 };
+                // o que ele pratica: sobe sozinho, não se escolhe
+                c.spawn(Node { width: px(410), column_gap: px(8), ..default() }).with_children(|c| {
+                    for (x, xp) in livro.praticas.iter().zip(&build.xp) {
+                        let n = livro.nivel(*xp);
+                        c.spawn(Node { flex_grow: 1.0, flex_basis: px(0), ..coluna(0) }).with_children(|c| {
+                            c.spawn(Node { justify_content: JustifyContent::SpaceBetween, ..default() }).with_children(|c| {
+                                c.spawn(texto(x.nome.clone(), if n > 0 { TINTA } else { fraca }));
+                                c.spawn(texto(n.to_string(), if n > 0 { OURO } else { fraca }));
+                            });
+                            c.spawn((Node { height: px(2), ..default() }, BackgroundColor(TINTA.with_alpha(0.15)))).with_child((Node { width: percent(100.0 * livro.parte(*xp)), height: percent(100), ..default() }, BackgroundColor(OURO)));
+                        });
+                    }
+                });
                 c.spawn((Node { width: px(410), min_height: px(48), padding: UiRect::all(px(5)), column_gap: px(8), justify_content: JustifyContent::SpaceBetween, ..default() }, BackgroundColor(FUNDO))).with_children(|c| {
                     c.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(2), max_width: px(210), ..default() }).with_children(|c| {
                         c.spawn(texto(diz, TINTA));

@@ -209,7 +209,7 @@ fn desenha(mut cmd: Commands, m: Res<Menu>, salva: Res<Salva>, arquivos: Res<Ass
     if m.tela == Tela::Fechada {
         return;
     }
-    let texto = |s: String, tam: f32, cor: Color| (Text::new(s), letra(&arquivos, tam), LineHeight::Px(tam), TextColor(cor));
+    let texto = |s: String, tam: f32, cor: Color| (Text::new(s), letra(&arquivos, tam), LineHeight::Px(tam + 1.0), TextColor(cor));
     let fraca = TINTA.with_alpha(0.62);
     let caixa = |eu: bool| (BackgroundColor(FUNDO.with_alpha(if eu { 1.0 } else { 0.7 })), BorderColor::all(if eu { OURO } else { TINTA.with_alpha(0.14) }));
     let (ok, volta) = if controles.is_empty() { ("E", "Esc") } else { ("A", "B") };
@@ -244,7 +244,7 @@ fn desenha(mut cmd: Commands, m: Res<Menu>, salva: Res<Salva>, arquivos: Res<Ass
                     let aqui = eu && b == botao;
                     let nome = if aqui && certeza { "Recomeçar mesmo?" } else { nome };
                     let cor = if aqui && certeza { Color::srgb(0.94, 0.50, 0.36) } else if aqui { TINTA } else { fraca };
-                    c.spawn((Hovered::default(), Alvo(k, b), Node { padding: UiRect::axes(px(4), px(2)), border: UiRect::all(px(1)), ..default() }, BackgroundColor(Color::NONE), BorderColor::all(if aqui { cor } else { Color::NONE }))).with_child(texto(nome.into(), 22.0, cor));
+                    c.spawn((Hovered::default(), Alvo(k, b), Node { padding: UiRect::axes(px(4), px(2)), border: UiRect::all(px(1)), ..default() }, BackgroundColor(Color::NONE), BorderColor::all(if aqui { cor } else { Color::NONE }))).with_child(texto(nome.into(), 11.0, cor));
                 };
                 let Some(e) = m.lista.get(k) else {
                     c.spawn(Node { margin: UiRect::top(px(3)), ..default() }).with_children(|c| botao_(c, 0, nomes[0]));
@@ -256,7 +256,7 @@ fn desenha(mut cmd: Commands, m: Res<Menu>, salva: Res<Salva>, arquivos: Res<Ass
                     Espaco::Falhou(Falha::Nova) => ("Feita numa versão mais nova do jogo".into(), "Atualize o jogo para continuar esta.".into()),
                     Espaco::Falhou(Falha::Ruim(_)) => ("Arquivo danificado".into(), "Nem a cópia de reserva abriu.".into()),
                 };
-                c.spawn((Node { width: px(390), min_height: px(38), padding: UiRect::axes(px(6), px(3)), border: UiRect::all(px(1)), align_items: AlignItems::Center, column_gap: px(6), ..default() }, caixa(eu))).with_children(|c| {
+                c.spawn((Node { width: px(390), min_height: px(34), padding: UiRect::axes(px(6), px(3)), border: UiRect::all(px(1)), align_items: AlignItems::Center, column_gap: px(6), ..default() }, caixa(eu))).with_children(|c| {
                     c.spawn((texto((k + 1).to_string(), 22.0, if eu { OURO } else { fraca }), Node { width: px(14), ..default() }));
                     c.spawn(Node { flex_grow: 1.0, flex_direction: FlexDirection::Column, row_gap: px(1), ..default() }).with_children(|c| {
                         c.spawn(texto(nome, 11.0, if eu { TINTA } else { fraca }));

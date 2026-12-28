@@ -69,7 +69,8 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
     out.color = vec4(out.color.rgb + toque.brasa.rgb * pow(1.0 - in.color.a, 2.0), out.color.a);
 
     let viva = toque.brasa.rgb;
-    out.color = vec4(degraus(out.color.rgb * 1.5 + base * 0.25, base, in.position.xy, 0.75), out.color.a);
+    // o alfa avisa `traco.wesl` que aqui é gente ou bicho
+    out.color = vec4(degraus(out.color.rgb * 1.7 + base * 0.35, base, in.position.xy, 0.95), 1000.0);
     return out;
 }
 }

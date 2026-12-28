@@ -64,7 +64,6 @@ pub struct Ganho {
 pub struct Pratica {
     pub id: String,
     pub nome: String,
-    pub faz: String,
     /// só vale com esta arma na mão
     arma: Option<String>,
     /// o que cada nível multiplica

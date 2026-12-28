@@ -1,17 +1,20 @@
-# RPG de Ruina (nome provisório)
+# Roguelike de Ruina (nome provisório)
 
-RPG de ação em terceira pessoa no universo de Ruina, muito depois de Ruina, quando ninguém mais lembra o que aconteceu.
+Roguelike de ação em pixel art, visto de cima, no universo de Ruina, muito depois de Ruina, quando ninguém mais lembra o que aconteceu.
 Feito em Rust com [Bevy](https://bevy.org) 0.20.
 
-Por enquanto são a **base de sistemas** e o **combate** que o jogo todo vai usar, testados numa cena só: um templo de VULKAR em
-Karvan, montado dentro do casco de uma nave caída, com dois ídolos que os fiéis construíram e uma matilha de brasenhos.
+Karvan guarda um templo de VULKAR dentro do casco de uma nave caída. Você é uma pessoa comum e desce para acender uma vela por alguém. São seis
+andares sorteados (dormitórios, cisternas, fornalhas) e, no fundo, a nave com o altar.
+
+**Quem cai não volta.** Começa outra pessoa, com outro nome, outro ofício e outra vela. Quem caiu fica no andar em que caiu, com a arma que usava e a
+vela que não acendeu; o felugem que andava junto continua por perto e ainda sabe o que aprendeu. Quem chega ao altar acende a própria vela e as que recolheu.
 
 ## Jogar
 
 | Ação | Teclado e mouse | Controle |
 |---|---|---|
 | Andar / correr | WASD / Shift | analógico esquerdo / R2 |
-| Câmera | mouse (clique uma vez na janela para prender; o menu solta) | analógico direito |
+| Mirar | mouse | analógico direito |
 | Golpe (combo) | clique esquerdo ou J | X / quadrado |
 | Golpe pesado | clique direito ou K | Y / triângulo |
 | Esquiva | Espaço | B / círculo |
@@ -19,35 +22,27 @@ Karvan, montado dentro do casco de uma nave caída, com dois ídolos que os fié
 | Chute (defendendo) | clique esquerdo | X / quadrado |
 | Parar o tempo e escolher habilidade | Tab | L1 |
 | Trocar de arma | X | direcional para baixo |
-| Travar a mira (puxe o mouse para trocar de alvo) | Q | R3 |
+| Travar a mira | Q | R3 |
 | Ficha do personagem | I | Start |
 | Menu: partidas, salvar e sair | Esc | Select |
-| Pegar / olhar de perto / fazer carinho / pôr a arma na brasa / prometer | E | A / xis |
+| Pegar / olhar de perto / fazer carinho / pôr a arma na brasa / prometer / descer | E | A / xis |
 | Beber (toque) / derramar (segurar) | F | direcional para cima |
 | Arremessar o que está na mão | R | R1 |
 | Escolher o que está na mão | 1 a 5 ou rodinha | direcional para os lados |
-| Qualidade (alta, média, baixa, leve, mínima) | G | |
 | Painel de desempenho | F3 | |
-| Esconder a ajuda | H | |
+| Mostrar a ajuda inteira, ou esconder | H | |
 | Números de dano | N | |
 
-## Desempenho
+## Pixel art feita de 3D
 
-O jogo olha a placa de vídeo e escolhe onde começar: dedicada na alta, integrada na leve. Se passar 2 segundos abaixo de 48 quadros por segundo,
-desce sozinho. Apertar G escolhe na mão e desliga esse ajuste. A escolha fica em `ajustes.json`, na pasta das partidas.
+Ninguém desenhou quadro a quadro. O jogo monta a cena em 3D, desenha numa tela de uns 480 por 270 pontos e amplia cada ponto por um número inteiro
+(`src/qualidade.rs`). Depois `src/pixel.rs` troca cada ponto por uma das 32 cores da paleta do lugar, põe contorno escuro e faz a sombra em riscos.
 
-Nos níveis de baixo o 3D é desenhado com menos pontos e esticado; texto e interface continuam na resolução da janela. O F3 mostra quanto cada etapa
-custa, e o resumo vai para `desempenho.txt` quando o jogo fecha.
+Foi escolhido assim porque os golpes, os panos e os bichos já se mexiam em 3D: desenhar cada raça, arma e direção à mão seriam milhares de quadros. O
+preço é que o desenho não tem o capricho de um sprite feito à mão. De quebra, a tela pequena custa bem menos para a placa de vídeo.
 
-O que segura o custo:
-
-- **menos triângulos**: `ferramentas/alivia.mjs` enxuga os modelos, e `src/distancia.rs` troca peça e pelo por versões simples conforme se afastam;
-- **texturas**: `src/textura.rs` gera as versões reduzidas e comprime tudo ao carregar, se a placa não for dedicada;
-- **sombra só do que importa**: costura, prego, vela e martelo pendurado não fazem sombra nos níveis de baixo;
-- **nada de refazer à toa**: reflexo, poça, material e bandeira distante só são recalculados quando dá para ver a mudança.
-
-Duas armadilhas já pisadas: a sombra da lua tem que alcançar o fundo do salão (senão o luar atravessa a parede do altar), e o brilho não pode ser
-calculado pequeno demais (deixa a cena leitosa).
+A letra (`ferramentas/letra.py`) é do jogo também: um quadradinho dela é um ponto da tela. O F3 mostra quanto cada etapa custa, e o resumo vai para
+`desempenho.txt` quando o jogo fecha.
 
 ## Tudo é matéria
 
@@ -70,11 +65,13 @@ e `roteiro.json` diz que fala combina com que fatos. Duas partidas com fatos dif
 Bater enche o **ímpeto** (duas partes). Com uma parte cheia dá para parar o tempo e gastar numa habilidade. Todo inimigo tem **postura**:
 golpe pesado, aparo e contra-golpe a derrubam, e com ela quebrada ele fica aberto e apanha mais.
 
-| Arma | Onde está | Para quê |
-|---|---|---|
-| facão | na mão | o equilíbrio, e o único que atravessa a briga (Investida) |
-| martelo de forja | na nave, à esquerda | lento, quebra postura e joga longe |
-| lâminas curtas | perto da entrada, à direita | rápidas, enchem o ímpeto e passam o que estiver nelas |
+| Arma | Para quê |
+|---|---|
+| facão | o equilíbrio, e o único que atravessa a briga (Investida) |
+| martelo de forja | lento, quebra postura e joga longe |
+| lâminas curtas | rápidas, enchem o ímpeto e passam o que estiver nelas |
+
+Todo mundo começa com o facão; as outras se acham no caminho ou com quem caiu. Quanto mais fundo, mais dói apanhar (15% por andar).
 
 Arma também é matéria. Encostada no fogareiro, fica em brasa e queima quem apanha; banhada de óleo ou aguardente, molha o alvo; as duas
 coisas juntas pegam fogo. Nada disso é "encantamento": é a mesma conta do resto do mundo.
@@ -97,7 +94,7 @@ o Caminho escapou, a ficha fechou), ao abrir o menu e ao sair, mesmo pelo X da j
 
 **Não existe carregar um save anterior, e é de propósito.** O preço do Caminho é perder memórias; se desse para recarregar, não custaria nada.
 
-Volta tudo: o herói, a build e as armas (a que estava em brasa continua em brasa), a bolsa, as lembranças, o que já aconteceu e já foi dito, cada
+Volta tudo: o andar, quem já ficou pelo caminho, o herói, a build e as armas (a que estava em brasa continua em brasa), a bolsa, as lembranças, o que já aconteceu e já foi dito, cada
 felugem com raça, natureza e o que aprendeu, a matilha, os ídolos, cada objeto onde caiu, as poças, o fogo e as bandeiras rasgadas. Só uma
 coisa muda: quem estava caçando você volta para casa, com a vida que tinha, para ninguém abrir o jogo já apanhando.
 
@@ -206,9 +203,13 @@ Os modelos estão no Git LFS: rode `git lfs pull` depois de clonar.
 | `src/molde.rs` | peças para montar bicho em código: pelo, osso, mola, joelho |
 | `src/caminho.rs` | o Caminho: o que acontece quando ele escapa por um triz |
 | `src/memoria.rs` | o preço do Caminho e as frases do protagonista |
-| `src/camera.rs`, `src/cena.rs`, `src/qualidade.rs` | câmera, luz e níveis de qualidade |
+| `src/andar.rs` | sorteia um andar: salas, corredores, quem mora em cada uma. A mesma semente dá sempre o mesmo andar; com testes |
+| `src/jornada.rs`, `src/pessoa.rs` | a descida, quem ficou pelo caminho e o altar; quem é a próxima pessoa |
+| `src/ser.rs` | as cores de cada pessoa e a luz de quem é vivo |
+| `src/camera.rs`, `src/cena.rs`, `src/qualidade.rs` | câmera, luz e cenário, tamanho da tela do jogo |
+| `src/pixel.rs` | a paleta, o contorno e os riscos de sombra |
 | `src/medidor.rs` | o painel do F3 e o `desempenho.txt` |
-| `src/textura.rs`, `src/distancia.rs` | texturas comprimidas e versões simples do que está longe |
+| `src/textura.rs` | texturas comprimidas |
 | `src/boneco.rs`, `src/lenco.rs`, `src/rastro.rs` | animação, lenço do pescoço, rastro da lâmina e faíscas |
 | `src/comando.rs` | teclado, mouse e controle |
 | `src/som.rs`, `src/tela.rs`, `src/carga.rs`, `src/mapa.rs` | som, interface, carregamento e colisão |
@@ -225,9 +226,13 @@ cargo run -- --roteiro caminho --fotos 1.1,1.3 --saida capturas/caminho
 DIARIO=1 cargo run -- --sem-tela --roteiro joga --fotos 40
 ```
 
-Roteiros: `corre`, `golpes`, `pesado`, `rola`, `luta`, `caminho`, `apanha`, `joga`, `memoria`; da base, `pega`, `gestos`, `poca`, `pavio`, `bandeira`, `brasa`, `tocha`, `bebado`; do bando, `bando`, `epidemia`, `vela`, `carinho`, `pancada`; do combate, `matilha`, `matilha_esquiva`, `matilha_bruta`, `tatico`, `forja`, `armas`, `ficha`, `promessa`; e, só para fotos, `retrato`, `corpo`, `nave`, `altar`, `idolo`, `felugem`, `brasenho`. `--arma martelo` (ou `laminas`) começa com outra arma. `--semente N` troca o temperamento do bando (no jogo de verdade ela muda a cada partida).
+Roteiros: **`jornada`** joga uma partida inteira (acha a guardiã, briga, desce, morre e recomeça); `corre`, `golpes`, `pesado`, `rola`, `luta`, `caminho`,
+`apanha`, `joga`; da base, `pega`, `gestos`, `poca`, `pavio`, `bandeira`, `brasa`, `tocha`, `bebado`; do bando, `bando`, `epidemia`, `vela`, `carinho`,
+`pancada`; do combate, `matilha`, `matilha_esquiva`, `matilha_bruta`, `tatico`, `forja`, `armas`, `ficha`, `promessa`; e, só para fotos, `retrato`, `corpo`,
+`nave`, `altar`, `idolo`, `felugem`, `brasenho`. `--andar N` escolhe o andar (0 a 5; sem isso é a nave), `--arma martelo` (ou `laminas`) começa com outra
+arma e `--semente N` troca os andares e o temperamento do bando.
 
-Para medir: `--medir` imprime o custo de cada etapa e as malhas mais pesadas, e `--qualidade leve` fixa o nível.
+Para medir: `--medir` imprime o custo de cada etapa e as malhas mais pesadas.
 
 O teste nunca encosta nas suas partidas. Com `--partidas pasta` ele salva e abre a de lá, e é assim que se confere se tudo volta igual: rode um roteiro,
 abra de novo com um roteiro que não existe e compare os dois JSON. `pausa`, `abertura`, `trocas` e `sai` passeiam pelo menu.
@@ -247,8 +252,8 @@ natureza e o que pensa do fogo e da pinga, de −1 (pavor) a 1 (adora).
 ## Como os modelos são feitos
 
 Tudo em `assets/` sai dos programas em `ferramentas/`, em Python com o Blender como biblioteca (`pip install bpy numpy pillow`):
-`heroi.py`, `armas.py`, `idolo.py`, `templo.py`, `coisas.py`, `bandeira.py` e `sons.py`. As superfícies passam por um filtro de pincelada (`pincel.py`), que é o que
-afasta o visual do realismo.
+`heroi.py`, `armas.py`, `idolo.py`, `templo.py`, `coisas.py`, `bandeira.py` e `sons.py`. A letra sai de `letra.py`.
+`ferramentas/estilos/` guarda as amostras dos outros estilos testados antes de decidir pela pixel art.
 
 Nenhum modelo ou animação do jogo de luta é usado aqui. Os dados de origem não ficam no repositório: `ferramentas/baixa.py`
 baixa tudo e explica a ordem dos programas. O último passo é sempre `alivia.mjs`, que deixa os `.glb` leves.
@@ -259,6 +264,6 @@ baixa tudo e explica a ordem dos programas. O último passo é sempre `alivia.mj
 - Movimentos: [Mesh2Motion](https://mesh2motion.org) (CC0), ajustados ao nosso esqueleto.
 - Referência de proporção e de passada para os bichos (medidos, nada copiado): os animais do Mesh2Motion (raposa, cão, gato, cavalo) e esculturas do Poly Haven, todos CC0.
 - Física: [Avian](https://github.com/avianphysics/avian) (MIT/Apache 2.0).
-- Texturas e objetos de cenário: [Poly Haven](https://polyhaven.com) (CC0), repintados.
-- Fonte: Barlow Condensed, de The Barlow Project Authors (SIL OFL 1.1, em `assets/fontes/`).
+- Texturas e objetos: [Poly Haven](https://polyhaven.com) (CC0), repintados.
+- Letra: desenhada para o jogo em `ferramentas/letra.py`.
 - Sons: sintetizados em `ferramentas/sons.py`.

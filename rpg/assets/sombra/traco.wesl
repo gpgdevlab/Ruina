@@ -45,6 +45,16 @@ fn fragment(@builtin(position) onde: vec4<f32>) -> @location(0) vec4<f32> {
     c = c / (1.0 + max(alto - 0.72, 0.0) * 0.55 / 0.72);
     var lab = oklab(c);
 
+    // fio de luz na beira de cima e da esquerda de quem se mexe: é o que separa um corpo escuro de um chão escuro
+    let aqui = longe(p, t);
+    if textureLoad(cor, p, 0).a > 900.0 {
+        lab.x = max(lab.x, 0.30);
+        let solto = max(longe(p + vec2(0, -1), t), longe(p + vec2(-1, 0), t)) - aqui;
+        if solto > 0.25 {
+            lab = vec3(min(lab.x + 0.17, 0.93), lab.yz * 0.9);
+        }
+    }
+
     let n = i32(traco.ajuste.y);
     var a = 0;
     var da = 9.0;
@@ -57,7 +67,6 @@ fn fragment(@builtin(position) onde: vec4<f32>) -> @location(0) vec4<f32> {
     var saida = traco.paleta[a].xyz;
 
     // contorno: o ponto de trás de um degrau de profundidade fica com a cor mais escura
-    let aqui = longe(p, t);
     var degrau = 0.0;
     for (var i = 0; i < 4; i++) {
         let v = array(vec2(1, 0), vec2(-1, 0), vec2(0, 1), vec2(0, -1))[i];

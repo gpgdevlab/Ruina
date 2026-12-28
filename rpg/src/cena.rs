@@ -209,7 +209,7 @@ pub fn monta(
     }
     let ferro = mats.add(StandardMaterial { base_color: Color::srgb(0.24, 0.21, 0.28), perceptual_roughness: 0.8, ..default() });
     if !metal.pos.is_empty() {
-        let quente = mats.add(StandardMaterial { base_color: Color::BLACK, emissive: LinearRgba::rgb(1.5, 0.20, 0.03), ..default() });
+        let quente = mats.add(StandardMaterial { base_color: Color::BLACK, emissive: LinearRgba::rgb(0.52, 0.045, 0.015), ..default() });
         cmd.spawn((Mesh3d(malhas.add(metal.malha())), MeshMaterial3d(quente), Transform::default(), NotShadowCaster, DoAndar, crate::foto::Cenario));
         cmd.spawn((Mesh3d(malhas.add(grade.malha())), MeshMaterial3d(ferro.clone()), Transform::default(), DoAndar, crate::foto::Cenario));
     }
@@ -237,6 +237,13 @@ pub fn monta(
 }
 
 pub type Casca = ExtendedMaterial<StandardMaterial, Entalhe>;
+
+/// A pedra do chão de um lugar, um pouco mais clara: degrau, moldura e pedestal são do mesmo templo, e ainda assim se acham.
+pub fn pedra(lugar: usize) -> Casca {
+    let cor = |h: &str, k: f32| (Color::from(Srgba::hex(h).unwrap()).to_linear().to_vec4() * k).with_w(0.0);
+    let [corpo, junta, lasca] = ESTILOS[lugar].laje;
+    Casca { base: StandardMaterial { perceptual_roughness: 1.0, reflectance: 0.0, ..default() }, extension: Entalhe { d: Desenho { corpo: cor(corpo, 1.7), junta: cor(junta, 1.0), lasca: cor(lasca, 1.6) } } }
+}
 
 /// Chão e parede: o desenho sai de uma conta em `casca.wesl`.
 #[derive(Asset, AsBindGroup, TypePath, Clone, Debug)]
