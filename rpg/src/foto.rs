@@ -116,7 +116,7 @@ impl Plugin for Teste {
             .add_systems(Update, (limpa_estudio, segue_quem).chain().after(enquadra))
             .add_systems(Update, dirige.in_set(Fase::Ler).after(Leitura).before(Menus))
             .add_systems(Update, joga.in_set(Fase::Ler).after(dirige).before(Menus))
-            .add_systems(Update, (dirige_base, visita, cais, pista, talho, bolo, gente).in_set(Fase::Ler).after(dirige).before(Menus))
+            .add_systems(Update, (dirige_base, visita, cais, pista, talho, bolo, gente, casas).in_set(Fase::Ler).after(dirige).before(Menus))
             .add_systems(Update, (anota, anota_mundo, anota_bando).after(Fase::Mostrar))
             .add_systems(Update, enquadra.after(Fase::Mostrar))
             .add_systems(Update, esteira.after(Fase::Agir).after(crate::fisica::Movimento).before(Fase::Mostrar))
@@ -556,6 +556,20 @@ fn gente(mut cmd: Commands, teste: Res<Teste>, r: Res<Relogio>, heroi: Single<&T
         let giro = heroi.rotation * Quat::from_rotation_y(if i / 7 == 2 { std::f32::consts::PI } else { 0.0 });
         let p = heroi.translation + heroi.rotation * Vec3::new(x * 1.05, 0.0, 1.5 + z * 1.9);
         cmd.spawn((crate::ser::Veste(de + i), crate::boneco::Corpo { arquivo: "heroi.glb", escala: crate::heroi::ESCALA }, Transform::from_translation(p).with_rotation(giro), Visibility::default()));
+    }
+}
+
+/// Roteiro "casas": de segundo em segundo, na frente do próximo poço, varal, cama ou fogão do andar.
+fn casas(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time>, mapa: Res<Mapa>, povo: Res<crate::andar::Povo>, mut t: Single<&mut Transform, With<Heroi>>) {
+    if teste.roteiro != "casas" || r.t <= 0.0 {
+        return;
+    }
+    let mut onde: Vec<Vec3> = povo.enfeites.iter().filter(|e| matches!(e.0, crate::mobilia::Enfeite::Poco(_) | crate::mobilia::Enfeite::Varal(_))).map(|e| e.1).collect();
+    onde.extend(povo.mobilia.iter().filter(|m| matches!(m.0.as_str(), "mesa" | "fogao")).map(|m| Vec3::new(m.1.x, 0.0, m.1.y)));
+    let (k, antes) = (r.t as usize, (r.t - tempo.delta_secs()).max(0.0) as usize);
+    if k != antes || r.t < 0.1 {
+        t.translation = mapa.resolve(onde.get(k % onde.len().max(1)).copied().unwrap_or(mapa.entrada) + Vec3::new(0.7, 0.0, 1.5), 0.4);
+        println!("casas {k} de {}: {}", onde.len(), t.translation);
     }
 }
 

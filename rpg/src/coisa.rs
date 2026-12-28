@@ -20,6 +20,8 @@ pub struct Tipo {
     area: f32,
     cilindro: Option<[f32; 2]>,
     caixa: Option<[f32; 3]>,
+    /// quanto do chão ela toma, para quem desvia. Sem isso, metade do maior lado
+    raio: Option<f32>,
     /// batida, em metros por segundo, que a faz em pedaços
     quebra: Option<f32>,
     pub conteudo: Option<(String, f32)>,
@@ -45,6 +47,19 @@ pub struct Catalogo {
     pub tipos: Vec<Tipo>,
     /// o que há na nave
     pub no_templo: Vec<(String, f32, f32)>,
+}
+
+impl Tipo {
+    /// Raio que ela ocupa no chão.
+    #[cfg(test)]
+    pub fn ocupa(&self) -> f32 {
+        let [x, y, z] = self.tamanho();
+        self.raio.unwrap_or(x.max(y).max(z) * 0.5)
+    }
+    /// Largura, altura e fundura.
+    pub fn tamanho(&self) -> [f32; 3] {
+        self.caixa.unwrap_or_else(|| self.cilindro.map_or([0.0; 3], |[r, h]| [r * 2.0, h, r * 2.0]))
+    }
 }
 
 impl Catalogo {
@@ -157,6 +172,12 @@ pub fn arruma(mut cmd: Commands, cat: Res<Catalogo>, regras: Res<Regras>, povo: 
         ja.push(Vec2::new(*x, *z));
         cria(&mut cmd, &cat, &regras, &Poe { tipo, conteudo: cat.cheio(&regras, tipo), onde: Vec3::new(*x, 0.2 + andar * 0.29, *z), vel: Vec3::ZERO });
     }
+    for (id, onde, giro) in &povo.mobilia {
+        let tipo = cat.acha(id);
+        let alto = cat.tipos[tipo].tamanho()[1];
+        let e = cria(&mut cmd, &cat, &regras, &Poe { tipo, conteudo: cat.cheio(&regras, tipo), onde: Vec3::new(onde.x, alto * 0.5 + 0.01, onde.y), vel: Vec3::ZERO });
+        cmd.entity(e).insert(Transform::from_xyz(onde.x, alto * 0.5 + 0.01, onde.y).with_rotation(Quat::from_rotation_y(*giro)));
+    }
     for (id, onde) in &povo.oferendas {
         let tipo = cat.acha(id);
         let e = cria(&mut cmd, &cat, &regras, &Poe { tipo, conteudo: cat.cheio(&regras, tipo), onde: *onde + Vec3::Y * (PEDESTAL + 0.2), vel: Vec3::ZERO });
@@ -177,6 +198,7 @@ pub fn cria(cmd: &mut Commands, cat: &Catalogo, regras: &Regras, p: &Poe) -> Ent
         (_, Some([x, y, z])) => (Collider::cuboid(x, y, z), x.max(y).max(z) * 0.5),
         _ => panic!("{} precisa de \"cilindro\" ou \"caixa\"", t.id),
     };
+    let raio = t.raio.unwrap_or(raio);
     let camada = if t.massa > PESADA { Camada::Pesada } else { Camada::Coisa };
     // o que foi arremessado já pode quebrar; o que nasceu parado ainda está se acomodando
     let idade = if p.vel == Vec3::ZERO { 0.0 } else { 1.0 };
@@ -194,7 +216,7 @@ pub fn cria(cmd: &mut Commands, cat: &Catalogo, regras: &Regras, p: &Poe) -> Ent
 }
 
 #[allow(clippy::too_many_arguments)]
-fn veste(mut cmd: Commands, arquivos: Res<AssetServer>, q: Query<(Entity, &SemCorpo)>, modelos: Res<Modelos>, gltfs: Res<Assets<Gltf>>, nos: Res<Assets<bevy::gltf::GltfNode>>, malhas: Res<Assets<GltfMesh>>, mut formas: ResMut<Assets<Mesh>>, mut mats: ResMut<Assets<StandardMaterial>>, mut verdes: Local<Option<Handle<StandardMaterial>>>) {
+fn veste(mut cmd: Commands, (cat, povo): (Res<Catalogo>, Res<Povo>), arquivos: Res<AssetServer>, q: Query<(Entity, &SemCorpo)>, modelos: Res<Modelos>, gltfs: Res<Assets<Gltf>>, nos: Res<Assets<bevy::gltf::GltfNode>>, malhas: Res<Assets<GltfMesh>>, mut formas: ResMut<Assets<Mesh>>, mut mats: ResMut<Assets<StandardMaterial>>, mut verdes: Local<Option<Handle<StandardMaterial>>>) {
     for (e, SemCorpo(arma, id)) in &q {
         // a planta não vem de arquivo: cada uma cresceu de um jeito
         if id == "moita" {
@@ -202,6 +224,14 @@ fn veste(mut cmd: Commands, arquivos: Res<AssetServer>, q: Query<(Entity, &SemCo
             for (malha, y) in [(crate::verde::vaso(), -0.13), (crate::verde::moita(e.index_u32() as f32), 0.10)] {
                 cmd.spawn((Mesh3d(formas.add(malha)), mat.clone(), Transform::from_xyz(0.0, y, 0.0), ChildOf(e)));
             }
+            cmd.entity(e).remove::<SemCorpo>();
+            continue;
+        }
+        // nem o móvel: cada povo faz o seu
+        if let Some(v) = (!arma).then(|| crate::mobilia::movel(id, povo.casa, e.index_u32() as f32)).flatten() {
+            let mat = verdes.get_or_insert_with(|| mats.add(StandardMaterial { perceptual_roughness: 1.0, reflectance: 0.0, ..default() })).clone();
+            let pe = -cat.tipos[cat.acha(id)].tamanho()[1] * 0.5;
+            cmd.spawn((Mesh3d(formas.add(v.malha())), MeshMaterial3d(mat), Transform::from_xyz(0.0, pe, 0.0), ChildOf(e)));
             cmd.entity(e).remove::<SemCorpo>();
             continue;
         }
@@ -216,12 +246,15 @@ fn veste(mut cmd: Commands, arquivos: Res<AssetServer>, q: Query<(Entity, &SemCo
     }
 }
 
-fn apanha(mut golpes: MessageReader<Pancada>, mut q: Query<(&Transform, &mut LinearVelocity), With<Coisa>>) {
+fn apanha(cat: Res<Catalogo>, mut golpes: MessageReader<Pancada>, mut q: Query<(&Coisa, &Transform, &mut LinearVelocity)>) {
     for g in golpes.read() {
-        for (t, mut v) in &mut q {
+        for (c, t, mut v) in &mut q {
             let d = t.translation - g.onde;
-            if d.length() < g.raio {
-                v.0 += g.impulso + d.normalize_or(Vec3::Y) * g.impulso.length() * 0.3;
+            let tipo = &cat.tipos[c.tipo];
+            if d.length() < g.raio.max(tipo.raio.unwrap_or(0.0) + 0.7) {
+                // cama não voa como garrafa: o que pesa mais que um caixote anda menos
+                let k = (9.0 / tipo.massa).min(1.0);
+                v.0 += (g.impulso + d.normalize_or(Vec3::Y) * g.impulso.length() * 0.3) * k;
             }
         }
     }

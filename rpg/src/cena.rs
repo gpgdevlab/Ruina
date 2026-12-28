@@ -347,7 +347,7 @@ pub fn monta(
     let brasa = mats.add(StandardMaterial { base_color: Color::BLACK, emissive: LinearRgba::rgb(7.0, 2.2, 0.25), ..default() });
     let latao = mats.add(StandardMaterial { base_color: Color::srgb(0.66, 0.42, 0.22), perceptual_roughness: 0.8, ..default() });
     // lamparina não é cenário: quem cuida dela é `lume.rs`
-    for (i, &[x, z, r]) in mapa.obstaculos.iter().enumerate().filter(|o| o.1[2] > LAMPARINA) {
+    for (i, &[x, z, r]) in mapa.obstaculos.iter().enumerate().filter(|o| o.1[2] > LAMPARINA && o.1[2] != crate::andar::POCO) {
         let muda = i as f32 * 3.1 + x;
         if luz_em(x, z).is_some_and(|k| k < 0.9) {
             let (haste, bulbo, _) = crate::verde::bulbo(muda);

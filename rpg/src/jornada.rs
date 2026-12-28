@@ -127,7 +127,7 @@ impl Jornada {
 }
 
 /// Tira da partida tudo que é do andar em que ela estava: o próximo começa com o que tem.
-fn esvazia(p: &mut Partida) {
+pub fn esvazia(p: &mut Partida) {
     p.moradores.clear();
     p.raizes.clear();
     p.guardioes.clear();

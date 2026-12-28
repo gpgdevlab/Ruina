@@ -4,6 +4,9 @@
     {"id": "moringa",    "nome": "moringa d'água",     "material": "barro",   "massa": 2.4, "area": 0.20, "cilindro": [0.12, 0.34],  "quebra": 4.0, "conteudo": ["agua", 1.6],       "gole": 0.30},
     {"id": "botija",     "nome": "botija de óleo",     "material": "barro",   "massa": 2.6, "area": 0.18, "cilindro": [0.11, 0.30],  "quebra": 4.0, "conteudo": ["oleo", 1.8],       "gole": 0.0},
     {"id": "marmita",    "nome": "marmita de caldo",   "material": "ferro",   "massa": 0.8, "area": 0.09, "cilindro": [0.073, 0.14],                 "conteudo": ["caldo", 0.6],     "gole": 0.60},
+    {"id": "unguento",   "nome": "pote de unguento",   "material": "barro",   "massa": 0.6, "area": 0.08, "cilindro": [0.080, 0.13], "quebra": 4.0, "conteudo": ["unguento", 0.24], "gole": 0.12},
+    {"id": "favo",       "nome": "favo de mel",        "material": "planta",  "massa": 0.5, "area": 0.09, "caixa": [0.24, 0.10, 0.18], "quebra": 3.5, "conteudo": ["mel", 0.24],      "gole": 0.12},
+    {"id": "cuia",       "nome": "cuia de chá",        "material": "madeira", "massa": 0.6, "area": 0.09, "cilindro": [0.100, 0.12],                "conteudo": ["cha", 0.50],      "gole": 0.25},
     {"id": "martelinho", "nome": "promessa de alguém", "material": "madeira", "massa": 0.2, "area": 0.02, "caixa": [0.12, 0.21, 0.05], "coleciona": true},
     {"id": "martelo",    "nome": "martelo de forja",   "material": "ferro",   "massa": 4.0, "area": 0.12, "caixa": [0.96, 0.17, 0.42], "arma": "martelo"},
     {"id": "laminas",    "nome": "lâminas curtas",     "material": "ferro",   "massa": 0.9, "area": 0.12, "caixa": [0.56, 0.06, 0.20], "arma": "laminas"},
@@ -12,7 +15,14 @@
     {"id": "dente",      "nome": "dente de brasenho",  "material": "ferro",   "massa": 0.2, "area": 0.01, "caixa": [0.12, 0.05, 0.05], "amuleto": true},
     {"id": "fita",       "nome": "fita de promessa",   "material": "ferro",   "massa": 0.2, "area": 0.01, "caixa": [0.12, 0.04, 0.10], "amuleto": true},
     {"id": "caixote",    "nome": "caixote",            "material": "madeira", "massa": 9.0, "area": 0.90, "caixa": [0.62, 0.20, 0.35], "quebra": 9.0, "fixo_no_mundo": true},
-    {"id": "moita",      "nome": "vaso de planta",     "material": "planta",  "massa": 7.0, "area": 0.55, "cilindro": [0.17, 0.26],  "quebra": 5.0, "conteudo": ["agua", 0.25], "gole": 0.0, "fixo_no_mundo": true}
+    {"id": "moita",      "nome": "vaso de planta",     "material": "planta",  "massa": 7.0, "area": 0.55, "cilindro": [0.17, 0.26],  "quebra": 5.0, "conteudo": ["agua", 0.25], "gole": 0.0, "fixo_no_mundo": true},
+    {"id": "cama",       "nome": "cama",               "material": "madeira", "massa": 26.0, "area": 1.30, "caixa": [0.92, 0.44, 1.88], "raio": 0.62, "quebra": 2.6, "fixo_no_mundo": true},
+    {"id": "mesa",       "nome": "mesa",               "material": "madeira", "massa": 16.0, "area": 1.10, "caixa": [1.20, 0.60, 0.76], "raio": 0.56, "quebra": 4.0, "fixo_no_mundo": true},
+    {"id": "banco",      "nome": "banco",              "material": "madeira", "massa": 6.0, "area": 0.40, "cilindro": [0.19, 0.36], "quebra": 6.5, "fixo_no_mundo": true},
+    {"id": "fogao",      "nome": "fogão",              "material": "barro",   "massa": 70.0, "area": 1.40, "caixa": [0.88, 0.70, 0.64], "raio": 0.50, "fixo_no_mundo": true},
+    {"id": "estante",    "nome": "estante",            "material": "madeira", "massa": 20.0, "area": 1.60, "caixa": [0.98, 1.32, 0.34], "raio": 0.46, "quebra": 3.6, "fixo_no_mundo": true},
+    {"id": "bau",        "nome": "baú",                "material": "madeira", "massa": 13.0, "area": 0.90, "caixa": [0.72, 0.42, 0.46], "raio": 0.38, "quebra": 4.2, "fixo_no_mundo": true},
+    {"id": "jarro",      "nome": "jarro d'água",       "material": "barro",   "massa": 8.0, "area": 0.60, "cilindro": [0.20, 0.48], "quebra": 4.2, "conteudo": ["agua", 3.0], "gole": 0.30, "fixo_no_mundo": true}
   ],
   "no_templo": [
     ["garrafa", 4.6, 11.0], ["garrafa", 4.75, 11.15], ["moringa", -4.4, 9.6], ["moringa", -4.7, 9.4], ["botija", 4.4, 5.2], ["botija", -4.5, 2.6], ["marmita", -4.4, 5.0],

@@ -25,6 +25,9 @@
     {"nome": "oleo",       "cor": [0.025, 0.016, 0.008, 0.95], "tinge": [0.10, 0.055, 0.02], "arde_em": 260, "inflama": 0.35, "queima": 0.030, "energia": 9000, "escorre": 0.45, "gruda": 1.0, "liso": 0.92, "residuo": "fuligem"},
     {"nome": "aguardente", "cor": [0.20, 0.13, 0.05, 0.50], "tinge": [0.55, 0.30, 0.06], "arde_em": 360, "inflama": 0.08, "queima": 0.060, "energia": 3500, "ferve_em": 82, "latente": 850, "seca": 0.0030, "escorre": 1.0, "gruda": 0.7, "embriaga": 175},
     {"nome": "caldo",      "cor": [0.62, 0.34, 0.12, 0.85], "tinge": [0.60, 0.20, 0.05], "ferve_em": 102, "latente": 2100, "seca": 0.0005, "escorre": 0.7, "gruda": 0.9, "abafa": true, "cura": 130, "liso": 0.3},
+    {"nome": "unguento", "cor": [0.20, 0.42, 0.24, 0.9], "tinge": [0.16, 0.32, 0.18], "arde_em": 320, "inflama": 1.2, "queima": 0.01, "energia": 4000, "gruda": 1.0, "liso": 0.55, "pele": 250},
+    {"nome": "mel", "cor": [0.78, 0.40, 0.06, 0.85], "tinge": [0.6, 0.28, 0.05], "escorre": 0.12, "gruda": 1.0, "cura": 290, "visgo": 0.75},
+    {"nome": "cha", "cor": [0.16, 0.20, 0.06, 0.6], "tinge": [0.2, 0.2, 0.08], "ferve_em": 100, "latente": 2200, "seca": 0.0006, "escorre": 1.0, "gruda": 0.8, "liso": 0.3, "abafa": true, "cura": 120, "embriaga": -170},
     {"nome": "fuligem",    "cor": [0.02, 0.02, 0.02, 0.85], "tinge": [0.03, 0.026, 0.036], "gruda": 0.4}
   ]
 }

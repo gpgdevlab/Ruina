@@ -276,7 +276,7 @@ fn repara(
     }
     for f in fatos.read() {
         match f.0.as_str() {
-            "pegou:marmita" | "pegou:moringa" => casos.push((h, if sal && f.0 == "pegou:moringa" { -0.30 } else { -0.22 }, None, Sobre::Levou)),
+            "pegou:marmita" | "pegou:moringa" | "pegou:unguento" | "pegou:favo" | "pegou:cuia" => casos.push((h, if sal && f.0 == "pegou:moringa" { -0.30 } else { -0.22 }, None, Sobre::Levou)),
             "carinho:felugem" => casos.push((h, 0.25, None, Sobre::Carinho)),
             // com um avô acordado e bravo, ninguém culpa quem se defende. Com um quieto, sim
             "feriu:guardiao" => casos.push((h, -0.45, None, Sobre::NoAvo)),

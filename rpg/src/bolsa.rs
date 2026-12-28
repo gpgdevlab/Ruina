@@ -105,7 +105,7 @@ fn faz(
     mut b: ResMut<Bolsa>,
     cat: Res<Catalogo>,
     regras: Res<Regras>,
-    heroi: Single<(&mut Heroi, &Transform, &mut Vivo)>,
+    heroi: Single<(&mut Heroi, &Transform, &mut Vivo, &mut Materia)>,
     cam: Single<&CameraJogo>,
     coisas: Query<(&Coisa, &Transform)>,
     inimigos: Query<(&Transform, &Inimigo)>,
@@ -117,7 +117,7 @@ fn faz(
     mut poe: MessageWriter<Poe>,
     mut fato: MessageWriter<Fato>,
 ) {
-    let (mut h, t, mut vivo) = heroi.into_inner();
+    let (mut h, t, mut vivo, mut corpo) = heroi.into_inner();
     // lembra do que ele foi pegar, porque durante o gesto o "perto" se apaga
     if matches!(h.estado, Estado::Livre) {
         *alvo = b.perto.map(|x| x.0);
@@ -161,10 +161,17 @@ fn faz(
             let i = b.mao;
             let Some(g) = &mut b.espacos[i] else { return };
             let gole = g.tira(cat.tipos[g.tipo].gole);
-            vivo.engole(&gole);
-            for (s, _) in regras.substancias.iter().zip(gole).filter(|(_, q)| *q > 0.001) {
-                fato.write(Fato(format!("bebeu:{}", s.nome)));
+            // o que cura pela pele não se bebe: passa
+            let mut passa = gole;
+            let mut bebe = gole;
+            for (i, s) in regras.substancias.iter().enumerate() {
+                if s.pele > 0.0 { bebe[i] = 0.0 } else { passa[i] = 0.0 }
+                if gole[i] > 0.001 {
+                    fato.write(Fato(format!("{}:{}", if s.pele > 0.0 { "passou" } else { "bebeu" }, s.nome)));
+                }
             }
+            corpo.molha(&passa);
+            vivo.engole(&bebe);
         }
         Gesto::Carinho | Gesto::Forja => {}
         Gesto::Joga => {

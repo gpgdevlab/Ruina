@@ -111,6 +111,12 @@ pub struct Substancia {
     embriaga: f32,
     #[serde(default)]
     cura: f32,
+    /// pontos de vida por litro, para quem passa na pele em vez de engolir
+    #[serde(default)]
+    pub pele: f32,
+    /// quanto segura o pé de quem pisa: 1 = não sai do lugar
+    #[serde(default)]
+    visgo: f32,
 }
 
 #[derive(Resource, Deserialize, Debug)]
@@ -373,10 +379,19 @@ impl Vivo {
         let sobra = pelo.molha(&m.map(|q| q * FOCINHO));
         self.engole(&std::array::from_fn(|i| m[i] * (1.0 - FOCINHO) + sobra[i]));
     }
+    /// A pele chupa o que cura, um tanto por segundo. Devolve quanta vida deu.
+    pub fn absorve(r: &Regras, m: &mut Materia, dt: f32) -> f32 {
+        let k = 1.0 - (-dt / 3.0).exp();
+        r.substancias.iter().zip(&mut m.cobre).filter(|(s, _)| s.pele > 0.0).map(|(s, q)| {
+            let sai = *q * k;
+            *q -= sai;
+            sai * s.pele
+        }).sum()
+    }
     /// O efeito depende do tamanho de quem bebe: um gole que não faz nada em gente derruba um bicho pequeno.
     pub fn efeitos(&self, r: &Regras) -> Efeitos {
-        let soma = |f: fn(&Substancia) -> f32| r.substancias.iter().zip(self.sangue).map(|(s, q)| f(s) * q / self.massa).sum();
-        Efeitos { embriaguez: soma(|s| s.embriaga), cura: soma(|s| s.cura) }
+        let soma = |f: fn(&Substancia) -> f32| r.substancias.iter().zip(self.sangue).map(|(s, q)| f(s) * q / self.massa).sum::<f32>();
+        Efeitos { embriaguez: soma(|s| s.embriaga).max(0.0), cura: soma(|s| s.cura) }
     }
     fn passo(&mut self, m: &mut Materia, dt: f32) {
         // o corpo gasta metade do que engoliu a cada 35 segundos
@@ -461,6 +476,17 @@ impl Chao {
             return 0.0;
         }
         let media = r.substancias.iter().zip(c.cobre).map(|(s, q)| s.liso * q).sum::<f32>() / total;
+        media * (total / (self.lado * self.lado * 0.25)).min(1.0)
+    }
+
+    /// Quanto o chão prende quem pisa ali.
+    pub fn visgo(&self, r: &Regras, p: Vec3) -> f32 {
+        let Some(c) = self.em(p).map(|i| &self.cel[i]) else { return 0.0 };
+        let total = c.total();
+        if total < 1e-4 || c.arde {
+            return 0.0;
+        }
+        let media = r.substancias.iter().zip(c.cobre).map(|(s, q)| s.visgo * q).sum::<f32>() / total;
         media * (total / (self.lado * self.lado * 0.25)).min(1.0)
     }
     pub fn derrama(&mut self, p: Vec3, raio: f32, m: &Mistura) {
@@ -1020,5 +1046,22 @@ mod testes {
         let (mut l, mut b) = (lamina(&r), crina(&r));
         encosta(&r, &mut l, &mut b, 1.0);
         assert!(l.temp > 25.0 && b.temp < 520.0);
+    }
+
+    /// O unguento passa para a carne, o chá assenta a cabeça e o mel prende o pé.
+    #[test]
+    fn cada_remedio_cura_de_um_jeito() {
+        let r = Regras::carrega();
+        let mut corpo = Materia::gente(&r);
+        corpo.molha(&r.mistura("unguento", 0.12));
+        let dado: f32 = (0..600).map(|_| Vivo::absorve(&r, &mut corpo, 1.0 / 60.0)).sum();
+        assert!((26.0..31.0).contains(&dado) && corpo.total() < 0.01, "{dado}");
+        let mut v = Vivo::novo(70.0, 0.0);
+        v.engole(&r.mistura("aguardente", 0.36));
+        let antes = v.efeitos(&r).embriaguez;
+        v.engole(&r.mistura("cha", 0.25));
+        assert!(antes > 0.6 && v.efeitos(&r).embriaguez < antes * 0.5 && v.efeitos(&r).cura > 0.3);
+        v.engole(&r.mistura("cha", 1.0));
+        assert_eq!(v.efeitos(&r).embriaguez, 0.0);
     }
 }

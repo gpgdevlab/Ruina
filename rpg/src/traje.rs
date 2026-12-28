@@ -96,7 +96,8 @@ const DELAS: [Corte; 12] = [Corte::Franja, Corte::Chanel, Corte::Solto, Corte::S
 const DELES_CORTE: [Corte; 10] = [Corte::Curto, Corte::Curto, Corte::Topete, Corte::Raspado, Corte::Franja, Corte::Crespo, Corte::Dreads, Corte::Moicano, Corte::Rabo, Corte::Solto];
 /// (pano, barra) da peça de cima
 const PANOS: [(&str, &str); 9] = [("8f4448", "f7bd6a"), ("5a7a9e", "d6e6da"), ("5a7038", "f4d8c0"), ("a8794a", "5a3a2a"), ("4a3a5e", "e08a50"), ("d0a878", "8f4448"), ("2f6a6a", "f7bd6a"), ("c0b0ac", "5a7a9e"), ("b86048", "f4d8c0")];
-const JAQUETAS: [Option<&str>; 7] = [None, None, Some("5a3a2a"), Some("3a3040"), Some("8f4448"), Some("5a6a4a"), Some("93808a")];
+/// O couro do modelo tem quase a cor da pele: também de longe, parece que não há jaqueta.
+const JAQUETAS: [Option<&str>; 7] = [Some("34506a"), Some("4a3a2e"), Some("5a3a2a"), Some("3a3040"), Some("7a3a40"), Some("5a6a4a"), Some("93808a")];
 /// Camisa cor de pele, de longe, parece peito nu.
 const CAMISAS: [&str; 7] = ["c0b0ac", "d6e6da", "5a7a9e", "93808a", "3c4a72", "8f4448", "2f6a6a"];
 const BOTAS: [Option<&str>; 4] = [None, None, Some("3a2a30"), Some("7e5638")];

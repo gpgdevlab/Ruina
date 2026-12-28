@@ -133,7 +133,8 @@ fn anda(tempo: Res<Time>, regras: Res<Regras>, piso: Res<Chao>, fisica: MoveAndS
         let meio = Vec3::Y * (DEGRAU + alto * 0.5);
         let filtro = SpatialQueryFilter::from_mask([Camada::Cenario, Camada::Corpo, Camada::Heroi, Camada::Pesada]).with_excluded_entities(a.colisor);
         let liso = if a.no_chao { piso.liso(&regras, antes) } else { 0.0 };
-        a.vel = if liso > 0.0 { a.vel.lerp(a.quer, suave(1.2 + 40.0 * (1.0 - liso).powi(2), dt)) } else { a.quer }.with_y(0.0);
+        let quer = a.quer * if a.no_chao { 1.0 - piso.visgo(&regras, antes) } else { 1.0 };
+        a.vel = if liso > 0.0 { a.vel.lerp(quer, suave(1.2 + 40.0 * (1.0 - liso).powi(2), dt)) } else { quer }.with_y(0.0);
         let alvo = if a.fantasma { SpatialQueryFilter::from_mask(Camada::Cenario) } else { filtro };
         let saida = fisica.move_and_slide(&forma, antes + meio, Quat::IDENTITY, a.vel, tempo.delta(), &MoveAndSlideConfig::default(), &alvo, |_| MoveAndSlideHitResponse::Accept);
         let mut p = saida.position - meio;

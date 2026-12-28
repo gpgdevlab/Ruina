@@ -52,7 +52,8 @@ fn corpo_sente(regras: Res<Regras>, tempo: Res<Time>, ganhos: Res<Ganhos>, mut q
         if v.viva() {
             v.tira(dano, Causa::Calor);
             if let Some(x) = vivo {
-                v.atual = (v.atual + x.efeitos(&regras).cura * tempo.delta_secs()).min(v.cheia);
+                let pele = if m.arde { 0.0 } else { Vivo::absorve(&regras, m.bypass_change_detection(), tempo.delta_secs()) };
+                v.atual = (v.atual + x.efeitos(&regras).cura * tempo.delta_secs() + pele).min(v.cheia);
             }
         }
     }

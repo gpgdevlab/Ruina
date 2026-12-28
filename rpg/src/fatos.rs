@@ -193,6 +193,7 @@ pub fn conhecidos() -> Vec<String> {
         existe.extend(["viu", "carinho", "apegou", "perdeu", "feriu", "incendiou", "nasceu", "brotou", "virou_fuligem"].map(|v| format!("{v}:{}", e.id)));
     }
     existe.extend(Regras::carrega().substancias.iter().map(|s| format!("bebeu:{}", s.nome)));
+    existe.extend(Regras::carrega().substancias.iter().map(|s| format!("passou:{}", s.nome)));
     existe
 }
 

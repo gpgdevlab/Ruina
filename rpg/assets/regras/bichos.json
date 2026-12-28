@@ -4,8 +4,8 @@
       "id": "felugem", "nome": "felugem", "material": "pelo",
       "casca": 0.6, "area": 0.28, "peso": 3.2, "raio": 0.17, "altura": 0.42, "vida": 20,
       "passo": 0.75, "trote": 2.0, "corrida": 5.6, "visao": 7.5, "lingua": 0.004,
-      "gosta":    {"fuligem": 1.0, "caldo": 0.9, "aguardente": 0.6, "oleo": 0.3, "agua": 0.1},
-      "alimenta": {"fuligem": 1.0, "caldo": 1.6, "aguardente": 0.2, "oleo": 0.1},
+      "gosta":    {"fuligem": 1.0, "caldo": 0.9, "mel": 0.95, "aguardente": 0.6, "oleo": 0.3, "agua": 0.1},
+      "alimenta": {"fuligem": 1.0, "caldo": 1.6, "mel": 1.6, "aguardente": 0.2, "oleo": 0.1},
       "barriga": 0.06, "gasta": 0.0006,
       "bando": 14, "brota_de": "fuligem"
     }

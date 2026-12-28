@@ -101,14 +101,33 @@ impl Verde {
                 let n = (q[2] - q[0]).cross(q[1] - q[3]).normalize_or(Vec3::Y);
                 let c = tinta(cor((i as f32 + 0.5) / nx as f32, (j as f32 + 0.5) / ny as f32));
                 let a = q.map(|x| self.v(x, n, c));
-                self.idx.extend([a[0], a[1], a[2], a[0], a[2], a[3]]);
+                self.idx.extend([a[0], a[2], a[1], a[0], a[3], a[2]]);
                 // o avesso, um pouco mais escuro
                 let c = [c[0] * 0.55, c[1] * 0.55, c[2] * 0.6, 1.0];
                 let b = q.map(|x| self.v(x, -n, c));
-                self.idx.extend([b[0], b[2], b[1], b[0], b[3], b[2]]);
+                self.idx.extend([b[0], b[1], b[2], b[0], b[2], b[3]]);
             }
         }
         self
+    }
+
+    /// Caixa: `t` é o tamanho inteiro.
+    pub fn caixa(mut self, c: Vec3, t: Vec3, cor: &str) -> Self {
+        let tom = tinta(cor);
+        let m = t * 0.5;
+        for n in [Vec3::X, Vec3::NEG_X, Vec3::Y, Vec3::NEG_Y, Vec3::Z, Vec3::NEG_Z] {
+            let a = if n.y.abs() > 0.5 { Vec3::X } else { Vec3::Y };
+            let b = n.cross(a);
+            let q = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)].map(|(i, j)| self.v(c + (n + a * i + b * j) * m, n, tom));
+            self.idx.extend([q[0], q[1], q[2], q[0], q[2], q[3]]);
+        }
+        self
+    }
+
+    /// Vira em volta da origem e leva para lá.
+    pub fn gira(&mut self, q: Quat, onde: Vec3) {
+        self.pos.iter_mut().for_each(|p| *p = (q * Vec3::from(*p) + onde).into());
+        self.nor.iter_mut().for_each(|n| *n = (q * Vec3::from(*n)).into());
     }
 
     pub fn pontos(&self) -> impl Iterator<Item = Vec3> + '_ {

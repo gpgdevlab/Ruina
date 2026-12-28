@@ -21,7 +21,7 @@ use crate::jornada::{Jornada, Rastro};
 use crate::materia::{Materia, Mistura, Regras, Vivo};
 use crate::natureza::Jeito;
 
-pub const VERSAO: u64 = 2;
+pub const VERSAO: u64 = 3;
 pub const ESPACOS: usize = 3;
 
 /// litros de cada coisa
@@ -348,6 +348,15 @@ impl Partida {
         Self { versao: VERSAO, tempo: self.tempo, quando: self.quando, ajustes: self.ajustes, semente: jornada.semente_do_andar(), jornada: Some(jornada), ..Self::default() }
     }
 
+    /// Na versão 2 os andares tinham outra planta. Quem parou no meio de um volta para a entrada dele, com tudo o que é seu.
+    fn da_segunda(mut self) -> Self {
+        crate::jornada::esvazia(&mut self);
+        self.versao = VERSAO;
+        self.fios = vec![];
+        self.heroi.iter_mut().for_each(|h| h.onde = None);
+        self
+    }
+
     fn de_texto(t: &str) -> Result<Self, Falha> {
         let ruim = |e: serde_json::Error| Falha::Ruim(e.to_string());
         let v: Value = serde_json::from_str(t).map_err(ruim)?;
@@ -355,7 +364,8 @@ impl Partida {
             Some(n) if n > VERSAO => Err(Falha::Nova),
             // quando o formato mudar, é aqui que o arquivo antigo vira novo: um passo por versão, em ordem
             Some(1) => serde_json::from_value(v).map(Self::da_primeira).map_err(ruim),
-            Some(n) if n >= 2 => serde_json::from_value(v).map_err(ruim),
+            Some(2) => serde_json::from_value(v).map(Self::da_segunda).map_err(ruim),
+            Some(n) if n >= 3 => serde_json::from_value(v).map_err(ruim),
             _ => Err(Falha::Ruim("não tem versão".into())),
         }
     }
@@ -568,7 +578,7 @@ mod testes {
     /// Um jogo futuro acrescenta e tira partes: o que falta vira o padrão, o que sobra é ignorado.
     #[test]
     fn parte_que_falta_ou_sobra_nao_atrapalha() {
-        let p = Partida::de_texto(r#"{"versao":2,"tempo":5,"peixes":[1,2],"bichos":[{"natureza":"brabo","asas":2}]}"#).unwrap();
+        let p = Partida::de_texto(r#"{"versao":3,"tempo":5,"peixes":[1,2],"bichos":[{"natureza":"brabo","asas":2}]}"#).unwrap();
         assert!(p.heroi.is_none() && p.chao.is_none() && p.fatos.is_empty());
         let b = &p.bichos.unwrap()[0];
         assert!(b.natureza == "brabo" && b.vida == 1.0 && b.jeito == Jeito::COMUM && b.corpo.resta == 1.0);
@@ -584,6 +594,17 @@ mod testes {
         let j = p.jornada.unwrap();
         assert!(j.andar == 0 && j.pessoa != 1);
         assert!(j.antes[0].arma == "martelo" && j.antes[0].bicho.as_ref().unwrap().licoes["fogo"] == 0.8);
+    }
+
+    /// Os andares mudaram de planta: quem estava no meio de um volta para a entrada, com o que carregava.
+    #[test]
+    fn a_segunda_versao_volta_para_a_entrada() {
+        let t = r#"{"versao":2,"tempo":9,"heroi":{"onde":[4,0,2],"arma":"martelo","vida":0.5},"raizes":[{"qual":1,"caiu":true}],"coisas":[],"jornada":{"semente":4,"andar":3,"pessoa":11,"vistas":[0,2],"acesas":2}}"#;
+        let p = Partida::de_texto(t).unwrap();
+        let h = p.heroi.unwrap();
+        assert!(p.versao == VERSAO && h.onde.is_none() && h.arma == "martelo" && h.vida == 0.5 && p.raizes.is_empty() && p.coisas.is_none());
+        let j = p.jornada.unwrap();
+        assert!(j.andar == 3 && j.pessoa == 11 && j.acesas == 2 && j.vistas.is_empty());
     }
 
     #[test]
