@@ -50,6 +50,8 @@ pub struct Pano {
     pub cortes: Vec<[f32; 4]>,
     /// quadradinhos do tecido que um corte abriu
     aberto: Vec<bool>,
+    /// maior distância entre uma linha de pontos e a de baixo
+    linha: f32,
     /// a parede de trás, que o pano não atravessa (só bandeira tem)
     parede: Option<f32>,
     vento: f32,
@@ -92,7 +94,8 @@ impl Pano {
                 }
             }
         }
-        Self { nx, ny, antes: p.clone(), presos: vec![], osso: None, fios, retalhos: (0, 0, vec![]), cinza: vec![false; p.len()], corpo: vec![], fenda: None, cortes: vec![], aberto: vec![false; nx * ny], parede: None, vento: 1.0, mudou: true, deve: 0.0, lugar: [0.0; 2], p }
+        let linha = (0..nx * (ny - 1)).map(|i| p[i].distance(p[i + nx])).fold(0.0, f32::max);
+        Self { linha, nx, ny, antes: p.clone(), presos: vec![], osso: None, fios, retalhos: (0, 0, vec![]), cinza: vec![false; p.len()], corpo: vec![], fenda: None, cortes: vec![], aberto: vec![false; nx * ny], parede: None, vento: 1.0, mudou: true, deve: 0.0, lugar: [0.0; 2], p }
     }
 
     /// Os retalhos de matéria dela.
@@ -231,6 +234,21 @@ impl Pano {
         }
     }
 
+    /// Pano não é elástico: cada ponto só se afasta de onde a coluna dele está presa o tanto de tecido que há até lá.
+    /// Sem isto, numa esquiva rápida a barra ficava dois metros para trás, arrastando no chão.
+    fn segura(&mut self) {
+        for i in self.nx..self.p.len() {
+            let preso = self.p[i % self.nx];
+            let ate = (i / self.nx) as f32 * self.linha * 1.1;
+            let d = self.p[i] - preso;
+            if d.length_squared() > ate * ate {
+                let volta = preso + d.normalize() * ate - self.p[i];
+                self.p[i] += volta;
+                self.antes[i] += volta;
+            }
+        }
+    }
+
     /// Queimou demais? O ponto some e os fios dele arrebentam. O ruído faz a borda ficar roída, não reta.
     fn queima(&mut self, resta: &[f32]) {
         let (rx, ry, _) = self.retalhos;
@@ -267,7 +285,7 @@ pub struct Talho {
 pub fn plugin(app: &mut App) {
     app.add_message::<Talho>()
         .add_systems(Startup, bandeiras)
-        .add_systems(Update, (roupa_do_heroi, sopra, rasga).in_set(Fase::Mostrar))
+        .add_systems(Update, (roupa_do_heroi, orfaos, sopra, rasga).in_set(Fase::Mostrar))
         .add_systems(PostUpdate, balanca.after(TransformSystems::Propagate));
 }
 
@@ -336,6 +354,13 @@ fn cintura(u: f32, v: f32) -> Vec3 {
     let a = (u - 0.5) * 1.5 + 0.42;
     let abre = 1.0 + 0.45 * v;
     Vec3::new(a.sin() * 0.172 * abre, 0.055 - (0.66 - 0.16 * u) * v, -a.cos() * 0.150 * abre + 0.012)
+}
+
+/// Roupa não existe sem quem vista: sumiu o corpo, some o pano.
+fn orfaos(mut cmd: Commands, panos: Query<(Entity, &Pano)>, ossos: Query<(), With<Name>>) {
+    for (e, _) in panos.iter().filter(|x| x.1.osso.is_some_and(|o| !ossos.contains(o))) {
+        cmd.entity(e).despawn();
+    }
 }
 
 /// Lâmina ou martelo passando perto empurra o pano.
@@ -448,11 +473,10 @@ fn balanca(
                 let (presos, pontos) = (&mut p.presos, &p.p);
                 presos.iter_mut().for_each(|x| x.1 = volta.transform_point3(pontos[x.0]));
             }
-            // o Caminho teleporta o herói: a roupa vai junto em vez de esticar pela sala
+            // quem veste leva a roupa junto: só um resto da pressa vira balanço. Quando o Caminho o teleporta, nem isso
             let pulo = g.transform_point(p.presos[0].1) - p.p[p.presos[0].0];
-            if pulo.length() > 0.9 {
-                p.p.iter_mut().chain(&mut p.antes).for_each(|x| *x += pulo);
-            }
+            let leva = pulo * if pulo.length() > 0.9 { 1.0 } else { 0.8 };
+            p.p.iter_mut().chain(&mut p.antes).for_each(|x| *x += leva);
             capsulas.extend(p.corpo.iter().filter_map(|(a, b, r)| Some((ossos.get(*a).ok()?.translation(), ossos.get(*b).ok()?.translation(), *r))));
         } else {
             let (meio, raio) = (p.p[p.p.len() / 2], 4.5);
@@ -471,6 +495,9 @@ fn balanca(
                 // o ponto preso anda junto com o osso aos poucos, e não de uma vez, para não chicotear
                 p.p[*i] = de.lerp(*para, k as f32 / partes as f32);
                 p.antes[*i] = p.p[*i];
+            }
+            if p.osso.is_some() {
+                p.segura();
             }
         }
         if !estado.is_empty() {
@@ -564,6 +591,26 @@ mod testes {
         roda(&mut p, 3.0, &[corpo]);
         let dentro = p.p.iter().filter(|q| q.y < 2.7 && Vec2::new(q.x, q.z - 0.1).length() < 0.33).count();
         assert_eq!(dentro, 0);
+    }
+
+    #[test]
+    fn roupa_nao_fica_para_tras() {
+        // quem veste rola a 9 metros por segundo, num computador que só faz 20 quadros
+        let mut p = lencol();
+        let comp = 2.0;
+        for k in 0..60 {
+            let anda = Vec3::X * 9.0 / 20.0;
+            for _ in 0..3 {
+                p.passo(1.0 / 90.0, k as f32 / 20.0, &[], &[]);
+                for i in 0..7 {
+                    p.p[i] += anda / 3.0;
+                    p.antes[i] = p.p[i];
+                }
+                p.segura();
+            }
+            let longe = (0..p.p.len()).map(|i| p.p[i].distance(p.p[i % 7])).fold(0.0, f32::max);
+            assert!(longe < comp * 1.15, "a barra ficou a {longe:.1} m");
+        }
     }
 
     fn bandeira() -> Pano {

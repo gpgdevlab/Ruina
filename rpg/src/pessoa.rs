@@ -124,6 +124,13 @@ impl Pessoa {
         }
     }
 
+    pub fn cor_pele(&self) -> &'static str {
+        self.cores[0]
+    }
+    pub fn cor_cabelo(&self) -> &'static str {
+        self.cores[1]
+    }
+
     /// A cor de cada parte do corpo, pelo nome do material no modelo. `None`: fica como o modelo traz.
     pub fn cor(&self, material: &str) -> Option<Color> {
         let i = match material {

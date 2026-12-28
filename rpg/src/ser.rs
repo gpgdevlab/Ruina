@@ -55,11 +55,18 @@ impl Dados {
 
 /// A cor de uma parte do corpo de quem veste isto.
 fn tinta(v: Veste, material: &str) -> Option<Color> {
-    if v.0 >= crate::idolo::ELYNDRA { crate::idolo::cor(v.0, material) } else if v.0 >= crate::elfo::ELFO { crate::elfo::cor(v.0, material) } else { Pessoa::de(v.0).cor(material) }
+    if v.0 >= crate::idolo::ELYNDRA { crate::idolo::cor(v.0, material) } else if v.0 >= crate::elfo::ELFO { crate::elfo::cor(v.0, material) } else { crate::traje::Traje::de(v.0).cor(material).or_else(|| Pessoa::de(v.0).cor(material)) }
 }
 
 pub fn pano(base: StandardMaterial) -> Ser {
     Ser { base, extension: Toque { d: Dados::PANO } }
+}
+
+/// O mesmo pano, em quem joga ou em outra pessoa.
+pub fn veste(base: StandardMaterial, eu: bool) -> Ser {
+    let mut s = pano(base);
+    s.extension.d.brasa.w = eu as i32 as f32;
+    s
 }
 
 /// Bandeira: pega a luz em degraus como todo mundo, sem a borda clara de quem é vivo.
@@ -122,8 +129,9 @@ fn vira(
     }
 }
 
+/// O cabelo do modelo é um só. Gente de fora tem o seu próprio penteado (`traje.rs`).
 fn cabelo(v: Veste) -> Visibility {
-    if v.0 == crate::idolo::DE_SAL || v.0 < crate::elfo::ELFO && Pessoa::de(v.0).careca { Visibility::Hidden } else { Visibility::Inherited }
+    if v.0 == crate::idolo::DE_SAL || v.0 < crate::elfo::ELFO { Visibility::Hidden } else { Visibility::Inherited }
 }
 
 /// Chegou outra pessoa: o corpo é o mesmo modelo, com outra pele e outra roupa.

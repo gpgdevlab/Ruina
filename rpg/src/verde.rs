@@ -92,6 +92,41 @@ impl Verde {
         self
     }
 
+    /// Pano: uma folha de `nx` por `ny` quadros, vista dos dois lados. `onde(u, v)` diz o lugar e `cor(u, v)` a cor de cada quadro.
+    pub fn lencol<'a>(mut self, nx: usize, ny: usize, onde: impl Fn(f32, f32) -> Vec3, cor: impl Fn(f32, f32) -> &'a str) -> Self {
+        let p = |i: usize, j: usize| onde(i as f32 / nx as f32, j as f32 / ny as f32);
+        for j in 0..ny {
+            for i in 0..nx {
+                let q = [p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1)];
+                let n = (q[2] - q[0]).cross(q[1] - q[3]).normalize_or(Vec3::Y);
+                let c = tinta(cor((i as f32 + 0.5) / nx as f32, (j as f32 + 0.5) / ny as f32));
+                let a = q.map(|x| self.v(x, n, c));
+                self.idx.extend([a[0], a[1], a[2], a[0], a[2], a[3]]);
+                // o avesso, um pouco mais escuro
+                let c = [c[0] * 0.55, c[1] * 0.55, c[2] * 0.6, 1.0];
+                let b = q.map(|x| self.v(x, -n, c));
+                self.idx.extend([b[0], b[2], b[1], b[0], b[3], b[2]]);
+            }
+        }
+        self
+    }
+
+    pub fn pontos(&self) -> impl Iterator<Item = Vec3> + '_ {
+        self.pos.iter().map(|p| Vec3::from(*p))
+    }
+
+    pub fn junta(&mut self, o: Self) {
+        let ini = self.pos.len() as u32;
+        self.pos.extend(o.pos);
+        self.nor.extend(o.nor);
+        self.cor.extend(o.cor);
+        self.idx.extend(o.idx.iter().map(|i| i + ini));
+    }
+
+    pub fn move_pontos(&mut self, f: impl Fn(Vec3) -> Vec3) {
+        self.pos.iter_mut().for_each(|p| *p = f(Vec3::from(*p)).into());
+    }
+
     /// Estica ou achata tudo em volta de um ponto.
     pub fn escala(mut self, k: Vec3, meio: Vec3) -> Self {
         for (p, n) in self.pos.iter_mut().zip(&mut self.nor) {

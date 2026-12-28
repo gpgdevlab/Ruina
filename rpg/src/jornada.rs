@@ -214,8 +214,8 @@ pub fn plugin(app: &mut App) {
     let teste = app.world().get_resource::<crate::foto::Teste>().map(|t| (t.andar(), t.semente));
     let mut j = Jornada::nova(teste.map_or_else(|| crate::bicho::Semente::nova().0, |t| t.1));
     if let Some((andar, _)) = teste {
-        (j.andar, j.pessoa) = (andar, 7);
-        // para fotografar quem ficou sem ter que morrer antes
+        (j.andar, j.pessoa) = (andar, crate::foto::Teste::numero("--pessoa").map_or(7, |n| n as u32));
+        // `--pessoa N` escolhe quem joga. E, para fotografar quem ficou sem ter que morrer antes
         if j.andar > 0 {
             j.antes.push(Rastro { pessoa: 3, andar, arma: "martelo".into(), ..default() });
         }

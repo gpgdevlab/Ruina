@@ -83,9 +83,11 @@ pub fn plugin(app: &mut App) {
     app.add_systems(Update, (pede, nasce)).add_systems(Update, mistura.in_set(Fase::Mostrar));
 }
 
-fn pede(mut cmd: Commands, novos: Query<(Entity, &Corpo), Added<Corpo>>, arquivos: Res<AssetServer>) {
+/// Os modelos ficam carregados até o jogo fechar. Sem isto o Bevy larga o arquivo assim que o corpo nasce, lê tudo de novo no
+/// próximo que pedir, e refaz também os corpos que já estavam de pé: um tranco a cada andar, e a roupa antiga largada no chão.
+fn pede(mut cmd: Commands, novos: Query<(Entity, &Corpo), Added<Corpo>>, arquivos: Res<AssetServer>, mut guarda: Local<HashMap<&'static str, Handle<Gltf>>>) {
     for (e, c) in &novos {
-        cmd.entity(e).insert(Carregando(arquivos.load(c.arquivo)));
+        cmd.entity(e).insert(Carregando(guarda.entry(c.arquivo).or_insert_with(|| arquivos.load(c.arquivo)).clone()));
     }
 }
 

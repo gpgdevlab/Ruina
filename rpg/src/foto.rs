@@ -116,7 +116,7 @@ impl Plugin for Teste {
             .add_systems(Update, (limpa_estudio, segue_quem).chain().after(enquadra))
             .add_systems(Update, dirige.in_set(Fase::Ler).after(Leitura).before(Menus))
             .add_systems(Update, joga.in_set(Fase::Ler).after(dirige).before(Menus))
-            .add_systems(Update, (dirige_base, visita, cais, pista, talho, bolo).in_set(Fase::Ler).after(dirige).before(Menus))
+            .add_systems(Update, (dirige_base, visita, cais, pista, talho, bolo, gente).in_set(Fase::Ler).after(dirige).before(Menus))
             .add_systems(Update, (anota, anota_mundo, anota_bando).after(Fase::Mostrar))
             .add_systems(Update, enquadra.after(Fase::Mostrar))
             .add_systems(Update, esteira.after(Fase::Agir).after(crate::fisica::Movimento).before(Fase::Mostrar))
@@ -223,6 +223,7 @@ fn esteira(teste: Res<Teste>, r: Res<Relogio>, mut q: Query<(Entity, &mut Transf
 fn segue_quem(teste: Res<Teste>, cam: Single<&mut Transform, With<CameraJogo>>, quem: Query<(Entity, &Transform, Option<&Heroi>, Option<&Inimigo>, Option<&Bicho>), Without<CameraJogo>>) {
     let Some([l, a, f, alvo, longe]) = teste.olho else { return };
     let e_ele = |h: Option<&Heroi>, i: Option<&Inimigo>, b: Option<&Bicho>| match teste.quem.as_str() {
+        _ if teste.roteiro == "gente" => h.is_some(),
         "heroi" => h.is_some(),
         "felugem" => b.is_some(),
         q => i.is_some_and(|i| i.id == q),
@@ -541,6 +542,20 @@ fn talho(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time>, mapa: Res<Mapa>, 
     c.mover = if r.t > 2.2 && r.t < 2.6 || r.t > 7.2 && r.t < 7.6 { Vec2::new(0.6, -0.5) } else if r.t > 4.1 && r.t < 4.4 { Vec2::new(-0.5, 0.6) } else { Vec2::ZERO };
     if (r.t * 2.0) as u32 != (antes * 2.0) as u32 {
         println!("talho t={:.1} cortes {:?}", r.t, panos.iter().map(|p| p.cortes.len()).filter(|n| *n > 0).collect::<Vec<_>>());
+    }
+}
+
+/// Roteiro "gente": uma fila de pessoas sorteadas em volta de quem joga, para ver se são diferentes mesmo. `--quem N` escolhe a primeira.
+fn gente(mut cmd: Commands, teste: Res<Teste>, r: Res<Relogio>, heroi: Single<&Transform, With<Heroi>>, mut feito: Local<bool>) {
+    if teste.roteiro != "gente" || r.t <= 0.0 || std::mem::replace(&mut *feito, true) {
+        return;
+    }
+    let de = teste.quem.parse::<u32>().unwrap_or(1);
+    for i in 0..21 {
+        let (x, z) = ((i % 7) as f32 - 3.0, (i / 7) as f32);
+        let giro = heroi.rotation * Quat::from_rotation_y(if i / 7 == 2 { std::f32::consts::PI } else { 0.0 });
+        let p = heroi.translation + heroi.rotation * Vec3::new(x * 1.05, 0.0, 1.5 + z * 1.9);
+        cmd.spawn((crate::ser::Veste(de + i), crate::boneco::Corpo { arquivo: "heroi.glb", escala: crate::heroi::ESCALA }, Transform::from_translation(p).with_rotation(giro), Visibility::default()));
     }
 }
 
