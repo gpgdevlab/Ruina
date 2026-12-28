@@ -9,7 +9,7 @@ import bevy_pbr::render::{forward_io::{VertexOutput, FragmentOutput}, pbr_functi
 import package::sombra::luz::{acaso2, degraus};
 
 struct Casca {
-    // cor do corpo, da junta e da lasca clara. No w da primeira, o desenho: 0 laje, 1 tijolo, 2 topo de parede, 3 tábua, 4 terra, 5 tábua em pé, 6 água, 7 sal, 8 pedra em camadas, 9 vidro negro, 10 colunas
+    // cor do corpo, da junta e da lasca clara. No w da primeira, o desenho: 0 laje, 1 tijolo, 2 topo de parede, 3 tábua, 4 terra, 5 tábua em pé, 6 água, 7 sal, 8 pedra em camadas, 9 vidro negro, 10 colunas, 11 lajes com pó, 12 blocos com falhas
     corpo: vec4<f32>,
     junta: vec4<f32>,
     lasca: vec4<f32>,
@@ -133,6 +133,53 @@ fn colunas(p: vec2<i32>) -> vec3<f32> {
     return c;
 }
 
+// chão da Ruína: lajes grandes debaixo de pó, e de vez em quando uma que não está mais lá
+fn lajes_com_po(p: vec2<i32>) -> vec3<f32> {
+    let q = vec2<f32>(p + vec2(32000, 24000));
+    let fila = floor(q.y / 27.0);
+    let x = q.x + 19.0 * (fila % 2.0);
+    let cel = vec2(floor(x / 38.0), fila);
+    let d = vec2(x - cel.x * 38.0, q.y - fila * 27.0);
+    let s = acaso2(cel + 0.7);
+    // o que falta é raso, com o entulho de baixo à mostra: preto, só o buraco que machuca (`deslembrado.rs`)
+    if s > 0.94 {
+        let morde = 3.0 + floor(4.0 * acaso2(floor(q / 4.0)));
+        if d.x > morde && d.y > morde && d.x < 38.0 - morde && d.y < 27.0 - morde { return mix(casca.junta.rgb, casca.corpo.rgb, select(0.22 + 0.22 * floor(acaso2(floor(q / 3.0)) * 2.0), 0.0, d.y < morde + 3.0)); }
+        if d.x > morde - 2.0 && d.y > morde - 2.0 && d.x < 40.0 - morde && d.y < 29.0 - morde { return casca.lasca.rgb; }
+    }
+    // pó em ondas baixas: onde é fundo, a junta some
+    let onda = sin(q.x * 0.043 + sin(q.y * 0.031) * 2.0) + sin(q.y * 0.071 + q.x * 0.012);
+    let grao = acaso2(q);
+    var c = casca.corpo.rgb * (0.80 + 0.24 * floor(s * 3.0) / 2.0);
+    if onda > 0.35 {
+        c = mix(casca.corpo.rgb, casca.lasca.rgb, 0.35);
+        if grao > 0.93 { c = casca.lasca.rgb; }
+        return c;
+    }
+    if d.x < 1.0 || d.y < 1.0 { return casca.junta.rgb; }
+    if d.y < 2.0 { return mix(c, casca.lasca.rgb, 0.35); }
+    if onda > 0.15 && grao > 0.55 { return mix(casca.corpo.rgb, casca.lasca.rgb, 0.35); }
+    if grao > 0.975 { return mix(c, casca.junta.rgb, 0.4); }
+    return c;
+}
+
+// parede da Ruína: blocos grandes, bem cortados, e buracos onde havia um
+fn blocos_com_falha(p: vec2<i32>) -> vec3<f32> {
+    let q = vec2<f32>(p + vec2(32000, 24000));
+    let fila = floor(q.y / 13.0);
+    let x = q.x + 11.0 * (fila % 2.0);
+    let cel = vec2(floor(x / 23.0), fila);
+    let d = vec2(x - cel.x * 23.0, q.y - fila * 13.0);
+    let s = acaso2(cel + 3.1);
+    if s > 0.88 { return select(casca.junta.rgb * 0.4, casca.corpo.rgb * 0.45, d.y > 10.0); }
+    if d.x < 1.0 || d.y < 1.0 { return casca.junta.rgb; }
+    var c = casca.corpo.rgb * (0.75 + 0.5 * floor(s * 4.5) / 4.0);
+    if d.y < 2.0 { return mix(c, casca.lasca.rgb, 0.5); }
+    // pó pousado em cima de cada um
+    if d.y < 4.0 && acaso2(q) > 0.6 { return mix(c, casca.lasca.rgb, 0.6); }
+    return c;
+}
+
 // chão de sal: com a beira levantada, como o de um lago que secou
 fn sal(p: vec2<i32>) -> vec3<f32> {
     let q = vec2<f32>(p + vec2(32000, 24000));
@@ -173,6 +220,8 @@ fn desenho(p: vec2<i32>, tipo: i32) -> vec3<f32> {
     if tipo == 7 { return sal(p); }
     if tipo == 9 { return obsidiana(p); }
     if tipo == 10 { return colunas(p); }
+    if tipo == 11 { return lajes_com_po(p); }
+    if tipo == 12 { return blocos_com_falha(p); }
     if tipo == 8 { return camada(p); }
     if tipo == 6 { return agua(p); }
     if tipo == 4 { return terra(p); }

@@ -406,7 +406,7 @@ fn inimigos(
     marca: Single<(&mut Node, &mut Visibility), With<Marca>>,
 ) {
     let (c, ct, cj) = *cam;
-    let mut v: Vec<_> = inimigos.iter().filter(|(e, i, _, v)| i.vivo() && (v.ferido < 4.0 || i.aberto() || cj.alvo == Some(*e))).filter_map(|(e, i, t, v)| Some((c.world_to_viewport(ct, t.translation + Vec3::Y * (i.alto + 0.32)).ok()?, i, v, cj.alvo == Some(e)))).collect();
+    let mut v: Vec<_> = inimigos.iter().filter(|(e, i, _, v)| i.vivo() && !i.sumido && (v.ferido < 4.0 || i.aberto() || cj.alvo == Some(*e))).filter_map(|(e, i, t, v)| Some((c.world_to_viewport(ct, t.translation + Vec3::Y * (i.alto + 0.32)).ok()?, i, v, cj.alvo == Some(e)))).collect();
     // quem está na mira fica por cima
     v.sort_by_key(|x| !x.3);
     for (x, mut n, mut vis) in &mut caixas {

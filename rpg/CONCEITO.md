@@ -9,10 +9,11 @@
 >
 > - **Segundo povo novo:** Ossara, com a imagem de AURETH e os Guardiões de Sal. **Já está no jogo.**
 > - **Terceiro povo novo:** Nocthera, com a imagem de SYLTH e os Repetidos. **Já está no jogo.**
+> - **Quarto povo novo:** A Ruína, com a imagem de NHEVAR e os Deslembrados. **Já está no jogo.**
 >
 > **Para revisar** (decidido no código, sem perguntar; tudo fácil de mudar)
 >
-> - A primeira vela abre sempre Selvara e a segunda, Ossara. A terceira abre Nocthera, e daí em diante cada descida sorteia dois dos três.
+> - A primeira vela abre sempre Selvara e a segunda, Ossara. A terceira abre Nocthera, a quarta abre A Ruína, e cada descida sorteia dois dos lugares abertos.
 > - Os elfos têm humor próprio, e criança nunca leva golpe, em nenhum povo.
 > - Os Enraizados são de dois tipos: um sara depressa, o outro solta brotos.
 > - Os Guardiões só acordam com pressa, golpe ou água. Quem atravessa andando não luta com eles.
@@ -24,9 +25,17 @@
 > - Na luz, o golpe deles acontece duas vezes; no escuro, uma. Apagar a luz ajuda na luta e custa a confiança do povo.
 > - A imagem de SYLTH volta no tempo uma vez, na metade da vida.
 > - A gente de Nocthera fala do que ainda não aconteceu, e uma vigia acerta: diz o nome do próximo lugar da descida.
-> - Todas as falas dos três povos (`src/falas.rs`).
+> - O lugar da Ruína se chama O Vão, e não tem cor nenhuma: só a sua pessoa, o fogo e a pele de quem mora lá.
+> - Os Deslembrados só aparecem enquanto você olha para eles. As pegadas no pó entregam onde estão, e às vezes mentem.
+> - Um Deslembrado sujo (água, óleo, comida, fogo) não some mais.
+> - Todo Deslembrado tem no lugar da cabeça um aro que não fecha, e cada um tem outra parte do corpo faltando.
+> - O humor da gente da Ruína volta ao meio quando você sai da vista. Não guardam raiva, nem amizade.
+> - Quebrar qualquer objeto na frente deles ofende: é a prova de que alguém existiu.
+> - A imagem de NHEVAR não tem rosto, some e volta pelas suas costas, e abre buracos no chão que machucam qualquer um. A que guarda a descida se divide em três uma vez; as falsas não fazem sombra.
+> - O Vão está mais difícil que a Vigília, pelo que os testes automáticos mostram. Falta gente jogando para dizer se passou do ponto.
+> - Todas as falas dos quatro povos (`src/falas.rs`).
 >
-> Faltam A Ruína, os Forjados de Karvan, os Desviantes de Aureon e, por último, o pedestal vazio de ORYND, que ninguém explica.
+> Faltam os Forjados de Karvan, os Desviantes de Aureon e, por último, o pedestal vazio de ORYND, que ninguém explica.
 
 ---
 

@@ -7,7 +7,7 @@ Karvan guarda um templo de VULKAR dentro do casco de uma nave caída. Você é u
 andares sorteados (dormitórios, cisternas, fornalhas) e, no fundo, a nave com o altar.
 
 **A nave trazia mais gente.** Cada vela acesa no fundo pode destrancar a casa de outro povo que ficou preso ali, e a descida passa a sortear entre os
-lugares abertos: com uma vela, **o Viveiro, da gente de Selvara**; com duas, **as Salinas, da gente de Ossara**; com três, **a Vigília, da gente de Nocthera**. O plano dos outros está em `CONCEITO.md`.
+lugares abertos: com uma vela, **o Viveiro, da gente de Selvara**; com duas, **as Salinas, da gente de Ossara**; com três, **a Vigília, da gente de Nocthera**; com quatro, **o Vão, da gente da Ruína**. O plano dos outros está em `CONCEITO.md`.
 
 **Quem cai não volta.** Começa outra pessoa, com outro nome, outro ofício e outra vela. Quem caiu fica no andar em que caiu, com a arma que usava e a
 vela que não acendeu; o felugem que andava junto continua por perto e ainda sabe o que aprendeu. Quem chega ao altar acende a própria vela e as que recolheu.
@@ -116,7 +116,7 @@ Abre com a segunda vela. Para ver antes: `ruina-rpg --velas 2 --povo 2` e uma pa
 
 ## A Vigília
 
-Abre com a terceira vela. A partir daí, cada descida passa por dois dos três povos, sorteados. Para ver antes: `ruina-rpg --velas 3 --povo 3` (no Windows, `comecar_na_vigilia.bat`).
+Abre com a terceira vela. A partir daí, cada descida passa por dois dos povos abertos, sorteados. Para ver antes: `ruina-rpg --velas 3 --povo 3` (no Windows, `comecar_na_vigilia.bat`).
 
 - **Os Repetidos** são figuras de vidro negro. Quem chega vira o modelo deles: andam atrás de você pelo caminho que você fez, com um pouco de atraso, e não atacam.
   Mas repetem tudo. Cada golpe que veem volta para você, do mesmo tipo: leve volta leve, pesado volta pesado. Parou de bater, eles esvaziam a fila e param.
@@ -125,6 +125,17 @@ Abre com a terceira vela. A partir daí, cada descida passa por dois dos três p
 - **A gente de Nocthera guarda a luz.** Apagar na frente deles é desaforo; acender é gentileza. Quem cuida delas acende de novo o que você apagou.
 - **Vidro quente e molhado trinca.**
 - **A imagem de SYLTH** bate onde você ainda vai estar e, uma vez, volta alguns segundos atrás enquanto os últimos golpes dela acontecem todos de novo.
+
+## O Vão
+
+Abre com a quarta vela. Para ver antes: `ruina-rpg --velas 4 --povo 4` (no Windows, `comecar_no_vao.bat`).
+
+- **Os Deslembrados só estão ali enquanto você olha.** Olhado, um deles aparece e anda devagar. Virou as costas, ele some e vem depressa, por trás. Sumido, não dá para mirar nele, mas o golpe acerta.
+- **O pó conta.** Cada passo deixa pegada, mesmo de quem não se vê. Só que, ao sumir, às vezes ele deixa também um rastro falso, que anda reto e acaba.
+- **Sujo, não some mais.** Água, óleo, comida ou fogo: o que cobre o corpo dele continua à vista. Há moringas perto deles.
+- **A gente da Ruína não guarda raiva, nem amizade.** Saiu da vista, o humor deles volta para o meio. O que não perdoam na hora é quebrar coisas: um objeto é a prova de que alguém existiu.
+- **A imagem de NHEVAR** some, abre um buraco no chão onde estava e volta pelas suas costas. Quem pisa no buraco se machuca, e isso vale para todos; rolar por cima passa.
+  A que guarda a descida vira três na metade da vida. As falsas não machucam, caem com um golpe e não fazem sombra.
 
 ## Partidas
 
@@ -237,8 +248,9 @@ Os modelos estão no Git LFS: rode `git lfs pull` depois de clonar.
 | `src/impacto.rs` | o que faz um golpe pesar: parada, coice da câmera, clarão, número |
 | `src/inimigo.rs` | o que todo inimigo tem em comum |
 | `src/idolo.rs` | o ídolo. A tabela `BATIDAS` define os golpes dele |
-| `src/elfo.rs` | os moradores de Selvara, Ossara e Nocthera: humor, rotina, luta e corpo |
+| `src/elfo.rs` | os moradores de Selvara, Ossara, Nocthera e A Ruína: humor, rotina, luta e corpo |
 | `src/repetido.rs` | os Repetidos e os golpes que ficam parados no ar |
+| `src/deslembrado.rs` | os Deslembrados, as pegadas, os buracos no chão e as imagens falsas |
 | `src/lume.rs` | as lamparinas da Vigília, e onde há luz |
 | `src/guardiao.rs` | os Guardiões de Sal e os cristais que ficam no chão |
 | `src/falas.rs` | o que cada povo diz e conta, com o teste que não deixa entregar segredo |
@@ -276,7 +288,7 @@ DIARIO=1 cargo run -- --sem-tela --roteiro joga --fotos 40
 Roteiros: **`jornada`** joga uma partida inteira (acha a guardiã, briga, desce, morre e recomeça); `corre`, `golpes`, `pesado`, `rola`, `luta`, `caminho`,
 `apanha`, `joga`; da base, `pega`, `gestos`, `poca`, `pavio`, `bandeira`, `brasa`, `tocha`, `bebado`; do bando, `bando`, `epidemia`, `vela`, `carinho`,
 `pancada`; do combate, `matilha`, `matilha_esquiva`, `matilha_bruta`, `tatico`, `forja`, `armas`, `ficha`, `promessa`; e, só para fotos, `retrato`, `corpo`,
-`nave`, `altar`, `idolo`, `felugem`, `brasenho`; do Viveiro, `visita` (com `--velas 1 --andar 2` e `--quem vaso`, `elfo`, `raiz` ou `imagem`; nas Salinas, `--velas 2 --povo 2 --andar 2 --quem guardiao`; na Vigília, `--velas 3 --povo 3 --andar 2 --quem repetido --faz luz`). `--andar N` escolhe o andar (0 a 5; sem isso é a nave), `--arma martelo` (ou `laminas`) começa com outra
+`nave`, `altar`, `idolo`, `felugem`, `brasenho`; do Viveiro, `visita` (com `--velas 1 --andar 2` e `--quem vaso`, `elfo`, `raiz` ou `imagem`; nas Salinas, `--velas 2 --povo 2 --andar 2 --quem guardiao`; na Vigília, `--velas 3 --povo 3 --andar 2 --quem repetido --faz luz`; no Vão, `--velas 4 --povo 4 --andar 2 --quem deslembrado`, ou `--andar 3 --quem guarda --faz duro` para ver a luta da imagem inteira). `--andar N` escolhe o andar (0 a 5; sem isso é a nave), `--arma martelo` (ou `laminas`) começa com outra
 arma e `--semente N` troca os andares e o temperamento do bando.
 
 Para medir: `--medir` imprime o custo de cada etapa e as malhas mais pesadas.

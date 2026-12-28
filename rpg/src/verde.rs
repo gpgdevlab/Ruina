@@ -239,6 +239,26 @@ pub fn lamparina() -> (Mesh, Mesh) {
     (poste.malha(), Verde::default().bola(Vec3::Y * 1.11, Vec3::new(0.085, 0.13, 0.085), "ffffff").malha())
 }
 
+/// Uma coluna a que falta o meio. A parte de cima não caiu.
+pub fn falha(semente: f32, raio: f32) -> Mesh {
+    let mut d = Dado::novo(semente, 38);
+    let base = d.de(0.16, 0.42);
+    let topo = base + d.de(0.62, 0.80);
+    let torto = |d: &mut Dado, y: f32| Vec3::new(d.de(-0.03, 0.03), y, d.de(-0.03, 0.03));
+    let (a, b) = (torto(&mut d, base), torto(&mut d, topo));
+    let mut v = Verde::default()
+        .cano(&[(Vec3::ZERO, raio * 1.12), (Vec3::Y * 0.12, raio * 1.12), (Vec3::Y * 0.13, raio * 0.90), (a, raio * 0.88), (a + Vec3::Y * 0.02, 0.0)], 9, "4a464e")
+        .cano(&[(b, 0.0), (b + Vec3::Y * 0.02, raio * 0.86), (b + Vec3::Y * 0.42, raio * 0.88), (b + Vec3::Y * 0.44, raio * 1.10), (b + Vec3::Y * 0.56, raio * 1.10), (b + Vec3::Y * 0.57, 0.0)], 9, "4a464e");
+    // farelo parado no meio do que falta
+    for _ in 0..9 {
+        let p = Vec3::new(d.de(-0.8, 0.8) * raio, d.de(base + 0.06, topo - 0.02), d.de(-0.8, 0.8) * raio);
+        v = v.bola(p, Vec3::splat(d.de(0.02, 0.05)), d.um(&PO));
+    }
+    v.malha()
+}
+
+/// O pó da Ruína, do mais claro ao mais escuro.
+pub const PO: [&str; 3] = ["acaca8", "74747a", "4a464e"];
 /// O vidro negro de Nocthera, do mais escuro ao que pega luz.
 pub const VIDRO: [&str; 3] = ["1c222c", "2c3c54", "4a7c8c"];
 pub const SAL: [&str; 3] = ["ccbc9c", "f0e6cc", "a2947c"];

@@ -6,6 +6,7 @@
 //! Em Ossara vale o mesmo, com outros costumes: o que se guarda é a água, não se corre perto dos velhos, e confiança se ganha ouvindo.
 //! Em Nocthera o que se guarda é a luz: apagar uma lamparina na frente deles é desaforo, e acender uma é gentileza. Quem cuida delas
 //! acende de novo o que você apagou.
+//! Na Ruína ninguém guarda nada por muito tempo, nem raiva: longe da vista, o humor deles volta para o meio. Vale para a briga e para a amizade.
 //! Daí sai o resto sozinho: dá para atravessar em paz, dá para ter a casa inteira atrás de você, e dá para ter só metade.
 use bevy::prelude::*;
 
@@ -89,7 +90,7 @@ pub struct Elfo {
     estado: Estado,
     frente: Vec3,
     pub papel: Papel,
-    /// 1 Selvara, 2 Ossara, 3 Nocthera, como em `andar::casa`
+    /// 1 Selvara, 2 Ossara, 3 Nocthera, 4 a Ruína, como em `andar::casa`
     povo: usize,
     /// a posição em `Povo::moradores`
     qual: usize,
@@ -156,7 +157,7 @@ pub fn refaz(cmd: &mut Commands, r: &Regras, povo: &Povo, de: &[partida::Morador
                     dado,
                 },
                 Corpo { arquivo: "heroi.glb", escala },
-                Veste([ELFO, OSSARA, NOCTHERA][povo.casa.clamp(1, 3) - 1] + (x.onde.x.to_bits() ^ x.onde.z.to_bits().rotate_left(7)) % 9973),
+                Veste([ELFO, OSSARA, NOCTHERA, RUINA][povo.casa.clamp(1, 4) - 1] + (x.onde.x.to_bits() ^ x.onde.z.to_bits().rotate_left(7)) % 9973),
                 Transform::from_translation(onde),
                 Visibility::default(),
                 a,
@@ -165,6 +166,7 @@ pub fn refaz(cmd: &mut Commands, r: &Regras, povo: &Povo, de: &[partida::Morador
         // criança não entra na conta da luta: nem mira, nem golpe, nem fogo chegam nela
         if x.papel != Papel::Crianca {
             let (id, nomes) = match povo.casa {
+                4 => ("sem_nome", ["Vigia da Ruína", "Quem varre", "Quem reza"]),
                 3 => ("nocthera", ["Vigia de Nocthera", "Quem cuida das luzes", "Quem reza"]),
                 2 => ("ossara", ["Vigia de Ossara", "Quem guarda a água", "Quem reza"]),
                 _ => ("elfo", ["Vigia de Selvara", "Quem cuida das plantas", "Quem reza"]),
@@ -243,8 +245,8 @@ fn repara(
     let mut casos: Vec<(Vec3, f32, Option<Entity>, Sobre)> = vec![];
     for g in golpes.read().filter(|g| matches!(g.tipo, Tipo::Acerta | Tipo::Contra | Tipo::Aberto)) {
         match g.id {
-            "elfo" | "ossara" | "nocthera" => casos.push((g.onde, -0.35, g.quem, Sobre::Bateu)),
-            "elyndra" | "aureth" | "sylth" => casos.push((g.onde, -0.14, None, Sobre::NaImagem)),
+            "elfo" | "ossara" | "nocthera" | "sem_nome" => casos.push((g.onde, -0.35, g.quem, Sobre::Bateu)),
+            "elyndra" | "aureth" | "sylth" | "nhevar" => casos.push((g.onde, -0.14, None, Sobre::NaImagem)),
             _ => {}
         }
     }
@@ -252,8 +254,8 @@ fn repara(
     let sal = povo == 2;
     let moita = cat.acha("moita");
     let guardam = if sal { cat.acha("moringa") } else { moita };
-    for q in quebras.read().filter(|q| q.tipo == guardam && q.onde.distance(h) < 7.0) {
-        casos.push((q.onde, if q.por_fogo { -0.2 } else { -0.35 }, None, Sobre::Estragou));
+    for q in quebras.read().filter(|q| (q.tipo == guardam || povo == 4) && q.onde.distance(h) < 7.0) {
+        casos.push((q.onde, if povo == 4 { -0.16 } else if q.por_fogo { -0.2 } else { -0.35 }, None, Sobre::Estragou));
     }
     *fogo -= tempo.delta_secs();
     for a in mundo.read() {
@@ -282,8 +284,8 @@ fn repara(
             "apagou:lamparina" => casos.push((h, -0.17, None, Sobre::Estragou)),
             "acendeu:lamparina" => casos.push((h, 0.17, None, Sobre::Cuidou)),
             // esses não são gente deles, e nem chegam a fazer falta
-            "caiu:repetido" => casos.push((h, 0.0, None, Sobre::NoAvo)),
-            "segurou:aureth" | "voltou:sylth" => casos.push((h, 0.0, None, Sobre::Segurou)),
+            "caiu:repetido" | "caiu:deslembrado" => casos.push((h, 0.0, None, Sobre::NoAvo)),
+            "segurou:aureth" | "voltou:sylth" | "enganou:nhevar" => casos.push((h, 0.0, None, Sobre::Segurou)),
             _ => {}
         }
     }
@@ -326,6 +328,11 @@ fn repara(
     let dt = tempo.delta_secs();
     for (_, mut elfo, t) in &mut q {
         let p = t.translation;
+        if elfo.povo == 4 && (p.distance(h) > 9.0 || !mapa.passa(p, h, 0.0)) {
+            // ninguém na frente, ninguém na cabeça
+            elfo.animo -= elfo.animo.clamp(-0.09 * dt, 0.09 * dt);
+            continue;
+        }
         if elfo.animo >= BASTA && elfo.animo < AMIGO && bravos.iter().any(|b| b.distance(p) < 6.0 && mapa.passa(*b, p, 0.0)) {
             elfo.animo -= 0.09 * dt;
         } else if elfo.animo < -0.3 && p.distance(h) > 13.0 {
@@ -347,6 +354,10 @@ fn conversa(mut pedidos: MessageReader<Conversa>, j: Res<Jornada>, heroi: Single
         let ate = if elfo.animo < -0.2 { 1 } else if elfo.animo < 0.2 { h.len() - 1 } else { h.len() };
         let texto = h[elfo.conta % ate];
         elfo.conta += 1;
+        // na Ruína, conversar já é muito
+        if elfo.povo == 4 {
+            elfo.animo = (elfo.animo + 0.22).min(1.0);
+        }
         // em Ossara, quem ouve até o fim é de confiança. A mesma história duas vezes já não conta
         if elfo.povo == 2 && elfo.conta - elfo.qual <= h.len() {
             elfo.animo = (elfo.animo + 0.16).min(1.0);
@@ -354,7 +365,7 @@ fn conversa(mut pedidos: MessageReader<Conversa>, j: Res<Jornada>, heroi: Single
         elfo.calado = 12.0;
         let baixo = crate::andar::LUGARES[j.rota.lugar(j.andar + 1)];
         diz.write(Diz { quem: e, alto: elfo.alto(), texto: if texto.contains("{baixo}") { texto.replace("{baixo}", baixo).into() } else { texto.into() } });
-        fato.write(Fato(["ouviu:elfo", "ouviu:ossara", "ouviu:nocthera"][elfo.povo.clamp(1, 3) - 1].into()));
+        fato.write(Fato(["ouviu:elfo", "ouviu:ossara", "ouviu:nocthera", "ouviu:sem_nome"][elfo.povo.clamp(1, 4) - 1].into()));
     }
 }
 
@@ -654,6 +665,8 @@ fn escolhe(e: &mut Elfo, p: Vec3, mapa: &Mapa, vasos: &Query<(&Coisa, &Transform
             let l = *e.dado.um(&perto);
             Estado::Vive { onde: chega(e, l), faz: Tarefa::Cuida, t: e.dado.de(3.0, 6.0) }
         }
+        // varre um canto, e depois varre de novo
+        Papel::Jardineiro if e.povo == 4 && e.dado.chance(0.8) => Estado::Vive { onde: volta(e, e.casa, 4.5), faz: Tarefa::Cuida, t: e.dado.de(3.0, 6.0) },
         Papel::Jardineiro if e.povo == 1 && e.dado.chance(0.6) => {
             let perto: Vec<Vec3> = vasos.iter().filter(|v| v.0.tipo == moita && v.1.translation.distance(e.casa) < 11.0).map(|v| v.1.translation.with_y(0.0)).collect();
             if perto.is_empty() {
@@ -728,6 +741,12 @@ const PELES_N: [&str; 4] = ["d6cfd8", "c0b0ac", "b0a0a8", "8c7c84"];
 const CABELOS_N: [&str; 4] = ["f0ecd8", "2e2430", "a4b4bc", "c0b0ac"];
 const TUNICAS_N: [(&str, &str); 6] = [("2c3c54", "a4b4bc"), ("44525e", "f7bd6a"), ("1c222c", "8fb4c4"), ("6a4a86", "a4b4bc"), ("34687c", "d6e6da"), ("66707c", "2c3c54")];
 
+/// `Veste` da gente da Ruína: nenhuma cor na roupa de ninguém.
+const RUINA: u32 = ELFO + (3 << 20);
+const PELES_R: [&str; 4] = ["c6c6c0", "acaca8", "90908f", "74747a"];
+const CABELOS_R: [&str; 3] = ["26242a", "dededa", "5a5a60"];
+const TUNICAS_R: [(&str, &str); 4] = [("424248", "acaca8"), ("5a5a60", "26242a"), ("2e2e32", "74747a"), ("90908f", "424248")];
+
 struct Jeito {
     pele: &'static str,
     cabelo: &'static str,
@@ -736,6 +755,9 @@ struct Jeito {
 
 fn jeito(n: u32) -> Jeito {
     let mut d = Dado::novo((n - ELFO) as f32 + 0.5, 78);
+    if n >= RUINA {
+        return Jeito { pele: d.um(&PELES_R), cabelo: d.um(&CABELOS_R), tunica: *d.um(&TUNICAS_R) };
+    }
     if n >= NOCTHERA {
         return Jeito { pele: d.um(&PELES_N), cabelo: d.um(&CABELOS_N), tunica: *d.um(&TUNICAS_N) };
     }
@@ -773,8 +795,17 @@ fn veste(mut cmd: Commands, novos: Query<(Entity, &Elfo, &Veste, &Animador), Add
             }
         };
         if e.povo > 1 {
-            if e.povo == 2 { ossara(e.papel, &j, &mut d, &mut poe) } else { nocthera(e.papel, &j, &mut d, &mut poe) }
-            if let (Some(o), Some(arma)) = (a.osso("hand_r"), if e.povo == 2 { ferramenta(e.papel) } else { alabarda(e.papel) }) {
+            match e.povo {
+                2 => ossara(e.papel, &j, &mut d, &mut poe),
+                3 => nocthera(e.papel, &j, &mut d, &mut poe),
+                _ => ruina(e.papel, &j, &mut d, &mut poe),
+            }
+            let arma = match e.povo {
+                2 => ferramenta(e.papel),
+                3 => alabarda(e.papel),
+                _ => vassoura(e.papel),
+            };
+            if let (Some(o), Some(arma)) = (a.osso("hand_r"), arma) {
                 cmd.spawn((Mesh3d(malhas.add(arma.malha())), MeshMaterial3d(mat.clone()), ChildOf(o)));
             }
             continue;
@@ -955,6 +986,70 @@ fn nocthera(papel: Papel, j: &Jeito, d: &mut Dado, poe: &mut impl FnMut(&str, Tr
         peito = peito.cano(&lua, 4, "f0ecd8");
     }
     poe("spine_03", Transform::IDENTITY, peito);
+}
+
+/// Gente que mora com o pó: véu inteiro na cabeça, túnica lisa, e o aro que não fecha pendurado no pescoço. Cada roupa tem um pedaço a menos.
+fn ruina(papel: Papel, j: &Jeito, d: &mut Dado, poe: &mut impl FnMut(&str, Transform, Verde)) {
+    let (pano, barra) = j.tunica;
+    let em = |x: f32, y: f32, z: f32| Vec3::new(x, y, z);
+    let aqui = |y: f32, r: f32| (Vec3::new(0.0, y, 0.0), r);
+    let mut c = Verde::default();
+    if papel == Papel::Crianca {
+        // um saco de pano na cabeça, com dois furos e uma orelha só
+        c = c.cano(&[(em(0.0, 1.62, 0.01), 0.150), (em(0.0, 1.78, 0.01), 0.158), (em(0.0, 1.92, 0.0), 0.120), (em(0.0, 1.97, 0.0), 0.0)], 9, pano);
+        for x in [-0.052, 0.052] {
+            c = c.bola(em(x, 1.78, 0.150), Vec3::new(0.026, 0.032, 0.020), "08080a");
+        }
+        c = c.cano(&[(em(0.08, 1.92, 0.0), 0.045), (em(0.14, 2.06, 0.0), 0.0)], 5, barra);
+    } else {
+        // véu que cai até o ombro, aberto no rosto
+        c = c.cano(&[(em(0.0, 1.95, -0.02), 0.0), (em(0.0, 1.93, -0.02), 0.075), (em(0.0, 1.84, -0.03), 0.138), (em(0.0, 1.66, -0.055), 0.150), (em(0.0, 1.50, -0.06), 0.185)], 9, pano);
+        c = c.cano(&[(em(-0.125, 1.80, 0.055), 0.018), (em(0.0, 1.855, 0.125), 0.020), (em(0.125, 1.80, 0.055), 0.018)], 5, barra);
+    }
+    if papel == Papel::Vigia {
+        // tampa o rosto: assim ninguém precisa dizer quem é
+        c = c.cano(&[(em(0.0, 1.76, 0.035), 0.108), (em(0.0, 1.64, 0.035), 0.100)], 8, "26242a");
+    }
+    poe("head", Transform::IDENTITY, c);
+    let pe = if papel == Papel::Vigia { 0.40 } else { 0.12 };
+    let mut saia = Verde::default().cano(&[aqui(1.12, 0.160), aqui(0.80, 0.200), aqui(pe + 0.10, 0.265)], 9, pano).cano(&[aqui(1.13, 0.170), aqui(1.05, 0.180)], 9, barra);
+    // a barra dá a volta quase toda
+    let abre = d.de(0.0, std::f32::consts::TAU);
+    let volta: Vec<(Vec3, f32)> = (0..=9).map(|k| {
+        let g = abre + k as f32 / 9.0 * 5.0;
+        (em(g.sin() * 0.255, pe + 0.09, g.cos() * 0.255), 0.040)
+    }).collect();
+    saia = saia.cano(&volta, 4, barra);
+    poe("pelvis", Transform::IDENTITY, saia);
+    let mut peito = Verde::default().cano(&[aqui(1.57, 0.09), aqui(1.50, 0.190), aqui(1.30, 0.215)], 9, pano);
+    if papel != Papel::Crianca {
+        let c = em(0.0, 1.37, 0.215);
+        let r = if papel == Papel::Reza { 0.085 } else { 0.055 };
+        let aro: Vec<(Vec3, f32)> = (0..=9).map(|k| {
+            let g = 0.5 + k as f32 / 9.0 * 5.2;
+            (c + em(g.sin() * r, g.cos() * r, 0.0), 0.014)
+        }).collect();
+        peito = peito.cano(&aro, 4, "dededa");
+    }
+    poe("spine_03", Transform::IDENTITY, peito);
+}
+
+/// O que a gente da Ruína leva na mão: uma lança partida e amarrada, ou a vassoura.
+fn vassoura(p: Papel) -> Option<Verde> {
+    let em = |z: f32, y: f32| Vec3::new(-0.031, 0.12 + y, z);
+    let cabo = |a: f32, b: f32| Verde::default().cano(&[(em(a, 0.0), 0.016), (em(b, 0.0), 0.016)], 5, "74747a");
+    match p {
+        Papel::Vigia => Some(cabo(-0.70, 0.40).cano(&[(em(0.32, 0.03), 0.016), (em(0.92, 0.05), 0.016)], 5, "90908f").cano(&[(em(0.30, 0.015), 0.034), (em(0.42, 0.015), 0.034)], 5, "dededa").cano(&[(em(0.90, 0.05), 0.030), (em(1.00, 0.05), 0.050), (em(1.26, 0.05), 0.0)], 4, "c6c6c0")),
+        Papel::Jardineiro => {
+            let mut v = cabo(-0.50, 0.80).cano(&[(em(0.76, 0.0), 0.030), (em(0.84, 0.0), 0.034)], 5, "424248");
+            for k in 0..5 {
+                let x = (k as f32 - 2.0) * 0.035;
+                v = v.cano(&[(em(0.82, 0.0) + Vec3::X * x * 0.5, 0.020), (em(1.08, 0.0) + Vec3::X * x * 2.2, 0.016)], 4, if k % 2 == 0 { "acaca8" } else { "90908f" });
+            }
+            Some(v)
+        }
+        _ => None,
+    }
 }
 
 /// O que a gente de Nocthera leva na mão: alabarda de vidro, ou a vara comprida de acender pavio.

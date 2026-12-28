@@ -29,6 +29,7 @@ mod ficha;
 mod fisica;
 mod foto;
 mod guardiao;
+mod deslembrado;
 mod lume;
 mod repetido;
 mod heroi;
@@ -117,6 +118,6 @@ fn main() {
     ))
     .add_plugins((mundo::plugin, fisica::plugin, vida::plugin, coisa::plugin, bolsa::plugin, fatos::plugin, particulas::plugin, manchas::plugin, aparencia::plugin, pano::plugin, bicho::plugin, felugem::plugin))
     .add_plugins((arma::plugin, build::plugin, impacto::plugin, idolo::plugin, inimigo::plugin, matilha::plugin, brasenho::plugin, tatico::plugin, ficha::plugin, salva::plugin, menu::plugin, medidor::plugin, ser::plugin, postura::plugin))
-    .add_plugins((balao::plugin, elfo::plugin, raiz::plugin, guardiao::plugin, lume::plugin, repetido::plugin));
+    .add_plugins((balao::plugin, elfo::plugin, raiz::plugin, guardiao::plugin, lume::plugin, repetido::plugin, deslembrado::plugin));
     app.run();
 }

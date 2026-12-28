@@ -120,6 +120,7 @@ fn esvazia(p: &mut Partida) {
     p.raizes.clear();
     p.guardioes.clear();
     p.repetidos.clear();
+    p.deslembrados.clear();
     p.apagadas.clear();
     (p.bichos, p.matilhas, p.coisas, p.chao) = (None, None, None, None);
     p.idolos.clear();

@@ -2,6 +2,7 @@
 //! A de AURETH (os velhos de Ossara dizem DURAM) é sal e pedra: o que ela quebra no chão fica cortando, e da primeira vez ela não cai.
 //! A de SYLTH é vidro negro: onde há luz, cada golpe dela fica parado no ar e acontece de novo (`repetido.rs`), ela bate onde você ainda vai
 //! estar, e uma vez na vida volta uns segundos atrás.
+//! A de NHEVAR não tem rosto: some, leva junto um pedaço do chão, e volta pelas suas costas (`deslembrado.rs`).
 //! A de ELYNDRA é a mesma ideia noutra matéria: madeira viva, com raiz. Sara molhada, pega fogo seca, e bate no chão para o chão bater em você.
 use bevy::gltf::GltfMaterialName;
 use bevy::prelude::*;
@@ -25,6 +26,7 @@ use crate::materia::{Materia, Regras};
 use crate::mundo::Presenca;
 use crate::fatos::Fato;
 use crate::guardiao::Cresce;
+use crate::deslembrado::{Abre, Engana};
 use crate::lume::Claro;
 use crate::repetido::{Deixa, Reprisa};
 use crate::partida::{self, curto, v3};
@@ -42,6 +44,8 @@ enum Estado {
     Treme { t: f32, dura: f32 },
     /// a postura quebrou: de joelhos até ela voltar
     Aberto { t: f32 },
+    /// não está em lugar nenhum
+    Some { t: f32 },
     /// ia cair, e não caiu
     Fica { t: f32 },
     Cai { t: f32 },
@@ -81,6 +85,10 @@ pub const DE_SAL: u32 = ELYNDRA + 2;
 pub const SYLTH: u32 = ELYNDRA + 3;
 /// Um Repetido (`repetido.rs`): corpo de gente, todo de vidro.
 pub const DE_VIDRO: u32 = ELYNDRA + 4;
+/// A de Nhevar: ferro sem cor e osso.
+pub const NHEVAR: u32 = ELYNDRA + 5;
+/// Um Deslembrado (`deslembrado.rs`): o que sobrou de alguém, em pó.
+pub const DE_PO: u32 = ELYNDRA + 6;
 
 pub fn cor(veste: u32, material: &str) -> Option<Color> {
     let h = match (veste, material) {
@@ -109,6 +117,15 @@ pub fn cor(veste: u32, material: &str) -> Option<Color> {
         (DE_VIDRO, "sarja" | "malha") => "1c222c",
         (DE_VIDRO, "couro" | "couro_escuro") => "2a2a34",
         (DE_VIDRO, _) => "34687c",
+        (NHEVAR, "bronze" | "latao") => "5a5a60",
+        (NHEVAR, "casco" | "placa") => "2e2e32",
+        (NHEVAR, "ferro") => "1e1e22",
+        (NHEVAR, "costela" | "aco") => "acaca8",
+        (NHEVAR, "corda" | "cera" | "promessa") => "424248",
+        (NHEVAR, "brasa") => "dededa",
+        (DE_PO, "maos") => "90908f",
+        (DE_PO, "sarja" | "couro" | "couro_escuro") => "424248",
+        (DE_PO, _) => "74747a",
         _ => return None,
     };
     Some(Color::from(Srgba::hex(h).unwrap()))
@@ -192,9 +209,10 @@ pub fn refaz(cmd: &mut Commands, r: &Regras, povo: &Povo, de: &[partida::Idolo])
             1 => Materia::nova(r.material("madeira_viva"), 14.0, 2.5),
             2 => Materia::nova(r.material("sal"), 24.0, 2.0),
             3 => Materia::nova(r.material("obsidiana"), 22.0, 2.0),
+            4 => Materia::nova(r.material("poeira"), 20.0, 2.0),
             _ => Materia::idolo(r),
         };
-        let (id, nome) = [("idolo", "Imagem de Vulkar"), ("elyndra", "Imagem de Elyndra"), ("aureth", "Imagem de Aureth"), ("sylth", "Imagem de Sylth")][x.deusa.min(3)];
+        let (id, nome) = [("idolo", "Imagem de Vulkar"), ("elyndra", "Imagem de Elyndra"), ("aureth", "Imagem de Aureth"), ("sylth", "Imagem de Sylth"), ("nhevar", "Imagem de Nhevar")][x.deusa.min(4)];
         let mut ini = Inimigo::novo(id, if k < 0.8 { "Imagem miúda" } else { nome }, 0.6 * k, 2.35 * k, Postura::nova(110.0 * k * k, 4.5));
         ini.refaz(caiu.is_some());
         let mut a = Andador::novo(0.6 * k, 2.4 * k, Camada::Corpo);
@@ -208,7 +226,7 @@ pub fn refaz(cmd: &mut Commands, r: &Regras, povo: &Povo, de: &[partida::Idolo])
             (v, s.map_or(materia.clone(), |s| s.corpo.em(r, materia)), Presenca { raio: 0.6 * k, meio: 1.1 * k, no_chao: true }, a),
         )).id();
         if x.deusa > 0 {
-            cmd.entity(e).insert(Veste([ELYNDRA, AURETH, SYLTH][x.deusa.min(3) - 1]));
+            cmd.entity(e).insert(Veste([ELYNDRA, AURETH, SYLTH, NHEVAR][x.deusa.min(4) - 1]));
         }
     }
 }
@@ -222,10 +240,10 @@ impl Idolo {
     }
 }
 
-type Corpos<'a> = (Entity, &'a mut Idolo, &'a mut Inimigo, &'a mut Transform, &'a mut Andador, &'a mut Vida, &'a mut Materia, Option<&'a Animador>);
+type Corpos<'a> = (Entity, &'a mut Idolo, &'a mut Inimigo, &'a mut Transform, &'a mut Andador, &'a mut Vida, &'a mut Materia, Option<&'a Animador>, &'a mut Visibility);
 
 #[allow(clippy::too_many_arguments)]
-fn pensa(mut cmd: Commands, tempo: Res<Time>, (regras, formas, mut pede, mut cresce, mut fato): (Res<Regras>, Res<Formas>, MessageWriter<PedeBroto>, MessageWriter<Cresce>, MessageWriter<Fato>), (claro, mut deixa, mut reprisa, mut ia): (Res<Claro>, MessageWriter<Deixa>, MessageWriter<Reprisa>, Local<(Vec3, Vec3)>), mut faiscas: MessageWriter<Faiscas>, mut pancadas: MessageWriter<Pancada>, mut impactos: MessageWriter<Impacto>, mut voz: MessageWriter<Voz>, mut cam: Single<&mut CameraJogo>, mapa: Res<Mapa>, heroi: Single<(&mut Heroi, &Transform, &mut Vida), Without<Inimigo>>, mut q: Query<Corpos>) {
+fn pensa(mut cmd: Commands, tempo: Res<Time>, (regras, formas, mut pede, mut cresce, mut fato): (Res<Regras>, Res<Formas>, MessageWriter<PedeBroto>, MessageWriter<Cresce>, MessageWriter<Fato>), (claro, mut deixa, mut reprisa, mut ia, mut abre, mut engana): (Res<Claro>, MessageWriter<Deixa>, MessageWriter<Reprisa>, Local<(Vec3, Vec3)>, MessageWriter<Abre>, MessageWriter<Engana>), mut faiscas: MessageWriter<Faiscas>, mut pancadas: MessageWriter<Pancada>, mut impactos: MessageWriter<Impacto>, mut voz: MessageWriter<Voz>, mut cam: Single<&mut CameraJogo>, mapa: Res<Mapa>, heroi: Single<(&mut Heroi, &Transform, &mut Vida), Without<Inimigo>>, mut q: Query<Corpos>) {
     let dt = tempo.delta_secs();
     let agua = regras.sub("agua");
     let (mut h, ht, mut hv) = heroi.into_inner();
@@ -233,7 +251,7 @@ fn pensa(mut cmd: Commands, tempo: Res<Time>, (regras, formas, mut pede, mut cre
     let foi = ((ht.translation - ia.0) / dt.max(1e-4)).with_y(0.0);
     let vel = if foi.length() < 14.0 { ia.1.lerp(foi, suave(12.0, dt)) } else { Vec3::ZERO };
     *ia = (ht.translation, vel);
-    for (eu, mut i, mut ini, mut t, mut a, mut v, m, anim) in &mut q {
+    for (eu, mut i, mut ini, mut t, mut a, mut v, m, anim, mut vis) in &mut q {
         // menor é mais ligeira, alcança menos e dói menos
         let k = i.tamanho;
         let passo = k.powf(-0.7);
@@ -275,6 +293,16 @@ fn pensa(mut cmd: Commands, tempo: Res<Time>, (regras, formas, mut pede, mut cre
                 }
             }
         }
+        if i.deusa == 4 && i.guarda && ini.vivo() && !i.segurou && v.fracao() < 0.5 {
+            // agora são três. As outras duas não pesam, e não fazem sombra
+            i.segurou = true;
+            i.estado = Estado::Some { t: 0.0 };
+            let lado = h.frente.cross(Vec3::Y);
+            for x in [-1.0, 1.0] {
+                engana.write(Engana { onde: ht.translation + lado * x * 3.4 + h.frente * 0.6, escala: TAM * i.tamanho });
+            }
+            fato.write(Fato("enganou:nhevar".into()));
+        }
         if !v.viva() && ini.vivo() {
             i.estado = Estado::Cai { t: 0.0 };
             ini.caiu = true;
@@ -283,7 +311,7 @@ fn pensa(mut cmd: Commands, tempo: Res<Time>, (regras, formas, mut pede, mut cre
         if let Some(l) = ini.levou.take().filter(|_| ini.vivo()) {
             if l.quebrou {
                 i.estado = Estado::Aberto { t: 0.0 };
-            } else if !ini.aberto() && !matches!(i.estado, Estado::Fica { .. }) && (l.forte || !matches!(i.estado, Estado::Bate { .. })) {
+            } else if !ini.aberto() && !matches!(i.estado, Estado::Fica { .. } | Estado::Some { .. }) && (l.forte || !matches!(i.estado, Estado::Bate { .. })) {
                 // golpe fraco não interrompe a martelada: dá motivo para esquivar, aparar ou bater forte
                 let k = ini.abala();
                 if k > 0.0 {
@@ -328,6 +356,9 @@ fn pensa(mut cmd: Commands, tempo: Res<Time>, (regras, formas, mut pede, mut cre
                     if volta.length() < 0.3 {
                         i.estado = Estado::Espera;
                     }
+                } else if i.deusa == 4 && dist < 7.0 && i.folga <= 0.0 && mapa.passa(t.translation, ht.translation, 0.0) {
+                    i.folga = if i.guarda { 6.5 } else { 9.0 };
+                    i.estado = Estado::Some { t: 0.0 };
                 } else if (verde && dist < 7.5 || i.deusa == 2 && dist < 3.6 || i.deusa == 3 && dist < 8.0 && claro.em(ht.translation, &mapa)) && i.folga <= 0.0 && mapa.passa(t.translation, ht.translation, 0.0) {
                     i.folga = if i.deusa == 2 { 7.5 } else { 5.5 };
                     i.estado = Estado::Bate { qual: 2, t: 0.0, valeu: false };
@@ -416,10 +447,41 @@ fn pensa(mut cmd: Commands, tempo: Res<Time>, (regras, formas, mut pede, mut cre
             }
             Estado::Treme { t: tt, dura } => i.estado = if tt + dt > dura { Estado::Persegue } else { Estado::Treme { t: tt + dt, dura } },
             Estado::Aberto { t: ta } => i.estado = if ini.aberto() { Estado::Aberto { t: ta + dt } } else { Estado::Descansa { t: 0.2 } },
+            Estado::Some { t: ts } => {
+                let passou = |x: f32| ts <= x && ts + dt > x;
+                if passou(0.0) {
+                    // o chão de onde ela saiu vai junto. Quem guarda a descida leva também o que está debaixo de você
+                    for (onde, raio) in [(t.translation, 1.25 * k), (ht.translation, 0.95)].into_iter().take(1 + i.guarda as usize) {
+                        abre.write(Abre { onde: mapa.resolve(onde, 0.2), raio, dono: eu, atraso: 0.0, dura: 4.5 });
+                    }
+                    voz.write(Voz { qual: "puf", onde: t.translation, volume: 1.0 });
+                    faiscas.write(Faiscas { onde: t.translation + Vec3::Y * 1.3, dir: Vec3::Y * 0.5, quantas: 26, forca: 2.6, brasa: 0.0 });
+                }
+                if passou(0.7) {
+                    // o pó sobe antes, onde ela vai aparecer
+                    let onde = mapa.resolve(ht.translation - h.frente * 2.3, 0.6);
+                    i.rastro = [(0.0, onde)].into();
+                    voz.write(Voz { qual: "passo", onde, volume: 1.0 });
+                    faiscas.write(Faiscas { onde: onde + Vec3::Y * 0.2, dir: Vec3::Y * 0.8, quantas: 22, forca: 2.2, brasa: 0.0 });
+                }
+                i.estado = Estado::Some { t: ts + dt };
+                if ts + dt > 1.15 {
+                    if let Some(r) = i.rastro.pop_back() {
+                        t.translation = r.1;
+                    }
+                    i.frente = (ht.translation - t.translation).with_y(0.0).normalize_or(dir);
+                    i.estado = if vivo { Estado::Bate { qual: 0, t: 0.0, valeu: false } } else { Estado::Persegue };
+                }
+            }
             Estado::Fica { t: tf } => i.estado = if tf > 2.0 { Estado::Persegue } else { Estado::Fica { t: tf + dt } },
             Estado::Cai { t: tc } => {
                 i.estado = Estado::Cai { t: tc + dt };
             }
+        }
+        if i.deusa == 4 {
+            let some = matches!(i.estado, Estado::Some { .. });
+            (ini.manso, ini.sumido, a.fantasma) = (some, some, some || !ini.vivo());
+            vis.set_if_neq(if some { Visibility::Hidden } else { Visibility::Inherited });
         }
         ini.atacando = matches!(i.estado, Estado::Bate { .. });
         ini.caca = !matches!(i.estado, Estado::Espera | Estado::Cai { .. });
@@ -487,7 +549,11 @@ fn enfeita(mut cmd: Commands, novas: Query<(&Idolo, &Animador), Added<Animador>>
             }
         };
         if i.deusa > 1 {
-            if i.deusa == 2 { aureth(i, &mut poe) } else { sylth(i, &mut poe) }
+            match i.deusa {
+                2 => aureth(i, &mut poe),
+                3 => sylth(i, &mut poe),
+                _ => nhevar(i.rosto, &mut poe),
+            }
             continue;
         }
         let mut coroa = Verde::default();
@@ -608,6 +674,52 @@ fn sylth(i: &Idolo, poe: &mut impl FnMut(&str, Verde)) {
     poe("pelvis", saia);
 }
 
+/// O que faz dela NHEVAR: nenhum rosto, um aro enorme que não fecha, e pedaços dela parados no ar, perto de onde deviam estar.
+pub fn nhevar(rosto: usize, poe: &mut dyn FnMut(&str, Verde)) {
+    use crate::verde::PO;
+    let em = Vec3::new;
+    let c = em(0.0, 1.98, -0.10);
+    let vira = 0.35 + rosto as f32 * 1.1;
+    let aro = |r: f32, grosso: f32, de: f32, ate: f32| -> Vec<(Vec3, f32)> {
+        (0..=16).map(|k| {
+            let g = vira + de + (ate - de) * k as f32 / 16.0;
+            (c + em(g.sin(), g.cos(), 0.0) * r, grosso)
+        }).collect()
+    };
+    let mut a = Verde::default().cano(&aro(0.52, 0.055, 0.45, 5.85), 5, "dededa").cano(&aro(0.40, 0.024, 0.8, 5.4), 4, "5a5a60");
+    // o pedaço que falta do aro, um pouco mais longe, em farelo
+    for k in 0..5 {
+        let g = vira - 0.30 + k as f32 * 0.15;
+        a = a.bola(c + em(g.sin(), g.cos(), 0.0) * (0.60 + 0.05 * (k % 2) as f32), Vec3::splat(0.022 + 0.010 * (k % 3) as f32), PO[k % 3]);
+    }
+    // onde havia rosto, uma tigela vazia
+    a = a.cano(&[(em(0.0, 1.76, 0.02), 0.0), (em(0.0, 1.76, 0.10), 0.105), (em(0.0, 1.76, 0.15), 0.125), (em(0.0, 1.76, 0.13), 0.09), (em(0.0, 1.76, 0.06), 0.0)], 9, "08080a");
+    poe("head", a);
+    let mut ombro = Verde::default();
+    for x in [-1.0f32, 1.0] {
+        // de um lado, a ombreira inteira; do outro, só os pedaços
+        if x > 0.0 {
+            ombro = ombro.cano(&[(em(0.14, 1.60, 0.0), 0.10), (em(0.30, 1.56, 0.0), 0.15), (em(0.42, 1.44, 0.0), 0.07)], 7, "424248");
+        }
+        for k in 0..4 {
+            let g = k as f32 * 1.7 + x;
+            ombro = ombro.bola(em(x * (0.34 + 0.05 * k as f32), 1.62 + 0.07 * (k % 2) as f32, g.sin() * 0.12), em(0.055, 0.035, 0.045), PO[(k + 1) % 3]);
+        }
+    }
+    poe("spine_03", ombro);
+    let mut saia = Verde::default();
+    for j in 0..9 {
+        let g = (j as f32 + 0.5) / 9.0 * std::f32::consts::TAU;
+        let r = em(g.cos(), 0.0, g.sin());
+        // tiras que param no meio e continuam mais embaixo
+        saia = saia.cano(&[(r * 0.17 + Vec3::Y * 1.05, 0.070), (r * 0.27 + Vec3::Y * 0.78, 0.075), (r * 0.29 + Vec3::Y * 0.70, 0.0)], 4, ["2e2e32", "424248", "74747a"][j % 3]);
+        if j % 2 == 0 {
+            saia = saia.cano(&[(r * 0.33 + Vec3::Y * 0.52, 0.0), (r * 0.34 + Vec3::Y * 0.46, 0.070), (r * 0.38 + Vec3::Y * 0.22, 0.055), (r * 0.39 + Vec3::Y * 0.12, 0.0)], 4, "424248");
+        }
+    }
+    poe("pelvis", saia);
+}
+
 /// O quanto o golpe de uma imagem deste tamanho é mais rápido que o da grande.
 fn pressa(k: f32) -> f32 {
     k.powf(-0.5)
@@ -639,12 +751,12 @@ fn acende(mut cmd: Commands, nomes: Query<&Name>, novos: Query<(Entity, &Idolo, 
         let mut brasas = vec![];
         for f in filhos.iter_descendants(e) {
             if let Some(r) = nomes.get(f).ok().and_then(|n| n.strip_prefix("rosto")) {
-                if !r.starts_with(&i.rosto.to_string()) {
+                if i.deusa == 4 || !r.starts_with(&i.rosto.to_string()) {
                     cmd.entity(f).insert(Visibility::Hidden);
                 }
             }
             // vela e promessa são de quem pede ao ferro; aqui o pedido é planta
-            if i.deusa == 2 && materiais.get(f).is_ok_and(|n| n.0 == "vela") || i.deusa == 3 && materiais.get(f).is_ok_and(|n| ["vela", "cera"].contains(&n.0.as_str())) {
+            if i.deusa == 2 && materiais.get(f).is_ok_and(|n| n.0 == "vela") || i.deusa > 2 && materiais.get(f).is_ok_and(|n| ["vela", "cera"].contains(&n.0.as_str())) {
                 cmd.entity(f).insert(Visibility::Hidden);
             }
             if i.deusa == 1 && materiais.get(f).is_ok_and(|n| ["cera", "vela", "promessa"].contains(&n.0.as_str())) {
@@ -654,7 +766,7 @@ fn acende(mut cmd: Commands, nomes: Query<&Name>, novos: Query<(Entity, &Idolo, 
                 brasas.push((f, None));
             }
         }
-        let luz = cmd.spawn((PointLight { color: [Color::srgb(1.0, 0.45, 0.14), Color::srgb(0.55, 1.0, 0.35), Color::srgb(1.0, 0.86, 0.56), Color::srgb(0.62, 0.90, 1.0)][i.deusa.min(3)], range: 4.5, intensity: 0.0, radius: 0.12, ..default() }, Transform::from_xyz(0.0, 0.12, 0.45), Visibility::default())).id();
+        let luz = cmd.spawn((PointLight { color: [Color::srgb(1.0, 0.45, 0.14), Color::srgb(0.55, 1.0, 0.35), Color::srgb(1.0, 0.86, 0.56), Color::srgb(0.62, 0.90, 1.0), Color::srgb(0.95, 0.95, 1.0)][i.deusa.min(4)], range: 4.5, intensity: 0.0, radius: 0.12, ..default() }, Transform::from_xyz(0.0, 0.12, 0.45), Visibility::default())).id();
         if let Some(p) = a.osso("spine_03") {
             cmd.entity(p).add_child(luz);
         }
@@ -677,6 +789,7 @@ fn brilha(tempo: Res<Time>, mut q: Query<(&Idolo, &mut Fornalha)>, mut malhas: Q
             Estado::Treme { .. } => (1.5, 20.0),
             Estado::Aberto { .. } => (0.22 + 0.16 * treme.abs(), 9.0),
             Estado::Fica { .. } => (2.0, 6.0),
+            Estado::Some { .. } => (0.0, 20.0),
             Estado::Cai { .. } => (0.0, 1.1),
         };
         f.forca += (quer - f.forca) * suave(pressa, tempo.delta_secs());
@@ -699,6 +812,7 @@ fn brilha(tempo: Res<Time>, mut q: Query<(&Idolo, &mut Fornalha)>, mut malhas: Q
                     1 => LinearRgba::rgb(e.red * 0.30, e.red * 0.62, e.red * 0.10),
                     2 => LinearRgba::rgb(e.red * 0.62, e.red * 0.50, e.red * 0.26),
                     3 => LinearRgba::rgb(e.red * 0.24, e.red * 0.46, e.red * 0.56),
+                    4 => LinearRgba::rgb(e.red * 0.26, e.red * 0.26, e.red * 0.28),
                     _ => e,
                 });
                 h.0 = mats.add(m);

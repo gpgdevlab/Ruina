@@ -43,6 +43,8 @@ pub struct Inimigo {
     pub caca: bool,
     /// não está em briga com ninguém: a mira não gruda nele, mas o golpe que chegar, chega
     pub manso: bool,
+    /// não se vê: nem ele, nem a vida dele
+    pub sumido: bool,
     /// para onde o escudo está virado, quando há um erguido
     pub escudo: Option<Vec3>,
     pub empurra: Vec3,
@@ -54,7 +56,7 @@ pub struct Inimigo {
 
 impl Inimigo {
     pub fn novo(id: &'static str, nome: &str, raio: f32, alto: f32, postura: Postura) -> Self {
-        Self { id, nome: nome.into(), modo: String::new(), raio, alto, postura, levou: None, aviso: None, atacando: false, caiu: false, contado: false, caca: false, manso: false, escudo: None, empurra: Vec3::ZERO, sacode: Vec3::ZERO, seguidos: 0.0 }
+        Self { id, nome: nome.into(), modo: String::new(), raio, alto, postura, levou: None, aviso: None, atacando: false, caiu: false, contado: false, caca: false, manso: false, sumido: false, escudo: None, empurra: Vec3::ZERO, sacode: Vec3::ZERO, seguidos: 0.0 }
     }
     /// Inteiro de novo, ou no chão desde antes: a queda de quem já estava caído não conta outra vez.
     pub fn refaz(&mut self, caiu: bool) {

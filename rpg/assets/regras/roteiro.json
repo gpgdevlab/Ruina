@@ -51,5 +51,13 @@
   {"quando": {"apagou:lamparina": 3, "agora:calmo": 1}, "diz": "No escuro eles batem uma vez só. Já ajuda."},
   {"quando": {"caiu:nocthera": 1, "agora:calmo": 1}, "diz": "A lanterna na cintura ainda está acesa."},
   {"quando": {"voltou:sylth": 1, "agora:calmo": 1}, "diz": "Eu já tinha dado esse golpe. Eu sei que tinha."},
-  {"quando": {"caiu:sylth": 1, "agora:calmo": 1}, "diz": "Um grão de areia. No chão, no meio de tudo."}
+  {"quando": {"caiu:sylth": 1, "agora:calmo": 1}, "diz": "Um grão de areia. No chão, no meio de tudo."},
+  {"quando": {"ouviu:sem_nome": 1, "agora:calmo": 1}, "diz": "Perguntaram o meu nome três vezes. Na mesma conversa."},
+  {"quando": {"achou:deslembrado": 1, "agora:calmo": 1}, "diz": "Eu bati no nada, e o nada gritou."},
+  {"quando": {"caiu:deslembrado_pela_lamina": 1, "agora:calmo": 1}, "diz": "Pó. Nem o tamanho de gente ficou."},
+  {"quando": {"caiu:deslembrado": 3, "agora:calmo": 1}, "diz": "Olhar para um é virar as costas para outro."},
+  {"quando": {"caiu_no_vao:alguem": 1, "agora:calmo": 1}, "diz": "O chão some para todo mundo. Bom saber."},
+  {"quando": {"caiu:sem_nome": 1, "agora:calmo": 1}, "diz": "Ninguém veio ver quem era."},
+  {"quando": {"enganou:nhevar": 1, "agora:calmo": 1}, "diz": "Eram três. Só uma tinha sombra."},
+  {"quando": {"caiu:nhevar": 1, "agora:calmo": 1}, "diz": "Estava oca. Desde sempre, eu acho."}
 ]

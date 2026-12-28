@@ -54,6 +54,8 @@ pub struct Partida {
     pub guardioes: Vec<Raiz>,
     /// Repetidos, pela posição em `Povo::repetidos`
     pub repetidos: Vec<Raiz>,
+    /// Deslembrados, pela posição em `Povo::deslembrados`
+    pub deslembrados: Vec<Raiz>,
     /// as lamparinas que alguém deixou apagadas, pela posição em `Povo::lamparinas`
     pub apagadas: Vec<usize>,
     pub coisas: Option<Vec<Coisa>>,

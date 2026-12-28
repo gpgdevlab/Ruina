@@ -8,7 +8,7 @@ use bevy::prelude::*;
 use bevy::render::render_resource::{AsBindGroup, ShaderType};
 use bevy::shader::ShaderRef;
 
-use crate::andar::{LAMPARINA, SALINAS, VIGILIA, VIVEIRO};
+use crate::andar::{LAMPARINA, SALINAS, VAO, VIGILIA, VIVEIRO};
 use crate::camera::CameraJogo;
 use crate::mapa::{Mapa, Piso};
 use crate::pixel::Traco;
@@ -44,9 +44,9 @@ struct Estilo {
     topo: [&'static str; 3],
     lua: ([f32; 3], f32),
     ambiente: ([f32; 3], f32),
-    /// 0 laje, 3 tábua, 4 terra, 7 sal, 9 vidro negro
+    /// 0 laje, 3 tábua, 4 terra, 7 sal, 9 vidro negro, 11 lajes com pó, e umas que faltam
     piso: f32,
-    /// 1 tijolo, 5 tábua em pé com hera, 8 pedra em camadas, 10 colunas de vidro com geada
+    /// 1 tijolo, 5 tábua em pé com hera, 8 pedra em camadas, 10 colunas de vidro com geada, 12 blocos, e uns que faltam
     parede: f32,
 }
 
@@ -57,7 +57,7 @@ macro_rules! paleta {
     };
 }
 
-const ESTILOS: [Estilo; 7] = [
+const ESTILOS: [Estilo; 8] = [
     // dormitórios: tábua velha, roxo apagado. O chão nunca é da cor de fogo: quem se mexe é que tem que chamar o olho
     Estilo {
         paleta: paleta!("0d0814 1a1226 2a1e3a 3e2c4e 5a4462 2a2a4a 3c4a72 1f4a4a 2f7a6c 6e5e74 93808a 33283e 4e6a3a"),
@@ -134,6 +134,17 @@ const ESTILOS: [Estilo; 7] = [
         ambiente: ([0.56, 0.72, 0.95], 110.0),
         piso: 9.0,
         parede: 10.0,
+    },
+    // vão: pedra negra e pó. A cor foi uma das coisas que levaram: só tem quem veio de fora, e o fogo
+    Estilo {
+        paleta: paleta!("08080a 121214 1e1e22 2e2e32 424248 5a5a60 74747a 90908f acaca8 c6c6c0 dededa 26242a 4a464e"),
+        laje: ["7c7c7a", "26242a", "b4b4ae"],
+        tijolo: ["34343a", "08080a", "64646a"],
+        topo: ["1a1a1e", "08080a", "34343a"],
+        lua: ([1.0, 0.99, 0.96], 2500.0),
+        ambiente: ([0.92, 0.92, 0.96], 105.0),
+        piso: 11.0,
+        parede: 12.0,
     },
 ];
 
@@ -323,6 +334,8 @@ pub fn monta(
             cmd.spawn((Mesh3d(malhas.add(crate::verde::onda(muda, r))), MeshMaterial3d(planta.clone()), Transform::from_xyz(x, 0.0, z), DoAndar, crate::foto::Cenario));
         } else if mapa.lugar == VIGILIA && luz_em(x, z).is_none() {
             cmd.spawn((Mesh3d(malhas.add(crate::verde::lasca(muda, r))), MeshMaterial3d(planta.clone()), Transform::from_xyz(x, 0.0, z), DoAndar, crate::foto::Cenario));
+        } else if mapa.lugar == VAO && luz_em(x, z).is_none() {
+            cmd.spawn((Mesh3d(malhas.add(crate::verde::falha(muda, r))), MeshMaterial3d(planta.clone()), Transform::from_xyz(x, 0.0, z), DoAndar, crate::foto::Cenario));
         } else if luz_em(x, z).is_some() {
             cmd.spawn((Mesh3d(coluna.clone()), MeshMaterial3d(ferro.clone()), Transform::from_xyz(x, 0.32, z).with_scale(Vec3::new(0.24, 0.64, 0.24)), DoAndar, crate::foto::Cenario));
             cmd.spawn((Mesh3d(prato.clone()), MeshMaterial3d(latao.clone()), Transform::from_xyz(x, 0.72, z), DoAndar, crate::foto::Cenario));

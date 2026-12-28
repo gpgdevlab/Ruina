@@ -177,11 +177,11 @@ fn reage(tempo: Res<Time>, mut roteiro: ResMut<Roteiro>, mut f: ResMut<Fatos>, m
 pub fn conhecidos() -> Vec<String> {
     let mut existe: Vec<String> = [
         "queimou:bandeira", "incendiou:heroi", "caiu:heroi", "agora:calmo", "agora:em_chamas", "agora:bebado", "agora:molhado", "agora:com_oleo", "agora:vida", "agora:bando", "agora:bando_bebado", "lambeu:heroi", "lambeu:idolo",
-        "ouviu:elfo", "ouviu:ossara", "ouviu:nocthera", "acendeu:lamparina", "apagou:lamparina", "seguiu:repetido", "quebrou:vulto", "acertou:repetido_com_o_vulto", "voltou:sylth", "travou", "acordou:guardiao", "feriu:guardiao", "segurou:aureth", "esquivou", "aparou", "defendeu", "contra", "forjou", "banhou", "soprou", "prometeu", "achou_as_promessas", "apagou:brasenho", "acendeu:brasenho",
+        "ouviu:elfo", "ouviu:ossara", "ouviu:nocthera", "acendeu:lamparina", "apagou:lamparina", "seguiu:repetido", "quebrou:vulto", "acertou:repetido_com_o_vulto", "voltou:sylth", "ouviu:sem_nome", "achou:deslembrado", "caiu_no_vao:alguem", "enganou:nhevar", "travou", "acordou:guardiao", "feriu:guardiao", "segurou:aureth", "esquivou", "aparou", "defendeu", "contra", "forjou", "banhou", "soprou", "prometeu", "achou_as_promessas", "apagou:brasenho", "acendeu:brasenho",
     ]
     .map(String::from)
     .into();
-    for i in ["idolo", "elyndra", "brasenho", "elfo", "raiz", "aureth", "ossara", "guardiao", "sylth", "nocthera", "repetido"] {
+    for i in ["idolo", "elyndra", "brasenho", "elfo", "raiz", "aureth", "ossara", "guardiao", "sylth", "nocthera", "repetido", "nhevar", "sem_nome", "deslembrado"] {
         existe.extend([format!("incendiou:{i}"), format!("abriu:{i}"), format!("caiu:{i}"), format!("caiu:{i}_pelo_calor"), format!("caiu:{i}_pela_lamina")]);
     }
     existe.extend(crate::luta::Armas::carrega().armas.iter().map(|a| format!("bateu:{}", a.id)));
