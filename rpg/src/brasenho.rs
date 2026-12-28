@@ -17,7 +17,7 @@ use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 
 use crate::cena::acaso;
 use crate::comando::Fase;
-use crate::couro::{arma, descanso, pele, Concha, Couro, Espinho, Osso, Tom, Volume};
+use crate::couro::{arma, curte, descanso, pele, Concha, Couro, Espinho, Osso, Tom, Volume};
 use crate::fisica::Andador;
 use crate::heroi::Heroi;
 use crate::inimigo::Inimigo;
@@ -321,7 +321,7 @@ fn iris() -> Vec<u8> {
 
 #[derive(Resource)]
 struct Pecas {
-    racas: Vec<Option<Feito>>,
+    racas: Vec<Feito>,
     casca: Handle<Mesh>,
     iris: Handle<Image>,
     chifre: Handle<Mesh>,
@@ -332,30 +332,13 @@ struct Pecas {
 }
 
 /// Uma raça já esculpida.
-#[derive(Clone)]
 struct Feito {
-    corpo: Handle<Mesh>,
-    patas: Handle<Mesh>,
-    cabeca: Handle<Mesh>,
-    queixo: Handle<Mesh>,
+    corpo: [Handle<Mesh>; 3],
+    patas: [Handle<Mesh>; 3],
+    cabeca: [Handle<Mesh>; 3],
+    queixo: [Handle<Mesh>; 3],
     bind: Handle<SkinnedMeshInverseBindposes>,
     bind_queixo: Handle<SkinnedMeshInverseBindposes>,
-}
-
-impl Feito {
-    fn novo(r: &Canino, malhas: &mut Assets<Mesh>, binds: &mut Assets<SkinnedMeshInverseBindposes>) -> Self {
-        let todos = ossos(r);
-        // pelo curto precisa de mais fios para cobrir a mesma pele
-        let cheio = (1.0 / r.pelo).clamp(0.9, 2.4);
-        Self {
-            corpo: malhas.add(corpo(r).malha(8200.0 * cheio, 0.150, 4.1)),
-            patas: malhas.add(patas(r).malha(26000.0, 0.17, 0.7)),
-            cabeca: malhas.add(cabeca(r).malha(36000.0 * cheio.min(1.5), 0.200, 2.3)),
-            queixo: malhas.add(queixo(r).malha(36000.0, 0.20, 1.3)),
-            bind: binds.add(descanso(&todos)),
-            bind_queixo: binds.add(descanso(&todos[QUEIXO..=QUEIXO])),
-        }
-    }
 }
 
 #[derive(Component)]
@@ -398,7 +381,23 @@ pub fn plugin(app: &mut App) {
     app.add_systems(Startup, prepara).add_systems(Update, (monta, move_corpo, acende).chain().in_set(Fase::Mostrar));
 }
 
-fn prepara(mut cmd: Commands, racas: Res<Racas>, mut malhas: ResMut<Assets<Mesh>>, mut mats: ResMut<Assets<StandardMaterial>>, mut imagens: ResMut<Assets<Image>>) {
+fn prepara(mut cmd: Commands, racas: Res<Racas>, mut malhas: ResMut<Assets<Mesh>>, mut mats: ResMut<Assets<StandardMaterial>>, mut imagens: ResMut<Assets<Image>>, mut binds: ResMut<Assets<SkinnedMeshInverseBindposes>>) {
+    // todas as raças de uma vez, no carregamento: feito quando a primeira aparece, o jogo travaria no meio da luta
+    let couros = racas.brasenho.iter().flat_map(|r| {
+        // pelo curto precisa de mais fios para cobrir a mesma pele
+        let cheio = (1.0 / r.pelo).clamp(0.9, 2.4);
+        [(corpo(r), [8200.0 * cheio, 0.150, 4.1]), (patas(r), [26000.0, 0.17, 0.7]), (cabeca(r), [36000.0 * cheio.min(1.5), 0.200, 2.3]), (queixo(r), [36000.0, 0.20, 1.3])]
+    });
+    let mut m = curte(&mut malhas, couros.collect());
+    let mut proxima = || m.next().expect("quatro couros por raça");
+    let feitos = racas
+        .brasenho
+        .iter()
+        .map(|r| {
+            let todos = ossos(r);
+            Feito { corpo: proxima(), patas: proxima(), cabeca: proxima(), queixo: proxima(), bind: binds.add(descanso(&todos)), bind_queixo: binds.add(descanso(&todos[QUEIXO..=QUEIXO])) }
+        })
+        .collect();
     // língua de brasa: chapa fina em S, com o miolo mais claro que a ponta
     let chama = {
         let mut m = Molde::default();
@@ -442,7 +441,7 @@ fn prepara(mut cmd: Commands, racas: Res<Racas>, mut malhas: ResMut<Assets<Mesh>
     let degrade = imagens.add(Image::new(Extent3d { width: 1, height: 32, depth_or_array_layers: 1 }, TextureDimension::D2, cores, TextureFormat::Rgba8UnormSrgb, RenderAssetUsages::RENDER_WORLD));
     let iris = imagens.add(Image::new(Extent3d { width: 96, height: 96, depth_or_array_layers: 1 }, TextureDimension::D2, iris(), TextureFormat::Rgba8UnormSrgb, RenderAssetUsages::RENDER_WORLD));
     cmd.insert_resource(Pecas {
-        racas: vec![None; racas.brasenho.len()],
+        racas: feitos,
         degrade,
         casca: malhas.add(casca(OLHO * 1.045)),
         iris,
@@ -477,19 +476,19 @@ fn chama(r: &Canino, i: usize) -> (usize, Vec3) {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn monta(mut cmd: Commands, mut pecas: ResMut<Pecas>, racas: Res<Racas>, mut malhas: ResMut<Assets<Mesh>>, mut binds: ResMut<Assets<SkinnedMeshInverseBindposes>>, mut seres: ResMut<Assets<Ser>>, mut mats: ResMut<Assets<StandardMaterial>>, q: Query<(Entity, &Brasenho, &Transform), Without<Esqueleto>>) {
+fn monta(mut cmd: Commands, pecas: Res<Pecas>, racas: Res<Racas>, mut seres: ResMut<Assets<Ser>>, mut mats: ResMut<Assets<StandardMaterial>>, q: Query<(Entity, &Brasenho, &Transform), Without<Esqueleto>>) {
     for (e, b, t) in &q {
         let r = &racas.brasenho[b.raca];
-        let f = pecas.racas[b.raca].get_or_insert_with(|| Feito::novo(r, &mut malhas, &mut binds)).clone();
+        let f = &pecas.racas[b.raca];
         let pelo = seres.add(pelo(StandardMaterial { base_color: Color::linear_rgb(0.042, 0.027, 0.025), perceptual_roughness: 0.82, reflectance: 0.35, cull_mode: None, ..default() }));
         let brasa = mats.add(StandardMaterial { base_color: Color::linear_rgb(0.05, 0.02, 0.015), emissive: LinearRgba::BLACK, emissive_texture: Some(pecas.degrade.clone()), perceptual_roughness: 0.9, cull_mode: None, ..default() });
         let todos = ossos(r);
         let base: Vec<Transform> = todos.iter().map(|o| o.onde).collect();
         let v = arma(&mut cmd, e, &todos);
-        cmd.spawn((pele(f.corpo.clone(), f.bind.clone(), v.clone()), MeshMaterial3d(pelo.clone()), ChildOf(e)));
-        cmd.spawn((pele(f.cabeca.clone(), f.bind.clone(), v.clone()), MeshMaterial3d(pelo.clone()), ChildOf(e)));
-        cmd.spawn((pele(f.patas.clone(), f.bind.clone(), v.clone()), MeshMaterial3d(pelo.clone()), ChildOf(e)));
-        cmd.spawn((pele(f.queixo.clone(), f.bind_queixo.clone(), vec![v[QUEIXO]]), MeshMaterial3d(pelo.clone()), ChildOf(e)));
+        cmd.spawn((pele(&f.corpo, f.bind.clone(), v.clone(), 1.9), MeshMaterial3d(pelo.clone()), ChildOf(e)));
+        cmd.spawn((pele(&f.cabeca, f.bind.clone(), v.clone(), 1.9), MeshMaterial3d(pelo.clone()), ChildOf(e)));
+        cmd.spawn((pele(&f.patas, f.bind.clone(), v.clone(), 1.9), MeshMaterial3d(pelo.clone()), ChildOf(e)));
+        cmd.spawn((pele(&f.queixo, f.bind_queixo.clone(), vec![v[QUEIXO]], 1.9), MeshMaterial3d(pelo.clone()), ChildOf(e)));
         let em = |osso: usize, p: Vec3| p - base[osso].translation;
         let vidro = mats.add(StandardMaterial { base_color_texture: Some(pecas.iris.clone()), base_color: Color::linear_rgb(0.5, 0.5, 0.5), emissive_texture: Some(pecas.iris.clone()), perceptual_roughness: 0.10, reflectance: 0.6, ..default() });
         let mut olhos = [Entity::PLACEHOLDER; 2];

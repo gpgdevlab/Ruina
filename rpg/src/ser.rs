@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 
 use bevy::gltf::GltfMaterialName;
+use bevy::light::NotShadowCaster;
 use bevy::pbr::{ExtendedMaterial, MaterialExtension};
 use bevy::prelude::*;
 use bevy::render::render_resource::{AsBindGroup, ShaderType};
@@ -64,11 +65,15 @@ pub fn plugin(app: &mut App) {
 
 /// Troca o material comum pelo dos seres em tudo que nasceu dentro de um corpo (e nos panos que ele veste).
 #[allow(clippy::type_complexity)]
-fn vira(mut cmd: Commands, novos: Query<(Entity, Option<&GltfMaterialName>, &MeshMaterial3d<StandardMaterial>, Option<&Pano>), Added<MeshMaterial3d<StandardMaterial>>>, pais: Query<&ChildOf>, corpos: Query<(), With<Corpo>>, mats: Res<Assets<StandardMaterial>>, mut seres: ResMut<Assets<Ser>>, mut feitos: ResMut<Feitos>) {
+fn vira(mut cmd: Commands, novos: Query<(Entity, Option<&GltfMaterialName>, &MeshMaterial3d<StandardMaterial>, Option<&Pano>), Added<MeshMaterial3d<StandardMaterial>>>, pais: Query<&ChildOf>, corpos: Query<(), With<Corpo>>, idolos: Query<(), With<crate::idolo::Idolo>>, mats: Res<Assets<StandardMaterial>>, mut seres: ResMut<Assets<Ser>>, mut feitos: ResMut<Feitos>) {
     for (e, nome, m, pano) in &novos {
         if pano.is_some_and(|p| p.vestido()) || nome.is_some() && pais.iter_ancestors(e).any(|p| corpos.contains(p)) {
             let Some(s) = feitos.converte(&m.0, nome.map_or("lenco", |n| &n.0), &mats, &mut seres) else { continue };
             cmd.entity(e).remove::<MeshMaterial3d<StandardMaterial>>().insert(MeshMaterial3d(s));
+            // costura, olho e fivela ficam dentro da sombra do resto do corpo
+            if nome.is_some_and(|n| ["linha", "olho", "pelo", "borracha", "latao"].contains(&n.0.as_str())) && !pais.iter_ancestors(e).any(|p| idolos.contains(p)) {
+                cmd.entity(e).insert(NotShadowCaster);
+            }
         }
     }
 }

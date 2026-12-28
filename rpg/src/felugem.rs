@@ -17,7 +17,7 @@ use crate::bicho::{Acao, Bicho, ESPREITA};
 use crate::camera::suave;
 use crate::cena::acaso;
 use crate::comando::Fase;
-use crate::couro::{arma, descanso, pele, Concha, Couro, Espinho, Osso, Tom, Volume};
+use crate::couro::{arma, curte, descanso, pele, Concha, Couro, Espinho, Osso, Tom, Volume};
 use crate::fisica::Andador;
 use crate::materia::{Materia, Regras};
 use crate::molde::{casca, comprido, degrau, joelho, Mola, Molde, Passada, Ritmo};
@@ -232,10 +232,10 @@ fn perna(r: &Felino) -> Couro {
 
 /// Uma raça já esculpida.
 struct Feito {
-    corpo: Handle<Mesh>,
-    cabeca: Handle<Mesh>,
-    queixo: Handle<Mesh>,
-    perna: Handle<Mesh>,
+    corpo: [Handle<Mesh>; 3],
+    cabeca: [Handle<Mesh>; 3],
+    queixo: [Handle<Mesh>; 3],
+    perna: [Handle<Mesh>; 3],
     bind: Handle<SkinnedMeshInverseBindposes>,
 }
 
@@ -328,23 +328,15 @@ fn iris(dentro: Vec3, fora: Vec3) -> Image {
 }
 
 fn prepara(mut cmd: Commands, racas: Res<Racas>, mut malhas: ResMut<Assets<Mesh>>, mut mats: ResMut<Assets<StandardMaterial>>, mut binds: ResMut<Assets<SkinnedMeshInverseBindposes>>, mut imagens: ResMut<Assets<Image>>) {
-    let feitos = racas
-        .felugem
-        .iter()
-        .enumerate()
-        .map(|(i, r)| {
-            let (o, s) = (ossos(r), i as f32 * 3.3);
-            // pelo curto precisa de mais fios para cobrir a mesma pele
-            let cheio = (1.0 / r.pelo).clamp(0.7, 1.7);
-            Feito {
-                corpo: malhas.add(corpo(r, &o).malha(34000.0 * cheio, 0.165, 0.2 + s)),
-                cabeca: malhas.add(cabeca(r, &o).malha(62000.0 * cheio, 0.27, 0.4 + s)),
-                queixo: malhas.add(queixo(r, &o).malha(62000.0, 0.27, 0.6 + s)),
-                perna: malhas.add(perna(r).malha(36000.0 * cheio, 0.22, 0.8 + s)),
-                bind: binds.add(descanso(&o)),
-            }
-        })
-        .collect();
+    let couros = racas.felugem.iter().enumerate().flat_map(|(i, r)| {
+        let (o, s) = (ossos(r), i as f32 * 3.3);
+        // pelo curto precisa de mais fios para cobrir a mesma pele
+        let cheio = (1.0 / r.pelo).clamp(0.7, 1.7);
+        [(corpo(r, &o), [34000.0 * cheio, 0.165, 0.2 + s]), (cabeca(r, &o), [62000.0 * cheio, 0.27, 0.4 + s]), (queixo(r, &o), [62000.0, 0.27, 0.6 + s]), (perna(r), [36000.0 * cheio, 0.22, 0.8 + s])]
+    });
+    let mut m = curte(&mut malhas, couros.collect());
+    let mut proxima = || m.next().expect("quatro couros por raça");
+    let feitos = racas.felugem.iter().map(|r| Feito { corpo: proxima(), cabeca: proxima(), queixo: proxima(), perna: proxima(), bind: binds.add(descanso(&ossos(r))) }).collect();
     let esfera = |r: f32| Sphere::new(r).mesh().ico(4).unwrap();
     let olhos = IRIS
         .iter()
@@ -419,7 +411,7 @@ fn monta(mut cmd: Commands, pecas: Res<Pecas>, racas: Res<Racas>, mut seres: Res
         let base = ossos(r);
         let osso = arma(&mut cmd, e, &base);
         for m in [&f.corpo, &f.cabeca, &f.queixo] {
-            cmd.spawn((pele(m.clone(), f.bind.clone(), osso.clone()), MeshMaterial3d(pelo.clone()), ChildOf(e)));
+            cmd.spawn((pele(m, f.bind.clone(), osso.clone(), 1.0), MeshMaterial3d(pelo.clone()), ChildOf(e)));
         }
         let cabeca = osso[CABECA];
         let cor = |k: f32| IRIS.iter().position(|x| x.0 == r.iris[(s(k) * r.iris.len() as f32) as usize % r.iris.len()]).unwrap_or(0);
@@ -446,7 +438,7 @@ fn monta(mut cmd: Commands, pecas: Res<Pecas>, racas: Res<Racas>, mut seres: Res
         let lingua = poe(&mut cmd, &pecas.lingua, &pecas.rosa, Transform::from_translation(boca(r)).with_scale(Vec3::splat(0.01)), cabeca);
         let pernas = std::array::from_fn(|_| {
             let o: [Entity; 3] = std::array::from_fn(|_| cmd.spawn((Transform::default(), Visibility::default(), ChildOf(e))).id());
-            cmd.spawn((pele(f.perna.clone(), pecas.bind.clone(), o.to_vec()), MeshMaterial3d(pelo.clone()), ChildOf(e)));
+            cmd.spawn((pele(&f.perna, pecas.bind.clone(), o.to_vec(), 1.0), MeshMaterial3d(pelo.clone()), ChildOf(e)));
             o
         });
         // quem morreu no mesmo quadro em que nasceu não precisa de corpo

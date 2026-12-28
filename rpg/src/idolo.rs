@@ -70,6 +70,8 @@ struct Fornalha {
     brasas: Vec<(Entity, Option<LinearRgba>)>,
     luz: Entity,
     forca: f32,
+    /// a força que os materiais mostram agora
+    dita: f32,
 }
 
 pub fn plugin(app: &mut App) {
@@ -264,7 +266,7 @@ fn acende(mut cmd: Commands, nomes: Query<&Name>, novos: Query<(Entity, &Idolo, 
         if let Some(p) = a.osso("spine_03") {
             cmd.entity(p).add_child(luz);
         }
-        cmd.entity(e).insert(Fornalha { brasas, luz, forca: 0.0 });
+        cmd.entity(e).insert(Fornalha { brasas, luz, forca: 0.0, dita: 0.0 });
     }
 }
 
@@ -286,7 +288,15 @@ fn brilha(tempo: Res<Time>, mut q: Query<(&Idolo, &mut Fornalha)>, mut malhas: Q
         };
         f.forca += (quer - f.forca) * suave(pressa, tempo.delta_secs());
         let forca = f.forca;
+        // cada troca de material é um envio para a placa: só quando dá para ver
+        let muda = (forca - f.dita).abs() > 0.015;
+        if muda {
+            f.dita = forca;
+        }
         for (e, cor) in &mut f.brasas {
+            if !muda && cor.is_some() {
+                continue;
+            }
             let Ok(mut h) = malhas.get_mut(*e) else { continue };
             // na primeira vez, uma cópia só dele: senão os dois ídolos pulsam juntos
             if cor.is_none() {

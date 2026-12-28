@@ -6,8 +6,10 @@
 use bevy::asset::RenderAssetUsages;
 use bevy::mesh::skinning::{SkinnedMesh, SkinnedMeshInverseBindposes};
 use bevy::mesh::{Indices, PrimitiveTopology, VertexAttributeValues};
-use bevy::camera::visibility::NoFrustumCulling;
+use bevy::camera::primitives::Aabb;
+use bevy::camera::visibility::NoAutoAabb;
 use bevy::prelude::*;
+use bevy::tasks::ComputeTaskPool;
 
 use crate::cena::acaso;
 
@@ -265,9 +267,16 @@ impl Couro {
         (pts, idx)
     }
 
-    /// A malha inteira. `densidade`: tufos por metro quadrado de pele. `largo`: largura do tufo em relação ao comprimento.
-    pub fn malha(&self, densidade: f32, largo: f32, semente: f32) -> Mesh {
-        let (pts, mut idx) = self.superficie();
+    /// O bicho em três versões, da mais peluda para a mais simples (`distancia.rs` escolhe). `densidade`: tufos por metro quadrado
+    /// de pele. `largo`: largura do tufo em relação ao comprimento.
+    pub fn malhas(&self, densidade: f32, largo: f32, semente: f32) -> [Mesh; 3] {
+        let pele = self.superficie();
+        std::array::from_fn(|i| self.malha(&pele, densidade, largo, semente, &PELAGENS[i]))
+    }
+
+    fn malha(&self, (pts, faces): &(Vec<Ponto>, Vec<u32>), densidade: f32, largo: f32, semente: f32, jeito: &Pelagem) -> Mesh {
+        let mut idx = faces.clone();
+        let (densidade, largo) = (densidade * jeito.quantos, largo * jeito.largo);
         let (mut pos, mut nor, mut cor, mut ossos, mut pesos) = (vec![], vec![], vec![], vec![], vec![]);
         let mut espinhos: Vec<u32> = vec![];
         let mut poe = |p: Vec3, n: Vec3, c: Vec3, brasa: f32, de: &Ponto| {
@@ -278,9 +287,9 @@ impl Couro {
             pesos.push(de.pesos);
             pos.len() as u32 - 1
         };
-        for x in &pts {
+        for x in pts {
             // embaixo do pelo é escuro: só se vê pelas frestas
-            let k = if x.tom.pelo > 0.004 { 0.42 } else { 1.0 };
+            let k = if x.tom.pelo > 0.004 { jeito.pele } else { 1.0 };
             poe(x.p, x.n, x.tom.cor * k, x.tom.brasa, x);
         }
         for x in &self.espinhos {
@@ -296,7 +305,9 @@ impl Couro {
         for f in 0..faces {
             let t = [0, 1, 2].map(|k| &pts[idx[f * 3 + k] as usize]);
             let area = (t[1].p - t[0].p).cross(t[2].p - t[0].p).length() * 0.5;
-            sobra += area * densidade;
+            // pelo comprido dá o contorno do bicho (rabo, crina): na versão simples ele rareia menos
+            let peso = if jeito.pontos == 7 { 1.0 } else { ((t[0].tom.pelo + t[1].tom.pelo + t[2].tom.pelo) / 0.105).clamp(0.7, 2.2) };
+            sobra += area * densidade * peso;
             while sobra > 0.0 {
                 sobra -= 1.0;
                 let muda = f as f32 * 0.713 + sobra * 91.7 + semente;
@@ -327,6 +338,19 @@ impl Couro {
                 let meio = p + e1 * comp * 0.48;
                 let fim = meio + e2 * comp * 0.58;
                 let raiz = p - n * comp * 0.05;
+                if jeito.pontos < 7 {
+                    // de longe um tufo é uma lasca: raiz larga, às vezes uma dobra no meio, e a ponta
+                    let (a, b) = (poe(raiz - lado * larg, n, c * jeito.pele, fogo, t[0]), poe(raiz + lado * larg, n, c * jeito.pele, fogo, t[0]));
+                    if jeito.pontos == 3 {
+                        let q = poe(fim, n, c * 1.05, 0.0, t[0]);
+                        idx.extend([a, q, b]);
+                    } else {
+                        let (d, e) = (poe(meio - lado * larg * 0.72, n, c * 0.85, fogo * 0.26, t[0]), poe(meio + lado * larg * 0.72, n, c * 0.85, fogo * 0.26, t[0]));
+                        let q = poe(fim, n + cai * 0.25, c * 1.18, 0.0, t[0]);
+                        idx.extend([a, d, b, b, d, e, d, q, e]);
+                    }
+                    continue;
+                }
                 let q = [
                     poe(raiz - lado * larg, n - lado * 0.45, c * 0.34, fogo, t[0]),
                     poe(raiz + n * larg * 0.5, n, c * 0.42, fogo, t[0]),
@@ -353,6 +377,19 @@ impl Couro {
             .with_inserted_indices(Indices::U32(idx))
     }
 }
+
+/// Como o pelo muda com a distância. Um tufo tem uns 5 mm de largura: a quatro metros já é menor que um ponto da tela, e a placa
+/// gastaria o mesmo que gasta de perto. Menos tufos e mais largos cobrem a mesma pele.
+struct Pelagem {
+    quantos: f32,
+    largo: f32,
+    /// vértices por tufo
+    pontos: u8,
+    /// quão clara é a pele por baixo: quanto menos pelo, mais ela aparece
+    pele: f32,
+}
+
+const PELAGENS: [Pelagem; 3] = [Pelagem { quantos: 1.0, largo: 1.0, pontos: 7, pele: 0.42 }, Pelagem { quantos: 0.28, largo: 2.0, pontos: 5, pele: 0.52 }, Pelagem { quantos: 0.08, largo: 3.4, pontos: 3, pele: 0.74 }];
 
 /// Esqueleto de um bicho: onde cada osso fica parado e em quem ele se prende.
 pub struct Osso {
@@ -381,8 +418,17 @@ pub fn arma(cmd: &mut Commands, dono: Entity, ossos: &[Osso]) -> Vec<Entity> {
 }
 
 /// O que a entidade da pele precisa ter. Ela não some quando o osso sai do lugar: a caixa dela é a do descanso.
-pub fn pele(malha: Handle<Mesh>, bind: Handle<SkinnedMeshInverseBindposes>, ossos: Vec<Entity>) -> impl Bundle {
-    (Mesh3d(malha), SkinnedMesh { inverse_bindposes: bind, joints: ossos }, NoFrustumCulling, Transform::default())
+/// Uma parte do corpo. `alcance`: a caixa, em volta da raiz do bicho, de onde o corpo não sai em movimento nenhum. Quem está fora da
+/// câmera não é desenhado, e o Bevy não tem como adivinhar essa caixa: quem mexe os ossos somos nós.
+pub fn pele(malha: &[Handle<Mesh>; 3], bind: Handle<SkinnedMeshInverseBindposes>, ossos: Vec<Entity>, alcance: f32) -> impl Bundle {
+    let caixa = Aabb::from_min_max(Vec3::new(-alcance, -alcance * 0.5, -alcance), Vec3::splat(alcance));
+    (crate::distancia::Peca::bicho(malha, alcance), SkinnedMesh { inverse_bindposes: bind, joints: ossos }, caixa, NoAutoAabb, Transform::default())
+}
+
+/// Fabrica os couros de vários bichos ao mesmo tempo, um em cada núcleo do processador. São centenas de milhares de fios.
+pub fn curte(malhas: &mut Assets<Mesh>, couros: Vec<(Couro, [f32; 3])>) -> std::vec::IntoIter<[Handle<Mesh>; 3]> {
+    let feitas = ComputeTaskPool::get().scope(|s| couros.iter().for_each(|(c, [densidade, largo, semente])| s.spawn(async move { c.malhas(*densidade, *largo, *semente) })));
+    feitas.into_iter().map(|m| m.map(|m| malhas.add(m))).collect::<Vec<_>>().into_iter()
 }
 
 #[cfg(test)]
@@ -426,13 +472,23 @@ mod testes {
         let mut c = bicho();
         c.volumes.iter_mut().for_each(|v| v.tom.pelo = 0.03);
         let careca = c.superficie().1.len();
-        let m = c.malha(4000.0, 0.2, 0.5);
+        for (m, pouco) in c.malhas(4000.0, 0.2, 0.5).iter().zip([3000, 500, 40]) {
         let p = m.attribute(Mesh::ATTRIBUTE_POSITION).unwrap().as_float3().unwrap();
         let n = m.attribute(Mesh::ATTRIBUTE_NORMAL).unwrap().as_float3().unwrap();
         let i: Vec<usize> = m.indices().unwrap().iter().skip(careca).collect();
-        assert!(i.len() > 3000);
+        assert!(i.len() > pouco, "{} de {pouco}", i.len());
         let certas = i.chunks_exact(3).filter(|t| { let [a, b, c] = [t[0], t[1], t[2]].map(|k| Vec3::from(p[k])); (b - a).cross(c - a).dot(Vec3::from(n[t[1]])) > 0.0 }).count();
         assert!(certas * 100 > i.len() / 3 * 95, "{certas} de {}", i.len() / 3);
+        }
+    }
+
+    #[test]
+    fn cada_versao_pesa_bem_menos_que_a_anterior() {
+        let mut c = bicho();
+        c.volumes.iter_mut().for_each(|v| v.tom.pelo = 0.03);
+        let careca = c.superficie().0.len();
+        let n = c.malhas(20000.0, 0.2, 0.5).map(|m| m.count_vertices() - careca);
+        assert!(n[1] * 4 < n[0] && n[2] * 5 < n[1], "{n:?}");
     }
 
     #[test]

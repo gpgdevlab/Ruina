@@ -48,6 +48,8 @@ pub struct Pano {
     fenda: Option<(usize, usize)>,
     vento: f32,
     mudou: bool,
+    /// tempo que passou sem ele se mexer
+    deve: f32,
     /// onde a bandeira está pendurada: é o nome dela
     pub lugar: [f32; 2],
 }
@@ -84,7 +86,7 @@ impl Pano {
                 }
             }
         }
-        Self { nx, ny, antes: p.clone(), presos: vec![], osso: None, fios, retalhos: (0, 0, vec![]), cinza: vec![false; p.len()], corpo: vec![], fenda: None, vento: 1.0, mudou: true, lugar: [0.0; 2], p }
+        Self { nx, ny, antes: p.clone(), presos: vec![], osso: None, fios, retalhos: (0, 0, vec![]), cinza: vec![false; p.len()], corpo: vec![], fenda: None, vento: 1.0, mudou: true, deve: 0.0, lugar: [0.0; 2], p }
     }
 
     /// Os retalhos de matéria dela.
@@ -288,6 +290,7 @@ fn balanca(
     mut retalhos: Query<(&mut Transform, &Materia), (With<Retalho>, Without<Heroi>)>,
     mut malhas: ResMut<Assets<Mesh>>,
     mut fato: MessageWriter<Fato>,
+    mut vez: Local<usize>,
 ) {
     let dt = tempo.delta_secs().min(1.0 / 30.0);
     if dt == 0.0 {
@@ -297,8 +300,17 @@ fn balanca(
     let visao = (cam.translation(), heroi.0.translation() + Vec3::Y * 1.2, 0.42);
     let gente: Vec<(Vec3, Vec3, f32)> = andadores.iter().filter(|x| !x.0.fantasma).map(|(a, t)| (t.translation() + Vec3::Y * a.raio, t.translation() + Vec3::Y * (a.altura - a.raio), a.raio + 0.04)).collect();
     let t = tempo.elapsed_secs();
-    for (mut p, h) in &mut q {
+    *vez += 1;
+    for (qual, (mut p, h)) in q.iter_mut().enumerate() {
         let p = &mut *p;
+        // bandeira atrás da câmera ou lá no fundo se mexe um quadro sim, dois não: continua queimando e caindo, só que mais barato
+        let ate = p.p[p.p.len() / 2] - visao.0;
+        let dt = dt + p.deve;
+        if p.osso.is_none() && !p.mudou && (ate.length() > 15.0 || ate.length() > 4.5 && ate.dot(cam.forward().as_vec3()) < 0.0) && (*vez + qual) % 3 != 0 && dt < 0.045 {
+            p.deve = dt;
+            continue;
+        }
+        p.deve = 0.0;
         // onde estão agora os pontos presos
         let mut capsulas = vec![];
         if let Some(o) = p.osso {
@@ -331,12 +343,13 @@ fn balanca(
 
         let estado: Vec<(f32, f32, f32)> = p.retalhos.2.iter().map(|e| retalhos.get(*e).map_or((1.0, 0.0, 0.0), |(_, m)| (m.resta, m.arde as i32 as f32, m.total() / m.cabe()))).collect();
         let quente: Vec<f32> = estado.iter().map(|e| e.1).collect();
-        const PARTES: usize = 3;
-        for k in 1..=PARTES {
-            p.passo(dt / PARTES as f32, t, &capsulas, &quente);
+        // o passo do pano tem tamanho limite: com muito tempo acumulado, são mais passos, e não passos maiores
+        let partes = if dt > 0.034 { 6 } else { 3 };
+        for k in 1..=partes {
+            p.passo(dt / partes as f32, t, &capsulas, &quente);
             for ((i, para), de) in alvos.iter().zip(&de) {
                 // o ponto preso anda junto com o osso aos poucos, e não de uma vez, para não chicotear
-                p.p[*i] = de.lerp(*para, k as f32 / PARTES as f32);
+                p.p[*i] = de.lerp(*para, k as f32 / partes as f32);
                 p.antes[*i] = p.p[*i];
             }
         }

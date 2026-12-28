@@ -233,7 +233,7 @@ fn brilha(mut cmd: Commands, tempo: Res<Time>, cam: Single<&Transform, (With<Cam
     }
 }
 
-fn numeros(mut cmd: Commands, tempo: Res<Time>, cam: Single<(&Camera, &GlobalTransform)>, mut q: Query<(Entity, &mut Numero, &mut Node, &mut TextColor)>) {
+fn numeros(mut cmd: Commands, tempo: Res<Time>, cam: Single<(&Camera, &GlobalTransform), With<crate::camera::CameraJogo>>, mut q: Query<(Entity, &mut Numero, &mut Node, &mut TextColor)>) {
     let (c, ct) = *cam;
     for (e, mut n, mut no, mut cor) in &mut q {
         n.idade += tempo.delta_secs();

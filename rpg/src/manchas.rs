@@ -1,7 +1,9 @@
-//! O que está derramado no chão, visto de cima: uma imagem só, esticada sobre o templo inteiro.
+//! O que está derramado no chão, visto de cima: uma imagem só para o templo inteiro, mostrada em pedaços. Só aparece o pedaço que
+//! tem alguma coisa: uma camada transparente no chão todo faria a placa iluminar o piso duas vezes, mesmo limpo.
 use bevy::asset::RenderAssetUsages;
 use bevy::image::{ImageFilterMode, ImageSampler, ImageSamplerDescriptor};
 use bevy::light::NotShadowCaster;
+use bevy::mesh::VertexAttributeValues;
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 
@@ -11,14 +13,21 @@ use crate::materia::{Chao, Regras};
 
 /// quantos pontos da imagem para cada quadrado de chão
 const FINO: usize = 4;
+/// quadrados de chão em cada lado de um pedaço
+const PEDACO: usize = 16;
 
 #[derive(Resource)]
 struct Manchas {
     imagem: Handle<Image>,
     mat: Handle<StandardMaterial>,
     espera: f32,
-    havia: bool,
+    /// como o chão estava na última pintura
+    antes: Vec<Vec4>,
 }
+
+/// Primeiro quadrado de chão que este pedaço mostra.
+#[derive(Component)]
+struct Pedaco(usize, usize);
 
 pub fn plugin(app: &mut App) {
     app.add_systems(Startup, prepara).add_systems(Update, pinta.in_set(Fase::Mostrar));
@@ -29,14 +38,23 @@ fn prepara(mut cmd: Commands, chao: Res<Chao>, mut imagens: ResMut<Assets<Image>
     let mut img = Image::new_fill(t, TextureDimension::D2, &[0, 0, 0, 0], TextureFormat::Rgba8UnormSrgb, RenderAssetUsages::default());
     img.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor { mag_filter: ImageFilterMode::Linear, min_filter: ImageFilterMode::Linear, ..default() });
     let imagem = imagens.add(img);
-    let tam = Vec2::new(chao.nx as f32, chao.nz as f32) * chao.lado;
-    let meio = chao.origem + tam * 0.5;
     let mat = mats.add(StandardMaterial { base_color_texture: Some(imagem.clone()), perceptual_roughness: 0.24, reflectance: 0.42, alpha_mode: AlphaMode::Blend, depth_bias: 40.0, ..default() });
-    cmd.spawn((Mesh3d(malhas.add(Plane3d::default().mesh().size(tam.x, tam.y))), MeshMaterial3d(mat.clone()), Transform::from_xyz(meio.x, 0.014, meio.y), NotShadowCaster, crate::foto::Cenario));
-    cmd.insert_resource(Manchas { imagem, mat, espera: 0.0, havia: false });
+    for z in (0..chao.nz).step_by(PEDACO) {
+        for x in (0..chao.nx).step_by(PEDACO) {
+            let (lx, lz) = (PEDACO.min(chao.nx - x), PEDACO.min(chao.nz - z));
+            let (tam, de) = (Vec2::new(lx as f32, lz as f32), Vec2::new(x as f32, z as f32));
+            let mut malha = Plane3d::default().mesh().size(tam.x * chao.lado, tam.y * chao.lado).build();
+            if let Some(VertexAttributeValues::Float32x2(uv)) = malha.attribute_mut(Mesh::ATTRIBUTE_UV_0) {
+                uv.iter_mut().for_each(|p| *p = ((de + Vec2::from(*p) * tam) / Vec2::new(chao.nx as f32, chao.nz as f32)).to_array());
+            }
+            let meio = chao.origem + (de + tam * 0.5) * chao.lado;
+            cmd.spawn((Mesh3d(malhas.add(malha)), MeshMaterial3d(mat.clone()), Transform::from_xyz(meio.x, 0.014, meio.y), NotShadowCaster, Visibility::Hidden, Pedaco(x, z), crate::foto::Cenario));
+        }
+    }
+    cmd.insert_resource(Manchas { imagem, mat, espera: 0.0, antes: vec![Vec4::ZERO; chao.nx * chao.nz] });
 }
 
-fn pinta(tempo: Res<Time>, regras: Res<Regras>, chao: Res<Chao>, mut m: ResMut<Manchas>, mut imagens: ResMut<Assets<Image>>, mut mats: ResMut<Assets<StandardMaterial>>) {
+fn pinta(tempo: Res<Time>, regras: Res<Regras>, chao: Res<Chao>, mut m: ResMut<Manchas>, mut imagens: ResMut<Assets<Image>>, mut mats: ResMut<Assets<StandardMaterial>>, mut pedacos: Query<(&Pedaco, &mut Visibility)>) {
     m.espera -= tempo.delta_secs();
     if m.espera > 0.0 {
         return;
@@ -54,13 +72,17 @@ fn pinta(tempo: Res<Time>, regras: Res<Regras>, chao: Res<Chao>, mut m: ResMut<M
             regras.substancias.iter().zip(c.cobre).map(|(s, q)| Vec4::new(s.cor[0], s.cor[1], s.cor[2], 1.0) * s.cor[3] * (q / area)).sum()
         })
         .collect();
-    let ha = cel.iter().any(|c| c.w > 0.004);
-    if !ha && !m.havia {
+    // mandar a imagem de novo para a placa custa: só quando dá para ver a diferença
+    if cel.iter().zip(&m.antes).all(|(a, b)| (*a - *b).abs().max_element() < 0.004) {
         return;
     }
-    m.havia = ha;
     let Some(mut img) = imagens.get_mut(&m.imagem) else { return };
     let (nx, nz) = (chao.nx, chao.nz);
+    for (p, mut v) in &mut pedacos {
+        // um quadrado a mais em volta: a cor de um escorre para o vizinho
+        let ha = (p.1.saturating_sub(1)..(p.1 + PEDACO + 1).min(nz)).any(|z| cel[z * nx + p.0.saturating_sub(1)..z * nx + (p.0 + PEDACO + 1).min(nx)].iter().any(|c| c.w > 0.004));
+        v.set_if_neq(if ha { Visibility::Inherited } else { Visibility::Hidden });
+    }
     let Some(dados) = img.data.as_mut() else { return };
     let pega = |x: i32, z: i32| if x < 0 || z < 0 || x >= nx as i32 || z >= nz as i32 { Vec4::ZERO } else { cel[z as usize * nx + x as usize] };
     for z in 0..nz * FINO {
@@ -88,4 +110,5 @@ fn pinta(tempo: Res<Time>, regras: Res<Regras>, chao: Res<Chao>, mut m: ResMut<M
     }
     // mexer no material avisa o Bevy de que a imagem dele mudou
     let _ = mats.get_mut(&m.mat);
+    m.antes = cel;
 }

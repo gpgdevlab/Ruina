@@ -2,6 +2,7 @@
 
     pip install bpy numpy pillow ; npm install --prefix ferramentas/fontes meshoptimizer
     python ferramentas/baixa.py && python ferramentas/heroi.py roupa   (depois: cabeca, junta) ; idolo.py ; templo.py ; sons.py
+    cp ferramentas/alivia.mjs ferramentas/fontes/ && node ferramentas/fontes/alivia.mjs assets   (sempre por último: enxuga os .glb; é lá que está o meshoptimizer)
 """
 import concurrent.futures as c, io, json, os, re, shutil, subprocess, tarfile, urllib.request
 

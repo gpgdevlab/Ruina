@@ -153,7 +153,7 @@ fn prepara(mut cmd: Commands, regras: Res<Regras>, mut malhas: ResMut<Assets<Mes
         cmd.spawn((Mesh3d(malhas.add(vazia())), MeshMaterial3d(mat), NotShadowCaster, NoFrustumCulling, Malhao { luz }));
     }
     for i in 0..8 {
-        cmd.spawn((PointLight { color: FOGO, intensity: 0.0, range: 9.0, radius: 0.15, ..default() }, Transform::default(), LuzDeFogo { fase: i as f32 * 2.1 }));
+        cmd.spawn((PointLight { color: FOGO, intensity: 0.0, range: 9.0, radius: 0.15, ..default() }, Transform::default(), Visibility::Hidden, LuzDeFogo { fase: i as f32 * 2.1 }));
     }
     let cor = |n: &str| match n {
         "vidro" => (Color::srgb(0.30, 0.55, 0.38), 0.1),
@@ -367,16 +367,18 @@ fn desenha(p: Res<Particulas>, cam: Single<&GlobalTransform, With<CameraJogo>>, 
 }
 
 /// As luzes vão para os fogos mais fortes. Fogo pequeno não ganha luz própria: só a chama brilhante.
-fn acende(tempo: Res<Time>, focos: Res<Focos>, mut q: Query<(&LuzDeFogo, &mut PointLight, &mut Transform)>) {
+fn acende(tempo: Res<Time>, focos: Res<Focos>, mut q: Query<(&LuzDeFogo, &mut PointLight, &mut Transform, &mut Visibility)>) {
     let (t, dt) = (tempo.elapsed_secs(), tempo.delta_secs());
     let k = 1.0 - (-9.0 * dt).exp();
-    for (i, (f, mut l, mut tr)) in q.iter_mut().enumerate() {
+    for (i, (f, mut l, mut tr, mut v)) in q.iter_mut().enumerate() {
         let alvo = focos.0.get(i).map_or(0.0, |x| {
             tr.translation = if l.intensity < 1000.0 { x.onde + Vec3::Y * 0.6 } else { tr.translation.lerp(x.onde + Vec3::Y * 0.6, k) };
             (30_000.0 + x.pot * 1_100.0).min(300_000.0)
         });
         let treme = 1.0 + 0.16 * (t * 11.0 + f.fase).sin() + 0.10 * (t * 23.0 + f.fase * 3.0).sin();
         l.intensity += (alvo * treme - l.intensity) * k;
+        // luz apagada ainda entra na conta de cada ponto da tela: some de vez
+        v.set_if_neq(if l.intensity > 200.0 { Visibility::Inherited } else { Visibility::Hidden });
     }
 }
 

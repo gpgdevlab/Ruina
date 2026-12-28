@@ -28,6 +28,10 @@ pub struct Teste {
     lado: (u32, u32),
     /// `--leve`: qualidade baixa, para o render por software andar mais rápido
     leve: bool,
+    /// `--medir`: câmera ligada o tempo todo, para `medidor.rs` contar quadros de verdade
+    pub medir: bool,
+    /// `--qualidade media`
+    qualidade: Option<String>,
     /// `--sem-tela`: só simula, até o último tempo de `--fotos`
     pub sem_tela: bool,
     /// `--semente N`: a mesma semente dá o mesmo bando
@@ -83,7 +87,7 @@ impl Teste {
             v.resize(5, 0.0);
             v.try_into().ok()
         });
-        Some(Self { estudio: a.iter().any(|x| x == "--estudio"), quem: pega("--quem").unwrap_or("heroi".into()), faz: pega("--faz").unwrap_or_default(), natureza: pega("--natureza"), raca: pega("--raca").and_then(|x| x.parse().ok()), esteira: pega("--esteira").and_then(|x| x.parse().ok()), frio: a.iter().any(|x| x == "--frio"), olho, arma: pega("--arma"), semente: pega("--semente").and_then(|x| x.parse().ok()).unwrap_or(1.0), sem_tela: a.iter().any(|x| x == "--sem-tela"), leve: a.iter().any(|x| x == "--leve"), roteiro, fotos, lado, saida: pega("--saida").unwrap_or("capturas/foto".into()), passo: pega("--passo").and_then(|x| x.parse().ok()).unwrap_or(1.0 / 30.0) })
+        Some(Self { estudio: a.iter().any(|x| x == "--estudio"), quem: pega("--quem").unwrap_or("heroi".into()), faz: pega("--faz").unwrap_or_default(), natureza: pega("--natureza"), raca: pega("--raca").and_then(|x| x.parse().ok()), esteira: pega("--esteira").and_then(|x| x.parse().ok()), frio: a.iter().any(|x| x == "--frio"), olho, arma: pega("--arma"), semente: pega("--semente").and_then(|x| x.parse().ok()).unwrap_or(1.0), sem_tela: a.iter().any(|x| x == "--sem-tela"), leve: a.iter().any(|x| x == "--leve"), medir: a.iter().any(|x| x == "--medir"), qualidade: pega("--qualidade"), roteiro, fotos, lado, saida: pega("--saida").unwrap_or("capturas/foto".into()), passo: pega("--passo").and_then(|x| x.parse().ok()).unwrap_or(1.0 / 30.0) })
     }
 }
 
@@ -112,6 +116,9 @@ impl Plugin for Teste {
 fn janela(t: Res<Teste>, mut j: Single<&mut Window>, mut q: ResMut<crate::qualidade::Qualidade>) {
     if t.leve {
         *q = crate::qualidade::Qualidade::Baixa;
+    }
+    if let Some(n) = &t.qualidade {
+        *q = crate::qualidade::Qualidade::acha(n);
     }
     j.resolution.set(t.lado.0 as f32, t.lado.1 as f32);
 }
@@ -143,7 +150,7 @@ fn estudio(mut cmd: Commands, t: Res<Teste>, mut malhas: ResMut<Assets<Mesh>>, m
     cmd.spawn((DirectionalLight { color: Color::srgb(1.0, 0.94, 0.86), illuminance: 9000.0, ..default() }, Transform::from_xyz(-3.0, 5.0, 4.0).looking_at(Vec3::ZERO, Vec3::Y)));
 }
 
-fn limpa_estudio(t: Res<Teste>, mut q: Query<&mut Visibility, Or<(With<Cenario>, With<Node>)>>) {
+fn limpa_estudio(t: Res<Teste>, mut q: Query<&mut Visibility, (Or<(With<Cenario>, With<Node>)>, Without<crate::qualidade::Quadro>)>) {
     if t.estudio {
         q.iter_mut().filter(|v| **v != Visibility::Hidden).for_each(|mut v| *v = Visibility::Hidden);
     }
@@ -672,7 +679,7 @@ fn poupa(teste: Res<Teste>, r: Res<Relogio>, mut cam: Single<&mut Camera, With<C
     // a suavização da qualidade alta junta vários quadros seguidos; a baixa não precisa
     let antes = if teste.leve { 0.07 } else { 0.27 };
     let perto = teste.fotos.iter().any(|x| r.t > x - antes && r.t < x + 0.04);
-    let liga = !r.comecou || perto;
+    let liga = !r.comecou || perto || teste.medir;
     if cam.is_active != liga {
         cam.is_active = liga;
     }

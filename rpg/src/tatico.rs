@@ -140,15 +140,18 @@ pub fn escolhe(
 
 fn cria(mut cmd: Commands) {
     // o mundo esfria de cor enquanto ele pensa
-    cmd.spawn((Node { position_type: PositionType::Absolute, width: percent(100), height: percent(100), ..default() }, BackgroundColor(Color::srgba(0.02, 0.07, 0.16, 0.0)), GlobalZIndex(-1), Veu));
+    cmd.spawn((Node { position_type: PositionType::Absolute, width: percent(100), height: percent(100), ..default() }, BackgroundColor(Color::srgba(0.02, 0.07, 0.16, 0.0)), GlobalZIndex(-1), Visibility::Hidden, Veu));
 }
 
-fn desenha(mut cmd: Commands, t: Res<Tatico>, real: Res<Time<Real>>, h: Single<&Heroi>, armas: Res<Armas>, arquivos: Res<AssetServer>, velho: Query<Entity, With<Painel>>, mut veu: Single<&mut BackgroundColor, With<Veu>>) {
+fn desenha(mut cmd: Commands, t: Res<Tatico>, real: Res<Time<Real>>, h: Single<&Heroi>, armas: Res<Armas>, arquivos: Res<AssetServer>, velho: Query<Entity, With<Painel>>, veu: Single<(&mut BackgroundColor, &mut Visibility), With<Veu>>) {
+    let (mut veu, mut ve) = veu.into_inner();
     let quer = if t.aberto { 0.34 } else { 0.0 };
     let a = veu.0.alpha();
     if (a - quer).abs() > 0.002 {
         veu.0.set_alpha(a + (quer - a) * (1.0 - (-14.0 * real.delta_secs()).exp()));
     }
+    // transparente ou não, a placa pintaria a tela inteira
+    ve.set_if_neq(if t.aberto || a > 0.004 { Visibility::Inherited } else { Visibility::Hidden });
     if !t.is_changed() {
         return;
     }

@@ -8,12 +8,12 @@ mod aparencia;
 mod aprende;
 mod arma;
 mod bicho;
-mod boneco;
 mod bolsa;
+mod boneco;
 mod brasenho;
 mod build;
-mod caminho;
 mod camera;
+mod caminho;
 mod carga;
 mod cena;
 mod coisa;
@@ -21,6 +21,7 @@ mod comando;
 mod couro;
 mod fatos;
 mod felugem;
+mod distancia;
 mod ficha;
 mod fisica;
 mod foto;
@@ -34,15 +35,16 @@ mod manchas;
 mod mapa;
 mod materia;
 mod matilha;
+mod medidor;
 mod memoria;
 mod menu;
 mod molde;
 mod mundo;
 mod natureza;
 mod pano;
-mod postura;
 mod particulas;
 mod partida;
+mod postura;
 mod qualidade;
 mod raca;
 mod rastro;
@@ -51,6 +53,7 @@ mod ser;
 mod som;
 mod tatico;
 mod tela;
+mod textura;
 mod vida;
 
 use bevy::app::ScheduleRunnerPlugin;
@@ -95,12 +98,12 @@ fn main() {
         lenco::plugin,
         tela::plugin,
         carga::plugin,
-        qualidade::plugin,
+        (qualidade::plugin, textura::plugin, distancia::plugin),
         rastro::plugin,
         som::plugin,
         memoria::plugin,
     ))
     .add_plugins((mundo::plugin, fisica::plugin, vida::plugin, coisa::plugin, bolsa::plugin, fatos::plugin, particulas::plugin, manchas::plugin, aparencia::plugin, pano::plugin, bicho::plugin, felugem::plugin))
-    .add_plugins((arma::plugin, build::plugin, impacto::plugin, idolo::plugin, inimigo::plugin, matilha::plugin, brasenho::plugin, tatico::plugin, ficha::plugin, salva::plugin, menu::plugin, ser::plugin, postura::plugin));
+    .add_plugins((arma::plugin, build::plugin, impacto::plugin, idolo::plugin, inimigo::plugin, matilha::plugin, brasenho::plugin, tatico::plugin, ficha::plugin, salva::plugin, menu::plugin, medidor::plugin, ser::plugin, postura::plugin));
     app.run();
 }

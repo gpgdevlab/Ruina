@@ -1,10 +1,14 @@
 //! O templo: modelo, luzes, névoa e brasas no ar.
 use bevy::asset::RenderAssetUsages;
-use bevy::light::{CascadeShadowConfigBuilder, FogVolume, GeneratedEnvironmentMapLight, NotShadowCaster, VolumetricLight};
+use bevy::light::{FogVolume, GeneratedEnvironmentMapLight, NotShadowCaster, VolumetricLight};
+use bevy::camera::visibility::NoFrustumCulling;
+use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
-use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat, TextureViewDescriptor, TextureViewDimension};
+use bevy::render::render_resource::{AsBindGroup, Extent3d, TextureDimension, TextureFormat, TextureViewDescriptor, TextureViewDimension};
+use bevy::shader::ShaderRef;
 
 use crate::mapa::Mapa;
+use crate::qualidade::{Fornalha, Lua};
 
 #[derive(Component)]
 struct Fogo {
@@ -12,9 +16,25 @@ struct Fogo {
     fase: f32,
 }
 
-#[derive(Component)]
-struct Brasa {
-    semente: f32,
+#[derive(Asset, AsBindGroup, TypePath, Clone)]
+struct Brasas {
+    #[uniform(0)]
+    z: Vec4,
+}
+
+impl Material for Brasas {
+    fn vertex_shader() -> ShaderRef {
+        "sombra/brasas.wesl".into()
+    }
+    fn fragment_shader() -> ShaderRef {
+        "sombra/brasas.wesl".into()
+    }
+    fn enable_prepass() -> bool {
+        false
+    }
+    fn enable_shadows() -> bool {
+        false
+    }
 }
 
 pub const FOGO: Color = Color::srgb(1.0, 0.64, 0.36);
@@ -24,16 +44,17 @@ pub fn plugin(app: &mut App) {
     app.insert_resource(ClearColor(Color::srgb(0.055, 0.075, 0.15)))
         .insert_resource(GlobalAmbientLight { color: Color::srgb(0.66, 0.74, 0.95), brightness: 130.0, ..default() })
         .add_systems(Startup, monta)
-        .add_systems(Update, (tremula, sobe));
+        .add_systems(Update, tremula)
+        .add_plugins(MaterialPlugin::<Brasas>::default());
 }
 
-fn monta(mut cmd: Commands, arquivos: Res<AssetServer>, mapa: Res<Mapa>, mut malhas: ResMut<Assets<Mesh>>, mut mats: ResMut<Assets<StandardMaterial>>) {
+fn monta(mut cmd: Commands, arquivos: Res<AssetServer>, mapa: Res<Mapa>, mut malhas: ResMut<Assets<Mesh>>, mut brasas: ResMut<Assets<Brasas>>) {
     cmd.spawn((WorldAssetRoot(arquivos.load(GltfAssetLabel::Scene(0).from_asset("templo.glb"))), crate::foto::Cenario));
     // a lua só entra pelos rasgos do casco: a sombra do próprio casco recorta os feixes
     cmd.spawn((
         DirectionalLight { color: LUA, illuminance: 16000.0, shadow_maps_enabled: true, ..default() },
         VolumetricLight,
-        CascadeShadowConfigBuilder { num_cascades: 3, first_cascade_far_bound: 7.0, maximum_distance: 48.0, ..default() }.build(),
+        Lua,
         Transform::from_xyz(7.0, 16.0, 3.0).looking_at(Vec3::new(0.0, 0.0, -3.0), Vec3::Y),
     ));
     // a fornalha do altar, que recorta tudo em contraluz
@@ -41,6 +62,7 @@ fn monta(mut cmd: Commands, arquivos: Res<AssetServer>, mapa: Res<Mapa>, mut mal
         SpotLight { color: FOGO, intensity: 2_600_000.0, range: 46.0, radius: 0.4, inner_angle: 0.35, outer_angle: 1.0, shadow_maps_enabled: true, ..default() },
         Transform::from_xyz(0.0, 6.4, mapa.z0 - 2.6).looking_at(Vec3::new(0.0, 0.6, 4.0), Vec3::Y),
         Fogo { base: 2_600_000.0, fase: 0.3 },
+        Fornalha,
     ));
     // clarão que banha o sinal na parede do fundo
     cmd.spawn((PointLight { color: FOGO, intensity: 900_000.0, range: 14.0, radius: 0.5, ..default() }, Transform::from_xyz(0.0, 4.2, mapa.z0 - 3.4), Fogo { base: 900_000.0, fase: 2.0 }));
@@ -53,12 +75,11 @@ fn monta(mut cmd: Commands, arquivos: Res<AssetServer>, mapa: Res<Mapa>, mut mal
         cmd.spawn((PointLight { color: Color::srgb(1.0, 0.55, 0.26), intensity: 60_000.0, range: 7.0, radius: 0.6, ..default() }, Transform::from_xyz(0.0, 0.25, mapa.z0 + 3.0 + i as f32 * 5.6)));
     }
     cmd.spawn((FogVolume { fog_color: Color::srgb(0.60, 0.62, 0.78), density_factor: 0.016, absorption: 0.12, scattering: 0.40, scattering_asymmetry: 0.55, ..default() }, Transform::from_xyz(0.0, 5.0, -5.0).with_scale(Vec3::new(15.0, 12.0, 46.0))));
-    // brasas soltas
-    let malha = malhas.add(Sphere::new(0.012).mesh().ico(0).unwrap());
-    let mat = mats.add(StandardMaterial { base_color: Color::BLACK, emissive: LinearRgba::rgb(26.0, 7.5, 1.4), ..default() });
-    for i in 0..220 {
-        cmd.spawn((Mesh3d(malha.clone()), MeshMaterial3d(mat.clone()), Transform::default(), NotShadowCaster, Brasa { semente: i as f32 }, crate::foto::Cenario));
-    }
+    // brasas soltas: seis pontas para cada uma, todas na mesma malha; quem as move é a placa
+    let pontas = (0..220).flat_map(|i| (0..6).map(move |k| k as f32 / 6.0 * std::f32::consts::TAU).map(move |g| [g.cos(), g.sin(), i as f32])).collect::<Vec<[f32; 3]>>();
+    let faces = (0..220).flat_map(|i| [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5].map(|k| i * 6 + k)).collect();
+    let malha = Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::RENDER_WORLD).with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, pontas).with_inserted_indices(Indices::U32(faces));
+    cmd.spawn((Mesh3d(malhas.add(malha)), MeshMaterial3d(brasas.add(Brasas { z: Vec4::new(mapa.z0, mapa.z1, 0.0, 0.0) })), NotShadowCaster, NoFrustumCulling, crate::foto::Cenario));
 }
 
 fn tremula(tempo: Res<Time>, mut pontos: Query<(&Fogo, &mut PointLight)>, mut focos: Query<(&Fogo, &mut SpotLight)>) {
@@ -71,20 +92,6 @@ fn tremula(tempo: Res<Time>, mut pontos: Query<(&Fogo, &mut PointLight)>, mut fo
 /// Número "aleatório" fixo por brasa: assim não é preciso guardar estado nenhum.
 pub fn acaso(n: f32) -> f32 {
     (n * 127.1).sin().mul_add(43758.547, 0.0).rem_euclid(1.0)
-}
-
-fn sobe(tempo: Res<Time>, mapa: Res<Mapa>, mut q: Query<(&Brasa, &mut Transform)>) {
-    let t = tempo.elapsed_secs();
-    for (b, mut tr) in &mut q {
-        let s = b.semente;
-        let vida = 5.0 + acaso(s) * 5.0;
-        let k = (t / vida + acaso(s + 0.5)).fract();
-        let volta = (t / vida + acaso(s + 0.5)).floor();
-        let x = (acaso(s + volta * 3.1) - 0.5) * 4.4;
-        let z = mapa.z0 + acaso(s * 1.7 + volta) * (mapa.z1 - mapa.z0);
-        tr.translation = Vec3::new(x + (t * 0.9 + s).sin() * 0.35 + k * 0.5, k * 6.5 - 0.3, z + (t * 0.7 + s * 2.0).cos() * 0.35);
-        tr.scale = Vec3::splat((1.0 - k) * (0.5 + acaso(s + 9.0)) + 0.001);
-    }
 }
 
 /// Mapa de reflexos pintado por conta: é o que faz o metal parecer metal. Quente no altar, frio no alto.

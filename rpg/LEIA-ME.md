@@ -26,11 +26,28 @@ Karvan, montado dentro do casco de uma nave caída, com dois ídolos que os fié
 | Beber (toque) / derramar (segurar) | F | direcional para cima |
 | Arremessar o que está na mão | R | R1 |
 | Escolher o que está na mão | 1 a 5 ou rodinha | direcional para os lados |
-| Qualidade (alta, média, baixa) | G | |
+| Qualidade (alta, média, baixa, leve, mínima) | G | |
+| Painel de desempenho | F3 | |
 | Esconder a ajuda | H | |
 | Números de dano | N | |
 
-O jogo desce a qualidade sozinho se ficar abaixo de 42 quadros por segundo.
+## Desempenho
+
+O jogo olha a placa de vídeo e escolhe onde começar: dedicada na alta, integrada na leve. Se passar 2 segundos abaixo de 48 quadros por segundo,
+desce sozinho. Apertar G escolhe na mão e desliga esse ajuste. A escolha fica em `ajustes.json`, na pasta das partidas.
+
+Nos níveis de baixo o 3D é desenhado com menos pontos e esticado; texto e interface continuam na resolução da janela. O F3 mostra quanto cada etapa
+custa, e o resumo vai para `desempenho.txt` quando o jogo fecha.
+
+O que segura o custo:
+
+- **menos triângulos**: `ferramentas/alivia.mjs` enxuga os modelos, e `src/distancia.rs` troca peça e pelo por versões simples conforme se afastam;
+- **texturas**: `src/textura.rs` gera as versões reduzidas e comprime tudo ao carregar, se a placa não for dedicada;
+- **sombra só do que importa**: costura, prego, vela e martelo pendurado não fazem sombra nos níveis de baixo;
+- **nada de refazer à toa**: reflexo, poça, material e bandeira distante só são recalculados quando dá para ver a mudança.
+
+Duas armadilhas já pisadas: a sombra da lua tem que alcançar o fundo do salão (senão o luar atravessa a parede do altar), e o brilho não pode ser
+calculado pequeno demais (deixa a cena leitosa).
 
 ## Tudo é matéria
 
@@ -190,6 +207,8 @@ Os modelos estão no Git LFS: rode `git lfs pull` depois de clonar.
 | `src/caminho.rs` | o Caminho: o que acontece quando ele escapa por um triz |
 | `src/memoria.rs` | o preço do Caminho e as frases do protagonista |
 | `src/camera.rs`, `src/cena.rs`, `src/qualidade.rs` | câmera, luz e níveis de qualidade |
+| `src/medidor.rs` | o painel do F3 e o `desempenho.txt` |
+| `src/textura.rs`, `src/distancia.rs` | texturas comprimidas e versões simples do que está longe |
 | `src/boneco.rs`, `src/lenco.rs`, `src/rastro.rs` | animação, lenço do pescoço, rastro da lâmina e faíscas |
 | `src/comando.rs` | teclado, mouse e controle |
 | `src/som.rs`, `src/tela.rs`, `src/carga.rs`, `src/mapa.rs` | som, interface, carregamento e colisão |
@@ -207,6 +226,8 @@ DIARIO=1 cargo run -- --sem-tela --roteiro joga --fotos 40
 ```
 
 Roteiros: `corre`, `golpes`, `pesado`, `rola`, `luta`, `caminho`, `apanha`, `joga`, `memoria`; da base, `pega`, `gestos`, `poca`, `pavio`, `bandeira`, `brasa`, `tocha`, `bebado`; do bando, `bando`, `epidemia`, `vela`, `carinho`, `pancada`; do combate, `matilha`, `matilha_esquiva`, `matilha_bruta`, `tatico`, `forja`, `armas`, `ficha`, `promessa`; e, só para fotos, `retrato`, `corpo`, `nave`, `altar`, `idolo`, `felugem`, `brasenho`. `--arma martelo` (ou `laminas`) começa com outra arma. `--semente N` troca o temperamento do bando (no jogo de verdade ela muda a cada partida).
+
+Para medir: `--medir` imprime o custo de cada etapa e as malhas mais pesadas, e `--qualidade leve` fixa o nível.
 
 O teste nunca encosta nas suas partidas. Com `--partidas pasta` ele salva e abre a de lá, e é assim que se confere se tudo volta igual: rode um roteiro,
 abra de novo com um roteiro que não existe e compare os dois JSON. `pausa`, `abertura`, `trocas` e `sai` passeiam pelo menu.
@@ -230,7 +251,7 @@ Tudo em `assets/` sai dos programas em `ferramentas/`, em Python com o Blender c
 afasta o visual do realismo.
 
 Nenhum modelo ou animação do jogo de luta é usado aqui. Os dados de origem não ficam no repositório: `ferramentas/baixa.py`
-baixa tudo e explica a ordem dos programas.
+baixa tudo e explica a ordem dos programas. O último passo é sempre `alivia.mjs`, que deixa os `.glb` leves.
 
 ## Créditos
 

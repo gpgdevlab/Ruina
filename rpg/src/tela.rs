@@ -340,7 +340,7 @@ fn inimigos(
 }
 
 /// Golpe vindo de fora da tela aparece como um risco na borda, do lado de onde vem.
-fn setas(cam: Single<(&Camera, &GlobalTransform)>, heroi: Single<&Transform, With<Heroi>>, inimigos: Query<(&Inimigo, &Transform)>, mut q: Query<(&Seta, &mut Node, &mut UiTransform, &mut BackgroundColor)>) {
+fn setas(cam: Single<(&Camera, &GlobalTransform), With<CameraJogo>>, heroi: Single<&Transform, With<Heroi>>, inimigos: Query<(&Inimigo, &Transform)>, mut q: Query<(&Seta, &mut Node, &mut UiTransform, &mut BackgroundColor)>) {
     let (c, ct) = *cam;
     let Some(tela) = c.logical_viewport_size() else { return };
     let vem: Vec<(Vec2, f32)> = inimigos
