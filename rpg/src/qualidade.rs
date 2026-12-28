@@ -168,13 +168,18 @@ pub fn nevoa(passos: u32) -> VolumetricFog {
     VolumetricFog { ambient_intensity: 0.03, ambient_color: Color::srgb(0.55, 0.62, 0.85), step_count: passos, jitter: if passos > 32 { 0.4 } else { 0.0 }, ..default() }
 }
 
-fn mede(teclas: Res<ButtonInput<KeyCode>>, tempo: Res<Time<Real>>, carga: Res<Carga>, mut m: ResMut<Ritmo>, mut q: ResMut<Qualidade>, teste: Option<Res<crate::foto::Teste>>) {
+fn mede(teclas: Res<ButtonInput<KeyCode>>, tempo: Res<Time<Real>>, carga: Res<Carga>, mut m: ResMut<Ritmo>, mut q: ResMut<Qualidade>, teste: Option<Res<crate::foto::Teste>>, janela: Query<&Window>) {
     if teclas.just_pressed(KeyCode::KeyG) {
         m.manual = true;
         *q = Qualidade::TODAS[(*q as usize + 1) % Qualidade::TODAS.len()];
     }
     // no modo de teste o render é por software: lento de propósito
     if !carga.pronto || m.manual || teste.is_some() {
+        return;
+    }
+    // em segundo plano o sistema roda o jogo mais devagar, e isso não diz nada sobre a placa
+    if !janela.iter().any(|j| j.focused) {
+        (m.ruim, m.desde) = (0.0, 0.0);
         return;
     }
     let dt = tempo.delta_secs();
