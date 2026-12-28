@@ -121,7 +121,19 @@ impl Plugin for Teste {
             .add_systems(Update, enquadra.after(Fase::Mostrar))
             .add_systems(Update, esteira.after(Fase::Agir).after(crate::fisica::Movimento).before(Fase::Mostrar))
             .add_systems(Update, poupa.after(Fase::Mostrar))
-            .add_systems(Last, fotografa);
+            .add_systems(Last, (fotografa, ouve));
+    }
+}
+
+/// `SONS=1`: escreve que som tocou e quando, para montar a trilha de um `--filme` depois. O teste roda sem placa de som.
+fn ouve(r: Res<Relogio>, novos: Query<(&AudioPlayer, &PlaybackSettings), Added<AudioPlayer>>) {
+    if std::env::var("SONS").is_err() {
+        return;
+    }
+    for (a, p) in &novos {
+        if let Some(arquivo) = a.0.path() {
+            println!("som {:.3} {arquivo} {:.3} {:.3} {}", r.t, p.volume.to_linear(), p.speed, matches!(p.mode, bevy::audio::PlaybackMode::Loop) as u8);
+        }
     }
 }
 
