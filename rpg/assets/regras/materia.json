@@ -15,6 +15,7 @@
     {"nome": "sal",      "cp": 0.9,  "resiste": 700, "sofre": 0.02, "dissolve": 130},
     {"nome": "obsidiana", "cp": 0.7, "resiste": 900, "sofre": 0.02, "choque": 0.45},
     {"nome": "poeira",   "cp": 0.9,  "resiste": 700, "sofre": 0.03},
+    {"nome": "caldeira", "cp": 0.45, "esfria": 0.25, "choque": 0.30},
     {"nome": "pavio",    "cp": 1.0,  "resiste": 5000, "sofre": 0.0, "inflama": 0.15, "arde_em": 300, "dura": 1000000, "potencia": 5},
     {"nome": "couro",    "cp": 1.5,  "resiste": 180, "sofre": 0.3, "inflama": 4.0, "dura": 20, "potencia": 50}
   ],

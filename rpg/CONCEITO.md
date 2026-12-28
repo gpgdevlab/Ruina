@@ -10,6 +10,7 @@
 > - **Segundo povo novo:** Ossara, com a imagem de AURETH e os Guardiões de Sal. **Já está no jogo.**
 > - **Terceiro povo novo:** Nocthera, com a imagem de SYLTH e os Repetidos. **Já está no jogo.**
 > - **Quarto povo novo:** A Ruína, com a imagem de NHEVAR e os Deslembrados. **Já está no jogo.**
+> - **Karvan ganhou companhia:** os Forjados, que guardam as imagens de VULKAR junto dos Brasenhos. **Já estão no jogo.**
 >
 > **Para revisar** (decidido no código, sem perguntar; tudo fácil de mudar)
 >
@@ -33,9 +34,13 @@
 > - Quebrar qualquer objeto na frente deles ofende: é a prova de que alguém existiu.
 > - A imagem de NHEVAR não tem rosto, some e volta pelas suas costas, e abre buracos no chão que machucam qualquer um. A que guarda a descida se divide em três uma vez; as falsas não fazem sombra.
 > - O Vão está mais difícil que a Vigília, pelo que os testes automáticos mostram. Falta gente jogando para dizer se passou do ponto.
+> - Os Forjados mudam de forma pelo calor: frios andam fechados, em brasa abrem as placas e cospem escória, e com pressão demais estouram.
+> - O estouro machuca todo mundo, inclusive a imagem que ele devia proteger.
+> - Água em Forjado quente trinca o ferro e derruba a guarda. Frio, não acontece nada.
+> - O primeiro andar não tem Forjado. Do segundo para baixo, os andares de Karvan têm de um a três.
 > - Todas as falas dos quatro povos (`src/falas.rs`).
 >
-> Faltam os Forjados de Karvan, os Desviantes de Aureon e, por último, o pedestal vazio de ORYND, que ninguém explica.
+> Faltam os Desviantes de Aureon e, por último, o pedestal vazio de ORYND, que ninguém explica.
 
 ---
 

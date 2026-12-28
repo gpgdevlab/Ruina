@@ -172,6 +172,8 @@ pub struct Povo {
     pub guardioes: Vec<Vec3>,
     /// onde há um Repetido
     pub repetidos: Vec<Vec3>,
+    /// onde um Forjado guarda uma imagem de Vulkar
+    pub forjados: Vec<Vec3>,
     /// onde há um Deslembrado
     pub deslembrados: Vec<Vec3>,
     /// as luzes que alguém acende e apaga
@@ -693,6 +695,10 @@ fn povoa(d: &mut Dado, m: &mut Mapa, salas: &[Sala], n: usize) -> Povo {
                 p.moradores.extend(l.acha(d, true).map(|q| Morador { onde: Vec3::new(q.x, 0.0, q.y), papel: Papel::Vigia }));
             }
             Uso::Imagens => {
+                // no primeiro andar, só a imagem. Dali para baixo, alguém ficou de guarda
+                if n >= 1 {
+                    p.forjados.extend(l.acha(d, false).map(|q| Vec3::new(q.x, 0.0, q.y)));
+                }
                 for k in 0..1 + (n >= 3) as usize {
                     if let Some(q) = l.acha(d, false) {
                         p.imagens.push(Imagem { onde: Vec3::new(q.x, 0.0, q.y), rosto: (n + k) % 2, tamanho: 0.62, guarda: false, deusa: 0 });
@@ -701,6 +707,9 @@ fn povoa(d: &mut Dado, m: &mut Mapa, salas: &[Sala], n: usize) -> Povo {
             }
             Uso::Guarda => {
                 p.imagens.push(Imagem { onde: meio - Vec3::Z * 1.0, rosto: n % 2, tamanho: 0.86 + 0.02 * n as f32, guarda: true, deusa: casa });
+                if casa == 0 && n >= 1 && (p.forjados.is_empty() || n >= 4) {
+                    p.forjados.push(mapa.resolve(meio + Vec3::new(if n % 2 == 0 { 2.6 } else { -2.6 }, 0.0, 0.4), 0.5));
+                }
                 if casa == 2 {
                     // a água de beber de quem fica de pé ali: serve para outra coisa também
                     for _ in 0..2 {
@@ -900,6 +909,11 @@ mod testes {
             r.0[1..].iter().for_each(|l| *viu.entry(*l).or_insert(0) += 1);
         }
         assert!(viu.len() == 3 && viu.values().all(|n| *n > 20), "{viu:?}");
+        for (n, a) in todos().iter() {
+            let karvan = casa(a.mapa.lugar) == 0;
+            assert_eq!(!a.povo.forjados.is_empty(), karvan && *n >= 1, "andar {n}");
+            assert!(a.povo.forjados.len() <= 3);
+        }
         for (_, a) in todos().iter().filter(|x| x.1.mapa.lugar == VAO) {
             let p = &a.povo;
             assert!(p.moradores.len() >= 3 && p.deslembrados.len() >= 2 && p.imagens.iter().all(|i| i.deusa == 4) && !a.mapa.luzes.is_empty());

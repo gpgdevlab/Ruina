@@ -87,6 +87,8 @@ pub const SYLTH: u32 = ELYNDRA + 3;
 pub const DE_VIDRO: u32 = ELYNDRA + 4;
 /// A de Nhevar: ferro sem cor e osso.
 pub const NHEVAR: u32 = ELYNDRA + 5;
+/// Um Forjado (`forjado.rs`).
+pub const DE_FERRO: u32 = ELYNDRA + 7;
 /// Um Deslembrado (`deslembrado.rs`): o que sobrou de alguém, em pó.
 pub const DE_PO: u32 = ELYNDRA + 6;
 
@@ -123,6 +125,8 @@ pub fn cor(veste: u32, material: &str) -> Option<Color> {
         (NHEVAR, "costela" | "aco") => "acaca8",
         (NHEVAR, "corda" | "cera" | "promessa") => "424248",
         (NHEVAR, "brasa") => "dededa",
+        (DE_FERRO, "maos" | "borracha" | "malha") => "3e2c4e",
+        (DE_FERRO, _) => "5a4462",
         (DE_PO, "maos") => "90908f",
         (DE_PO, "sarja" | "couro" | "couro_escuro") => "424248",
         (DE_PO, _) => "74747a",

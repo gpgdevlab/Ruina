@@ -346,7 +346,7 @@ fn joga(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c: ResMu
 
 /// Roteiro "visita": chega perto de quem mora no andar, puxa conversa, e depois faz o que não devia. `--quem` escolhe o quê:
 /// "vaso" quebra uma planta, "elfo" bate em alguém; sem isso, só conversa.
-fn visita(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time>, mapa: Res<Mapa>, mut c: ResMut<Comando>, heroi: Single<(&mut Transform, &mut Heroi)>, gente: Query<(&crate::elfo::Elfo, &Transform), Without<Heroi>>, coisas: Query<(&crate::coisa::Coisa, &Transform), Without<Heroi>>, cat: Res<Catalogo>, (raizes, avos, reps, vazios): (Query<(&crate::raiz::Raiz, &Transform, &Inimigo), Without<Heroi>>, Query<(&crate::guardiao::Guardiao, &Transform, &Inimigo), Without<Heroi>>, Query<(&crate::repetido::Repetido, &Transform, &Inimigo), Without<Heroi>>, Query<(&crate::deslembrado::Deslembrado, &Transform, &Inimigo), Without<Heroi>>), idolos: Query<(&Transform, &crate::idolo::Idolo), Without<Heroi>>, luzes: Query<&Transform, (With<crate::lume::Lamparina>, Without<Heroi>)>, mut v: Single<&mut Vida, With<Heroi>>, mut bolsa: ResMut<Bolsa>, mut alvos: Query<(&Transform, &mut Materia, &Vida), (With<Inimigo>, Without<Heroi>)>) {
+fn visita(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time>, mapa: Res<Mapa>, mut c: ResMut<Comando>, heroi: Single<(&mut Transform, &mut Heroi)>, gente: Query<(&crate::elfo::Elfo, &Transform), Without<Heroi>>, coisas: Query<(&crate::coisa::Coisa, &Transform), Without<Heroi>>, cat: Res<Catalogo>, (raizes, avos, reps, vazios, ferros): (Query<(&crate::raiz::Raiz, &Transform, &Inimigo), Without<Heroi>>, Query<(&crate::guardiao::Guardiao, &Transform, &Inimigo), Without<Heroi>>, Query<(&crate::repetido::Repetido, &Transform, &Inimigo), Without<Heroi>>, Query<(&crate::deslembrado::Deslembrado, &Transform, &Inimigo), Without<Heroi>>, Query<(&crate::forjado::Forjado, &Transform, &Inimigo), Without<Heroi>>), idolos: Query<(&Transform, &crate::idolo::Idolo), Without<Heroi>>, luzes: Query<&Transform, (With<crate::lume::Lamparina>, Without<Heroi>)>, mut v: Single<&mut Vida, With<Heroi>>, mut bolsa: ResMut<Bolsa>, mut alvos: Query<(&Transform, &mut Materia, &Vida), (With<Inimigo>, Without<Heroi>)>) {
     if teste.roteiro != "visita" || r.t <= 0.0 {
         return;
     }
@@ -354,10 +354,10 @@ fn visita(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time>, mapa: Res<Mapa>,
     let antes = r.t - tempo.delta_secs();
     let em = |x: f32| antes < x && r.t >= x;
     let gosta = |p: crate::andar::Papel| if teste.faz == "vigia" { p == crate::andar::Papel::Vigia } else { p == crate::andar::Papel::Jardineiro };
-    // `--quem raiz`, `--quem imagem` e `--quem guarda` (a imagem da descida): parado na frente de um deles, e batendo a partir dos 6 segundos (`--faz fogo`: em vez de bater, põe fogo nele e assiste; `--faz longe`: começa a 5 m e só vai aos 9 segundos; `--faz duro`: não cai nunca)
-    if ["raiz", "imagem", "guardiao", "repetido", "deslembrado", "guarda"].contains(&teste.quem.as_str()) {
+    // `--quem raiz`, `--quem imagem` e `--quem guarda` (a imagem da descida): parado na frente de um deles, e batendo a partir dos 6 segundos (`--faz fogo`: em vez de bater, põe fogo nele e assiste; `--faz longe`: começa a 5 m e só vai aos 9 segundos; `--faz duro`: não cai nunca; `--faz assiste`: não cai nem bate; `--faz foge`: nem bate nem deixa chegar perto)
+    if ["raiz", "imagem", "guardiao", "repetido", "deslembrado", "guarda", "forjado"].contains(&teste.quem.as_str()) {
         let perto = |v: Vec<Vec3>| v.into_iter().min_by(|a, b| a.distance(t.translation).total_cmp(&b.distance(t.translation)));
-        let alvo = if teste.quem == "deslembrado" { perto(vazios.iter().filter(|x| x.2.vivo()).map(|x| x.1.translation).collect()) } else if teste.quem == "repetido" { perto(reps.iter().filter(|x| x.2.vivo()).map(|x| x.1.translation).collect()) } else if teste.quem == "guardiao" { perto(avos.iter().filter(|x| x.2.vivo()).map(|x| x.1.translation).collect()) } else if teste.quem == "raiz" { perto(raizes.iter().filter(|x| x.2.vivo()).map(|x| x.1.translation).collect()) } else { perto(idolos.iter().filter(|x| teste.quem != "guarda" || x.1.guarda).map(|x| x.0.translation).collect()) };
+        let alvo = if teste.quem == "forjado" { perto(ferros.iter().filter(|x| x.2.vivo()).map(|x| x.1.translation).collect()) } else if teste.quem == "deslembrado" { perto(vazios.iter().filter(|x| x.2.vivo()).map(|x| x.1.translation).collect()) } else if teste.quem == "repetido" { perto(reps.iter().filter(|x| x.2.vivo()).map(|x| x.1.translation).collect()) } else if teste.quem == "guardiao" { perto(avos.iter().filter(|x| x.2.vivo()).map(|x| x.1.translation).collect()) } else if teste.quem == "raiz" { perto(raizes.iter().filter(|x| x.2.vivo()).map(|x| x.1.translation).collect()) } else { perto(idolos.iter().filter(|x| teste.quem != "guarda" || x.1.guarda).map(|x| x.0.translation).collect()) };
         if em(0.05) {
             // `--faz luz`: ao lado da lamparina mais perto dele, para ver os golpes que ficam no ar
             let p = alvo.unwrap_or_default();
@@ -379,12 +379,13 @@ fn visita(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time>, mapa: Res<Mapa>,
             return;
         }
         if teste.faz == "agua" {
+            v.atual = v.cheia;
             if (r.t * 2.0) as u32 != (antes * 2.0) as u32 {
                 let s: Vec<String> = vazios.iter().filter_map(|x| alvos.iter().find(|a| a.0.translation == x.1.translation).map(|a| format!("{} agua {:.2}", x.0.resume(), a.1.cobre[0]))).collect();
                 println!("molhados t={:.1} {}", r.t, s.join(" | "));
             }
             if let Some((_, mut m, v)) = alvo.and_then(|p| alvos.iter_mut().find(|x| x.0.translation.distance(p) < 0.1)) {
-                if em(3.0) {
+                if em(if teste.quem == "forjado" { 12.0 } else { 3.0 }) {
                     let b = m.cabe();
                     m.cobre[0] = b;
                 }
@@ -392,11 +393,14 @@ fn visita(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time>, mapa: Res<Mapa>,
                     println!("agua t={:.1} vida {:.0}/{:.0} agua {:.2} | {}", r.t, v.atual, v.cheia, m.cobre[0], avos.iter().map(|x| x.0.resume()).collect::<Vec<_>>().join(" "));
                 }
             }
+            if teste.quem == "forjado" && (r.t * 2.0) as u32 != (antes * 2.0) as u32 {
+                println!("ferros t={:.1} {}", r.t, ferros.iter().map(|x| x.0.resume()).collect::<Vec<_>>().join(" | "));
+            }
             return;
         }
         let queima = teste.faz == "fogo";
         // luta que se quer ver até o fim
-        if teste.faz == "duro" {
+        if ["duro", "assiste", "foge"].contains(&teste.faz.as_str()) {
             v.atual = v.cheia;
         }
         if let Some((_, mut m, v)) = alvo.filter(|_| queima).and_then(|p| alvos.iter_mut().find(|x| x.0.translation.distance(p) < 0.1)) {
@@ -407,7 +411,13 @@ fn visita(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time>, mapa: Res<Mapa>,
                 println!("fogo t={:.0} vida {:.0}/{:.0} temp {:.0} arde {} resta {:.2}", r.t, v.atual, v.cheia, m.temp, m.arde, m.resta);
             }
         }
-        if let Some(p) = alvo.filter(|_| r.t > if teste.faz == "longe" { 9.0 } else { 6.0 } && !queima) {
+        if let Some(p) = alvo.filter(|p| teste.faz == "foge" && r.t > 2.0 && p.distance(t.translation) < 5.0) {
+            let foge = (t.translation - p).with_y(0.0).normalize_or(Vec3::Z);
+            // encostou na parede? corre de lado
+            let foge = if mapa.passa(t.translation, t.translation + foge * 1.5, 0.4) { foge } else { foge.cross(Vec3::Y) };
+            c.mover = Vec2::new(foge.x, -foge.z);
+        }
+        if let Some(p) = alvo.filter(|_| r.t > if teste.faz == "longe" { 9.0 } else { 6.0 } && !queima && !["assiste", "foge"].contains(&teste.faz.as_str())) {
             let d = (p - t.translation).with_y(0.0);
             c.mira = crate::comando::Mira::Lado(Vec2::new(d.x, -d.z).normalize_or(Vec2::Y));
             let rumo = mapa.rumo(t.translation, p);
@@ -417,7 +427,7 @@ fn visita(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time>, mapa: Res<Mapa>,
         if (r.t * 0.5) as u32 != (antes * 0.5) as u32 {
             let s: Vec<String> = raizes.iter().map(|x| x.0.resume()).collect();
             let g: Vec<String> = avos.iter().map(|x| x.0.resume()).collect();
-            let p: Vec<String> = reps.iter().map(|x| format!("{} {:.1}m", x.0.resume(), x.1.translation.distance(t.translation))).chain(vazios.iter().map(|x| format!("{} {:.1}m", x.0.resume(), x.1.translation.distance(t.translation)))).collect();
+            let p: Vec<String> = reps.iter().map(|x| format!("{} {:.1}m", x.0.resume(), x.1.translation.distance(t.translation))).chain(vazios.iter().map(|x| format!("{} {:.1}m", x.0.resume(), x.1.translation.distance(t.translation)))).chain(ferros.iter().map(|x| format!("{} {:.1}m", x.0.resume(), x.1.translation.distance(t.translation)))).collect();
             println!("raizes t={:.0} vida {:.0} | {}{}{}", r.t, v.atual, s.join(" | "), g.join(" | "), p.join(" | "));
         }
         return;

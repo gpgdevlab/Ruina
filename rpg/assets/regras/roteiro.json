@@ -59,5 +59,11 @@
   {"quando": {"caiu_no_vao:alguem": 1, "agora:calmo": 1}, "diz": "O chão some para todo mundo. Bom saber."},
   {"quando": {"caiu:sem_nome": 1, "agora:calmo": 1}, "diz": "Ninguém veio ver quem era."},
   {"quando": {"enganou:nhevar": 1, "agora:calmo": 1}, "diz": "Eram três. Só uma tinha sombra."},
-  {"quando": {"caiu:nhevar": 1, "agora:calmo": 1}, "diz": "Estava oca. Desde sempre, eu acho."}
+  {"quando": {"caiu:nhevar": 1, "agora:calmo": 1}, "diz": "Estava oca. Desde sempre, eu acho."},
+  {"quando": {"acordou:forjado": 1, "agora:calmo": 1}, "diz": "Achei que era um fogão. Fogão não levanta."},
+  {"quando": {"apitou:forjado": 1, "agora:calmo": 1}, "diz": "Panela que apita, você tira do fogo ou sai da cozinha."},
+  {"quando": {"trincou:forjado": 1, "agora:calmo": 1}, "diz": "Ferro quente, água fria. Todo ferreiro já perdeu uma peça assim."},
+  {"quando": {"aliviou:forjado": 1, "agora:calmo": 1}, "diz": "Bati no lugar certo, e ele só suspirou."},
+  {"quando": {"estourou_em:brasenho": 1, "agora:calmo": 1}, "diz": "Levou os bichos junto. Não perguntou de quem eram."},
+  {"quando": {"caiu:forjado": 1, "agora:calmo": 1}, "diz": "Alguém bateu cada rebite desses. Um por um."}
 ]

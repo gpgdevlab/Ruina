@@ -191,6 +191,10 @@ impl Materia {
     pub fn idolo(r: &Regras) -> Self {
         Self { repouso: 120.0, temp: 120.0, ..Self::nova(r.material("ferro"), 12.0, 2.5) }
     }
+    /// Uma fornalha que anda (`forjado.rs`), a tantos graus.
+    pub fn caldeira(r: &Regras, repouso: f32, temp: f32) -> Self {
+        Self { repouso, temp, ..Self::nova(r.material("caldeira"), 14.0, 2.0) }
+    }
     pub fn gente(r: &Regras) -> Self {
         Self::viva(r.material("carne"), 4.0, 1.8)
     }

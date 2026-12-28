@@ -36,6 +36,7 @@ use crate::matilha::{Brasenho, Matilhas};
 use crate::elfo::Elfo;
 use crate::guardiao::{Guardiao, Sal};
 use crate::deslembrado::Deslembrado;
+use crate::forjado::Forjado;
 use crate::lume::Lamparina;
 use crate::repetido::Repetido;
 use crate::raiz::Raiz;
@@ -353,7 +354,7 @@ fn tira(
     lobos: Query<(&Brasenho, &Inimigo, Ser)>,
     idolos: Query<(&Idolo, &Inimigo, Ser)>,
     (elfos, raizes, guardioes): (Query<(&Elfo, &Transform, Option<&Vida>, Option<&Materia>)>, Query<(&Raiz, Ser)>, Query<(&Guardiao, Ser)>),
-    (repetidos, luzes, sumidos): (Query<(&Repetido, Ser)>, Query<&Lamparina>, Query<(&Deslembrado, Ser)>),
+    (repetidos, luzes, sumidos, caldeiras): (Query<(&Repetido, Ser)>, Query<&Lamparina>, Query<(&Deslembrado, Ser)>, Query<(&Forjado, Ser)>),
     coisas: Query<(&Coisa, &Transform, &Materia, Has<Oferenda>)>,
     panos: Query<&Pano>,
     materias: Query<&Materia>,
@@ -378,6 +379,8 @@ fn tira(
     repetidos.sort_by_key(|x| x.qual);
     let mut deslembrados: Vec<_> = sumidos.iter().map(|(x, (t, v, m))| x.guarda(r, t, v, m)).collect();
     deslembrados.sort_by_key(|x| x.qual);
+    let mut forjados: Vec<_> = caldeiras.iter().map(|(x, (t, v, m))| x.guarda(r, t, v, m)).collect();
+    forjados.sort_by_key(|x| x.qual);
     let mut apagadas: Vec<_> = luzes.iter().filter_map(|l| l.apagada()).collect();
     apagadas.sort();
     let mut na_mao: Vec<_> = fios.iter().map(|(f, m)| partida::Fio { arma: armas.armas[f.arma].id.clone(), mao: f.mao, corpo: Corpo::de(r, m) }).collect();
@@ -420,6 +423,7 @@ fn tira(
         guardioes,
         repetidos,
         deslembrados,
+        forjados,
         apagadas,
         coisas: Some(soltas.into_iter().map(|(c, t, m, oferenda)| partida::Coisa { oferenda, id: x.cat.tipos[c.tipo].id.clone(), onde: v3(t.translation), giro: t.rotation.to_array().map(curto), conteudo: rotula(r, &c.conteudo), corpo: Corpo::de(r, m) }).collect()),
         chao: Some(guarda_chao(r, &chao)),
@@ -443,7 +447,7 @@ fn refaz(
     (mut a, mut b, mut c, mut d, mut e): (ResMut<Messages<Poe>>, ResMut<Messages<Fato>>, ResMut<Messages<Quebrou>>, ResMut<Messages<Pancada>>, ResMut<Messages<Espirro>>),
     mut cam: Single<&mut CameraJogo>,
     heroi: Single<(&mut Heroi, &mut Transform, &mut Vida, &mut Materia, &mut Vivo, &mut Andador, &mut Veste), Without<Inimigo>>,
-    soltos: Query<Entity, Or<(With<Bicho>, With<Brasenho>, With<Elfo>, With<Raiz>, With<Guardiao>, With<Repetido>, With<Deslembrado>, With<Sal>, With<crate::idolo::Broca>, With<Idolo>, With<Coisa>, With<Fio>)>>,
+    soltos: Query<Entity, Or<(With<Bicho>, With<Brasenho>, With<Elfo>, With<Raiz>, With<Guardiao>, With<Repetido>, With<Deslembrado>, With<Forjado>, With<Sal>, With<crate::idolo::Broca>, With<Idolo>, With<Coisa>, With<Fio>)>>,
     panos: Query<(Entity, &Pano)>,
 ) {
     let r = &*x.regras;
@@ -522,6 +526,7 @@ fn refaz(
     crate::guardiao::refaz(&mut cmd, r, &x.povo, &p.guardioes);
     crate::repetido::refaz(&mut cmd, r, &x.povo, &p.repetidos);
     crate::deslembrado::refaz(&mut cmd, r, &x.povo, &p.deslembrados);
+    crate::forjado::refaz(&mut cmd, r, &x.povo, &p.forjados);
     let apagadas = p.apagadas;
     cmd.queue(move |w: &mut World| crate::lume::volta(w, apagadas));
     *afago = Afago::default();
@@ -562,8 +567,9 @@ fn refaz(
                     cmd.entity(e).insert(Oferenda);
                 }
                 let giro = Quat::from_array(s.giro);
+                let cobre = mistura(r, &s.corpo.cobre);
                 let giro = if giro.length_squared() > 0.5 { giro.normalize() } else { Quat::IDENTITY };
-                cmd.entity(e).insert(Transform::from_translation(s.onde.into()).with_rotation(giro)).entry::<Materia>().and_modify(move |mut m| (m.temp, m.resta, m.arde) = (s.corpo.temp, s.corpo.resta, s.corpo.arde));
+                cmd.entity(e).insert(Transform::from_translation(s.onde.into()).with_rotation(giro)).entry::<Materia>().and_modify(move |mut m| (m.temp, m.resta, m.arde, m.cobre) = (s.corpo.temp, s.corpo.resta, s.corpo.arde, cobre));
             }
         }
         None => cmd.run_system_cached(crate::coisa::arruma),
