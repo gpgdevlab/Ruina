@@ -22,6 +22,8 @@ use crate::materia::{encosta, sacode, Chao, Materia, Regras};
 use crate::mundo::{Fornos, Presenca};
 use crate::natureza::{Jeito, Naturezas};
 use crate::particulas::Respinga;
+use crate::partida::{self, curto, v3, Corpo};
+use crate::raca::Racas;
 use crate::rastro::Faiscas;
 use crate::som::Voz;
 use crate::vida::Vida;
@@ -74,6 +76,7 @@ pub struct Brasenho {
     pub semente: f32,
     /// fenótipo, em `raca.rs`
     pub raca: usize,
+    natureza: usize,
     pub jeito: Jeito,
     /// ferido e sem coragem: fica longe, e só morde encurralado
     pub acuado: bool,
@@ -129,7 +132,7 @@ impl Modo {
 
 /// O que a matilha sabe junto.
 #[derive(Resource, Default)]
-struct Matilha {
+pub struct Matilha {
     caidos: usize,
     caca: bool,
     /// a roda gira devagar, e às vezes troca de lado
@@ -143,21 +146,73 @@ pub fn plugin(app: &mut App) {
     app.init_resource::<Matilha>().add_systems(Startup, nasce).add_systems(Update, (junta, pensa).chain().in_set(Fase::Agir).in_set(Especies).after(AcaoHeroi).before(Movimento));
 }
 
-fn nasce(mut cmd: Commands, regras: Res<Regras>, racas: Res<crate::raca::Racas>, naturezas: Res<Naturezas>, semente: Res<crate::bicho::Semente>, mapa: Res<Mapa>) {
+fn toca(mapa: &Mapa, vaga: usize) -> Vec3 {
+    let g = vaga as f32 / QUANTOS as f32 * TAU;
+    mapa.resolve(TOCA + Vec3::new(g.cos(), 0.0, g.sin()) * 1.1, 0.4)
+}
+
+impl Matilha {
+    pub fn guarda<'a>(&self, (r, racas, naturezas, mapa): (&Regras, &Racas, &Naturezas, &Mapa), q: impl Iterator<Item = (&'a Brasenho, &'a Inimigo, &'a Transform, &'a Vida, &'a Materia)>) -> partida::Matilha {
+        let mut v: Vec<_> = q.collect();
+        v.sort_by_key(|x| x.0.vaga);
+        let lobos = v.into_iter().map(|(b, i, t, v, m)| partida::Lobo {
+            raca: racas.brasenho[b.raca].id.clone(),
+            natureza: naturezas.todas[b.natureza].nome.clone(),
+            jeito: b.jeito,
+            // no meio da caçada eles voltam para a toca: ninguém abre a partida cercado
+            onde: v3(if i.cacando() { toca(mapa, b.vaga) } else { t.translation }),
+            frente: v3(b.frente),
+            vida: curto(v.fracao()),
+            aceso: b.aceso,
+            licoes: b.licoes.guarda(r),
+            corpo: Corpo::de(r, m),
+        });
+        partida::Matilha { lobos: lobos.collect(), renasce: curto(self.renasce), deu_dente: self.deu_dente }
+    }
+
+    pub fn refaz(&mut self, cmd: &mut Commands, (r, racas, naturezas): (&Regras, &Racas, &Naturezas), s: &partida::Matilha) {
+        let caidos = s.lobos.iter().filter(|x| x.vida <= 0.0).count();
+        *self = Self { caidos, renasce: s.renasce, deu_dente: s.deu_dente, ..default() };
+        for (vaga, x) in s.lobos.iter().enumerate() {
+            let raca = racas.brasenho.iter().position(|y| y.id == x.raca).unwrap_or(0);
+            let caiu = x.vida <= 0.0;
+            poe(cmd, r, naturezas, vaga, x.onde.into(), raca, naturezas.acha(&x.natureza), |b, i, v, m, a| {
+                (b.jeito, b.licoes, b.aceso) = (x.jeito, Licoes::refaz(r, &x.licoes), x.aceso);
+                b.frente = Vec3::from(x.frente).normalize_or(Vec3::Z);
+                v.atual *= x.vida.clamp(0.0, 1.0);
+                b.vida_antes = v.atual;
+                *m = x.corpo.em(r, m.clone());
+                if caiu {
+                    b.acao = Acao::Cai { t: 9.0 };
+                    m.repouso = 40.0;
+                    a.fantasma = true;
+                }
+                i.refaz(caiu);
+            });
+        }
+    }
+}
+
+/// A matilha de uma partida nova.
+pub fn nasce(mut cmd: Commands, mut m: ResMut<Matilha>, regras: Res<Regras>, racas: Res<Racas>, naturezas: Res<Naturezas>, semente: Res<crate::bicho::Semente>, mapa: Res<Mapa>) {
+    *m = Matilha::default();
     for i in 0..QUANTOS {
         let qual = naturezas.da_vez(i, semente.0 + 9.0);
-        let mut ini = Inimigo::novo("brasenho", &format!("Brasenho {}", naturezas.todas[qual].nome), 0.42, 0.95, Postura::nova(42.0, 3.0));
-        ini.modo = naturezas.caca(qual);
-        let g = i as f32 / QUANTOS as f32 * TAU;
-        let onde = mapa.resolve(TOCA + Vec3::new(g.cos(), 0.0, g.sin()) * 1.1, 0.4);
-        cmd.spawn((
-            ini,
-            Brasenho { acao: Acao::Ronda { para: onde, espera: g }, frente: Vec3::new(g.sin(), 0.0, g.cos()), semente: i as f32 * 17.3 + 2.0, raca: racas.da_vez(racas.brasenho.len(), i, semente.0 + 4.0), jeito: naturezas.jeito(qual, semente.0 + i as f32 * 2.3), acuado: false, fingiu: false, licoes: Licoes::default(), vida_antes: VIDA, aceso: true, vaga: i, fome: 0.6 + 0.8 * i as f32, notou: false },
-            Transform::from_translation(onde),
-            Visibility::default(),
-            (Vida::nova(VIDA), Materia::crina(&regras, BRASA), Presenca { raio: 0.28, meio: 0.42, no_chao: true }, Andador::novo(0.36, 0.95, Camada::Corpo)),
-        ));
+        poe(&mut cmd, &regras, &naturezas, i, toca(&mapa, i), racas.da_vez(racas.brasenho.len(), i, semente.0 + 4.0), qual, |b, _, _, _, _| b.jeito = naturezas.jeito(qual, semente.0 + i as f32 * 2.3));
     }
+}
+
+/// Um brasenho. `ajusta` mexe nele antes de ele entrar no mundo.
+#[allow(clippy::too_many_arguments)]
+fn poe(cmd: &mut Commands, regras: &Regras, naturezas: &Naturezas, i: usize, onde: Vec3, raca: usize, qual: usize, ajusta: impl FnOnce(&mut Brasenho, &mut Inimigo, &mut Vida, &mut Materia, &mut Andador)) {
+    let mut ini = Inimigo::novo("brasenho", &format!("Brasenho {}", naturezas.todas[qual].nome), 0.42, 0.95, Postura::nova(42.0, 3.0));
+    ini.modo = naturezas.caca(qual);
+    let g = i as f32 / QUANTOS as f32 * TAU;
+    let mut b = Brasenho { acao: Acao::Ronda { para: onde, espera: g }, frente: Vec3::new(g.sin(), 0.0, g.cos()), semente: i as f32 * 17.3 + 2.0, raca, natureza: qual, jeito: Jeito::COMUM, acuado: false, fingiu: false, licoes: Licoes::default(), vida_antes: VIDA, aceso: true, vaga: i, fome: 0.6 + 0.8 * i as f32, notou: false };
+    let (mut v, mut m, mut a) = (Vida::nova(VIDA), Materia::crina(regras, BRASA), Andador::novo(0.36, 0.95, Camada::Corpo));
+    ajusta(&mut b, &mut ini, &mut v, &mut m, &mut a);
+    let t = Transform::from_translation(onde).with_rotation(Quat::from_rotation_y(b.frente.x.atan2(b.frente.z)));
+    cmd.spawn((ini, b, t, Visibility::default(), (v, m, Presenca { raio: 0.28, meio: 0.42, no_chao: true }, a)));
 }
 
 /// Um viu, todos viram. Caiu a matilha inteira, outra aparece depois, longe dos olhos dele.

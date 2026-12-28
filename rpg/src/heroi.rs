@@ -159,8 +159,13 @@ const DESVIA: (f32, f32) = (0.50, 0.34);
 /// esquiva começada há menos que isso conta como "em cima da hora"
 const TRIZ: f32 = 0.24;
 
+/// Por onde ele entra no templo, e onde levanta depois de cair.
+pub fn entrada(mapa: &Mapa) -> Vec3 {
+    Vec3::new(0.0, 0.0, mapa.z1 - 3.0)
+}
+
 impl Heroi {
-    fn novo() -> Self {
+    pub fn novo() -> Self {
         Self {
             estado: Estado::Livre,
             arma: 0,
@@ -255,7 +260,7 @@ fn nasce(mut cmd: Commands, mapa: Res<Mapa>, regras: Res<Regras>) {
     cmd.spawn((
         Heroi::novo(),
         Corpo { arquivo: "heroi.glb", escala: 1.0 },
-        Transform::from_xyz(0.0, 0.0, mapa.z1 - 3.0),
+        Transform::from_translation(entrada(&mapa)),
         Visibility::default(),
         (Vida::nova(VIDA), Materia::gente(&regras), Vivo::novo(70.0, 0.0), PRESENCA, Andador::novo(0.35, 1.75, Camada::Heroi)),
     ));
@@ -579,7 +584,7 @@ fn age(
                 *corpo = Materia::gente(&regras);
                 *vivo = Vivo::novo(70.0, 0.0);
                 h.estado = Estado::Livre;
-                t.translation = Vec3::new(0.0, 0.0, mapa.z1 - 3.0);
+                t.translation = entrada(&mapa);
             } else {
                 h.estado = Estado::Caido { t: tc + dt };
             }

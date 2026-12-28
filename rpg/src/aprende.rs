@@ -6,7 +6,9 @@
 //! de 1972, feito para explicar cachorro que saliva com sineta.)
 //!
 //! Dá para aprender errado, e é de propósito: levar um susto comendo sopa pode estragar a sopa por um tempo.
-use crate::materia::N;
+use std::collections::BTreeMap;
+
+use crate::materia::{Regras, N};
 
 /// As pistas: as substâncias da tabela, na ordem dela, e mais estas.
 pub const FOGO: usize = N;
@@ -71,10 +73,24 @@ impl Licoes {
     pub fn medo(&self, pista: usize) -> f32 {
         (-self.valor[pista]).max(0.0)
     }
+    /// Tudo que ele aprendeu, com nome. O que é igual a quando nasceu não precisa ser guardado.
+    pub fn guarda(&self, r: &Regras) -> BTreeMap<String, f32> {
+        let nasceu = Self::default();
+        nomes(r).filter(|(i, _)| (self.valor[*i] - nasceu.valor[*i]).abs() > 1e-3).map(|(i, n)| (n.to_string(), crate::partida::curto(self.valor[i]))).collect()
+    }
+    pub fn refaz(r: &Regras, sabia: &BTreeMap<String, f32>) -> Self {
+        let mut l = Self::default();
+        nomes(r).filter_map(|(i, n)| Some((i, sabia.get(n)?))).for_each(|(i, v)| l.valor[i] = v.clamp(-1.0, 1.0));
+        l
+    }
     /// O filhote sai com metade do que a mãe sabe.
     pub fn ensina(&self) -> Self {
         Self { valor: self.valor.map(|v| v * 0.5), rastro: [0.0; PISTAS] }
     }
+}
+
+fn nomes(r: &Regras) -> impl Iterator<Item = (usize, &str)> {
+    r.substancias.iter().map(|s| s.nome.as_str()).enumerate().chain([(FOGO, "fogo"), (BARULHO, "barulho"), (BOTE, "bote")])
 }
 
 /// Uma queimadura basta para o medroso; o valente precisa de duas ou três.

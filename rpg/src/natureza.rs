@@ -7,7 +7,7 @@
 use std::collections::BTreeMap;
 
 use bevy::prelude::*;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::cena::acaso;
 
@@ -22,7 +22,7 @@ pub enum Impulso {
 }
 
 /// Nasce com ele e não muda. Tudo de 0 a 1, e 0,5 é o bicho comum.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
 pub struct Jeito {
     pub coragem: f32,
     pub gula: f32,
@@ -85,6 +85,10 @@ impl Naturezas {
         let n = self.todas.len();
         let outra = (sorte * n as f32) as usize % n;
         self.so.unwrap_or(pai.filter(|_| (sorte * 11.7).fract() < 0.5).unwrap_or(outra)) % n
+    }
+    /// Pelo nome. Um que não existe mais vira o primeiro da tabela.
+    pub fn acha(&self, nome: &str) -> usize {
+        self.todas.iter().position(|n| n.nome == nome).unwrap_or(0)
     }
     pub fn jeito(&self, qual: usize, semente: f32) -> Jeito {
         use Impulso::*;

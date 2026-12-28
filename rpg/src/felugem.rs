@@ -413,7 +413,7 @@ fn poe<M: Material>(cmd: &mut Commands, malha: &Handle<Mesh>, mat: &Handle<M>, o
 /// Dá corpo a quem acabou de nascer.
 fn monta(mut cmd: Commands, pecas: Res<Pecas>, racas: Res<Racas>, mut seres: ResMut<Assets<Ser>>, q: Query<(Entity, &Bicho, &Transform), Without<Esqueleto>>) {
     for (e, b, t) in &q {
-        let s = |k: f32| acaso(b.semente * 1.17 + k);
+        let s = |k: f32| acaso(b.nasceu * 1.17 + k);
         let (r, f) = (&racas.felugem[b.raca], &pecas.racas[b.raca]);
         let pelo = seres.add(pelo(StandardMaterial { base_color: Color::srgb(0.2, 0.19, 0.2), perceptual_roughness: 0.95, reflectance: 0.25, ..default() }));
         let base = ossos(r);

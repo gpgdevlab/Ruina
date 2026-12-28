@@ -55,7 +55,7 @@ pub struct Teste {
 pub struct Cenario;
 
 #[derive(Resource, Default)]
-struct Relogio {
+pub struct Relogio {
     t: f32,
     comecou: bool,
     /// quando o último ídolo caiu
@@ -64,6 +64,11 @@ struct Relogio {
 }
 
 impl Teste {
+    /// O roteiro começa na escolha de partida, como o jogo de verdade.
+    pub fn abertura(&self) -> bool {
+        self.roteiro == "abertura"
+    }
+
     pub fn dos_argumentos() -> Option<Self> {
         let a: Vec<String> = std::env::args().collect();
         let pega = |n: &str| a.iter().position(|x| x == n).and_then(|i| a.get(i + 1)).cloned();
@@ -216,7 +221,7 @@ fn dirige(teste: Res<Teste>, mut r: ResMut<Relogio>, tempo: Res<Time<Real>>, mut
     let t = r.t;
     let em = |x: f32| antes < x && t >= x;
     // "memoria": olha as duas coisas da entrada, vence os ídolos (usando o Caminho) e volta para olhar tudo de novo
-    let mut roteiro = teste.roteiro.as_str();
+    let mut roteiro = if teste.roteiro == "trocas" { "joga" } else { teste.roteiro.as_str() };
     if roteiro == "memoria" {
         let venceu = inimigos.iter().all(|i| !i.1.vivo());
         if venceu && r.calma.is_none() {
@@ -283,7 +288,7 @@ fn dirige(teste: Res<Teste>, mut r: ResMut<Relogio>, tempo: Res<Time<Real>>, mut
 
 /// Roteiros que exercitam os sistemas de base: bolsa, fogo, água, bebida, pano. Cada um é uma lista de "em tal segundo, faça isto".
 #[allow(clippy::too_many_arguments)]
-fn dirige_base(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c: ResMut<Comando>, heroi: Single<(&mut Transform, &mut Heroi), Without<Inimigo>>, mut cam: Single<&mut CameraJogo>, mut bolsa: ResMut<Bolsa>, cat: Res<Catalogo>, regras: Res<Regras>, mut inimigos: Query<(&mut Transform, &Inimigo)>, bando: Query<(Entity, &Transform), (With<Bicho>, Without<Heroi>, Without<Inimigo>)>, mut amigo: Local<Option<Entity>>, mut build: ResMut<crate::build::Build>) {
+fn dirige_base(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c: ResMut<Comando>, heroi: Single<(&mut Transform, &mut Heroi), Without<Inimigo>>, mut cam: Single<&mut CameraJogo>, mut bolsa: ResMut<Bolsa>, cat: Res<Catalogo>, regras: Res<Regras>, mut inimigos: Query<(&mut Transform, &Inimigo)>, bando: Query<(Entity, &Transform), (With<Bicho>, Without<Heroi>, Without<Inimigo>)>, (mut amigo, salva): (Local<Option<Entity>>, Res<crate::salva::Salva>), mut build: ResMut<crate::build::Build>) {
     let (mut ht, mut h) = heroi.into_inner();
     let (t, antes) = (r.t, r.t - tempo.delta_secs());
     let em = |x: f32| antes < x && t >= x;
@@ -500,6 +505,32 @@ fn dirige_base(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c
             c.nav.y = em(1.0) as i32 + em(1.2) as i32 + em(1.3) as i32;
             c.nav.x = -(em(1.8) as i32);
         }
+        // passeia pelo menu: pausa, partidas, e quase recomeça a segunda
+        "pausa" => {
+            c.menu = em(0.4);
+            c.nav.y = em(0.8) as i32 + em(1.6) as i32;
+            c.confirma = em(1.2) || em(2.4);
+            c.nav.x = em(2.0) as i32;
+            c.volta = em(2.8) || em(3.0) || em(3.2);
+        }
+        // "Salvar e sair", e insiste se não deu para salvar
+        "sai" => {
+            c.menu = em(0.4);
+            c.nav.y = -(em(0.6) as i32);
+            c.confirma = em(0.8) || em(1.6);
+        }
+        // a escolha do começo (com `--partidas`), e continua a última
+        "abertura" => c.confirma = em(1.0),
+        // joga, vai para a outra partida, volta para a primeira, recomeça a primeira, e assim por diante, sem parar a luta para isso
+        "trocas" => {
+            let k = t % 6.0;
+            let em = |x: f32| k - tempo.delta_secs() < x && k >= x;
+            let recomeca = (t / 6.0) as u32 % 3 == 2;
+            c.menu = em(4.0);
+            c.nav.y = em(4.2) as i32 + (em(4.6) && !recomeca) as i32 * if salva.espaco == Some(0) { 1 } else { -1 };
+            c.nav.x = (em(4.6) && recomeca) as i32;
+            c.confirma = em(4.4) || em(4.8) || ((em(5.0) || em(5.5)) && recomeca);
+        }
         // olha a imagem, promete, e quebra a promessa se der
         "promessa" => {
             if comeco {
@@ -647,7 +678,7 @@ fn poupa(teste: Res<Teste>, r: Res<Relogio>, mut cam: Single<&mut Camera, With<C
     }
 }
 
-fn fotografa(mut cmd: Commands, teste: Res<Teste>, mut r: ResMut<Relogio>, mut feitas: Local<usize>, mut sair: MessageWriter<AppExit>) {
+pub fn fotografa(mut cmd: Commands, teste: Res<Teste>, mut r: ResMut<Relogio>, mut feitas: Local<usize>, mut sair: MessageWriter<AppExit>) {
     if !r.comecou {
         return;
     }

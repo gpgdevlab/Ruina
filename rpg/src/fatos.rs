@@ -51,27 +51,47 @@ pub struct Reacao {
     vira: Vec<String>,
 }
 
+impl Reacao {
+    /// O que a reação pergunta serve de nome: dá para corrigir a frase sem ela se repetir numa partida que já a ouviu.
+    fn chave(&self) -> String {
+        self.quando.iter().map(|(n, q)| format!("{n}>{q}")).chain(self.enquanto.iter().map(|(n, q)| format!("{n}<{q}"))).collect::<Vec<_>>().join(" ")
+    }
+}
+
 #[derive(Resource, Clone)]
-pub struct Roteiro(Vec<Reacao>);
+pub struct Roteiro {
+    falta: Vec<Reacao>,
+    /// as que já aconteceram
+    pub ditas: Vec<String>,
+}
 
 impl Roteiro {
     pub fn carrega() -> Self {
-        Self(serde_json::from_str(include_str!("../assets/regras/roteiro.json")).expect("assets/regras/roteiro.json"))
+        Self { falta: serde_json::from_str(include_str!("../assets/regras/roteiro.json")).expect("assets/regras/roteiro.json"), ditas: vec![] }
+    }
+    /// De onde a partida parou.
+    pub fn depois_de(ditas: Vec<String>) -> Self {
+        let mut r = Self::carrega();
+        r.falta.retain(|x| !ditas.contains(&x.chave()));
+        r.ditas = ditas;
+        r
     }
     /// A primeira reação que cabe agora. Sai da lista, para não se repetir.
     fn proxima(&mut self, f: &Fatos) -> Option<Reacao> {
-        let i = self.0.iter().position(|r| r.quando.iter().all(|(n, q)| f.quantos(n) >= *q) && r.enquanto.iter().all(|(n, q)| f.quantos(n) < *q))?;
-        Some(self.0.remove(i))
+        let i = self.falta.iter().position(|r| r.quando.iter().all(|(n, q)| f.quantos(n) >= *q) && r.enquanto.iter().all(|(n, q)| f.quantos(n) < *q))?;
+        let r = self.falta.remove(i);
+        self.ditas.push(r.chave());
+        Some(r)
     }
 }
 
 pub fn plugin(app: &mut App) {
-    app.add_message::<Fato>().init_resource::<Fatos>().insert_resource(Roteiro::carrega()).add_systems(Update, (observa, anota, sente, reage).chain().in_set(Fase::Mostrar));
+    app.add_message::<Fato>().init_resource::<Fatos>().insert_resource(Roteiro::carrega()).add_systems(Update, (observa, quedas, anota, sente, reage).chain().in_set(Fase::Mostrar));
 }
 
 /// Traduz o que os outros sistemas já avisam. Eles não sabem que existe roteiro.
 #[allow(clippy::too_many_arguments)]
-fn observa(cat: Res<Catalogo>, mut mundo: MessageReader<Aconteceu>, mut quebras: MessageReader<Quebrou>, mut fato: MessageWriter<Fato>, corpos: Query<(Option<&Inimigo>, Has<Heroi>, Option<&Bicho>)>, mut treino: MessageWriter<crate::build::Treino>, bichos: Res<Bichos>, caidos: Query<(Entity, &Inimigo, &Vida)>, heroi: Single<&Heroi>, mut antes: Local<(Vec<Entity>, bool)>) {
+fn observa(cat: Res<Catalogo>, mut mundo: MessageReader<Aconteceu>, mut quebras: MessageReader<Quebrou>, mut fato: MessageWriter<Fato>, corpos: Query<(Option<&Inimigo>, Has<Heroi>, Option<&Bicho>)>, mut treino: MessageWriter<crate::build::Treino>, bichos: Res<Bichos>,) {
     for a in mundo.read() {
         let (Acontece::Pegou(_), Some(e)) = (a.o, a.quem) else { continue };
         match corpos.get(e) {
@@ -87,21 +107,24 @@ fn observa(cat: Res<Catalogo>, mut mundo: MessageReader<Aconteceu>, mut quebras:
     for q in quebras.read() {
         fato.write(Fato(format!("{}:{}", if q.por_fogo { "queimou" } else { "quebrou" }, cat.tipos[q.tipo].id)));
     }
-    for (e, i, v) in &caidos {
-        let ja = antes.0.contains(&e);
-        if !i.vivo() && !ja {
-            antes.0.push(e);
+}
+
+/// Quem caiu, e como.
+fn quedas(mut q: Query<(&mut Inimigo, &Vida)>, heroi: Single<&Heroi>, mut fato: MessageWriter<Fato>, mut antes: Local<bool>) {
+    for (mut i, v) in &mut q {
+        if !i.vivo() && !i.contado {
+            i.contado = true;
             fato.write(Fato(format!("caiu:{}", i.id)));
             fato.write(Fato(format!("caiu:{}_{}", i.id, if v.causa == Causa::Calor { "pelo_calor" } else { "pela_lamina" })));
-        } else if i.vivo() && ja {
-            antes.0.retain(|x| *x != e);
+        } else if i.vivo() && i.contado {
+            i.contado = false;
         }
     }
     let caiu = matches!(heroi.estado, Estado::Caido { .. });
-    if caiu && !antes.1 {
+    if caiu && !*antes {
         fato.write(Fato("caiu:heroi".into()));
     }
-    antes.1 = caiu;
+    *antes = caiu;
 }
 
 fn anota(mut novos: MessageReader<Fato>, mut f: ResMut<Fatos>) {
@@ -202,11 +225,27 @@ mod testes {
         assert_eq!(f.len(), n);
     }
 
+    /// O save guarda as reações pelo que elas perguntam: duas iguais sumiriam juntas.
+    #[test]
+    fn partida_aberta_nao_repete_o_que_ja_foi_dito() {
+        let mut chaves: Vec<String> = Roteiro::carrega().falta.iter().map(Reacao::chave).collect();
+        let n = chaves.len();
+        chaves.sort();
+        chaves.dedup();
+        assert_eq!(chaves.len(), n);
+        let (mut r, mut f) = (Roteiro::carrega(), Fatos::default());
+        f.0.insert("agora:calmo".into(), 1);
+        f.soma("queimou:bandeira");
+        let disse = r.proxima(&f).unwrap().diz;
+        let mut r = Roteiro::depois_de(r.ditas);
+        assert!(r.falta.len() == n - 1 && r.proxima(&f).is_none_or(|x| x.diz != disse));
+    }
+
     /// Erro de digitação no roteiro passaria calado: a reação só nunca aconteceria.
     #[test]
     fn o_roteiro_so_pergunta_por_fatos_que_existem() {
         let mut existe = conhecidos();
-        let r = Roteiro::carrega().0;
+        let r = Roteiro::carrega().falta;
         existe.extend(r.iter().flat_map(|x| x.vira.clone()));
         for x in &r {
             for n in x.quando.keys().chain(x.enquanto.keys()) {

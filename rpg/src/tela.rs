@@ -78,7 +78,7 @@ const AJUDA: &str = "WASD anda · Shift corre · Mouse olha
 Clique golpeia · Botão direito, golpe pesado
 Espaço esquiva · Ctrl defende (na hora certa, apara)
 Tab para o tempo e escolhe habilidade
-Q trava a mira · X troca de arma · I abre a ficha
+Q trava a mira · X troca de arma · I abre a ficha · Esc menu
 E pega, olha, faz carinho, põe a arma na brasa
 Roda ou 1 a 5 escolhe · F bebe (segure: derrama) · R arremessa
 N números de dano · H esconde isto";

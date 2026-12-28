@@ -223,6 +223,9 @@ impl Armas {
     pub fn modo(&self) -> &Modo {
         &self.modos[self.modo]
     }
+    pub fn poe_modo(&mut self, nome: &str) {
+        self.modo = self.modos.iter().position(|m| m.nome == nome).unwrap_or(self.modo);
+    }
     pub fn troca_modo(&mut self) {
         self.modo = (self.modo + 1) % self.modos.len();
     }

@@ -50,6 +50,10 @@ impl Andador {
     pub fn novo(raio: f32, altura: f32, camada: Camada) -> Self {
         Self { quer: Vec3::ZERO, real: Vec3::ZERO, raio, altura, camada, queda: 0.0, vel: Vec3::ZERO, no_chao: true, fantasma: false, forca: 1.0, colisor: None }
     }
+    /// Foi parar em outro lugar: esquece o embalo e a queda.
+    pub fn firma(&mut self) {
+        (self.quer, self.real, self.vel, self.queda, self.no_chao, self.fantasma) = (Vec3::ZERO, Vec3::ZERO, Vec3::ZERO, 0.0, true, false);
+    }
     /// Tira do chão com esta velocidade para cima.
     pub fn salta(&mut self, v: f32) {
         self.queda = -v;

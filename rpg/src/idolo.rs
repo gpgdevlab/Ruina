@@ -15,6 +15,7 @@ use crate::ser::Ser;
 use crate::som::Voz;
 use crate::materia::{Materia, Regras};
 use crate::mundo::Presenca;
+use crate::partida::{self, curto, v3};
 use crate::rastro::Faiscas;
 use crate::vida::Vida;
 
@@ -85,6 +86,29 @@ fn nasce(mut cmd: Commands, regras: Res<Regras>) {
             Visibility::default(),
             (Vida::nova(VIDA), Materia::idolo(&regras), Presenca { raio: 0.6, meio: 1.1, no_chao: true }, Andador::novo(0.6, 2.4, Camada::Corpo)),
         ));
+    }
+}
+
+impl Idolo {
+    pub fn guarda(&self, r: &Regras, ini: &Inimigo, t: &Transform, v: &Vida, m: &Materia) -> partida::Idolo {
+        let caiu = if let Estado::Cai { t } = self.estado { Some(curto(t)) } else { None };
+        // no meio da briga, ele volta para o lugar dele: ninguém abre a partida debaixo de uma marreta
+        let onde = if ini.cacando() { self.casa } else { t.translation };
+        partida::Idolo { rosto: self.rosto, onde: v3(onde), frente: v3(self.frente), vida: curto(v.fracao()), caiu, corpo: partida::Corpo::de(r, m) }
+    }
+    /// Como estava na partida guardada, ou como nasce se ela não falar dele.
+    pub fn refaz(&mut self, r: &Regras, de: &[partida::Idolo], ini: &mut Inimigo, t: &mut Transform, a: &mut Andador, v: &mut Vida, m: &mut Materia) {
+        let salvo = de.iter().find(|x| x.rosto == self.rosto);
+        let caiu = salvo.and_then(|x| x.caiu);
+        (self.estado, self.conta) = (caiu.map_or(Estado::Espera, |t| Estado::Cai { t: t.max(1.0) }), 0);
+        self.frente = salvo.map_or(Vec3::Z, |x| Vec3::from(x.frente)).normalize_or(Vec3::Z);
+        *t = Transform::from_translation(salvo.map_or(self.casa, |x| x.onde.into())).with_rotation(Quat::from_rotation_y(self.frente.x.atan2(self.frente.z)));
+        *v = Vida::nova(v.cheia);
+        v.atual = v.cheia * if caiu.is_some() { 0.0 } else { salvo.map_or(1.0, |x| x.vida.clamp(0.01, 1.0)) };
+        *m = salvo.map_or(Materia::idolo(r), |x| x.corpo.em(r, Materia::idolo(r)));
+        a.firma();
+        a.fantasma = caiu.is_some();
+        ini.refaz(caiu.is_some());
     }
 }
 
@@ -298,7 +322,13 @@ fn anima(tempo: Res<Time>, mut q: Query<(&Idolo, &mut Animador, &Andador)>) {
             }
             Estado::Treme { t, .. } if t < 0.03 => a.toca("apanha", 0.05, 0.9, false),
             Estado::Aberto { t } if t < 0.05 && a.atual != "ajoelha" => a.toca("ajoelha", 0.12, 1.7, false),
-            Estado::Cai { t } if t < 0.05 && a.atual != "morre" => a.toca("morre", 0.1, 1.1, false),
+            Estado::Cai { t } if a.atual != "morre" => {
+                a.toca("morre", if t < 0.05 { 0.1 } else { 0.0 }, 1.1, false);
+                // já estava no chão quando a partida abriu
+                if t > 0.9 {
+                    a.ponto(f32::MAX);
+                }
+            }
             _ => {}
         }
     }

@@ -20,6 +20,7 @@ use crate::heroi::Heroi;
 use crate::mapa::Mapa;
 use crate::materia::{Materia, Regras};
 use crate::mundo::Presenca;
+use crate::partida::Bandeira;
 
 struct Fio {
     a: usize,
@@ -47,6 +48,8 @@ pub struct Pano {
     fenda: Option<(usize, usize)>,
     vento: f32,
     mudou: bool,
+    /// onde a bandeira está pendurada: é o nome dela
+    pub lugar: [f32; 2],
 }
 
 #[derive(Component)]
@@ -81,7 +84,23 @@ impl Pano {
                 }
             }
         }
-        Self { nx, ny, antes: p.clone(), presos: vec![], osso: None, fios, retalhos: (0, 0, vec![]), cinza: vec![false; p.len()], corpo: vec![], fenda: None, vento: 1.0, mudou: true, p }
+        Self { nx, ny, antes: p.clone(), presos: vec![], osso: None, fios, retalhos: (0, 0, vec![]), cinza: vec![false; p.len()], corpo: vec![], fenda: None, vento: 1.0, mudou: true, lugar: [0.0; 2], p }
+    }
+
+    /// Os retalhos de matéria dela.
+    pub fn partes(&self) -> &[Entity] {
+        &self.retalhos.2
+    }
+
+    /// Já estava queimada quando a partida abriu: tira o que virou cinza e deixa o resto cair antes de alguém olhar.
+    fn assenta(&mut self, resta: &[f32]) {
+        self.queima(resta);
+        for k in 0..240 {
+            self.passo(1.0 / 90.0, k as f32 / 90.0, &[], &[]);
+            for (i, v) in &self.presos {
+                (self.p[*i], self.antes[*i]) = (*v, *v);
+            }
+        }
     }
 
     fn malha(&self) -> Mesh {
@@ -184,15 +203,27 @@ pub fn plugin(app: &mut App) {
         .add_systems(PostUpdate, balanca.after(TransformSystems::Propagate));
 }
 
-fn bandeiras(mut cmd: Commands, mapa: Res<Mapa>, regras: Res<Regras>, arquivos: Res<AssetServer>, mut malhas: ResMut<Assets<Mesh>>, mut mats: ResMut<Assets<StandardMaterial>>) {
+fn bandeiras(cmd: Commands, mapa: Res<Mapa>, regras: Res<Regras>, arquivos: Res<AssetServer>, malhas: ResMut<Assets<Mesh>>, mats: ResMut<Assets<StandardMaterial>>) {
+    pendura(In(vec![]), cmd, mapa, regras, arquivos, malhas, mats);
+}
+
+/// Pendura todas. As que estão em `salvas` voltam como estavam; as outras, inteiras.
+pub fn pendura(In(salvas): In<Vec<Bandeira>>, mut cmd: Commands, mapa: Res<Mapa>, regras: Res<Regras>, arquivos: Res<AssetServer>, mut malhas: ResMut<Assets<Mesh>>, mut mats: ResMut<Assets<StandardMaterial>>) {
     let mat = mats.add(StandardMaterial { base_color_texture: Some(arquivos.load("bandeira.jpg")), perceptual_roughness: 0.92, reflectance: 0.25, double_sided: true, cull_mode: None, ..default() });
     for &[x, y, z, larg, comp] in &mapa.bandeiras {
         let mut p = Pano::novo(9, 27, |u, v| Vec3::new(x + (u - 0.5) * larg, y - v * comp, z + 0.05 + (v * 9.0 + x).sin() * 0.04 * v));
         p.presos = (0..9).map(|i| (i, p.p[i])).collect();
         let (rx, ry) = (2, 9);
         let (l, h) = (larg / rx as f32, comp / ry as f32);
-        let ids = (0..rx * ry).map(|_| cmd.spawn((Retalho, Materia::nova(regras.material("pano"), 0.14 * l * h * 4.0, l * h), Presenca { raio: h * 0.5, meio: 0.0, no_chao: false }, Transform::from_xyz(x, y, z))).id()).collect();
+        p.lugar = [x, z];
+        let nova = Materia::nova(regras.material("pano"), 0.14 * l * h * 4.0, l * h);
+        let salva = salvas.iter().find(|b| b.lugar == p.lugar && b.retalhos.len() == rx * ry);
+        let materia = |i: usize| salva.map_or(nova.clone(), |b| b.retalhos[i].em(&regras, nova.clone()));
+        let ids = (0..rx * ry).map(|i| cmd.spawn((Retalho, materia(i), Presenca { raio: h * 0.5, meio: 0.0, no_chao: false }, Transform::from_xyz(x, y, z))).id()).collect();
         p.retalhos = (rx, ry, ids);
+        if let Some(b) = salva {
+            p.assenta(&b.retalhos.iter().map(|c| c.resta).collect::<Vec<_>>());
+        }
         cmd.spawn((Mesh3d(malhas.add(p.malha())), MeshMaterial3d(mat.clone()), NoFrustumCulling, p, crate::foto::Cenario));
     }
 }

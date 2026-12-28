@@ -34,6 +34,8 @@ pub struct Comando {
     pub troca: bool,
     /// abre ou fecha a folha do personagem
     pub ficha: bool,
+    /// abre o menu do jogo
+    pub menu: bool,
     /// menus: um passo por toque (x: direita, y: baixo)
     pub nav: IVec2,
     pub confirma: bool,
@@ -70,16 +72,17 @@ pub fn plugin(app: &mut App) {
         .add_systems(Update, (prende_mouse, le).chain().in_set(Fase::Ler).in_set(Leitura));
 }
 
-fn prende_mouse(ritmo: Res<Ritmo>, botoes: Res<ButtonInput<MouseButton>>, teclas: Res<ButtonInput<KeyCode>>, mut cursor: Single<&mut CursorOptions, With<PrimaryWindow>>) {
-    if botoes.just_pressed(MouseButton::Left) && cursor.grab_mode == CursorGrabMode::None {
-        cursor.grab_mode = CursorGrabMode::Locked;
-        cursor.visible = false;
+fn prende_mouse(ritmo: Res<Ritmo>, botoes: Res<ButtonInput<MouseButton>>, mut cursor: Single<&mut CursorOptions, With<PrimaryWindow>>) {
+    // num menu com o mouse solto, o clique é para escolher
+    if botoes.just_pressed(MouseButton::Left) && cursor.grab_mode == CursorGrabMode::None && !ritmo.pausa {
+        solta_mouse(&mut cursor, false);
     }
-    // com um menu aberto, Esc só fecha o menu
-    if teclas.just_pressed(KeyCode::Escape) && !ritmo.pausa && !ritmo.tatico {
-        cursor.grab_mode = CursorGrabMode::None;
-        cursor.visible = true;
-    }
+}
+
+/// Solta o mouse para um menu, ou o prende de volta no jogo.
+pub fn solta_mouse(cursor: &mut CursorOptions, solta: bool) {
+    cursor.grab_mode = if solta { CursorGrabMode::None } else { CursorGrabMode::Locked };
+    cursor.visible = solta;
 }
 
 /// Um botão, duas ações: soltar logo é um toque, passar disso é segurar. O toque só vale ao soltar, porque antes disso
@@ -126,6 +129,7 @@ fn le(
         tatico: teclas.just_pressed(KeyCode::Tab),
         troca: teclas.just_pressed(KeyCode::KeyX),
         ficha: teclas.just_pressed(KeyCode::KeyI),
+        menu: teclas.just_pressed(KeyCode::Escape),
         nav: IVec2::new(toque([KeyCode::KeyD, KeyCode::ArrowRight]) - toque([KeyCode::KeyA, KeyCode::ArrowLeft]), toque([KeyCode::KeyS, KeyCode::ArrowDown]) - toque([KeyCode::KeyW, KeyCode::ArrowUp])),
         confirma: vale && botoes.just_pressed(MouseButton::Left) || teclas.any_just_pressed([KeyCode::KeyE, KeyCode::Enter, KeyCode::Space]),
         volta: vale && botoes.just_pressed(MouseButton::Right) || teclas.any_just_pressed([KeyCode::Escape, KeyCode::Backspace]),
@@ -150,6 +154,7 @@ fn le(
         n.tatico |= g.just_pressed(GamepadButton::LeftTrigger);
         n.troca |= g.just_pressed(GamepadButton::DPadDown);
         n.ficha |= g.just_pressed(GamepadButton::Start);
+        n.menu |= g.just_pressed(GamepadButton::Select);
         n.confirma |= g.just_pressed(GamepadButton::South);
         n.volta |= g.just_pressed(GamepadButton::East);
         n.nav.x += g.just_pressed(GamepadButton::DPadRight) as i32 - g.just_pressed(GamepadButton::DPadLeft) as i32;

@@ -47,7 +47,7 @@ impl Fala {
 impl Memoria {
     /// diante dela ele pode prometer
     pub const IMAGEM: &str = "a imagem";
-    fn do_templo() -> Self {
+    pub fn do_templo() -> Self {
         let nova = |nome, x, z, raio, frases| Lembranca { nome, ponto: Vec2::new(x, z), raio, frases, gasto: 0, ouvida: false };
         Self(vec![
             nova("a lanterna", 2.2, 12.4, 2.5, [

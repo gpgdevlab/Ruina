@@ -116,12 +116,16 @@ pub fn plugin(app: &mut App) {
         .add_message::<Poe>()
         .add_message::<Pancada>()
         .add_message::<Quebrou>()
-        .add_systems(Startup, arruma)
+        .add_systems(Startup, (modelos, arruma))
         .add_systems(Update, (nasce, veste, apanha, quebra).chain().in_set(Fase::Mostrar));
 }
 
-fn arruma(mut cmd: Commands, arquivos: Res<AssetServer>, cat: Res<Catalogo>, regras: Res<Regras>, mut poe: MessageWriter<Poe>) {
+fn modelos(mut cmd: Commands, arquivos: Res<AssetServer>) {
     cmd.insert_resource(Modelos { coisas: arquivos.load("coisas.glb"), armas: arquivos.load("armas.glb") });
+}
+
+/// O que há no templo no começo de uma partida.
+pub fn arruma(cat: Res<Catalogo>, regras: Res<Regras>, mut poe: MessageWriter<Poe>) {
     let mut ja: Vec<Vec2> = vec![];
     for (id, x, z) in &cat.no_templo {
         let tipo = cat.acha(id);
@@ -134,26 +138,31 @@ fn arruma(mut cmd: Commands, arquivos: Res<AssetServer>, cat: Res<Catalogo>, reg
 
 fn nasce(mut cmd: Commands, mut pedidos: MessageReader<Poe>, cat: Res<Catalogo>, regras: Res<Regras>) {
     for p in pedidos.read() {
-        let t = &cat.tipos[p.tipo];
-        let (forma, raio) = match (t.cilindro, t.caixa) {
-            (Some([r, h]), _) => (Collider::cylinder(r, h), r.max(h * 0.5)),
-            (_, Some([x, y, z])) => (Collider::cuboid(x, y, z), x.max(y).max(z) * 0.5),
-            _ => panic!("{} precisa de \"cilindro\" ou \"caixa\"", t.id),
-        };
-        let camada = if t.massa > 5.0 { Camada::Pesada } else { Camada::Coisa };
-        // o que foi arremessado já pode quebrar; o que nasceu parado ainda está se acomodando
-        let idade = if p.vel == Vec3::ZERO { 0.0 } else { 1.0 };
-        cmd.spawn((
-            Coisa { tipo: p.tipo, conteudo: p.conteudo, antes: p.vel, idade },
-            Materia::nova(regras.material(&t.material), t.massa.min(3.0), t.area),
-            Presenca { raio, meio: 0.0, no_chao: true },
-            Transform::from_translation(p.onde),
-            Visibility::default(),
-            (RigidBody::Dynamic, forma, Mass(t.massa + p.conteudo.iter().sum::<f32>()), CollisionLayers::new(camada, [Camada::Cenario, Camada::Corpo, Camada::Coisa, Camada::Pesada])),
-            (LinearVelocity(p.vel), AngularVelocity(Vec3::new(p.vel.z, 0.0, -p.vel.x) * 0.7), Friction::new(0.75), Restitution::new(0.08), LinearDamping(0.25), AngularDamping(1.6), TransformInterpolation),
-            SemCorpo::coisa(&cat, p.tipo),
-        ));
+        cria(&mut cmd, &cat, &regras, p);
     }
+}
+
+pub fn cria(cmd: &mut Commands, cat: &Catalogo, regras: &Regras, p: &Poe) -> Entity {
+    let t = &cat.tipos[p.tipo];
+    let (forma, raio) = match (t.cilindro, t.caixa) {
+        (Some([r, h]), _) => (Collider::cylinder(r, h), r.max(h * 0.5)),
+        (_, Some([x, y, z])) => (Collider::cuboid(x, y, z), x.max(y).max(z) * 0.5),
+        _ => panic!("{} precisa de \"cilindro\" ou \"caixa\"", t.id),
+    };
+    let camada = if t.massa > 5.0 { Camada::Pesada } else { Camada::Coisa };
+    // o que foi arremessado já pode quebrar; o que nasceu parado ainda está se acomodando
+    let idade = if p.vel == Vec3::ZERO { 0.0 } else { 1.0 };
+    cmd.spawn((
+        Coisa { tipo: p.tipo, conteudo: p.conteudo, antes: p.vel, idade },
+        Materia::nova(regras.material(&t.material), t.massa.min(3.0), t.area),
+        Presenca { raio, meio: 0.0, no_chao: true },
+        Transform::from_translation(p.onde),
+        Visibility::default(),
+        (RigidBody::Dynamic, forma, Mass(t.massa + p.conteudo.iter().sum::<f32>()), CollisionLayers::new(camada, [Camada::Cenario, Camada::Corpo, Camada::Coisa, Camada::Pesada])),
+        (LinearVelocity(p.vel), AngularVelocity(Vec3::new(p.vel.z, 0.0, -p.vel.x) * 0.7), Friction::new(0.75), Restitution::new(0.08), LinearDamping(0.25), AngularDamping(1.6), TransformInterpolation),
+        SemCorpo::coisa(cat, p.tipo),
+    ))
+    .id()
 }
 
 #[allow(clippy::too_many_arguments)]

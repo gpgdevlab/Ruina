@@ -20,6 +20,7 @@ use crate::materia::{tira, Chao, Materia, Mistura, Regras, Vivo, N};
 use crate::mundo::{Fornos, Presenca};
 use crate::natureza::{Jeito, Naturezas};
 use crate::particulas::Puf;
+use crate::partida::{self, curto, rotula, sangue, v3, Corpo as Pele};
 use crate::raca::Racas;
 use crate::som::Voz;
 use crate::vida::{Causa, Vida};
@@ -76,6 +77,12 @@ const CONFIA: f32 = 0.3;
 /// O que faz cada partida ser outra: o temperamento de cada bicho sai daqui.
 #[derive(Resource)]
 pub struct Semente(pub f32);
+
+impl Semente {
+    pub fn nova() -> Self {
+        Self(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(1.0, |d| (d.as_millis() % 90_000) as f32 * 0.01))
+    }
+}
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Acao {
@@ -155,7 +162,9 @@ pub struct Bicho {
     conta_em: f32,
     /// cafunés seguidos; quem não gosta de companhia conta
     mao: f32,
+    /// anda a cada sorteio; o rosto sai de `nasceu`, que não muda
     pub semente: f32,
+    pub nasceu: f32,
     /// fenótipo, em `raca.rs`
     pub raca: usize,
 }
@@ -232,6 +241,7 @@ impl Bicho {
             conta_em: 0.0,
             mao: 0.0,
             semente: semente * 17.0,
+            nasceu: semente * 17.0,
             raca: 0,
         }
     }
@@ -347,8 +357,7 @@ struct Corpo {
 /// Quem lambe vê o que lambeu; `fatos` conta para o roteiro.
 pub fn plugin(app: &mut App) {
     if !app.world().contains_resource::<Semente>() {
-        let agora = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(1.0, |d| (d.as_millis() % 90_000) as f32 * 0.01);
-        app.insert_resource(Semente(agora));
+        app.insert_resource(Semente::nova());
     }
     app.insert_resource(Bichos::carrega())
         .init_resource::<Afago>()
@@ -359,7 +368,8 @@ pub fn plugin(app: &mut App) {
         .add_systems(Update, (digere, brota, conta).chain().in_set(Fase::Mostrar));
 }
 
-fn povoa(mut cmd: Commands, cat: Res<Bichos>, regras: Res<Regras>, racas: Res<Racas>, naturezas: Res<Naturezas>, semente: Res<Semente>) {
+/// O bando que já mora no templo.
+pub fn povoa(mut cmd: Commands, cat: Res<Bichos>, regras: Res<Regras>, racas: Res<Racas>, naturezas: Res<Naturezas>, semente: Res<Semente>) {
     for (i, (id, x, z)) in cat.no_templo.iter().enumerate() {
         let e = cat.especies.iter().position(|e| e.id == *id).unwrap_or_else(|| panic!("não existe o bicho {id}"));
         let s = semente.0 + i as f32 * 1.31;
@@ -367,8 +377,48 @@ fn povoa(mut cmd: Commands, cat: Res<Bichos>, regras: Res<Regras>, racas: Res<Ra
     }
 }
 
+impl Bicho {
+    pub fn guarda(&self, (r, cat, racas, naturezas): (&Regras, &Bichos, &Racas, &Naturezas), onde: Vec3, v: &Vida, m: &Materia, vivo: &Vivo, apegado: bool) -> partida::Bicho {
+        partida::Bicho {
+            especie: cat.especies[self.especie].id.clone(),
+            raca: racas.felugem[self.raca].id.clone(),
+            natureza: naturezas.todas[self.natureza].nome.clone(),
+            jeito: self.jeito,
+            nasceu: self.nasceu,
+            onde: v3(onde),
+            frente: v3(self.frente),
+            vida: curto(v.fracao()),
+            barriga: curto(self.barriga),
+            sono: curto(self.sono),
+            apego: curto(self.apego),
+            tamanho: curto(self.tamanho),
+            fartura: curto(self.fartura),
+            vazio: curto(self.vazio),
+            apegado,
+            licoes: self.licoes.guarda(r),
+            corpo: Pele::de(r, m),
+            sangue: rotula(r, &vivo.sangue),
+        }
+    }
+
+    /// O mesmo bicho de antes. `None` se a espécie não existe mais.
+    pub fn volta(cmd: &mut Commands, (r, cat, racas, naturezas): (&Regras, &Bichos, &Racas, &Naturezas), s: &partida::Bicho) -> Option<Entity> {
+        let especie = cat.especies.iter().position(|e| e.id == s.especie)?;
+        let e = &cat.especies[especie];
+        let raca = racas.felugem.iter().position(|x| x.id == s.raca).unwrap_or(0);
+        let id = nasce(cmd, cat, r, especie, s.onde.into(), s.nasceu / 17.0, s.tamanho.clamp(0.1, 1.0), raca, (naturezas, naturezas.acha(&s.natureza)), Licoes::refaz(r, &s.licoes));
+        let mut b = Self::novo(especie, s.nasceu / 17.0, Vec3::from(s.frente).normalize_or(Vec3::Z), naturezas.acha(&s.natureza), s.jeito);
+        (b.nasceu, b.raca, b.tamanho, b.licoes) = (s.nasceu, raca, s.tamanho.clamp(0.1, 1.0), Licoes::refaz(r, &s.licoes));
+        (b.barriga, b.sono, b.apego, b.fartura, b.vazio) = (s.barriga, s.sono, s.apego, s.fartura, s.vazio);
+        let mut v = Vida::nova(e.vida);
+        v.atual *= s.vida.clamp(0.01, 1.0);
+        cmd.entity(id).insert((b, v, s.corpo.em(r, Materia::viva(r.material(&e.material), e.casca, e.area)), sangue(r, e.peso, &s.sangue)));
+        Some(id)
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
-fn nasce(cmd: &mut Commands, cat: &Bichos, regras: &Regras, especie: usize, onde: Vec3, semente: f32, tamanho: f32, raca: usize, (naturezas, natureza): (&Naturezas, usize), licoes: Licoes) {
+fn nasce(cmd: &mut Commands, cat: &Bichos, regras: &Regras, especie: usize, onde: Vec3, semente: f32, tamanho: f32, raca: usize, (naturezas, natureza): (&Naturezas, usize), licoes: Licoes) -> Entity {
     let e = &cat.especies[especie];
     let giro = acaso(semente) * std::f32::consts::TAU;
     let mut b = Bicho::novo(especie, semente, Vec3::new(giro.sin(), 0.0, giro.cos()), natureza, naturezas.jeito(natureza, semente));
@@ -381,7 +431,8 @@ fn nasce(cmd: &mut Commands, cat: &Bichos, regras: &Regras, especie: usize, onde
         Transform::from_translation(onde),
         Visibility::default(),
         (Vida::nova(e.vida), Materia::viva(regras.material(&e.material), e.casca, e.area), Vivo::novo(e.peso, 0.0), Presenca { raio: e.raio, meio: 0.2, no_chao: true }),
-    ));
+    ))
+    .id()
 }
 
 /// Olha em volta uma vez por todos: varrer o chão é caro, e o bando inteiro vê o mesmo chão.

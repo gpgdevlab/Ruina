@@ -36,6 +36,8 @@ pub struct Inimigo {
     /// está usando uma ficha de ataque
     pub atacando: bool,
     pub caiu: bool,
+    /// a queda dele já virou fato
+    pub contado: bool,
     pub caca: bool,
     pub empurra: Vec3,
     /// treme com a pancada (só desenho)
@@ -46,7 +48,13 @@ pub struct Inimigo {
 
 impl Inimigo {
     pub fn novo(id: &'static str, nome: &str, raio: f32, alto: f32, postura: Postura) -> Self {
-        Self { id, nome: nome.into(), modo: String::new(), raio, alto, postura, levou: None, aviso: None, atacando: false, caiu: false, caca: false, empurra: Vec3::ZERO, sacode: Vec3::ZERO, seguidos: 0.0 }
+        Self { id, nome: nome.into(), modo: String::new(), raio, alto, postura, levou: None, aviso: None, atacando: false, caiu: false, contado: false, caca: false, empurra: Vec3::ZERO, sacode: Vec3::ZERO, seguidos: 0.0 }
+    }
+    /// Inteiro de novo, ou no chão desde antes: a queda de quem já estava caído não conta outra vez.
+    pub fn refaz(&mut self, caiu: bool) {
+        self.postura = Postura::nova(self.postura.cheia, self.postura.dura);
+        (self.caiu, self.contado, self.levou, self.aviso, self.atacando, self.caca) = (caiu, caiu, None, None, false, false);
+        (self.empurra, self.sacode, self.seguidos) = (Vec3::ZERO, Vec3::ZERO, 0.0);
     }
     pub fn vivo(&self) -> bool {
         !self.caiu

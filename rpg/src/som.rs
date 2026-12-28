@@ -208,13 +208,14 @@ fn dos_impactos(mut cmd: Commands, sons: Res<Sons>, armas: Res<Armas>, real: Res
     }
 }
 
-fn dos_inimigos(mut cmd: Commands, sons: Res<Sons>, real: Res<Time<Real>>, cam: Single<&Transform, With<CameraJogo>>, q: Query<(Entity, &Inimigo, &Transform, Option<&Animador>)>, mut antes: Local<HashMap<Entity, (bool, Vec3, f32)>>) {
+fn dos_inimigos(mut cmd: Commands, sons: Res<Sons>, real: Res<Time<Real>>, cam: Single<&Transform, With<CameraJogo>>, q: Query<(Entity, &Inimigo, &Transform, &crate::vida::Vida, Option<&Animador>)>, mut antes: Local<HashMap<Entity, (bool, Vec3, f32)>>) {
     let s = real.elapsed_secs();
-    for (e, i, t, anim) in &q {
+    for (e, i, t, vida, anim) in &q {
         let (vivo, pos, andou) = antes.entry(e).or_insert((true, t.translation, 0.0));
         let v = longe(t.translation, cam.translation);
         let chapa = i.id == "idolo";
-        if *vivo && !i.vivo() && chapa {
+        // já estava no chão quando a partida abriu? então não faz barulho
+        if *vivo && !i.vivo() && chapa && vida.ferido < 1.0 {
             sons.toca(&mut cmd, "cai", v, s);
         }
         // quem tem passada gravada soa quando o pé cai; os outros, a cada metro

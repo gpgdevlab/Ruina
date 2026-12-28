@@ -32,6 +32,10 @@ pub struct CameraJogo {
 }
 
 impl CameraJogo {
+    /// Vai direto para trás de quem está neste lugar, sem atravessar o templo voando.
+    pub fn pula(&mut self, onde: Vec3, giro: f32) {
+        (self.giro, self.altura, self.alvo, self.tremor, self.foco, self.empurrao) = (giro, 0.12, None, 0.0, onde + Vec3::Y * 1.4, (Vec3::ZERO, Vec3::ZERO));
+    }
     /// Empurra a câmera uns tantos metros; ela volta sozinha.
     pub fn coice(&mut self, d: Vec3) {
         self.empurrao.1 += d * 28.0;

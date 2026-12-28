@@ -26,7 +26,7 @@ pub enum Folha {
 }
 
 #[derive(Resource, Default)]
-struct Aberta {
+pub struct Aberta {
     folha: Folha,
     /// o que ele disse ao olhar para a imagem
     frase: String,
@@ -65,7 +65,7 @@ pub fn plugin(app: &mut App) {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn escolhe(
+pub fn escolhe(
     mut c: ResMut<Comando>,
     mut a: ResMut<Aberta>,
     mut ritmo: ResMut<Ritmo>,

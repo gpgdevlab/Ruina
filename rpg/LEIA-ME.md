@@ -11,7 +11,7 @@ Karvan, montado dentro do casco de uma nave caída, com dois ídolos que os fié
 | Ação | Teclado e mouse | Controle |
 |---|---|---|
 | Andar / correr | WASD / Shift | analógico esquerdo / R2 |
-| Câmera | mouse (clique uma vez na janela para prender; Esc solta) | analógico direito |
+| Câmera | mouse (clique uma vez na janela para prender; o menu solta) | analógico direito |
 | Golpe (combo) | clique esquerdo ou J | X / quadrado |
 | Golpe pesado | clique direito ou K | Y / triângulo |
 | Esquiva | Espaço | B / círculo |
@@ -21,6 +21,7 @@ Karvan, montado dentro do casco de uma nave caída, com dois ídolos que os fié
 | Trocar de arma | X | direcional para baixo |
 | Travar a mira (puxe o mouse para trocar de alvo) | Q | R3 |
 | Ficha do personagem | I | Start |
+| Menu: partidas, salvar e sair | Esc | Select |
 | Pegar / olhar de perto / fazer carinho / pôr a arma na brasa / prometer | E | A / xis |
 | Beber (toque) / derramar (segurar) | F | direcional para cima |
 | Arremessar o que está na mão | R | R1 |
@@ -72,7 +73,31 @@ A **build** tem quatro fontes, cada uma com um papel, para não virarem quatro �
 Água apaga, e apagado ele morde fraco e foge para se acender num fogareiro. Antes ele se sacode, porque reacender molhado trinca a crina:
 com poça em volta do fogareiro ele não consegue. Onde ele pousa cai brasa, e em cima de óleo isso é incêndio.
 
-A build ainda não é salva: fechou o jogo, recomeça.
+## Partidas
+
+O jogo salva sozinho em um de três espaços: a cada minuto, logo depois de algo marcante (um inimigo caiu, você prometeu, um felugem se apegou,
+o Caminho escapou, a ficha fechou), ao abrir o menu e ao sair, mesmo pelo X da janela. No meio da luta ele espera acabar.
+
+**Não existe carregar um save anterior, e é de propósito.** O preço do Caminho é perder memórias; se desse para recarregar, não custaria nada.
+
+Volta tudo: o herói, a build e as armas (a que estava em brasa continua em brasa), a bolsa, as lembranças, o que já aconteceu e já foi dito, cada
+felugem com raça, natureza e o que aprendeu, a matilha, os ídolos, cada objeto onde caiu, as poças, o fogo e as bandeiras rasgadas. Só uma
+coisa muda: quem estava caçando você volta para casa, com a vida que tinha, para ninguém abrir o jogo já apanhando.
+
+Os arquivos são JSON e dão para ler e editar:
+
+| Sistema | Pasta |
+|---|---|
+| Windows | `%APPDATA%\ruina-rpg\partidas` |
+| Linux | `~/.local/share/ruina-rpg/partidas` |
+| macOS | `~/Library/Application Support/ruina-rpg/partidas` |
+
+`partida_1.json` é a de agora, `partida_1.reserva.json` a gravação anterior (o jogo a usa sozinho se a principal estragar) e
+`partida_1.apagada.json` a que você recomeçou por cima: para desfazer, feche o jogo e tire o `.apagada` do nome.
+
+**Sistema novo com estado?** Uma parte em `Partida` (`partida.rs`), uma linha em `tira` e uma em `refaz` (`salva.rs`). Guarde por nome, nunca por
+posição na tabela. Parte que falta no arquivo vale "como numa partida nova", então partida antiga continua abrindo; só mude `VERSAO` se o
+significado de algo que já existe mudar.
 
 ## Bichos: o felugem
 
@@ -168,6 +193,8 @@ Os modelos estão no Git LFS: rode `git lfs pull` depois de clonar.
 | `src/boneco.rs`, `src/lenco.rs`, `src/rastro.rs` | animação, lenço do pescoço, rastro da lâmina e faíscas |
 | `src/comando.rs` | teclado, mouse e controle |
 | `src/som.rs`, `src/tela.rs`, `src/carga.rs`, `src/mapa.rs` | som, interface, carregamento e colisão |
+| `src/partida.rs` | o arquivo de uma partida: formato, disco, reserva. Sem jogo nenhum, com testes |
+| `src/salva.rs`, `src/menu.rs` | quando salvar, tirar a foto do mundo e refazê-lo; o menu e a escolha de partida |
 | `src/foto.rs` | modo de teste |
 
 ## Testar sem jogar
@@ -180,6 +207,9 @@ DIARIO=1 cargo run -- --sem-tela --roteiro joga --fotos 40
 ```
 
 Roteiros: `corre`, `golpes`, `pesado`, `rola`, `luta`, `caminho`, `apanha`, `joga`, `memoria`; da base, `pega`, `gestos`, `poca`, `pavio`, `bandeira`, `brasa`, `tocha`, `bebado`; do bando, `bando`, `epidemia`, `vela`, `carinho`, `pancada`; do combate, `matilha`, `matilha_esquiva`, `matilha_bruta`, `tatico`, `forja`, `armas`, `ficha`, `promessa`; e, só para fotos, `retrato`, `corpo`, `nave`, `altar`, `idolo`, `felugem`, `brasenho`. `--arma martelo` (ou `laminas`) começa com outra arma. `--semente N` troca o temperamento do bando (no jogo de verdade ela muda a cada partida).
+
+O teste nunca encosta nas suas partidas. Com `--partidas pasta` ele salva e abre a de lá, e é assim que se confere se tudo volta igual: rode um roteiro,
+abra de novo com um roteiro que não existe e compare os dois JSON. `pausa`, `abertura`, `trocas` e `sai` passeiam pelo menu.
 
 Para olhar um ser só, no estúdio: `--estudio --quem felugem --raca 3 --natureza arteiro --esteira 0 --faz bufa --olho 1.2,0.6,1.2,0.3`. `--esteira` é a
 velocidade em que ele anda; `--faz` prende numa ação (felugem: `dorme`, `lambe`, `come`, `carinho`, `bebado`, `tomba`, `assusta`, `filhote`, `bufa`,

@@ -78,7 +78,14 @@ pub const LADO: f32 = 0.2;
 pub fn plugin(app: &mut App) {
     let regras = Regras::carrega();
     let mapa = app.world().resource::<Mapa>();
-    let mut chao = Chao::novo(&regras, Vec2::new(-mapa.larg - 0.2, mapa.z0 - 0.2), Vec2::new(mapa.larg + 0.2, mapa.z1 + 0.2), LADO);
+    let fornos = Fornos::do_mapa(mapa);
+    let chao = chao_novo(&regras, mapa, &fornos);
+    app.insert_resource(regras).insert_resource(chao).insert_resource(fornos).add_message::<Aconteceu>().init_resource::<Fagulhas>().add_message::<Espirro>().add_systems(Update, (espirros, fagulhas, passa_o_tempo).chain().in_set(Fase::Mostrar));
+}
+
+/// O chão do templo como uma partida nova o encontra.
+pub fn chao_novo(regras: &Regras, mapa: &Mapa, fornos: &Fornos) -> Chao {
+    let mut chao = Chao::novo(regras, Vec2::new(-mapa.larg - 0.2, mapa.z0 - 0.2), Vec2::new(mapa.larg + 0.2, mapa.z1 + 0.2), LADO);
     let [x0, x1, z0, z1] = mapa.canal;
     let fundido = regras.material("fundido");
     for i in 0..chao.cel.len() {
@@ -88,12 +95,11 @@ pub fn plugin(app: &mut App) {
         }
         chao.solido[i] = mapa.obstaculos.iter().any(|o| Vec2::new(o[0], o[1]).distance(p.xz()) < o[2]);
     }
-    let fornos = Fornos::do_mapa(mapa);
     // o templo já estava aceso quando a partida começou
     for n in 0..60 {
-        fornos.fuma(&regras, &mut chao, n as f32, 0.8);
+        fornos.fuma(regras, &mut chao, n as f32, 0.8);
     }
-    app.insert_resource(regras).insert_resource(chao).insert_resource(fornos).add_message::<Aconteceu>().init_resource::<Fagulhas>().add_message::<Espirro>().add_systems(Update, (espirros, fagulhas, passa_o_tempo).chain().in_set(Fase::Mostrar));
+    chao
 }
 
 /// Faísca de lâmina ou martelo é fogo por um instante: não queima pano, mas acende aguardente.
