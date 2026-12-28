@@ -362,7 +362,7 @@ fn joga(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c: ResMu
 }
 
 /// `--roteiro melhora`: com três peças no bolso, ao lado do fogareiro, melhora a arma três vezes. As sobras ficam no chão, em volta.
-fn melhora(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time>, fornos: Res<crate::mundo::Fornos>, cat: Res<crate::coisa::Catalogo>, mapa: Res<Mapa>, mut b: ResMut<crate::build::Build>, mut c: ResMut<Comando>, heroi: Single<(&mut Transform, &mut Heroi)>, mut poe: MessageWriter<crate::coisa::Poe>, mut aberta: Local<u32>) {
+fn melhora(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, fornos: Res<crate::mundo::Fornos>, cat: Res<crate::coisa::Catalogo>, mapa: Res<Mapa>, mut b: ResMut<crate::build::Build>, mut c: ResMut<Comando>, heroi: Single<(&mut Transform, &mut Heroi)>, mut poe: MessageWriter<crate::coisa::Poe>) {
     if teste.roteiro != "melhora" || r.t <= 0.0 {
         return;
     }
@@ -382,31 +382,40 @@ fn melhora(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time>, fornos: Res<cra
     for k in 0..3 {
         let x = 2.0 + k as f32 * 3.0;
         c.olha |= em(x);
+        if em(x + 0.8) {
+            c.nav = IVec2::X;
+        }
+        c.confirma |= em(x + 1.2);
     }
-    // com a folha aberta o relógio do jogo para: aqui se contam quadros
-    *aberta = if tempo.delta_secs() == 0.0 { *aberta + 1 } else { 0 };
-    if *aberta == 12 {
-        c.nav = IVec2::X;
-    }
-    c.confirma |= *aberta == 24;
 }
 
 /// `--roteiro mudado --quem ID`: um dos bichos de `mudados.rs` na frente de quem joga, que não morre. `--faz luta`: bate nele; `defende`:
 /// só segura; `costas`: vira as costas; `ofende`: quebra a casa; `fogo` e `agua`: aos 3 segundos.
-fn mudado(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time>, mapa: Res<Mapa>, mut c: ResMut<Comando>, heroi: Single<(&Transform, &mut Heroi, &mut Vida)>, armas: Res<crate::luta::Armas>, mut q: Query<((Option<&crate::mudados::Mudado>, Option<&crate::fauna::Fauna>, &Inimigo), &Transform, &Vida, &mut Materia), Without<Heroi>>, mut fato: MessageWriter<crate::fatos::Fato>) {
+fn mudado(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time>, mapa: Res<Mapa>, mut c: ResMut<Comando>, claro: Res<crate::lume::Claro>, heroi: Single<(&mut Transform, &mut Heroi, &mut Vida)>, armas: Res<crate::luta::Armas>, mut q: Query<((Option<&crate::mudados::Mudado>, Option<&crate::fauna::Fauna>, &Inimigo), &mut Transform, &Vida, &mut Materia), Without<Heroi>>, mut fato: MessageWriter<crate::fatos::Fato>) {
     if teste.roteiro != "mudado" || r.t <= 0.0 {
         return;
     }
-    let (t, mut h, mut v) = heroi.into_inner();
+    let (mut t, mut h, mut v) = heroi.into_inner();
     v.atual = v.atual.max(v.cheia * 0.3);
     let antes = r.t - tempo.delta_secs();
     let em = |x: f32| antes < x && r.t >= x;
-    let Some((g, gt, gv, mut m)) = q.iter_mut().filter(|x| teste.mudado(x.0.0.map_or_else(|| x.0.1.map_or("", |f| f.id()), |m| m.id()))).min_by(|a, b| a.1.translation.distance(t.translation).total_cmp(&b.1.translation.distance(t.translation))) else { return };
+    let Some((g, mut gt, gv, mut m)) = q.iter_mut().filter(|x| teste.mudado(x.0.0.map_or_else(|| x.0.1.map_or("", |f| f.id()), |m| m.id()))).min_by(|a, b| a.1.translation.distance(t.translation).total_cmp(&b.1.translation.distance(t.translation))) else { return };
     let d = (gt.translation - t.translation).with_y(0.0);
     if (r.t * 2.0) as u32 != (antes * 2.0) as u32 {
         println!("mudado t={:.1} eu {:.0} | {:.1}m vida {:.0} | {} | temp {:.0}", r.t, v.atual, d.length(), gv.atual, g.0.map_or_else(|| g.1.map_or(String::new(), |f| f.resume()), |m| m.resume()), m.temp);
     }
     let olha = |c: &mut Comando, d: Vec3| c.mira = crate::comando::Mira::Lado(Vec2::new(d.x, -d.z).normalize_or(Vec2::Y));
+    // `escuro`: os dois num canto que luz nenhuma alcança
+    if teste.faz == "escuro" && em(0.5) {
+        let escuro = |p: Vec3| !claro.em(p, &mapa) && claro.luzes().iter().all(|l| l.distance(p) > 5.0);
+        let canto = (0..mapa.nx * mapa.nz).map(|i| mapa.centro(IVec2::new((i % mapa.nx) as i32, (i / mapa.nx) as i32))).find(|p| mapa.anda(mapa.quadrado(*p)) && escuro(*p) && escuro(*p + Vec3::X * 3.0) && mapa.passa(*p, *p + Vec3::X * 3.0, 0.3));
+        println!("canto escuro: {canto:?}");
+        if let Some(p) = canto {
+            t.translation = p.with_y(0.0);
+            gt.translation = p.with_y(0.0) + Vec3::X * 3.0;
+        }
+        return;
+    }
     match teste.faz.as_str() {
         "costas" => {
             let para = if (r.t * 0.4) as u32 % 2 == 1 { -d } else { d };

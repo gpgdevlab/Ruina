@@ -28,7 +28,7 @@ vela que não acendeu; o felugem que andava junto continua por perto e ainda sab
 | Travar a mira | Q | R3 |
 | Ficha do personagem | I | Start |
 | Menu: partidas, salvar e sair | Esc | Select |
-| Pegar / olhar de perto / fazer carinho / pôr a arma na brasa / prometer / descer | E | A / xis |
+| Pegar / olhar de perto / fazer carinho / pôr a arma na brasa ou melhorar / prometer / descer | E | A / xis |
 | Beber (toque) / derramar (segurar) | F | direcional para cima |
 | Arremessar o que está na mão | R | R1 |
 | Escolher o que está na mão | 1 a 5 ou rodinha | direcional para os lados |
@@ -73,8 +73,14 @@ golpe pesado, aparo e contra-golpe a derrubam, e com ela quebrada ele fica abert
 | facão | o equilíbrio, e o único que atravessa a briga (Investida) |
 | martelo de forja | lento, quebra postura e joga longe |
 | lâminas curtas | rápidas, enchem o ímpeto e passam o que estiver nelas |
+| arpão de cais | **distância**: na ponta dói mais, colado quase nada; Fisga puxa quem está longe |
+| sabre de corda | **contra-ataque**: apara fácil, e o golpe logo depois de aparar é uma resposta que atravessa |
+| punhos de sucata | **agarrar**: o golpe pesado arremessa o inimigo para onde você estiver andando |
 
-Todo mundo começa com o facão; as outras se acham no caminho ou com quem caiu. Quanto mais fundo, mais dói apanhar (15% por andar).
+O estilo vem com a arma: não há postura para trocar num botão. Quem é arremessado se machuca no que encontrar (parede, móvel, outro
+inimigo, uma poça em chamas). Os grandes só saem do chão de postura quebrada.
+
+Cada ofício chega com uma arma; as outras se acham no caminho ou com quem caiu. Quanto mais fundo, mais dói apanhar (15% por andar).
 
 Arma também é matéria. Encostada no fogareiro, fica em brasa e queima quem apanha; banhada de óleo ou aguardente, molha o alvo; as duas
 coisas juntas pegam fogo. Nada disso é "encantamento": é a mesma conta do resto do mundo.
@@ -89,6 +95,37 @@ A **build** tem quatro fontes, cada uma com um papel, para não virarem quatro �
 **Brasenhos** (`matilha.rs`) caçam juntos: cercam, revezam o bote e atacam mais quem está ocupado com outro. A crina é brasa de verdade.
 Água apaga, e apagado ele morde fraco e foge para se acender num fogareiro. Antes ele se sacode, porque reacender molhado trinca a crina:
 com poça em volta do fogareiro ele não consegue. Onde ele pousa cai brasa, e em cima de óleo isso é incêndio.
+
+### Melhorar a arma
+
+Todo depósito tem uma **peça trabalhada**. Com uma no bolso, E num fogareiro oferece três melhorias para a arma da mão, e você escolhe uma.
+Cabem três por arma, cada uma deixa um anel da cor dela no cabo, e todas vão embora com quem as fez. Metade são números; a outra metade
+mexe no mundo: o *miolo de brasa* nunca esfria (e acende o que não devia), o *cabo que brota* sara quem o mantém molhado, o *badalo* abala
+quem está perto e acorda o andar inteiro. A oferta sai da semente: fechar e abrir de novo não sorteia outra vez.
+
+## Os que ficaram: seres antigos, mudados
+
+Gente e coisas do tempo de *Ruina*, depois de muito tempo sozinhas (`mudados.rs`).
+
+- **Oco**: a roupa que continuou cuidando da casa. Manso, até quebrarem um móvel ou levarem a comida.
+- **Duelista**: cumprimenta, espera e responde. Cada choque de lâmina dá corda nele; sem luta, para.
+- **Serpe**: anda por baixo do chão. Só apanha quando sai, ou com golpe que sacode o chão.
+- **Peregrino**: só anda quando ninguém olha.
+- **Mão**: um punho de ferro velho. Bate, agarra e dá peteleco no que estiver solto.
+- **Mascarada**: três caras, três jeitos de lutar. Olhe a cara antes do golpe.
+
+### Uns pelos outros
+
+Vale para todas as espécies (`manha.rs`): quem vê você **chama** os vizinhos (o anel no chão é o alcance do grito), o ferido **recua** para
+onde sara (o brasenho para o fogo, quem é de planta para a água, os outros para trás de um companheiro) e quem espera a vez **cerca**.
+
+## Bichos do lugar
+
+Nem tudo que se mexe é inimigo (`fauna.rs`).
+
+- Mansos: a **mariposa** vai para a luz e às vezes pega fogo; o **casqueiro** junta coisas do chão, e virado larga tudo; o **sineiro**, com susto, toca e chama quem estiver perto (mel cala).
+- No meio: o **musgueiro** pasta em paz. Mexeram com ele, investe reto e atropela quem estiver na frente, inclusive os seus inimigos.
+- Bravos: o **breu** só caça no escuro, e a luz o desmancha; o **agulheiro** é cego e atira no barulho.
 
 ## Os Forjados
 
@@ -227,7 +264,8 @@ Brasenho aprende com o bote: quem é aparado demora mais e finge mais, quem acer
 | bicho: do que gosta, fome, velocidade, tamanho do bando, onde vive | `bichos.json` (espécie nova ainda precisa de um corpo, como `src/felugem.rs`) |
 | raça nova: porte, orelha, focinho, pelo, rabo, cor | `racas.json` |
 | natureza nova: qual impulso sobe e qual desce | `naturezas.json` |
-| arma, golpe, habilidade ou dificuldade | `armas.json`: tempo de cada corte, alcance, dano, postura, empurrão, custo |
+| arma, golpe, habilidade ou dificuldade | `armas.json`: tempo de cada corte, alcance, dano, postura, empurrão, custo, `jeito` (o estilo) |
+| melhoria de arma | `build.json`, em `melhorias` |
 | prática, ramo, promessa, amuleto, o que dá ponto | `build.json`: só multiplicadores e fatos, sem código |
 | fala que reage ao que o jogador fez | `roteiro.json`: `quando` (fatos), `enquanto` (fatos que ainda não podem ter acontecido), `diz`, `vira` |
 
@@ -265,6 +303,10 @@ Os modelos estão no Git LFS: rode `git lfs pull` depois de clonar.
 | `src/luta.rs` | as regras de luta: golpes, postura, ímpeto, guarda, escolha de alvo. Conta pura, com testes |
 | `src/heroi.rs` | o protagonista: o que ele está fazendo e o que pode fazer em seguida |
 | `src/arma.rs` | a arma presa na mão, com a matéria dela, e a forja |
+| `src/ferro.rs` | o desenho do arpão, do sabre, dos punhos e da peça, e as melhorias que não são número |
+| `src/arremesso.rs` | quem foi arremessado, e no que ele bate |
+| `src/mudados.rs`, `src/fauna.rs` | os seres antigos e os bichos do lugar |
+| `src/manha.rs` | chamar, recuar e cercar |
 | `src/build.rs`, `src/ficha.rs` | o que cada escolha muda, e a tela onde se escolhe (com a promessa) |
 | `src/tatico.rs` | parar o tempo e escolher habilidade |
 | `src/impacto.rs` | o que faz um golpe pesar: parada, coice da câmera, clarão, número |
