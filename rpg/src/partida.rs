@@ -50,6 +50,8 @@ pub struct Partida {
     pub idolos: Vec<Idolo>,
     pub moradores: Vec<Morador>,
     pub raizes: Vec<Raiz>,
+    /// Guardiões de Sal, pela posição em `Povo::guardioes`
+    pub guardioes: Vec<Raiz>,
     pub coisas: Option<Vec<Coisa>>,
     pub chao: Option<Chao>,
     /// só as que queimaram ou se molharam
@@ -203,7 +205,7 @@ impl Default for Lobo {
     }
 }
 
-/// Um Enraizado, pela posição em `Povo::raizes`.
+/// Um Enraizado, pela posição em `Povo::raizes`. Serve também para o Guardião de Sal.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(default)]
 pub struct Raiz {
@@ -239,6 +241,9 @@ pub struct Idolo {
     pub vida: f32,
     /// segundos desde que caiu
     pub caiu: Option<f32>,
+    /// a de Aureth já gastou a vez dela de não cair
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub segurou: bool,
     pub corpo: Corpo,
 }
 

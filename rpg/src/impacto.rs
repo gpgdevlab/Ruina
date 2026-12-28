@@ -20,6 +20,8 @@ pub enum Tipo {
     Contra,
     /// bateu em quem está com a postura quebrada
     Aberto,
+    /// parou no escudo dele
+    Trava,
     Quebra,
     Mata,
     /// o herói aparou
@@ -120,6 +122,7 @@ fn sente(mut v: MessageReader<Impacto>, mut ritmo: ResMut<Ritmo>, mut cam: Singl
         let (para, lento, coice, treme) = match i.tipo {
             Tipo::Acerta => (0.030 + 0.065 * f, 0.0, 0.05 + 0.13 * f, 0.55 * f),
             Tipo::Aberto => (0.045 + 0.075 * f, 0.0, 0.08 + 0.15 * f, 0.7 * f),
+            Tipo::Trava => (0.05 + 0.04 * f, 0.0, 0.10, 0.35),
             Tipo::Contra => (0.085 + 0.06 * f, 0.0, 0.12 + 0.14 * f, 0.3 + 0.5 * f),
             Tipo::Quebra => (0.15, 0.40, 0.20, 0.8),
             Tipo::Mata => (0.10 + 0.05 * f, 0.22, 0.16, 0.7),
@@ -137,7 +140,7 @@ fn sente(mut v: MessageReader<Impacto>, mut ritmo: ResMut<Ritmo>, mut cam: Singl
                 e.sacode = (i.dir + Vec3::X * 0.2) * (0.05 + 0.07 * f);
             }
         }
-        if matches!(i.tipo, Tipo::Apara | Tipo::Segura) {
+        if matches!(i.tipo, Tipo::Apara | Tipo::Segura | Tipo::Trava) {
             faiscas.write(Faiscas { onde: i.onde, dir: Vec3::Y * 0.4 - i.dir * 0.5, quantas: if i.tipo == Tipo::Apara { 26 } else { 9 }, forca: 5.0, brasa: 0.0 });
         }
     }
@@ -172,6 +175,7 @@ fn conta(armas: Res<crate::luta::Armas>, mut v: MessageReader<Impacto>, mut fato
                 diz("defendeu");
                 treina("guarda", 4.0);
             }
+            Tipo::Trava => diz("travou"),
             Tipo::Triz => treina("esquiva", 14.0),
             Tipo::Mata | Tipo::Machuca => {}
         }
@@ -188,7 +192,7 @@ fn mostra(mut cmd: Commands, kit: Res<Kit>, liga: Res<Numeros>, arquivos: Res<As
             Tipo::Quebra => (1, 1.5, true),
             Tipo::Mata => (0, 1.1, true),
             Tipo::Apara => (2, 1.0, true),
-            Tipo::Segura => (2, 0.45, false),
+            Tipo::Segura | Tipo::Trava => (2, 0.45, false),
             Tipo::Machuca => (3, 0.6 + 0.4 * i.forca, false),
             Tipo::Triz => continue,
         };

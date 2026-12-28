@@ -337,14 +337,14 @@ fn joga(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c: ResMu
     }
     let agora = (r.t as i32 / 10, j.andar, j.pessoa);
     if agora != *diario && std::env::var("DIARIO").is_ok() {
-        println!("jornada t={:.0} {} em {} ({}) vida {:.0} em ({:.1} {:.1}) inimigos {} velas {} antes {} acesas {} | {}", r.t, j.quem().nome, j.lugar(), j.andar, v.atual, p.x, p.z, inimigos.iter().filter(|x| x.1.vivo()).count(), j.velas, j.antes.len(), j.acesas, if fala.resta > 0.0 { &fala.texto } else { "" });
+        println!("jornada t={:.0} {} em {} ({}) vida {:.0} em ({:.1} {:.1}) inimigos {} velas {} antes {} acesas {} semente {} | {}", r.t, j.quem().nome, j.lugar(), j.andar, v.atual, p.x, p.z, inimigos.iter().filter(|x| x.1.vivo()).count(), j.velas, j.antes.len(), j.acesas, j.semente, if fala.resta > 0.0 { &fala.texto } else { "" });
         *diario = agora;
     }
 }
 
 /// Roteiro "visita": chega perto de quem mora no andar, puxa conversa, e depois faz o que não devia. `--quem` escolhe o quê:
 /// "vaso" quebra uma planta, "elfo" bate em alguém; sem isso, só conversa.
-fn visita(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time>, mapa: Res<Mapa>, mut c: ResMut<Comando>, heroi: Single<(&mut Transform, &mut Heroi)>, gente: Query<(&crate::elfo::Elfo, &Transform), Without<Heroi>>, coisas: Query<(&crate::coisa::Coisa, &Transform), Without<Heroi>>, cat: Res<Catalogo>, raizes: Query<(&crate::raiz::Raiz, &Transform, &Inimigo), Without<Heroi>>, idolos: Query<&Transform, (With<crate::idolo::Idolo>, Without<Heroi>)>, v: Single<&Vida, With<Heroi>>, mut bolsa: ResMut<Bolsa>, mut alvos: Query<(&Transform, &mut Materia, &Vida), (With<Inimigo>, Without<Heroi>)>) {
+fn visita(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time>, mapa: Res<Mapa>, mut c: ResMut<Comando>, heroi: Single<(&mut Transform, &mut Heroi)>, gente: Query<(&crate::elfo::Elfo, &Transform), Without<Heroi>>, coisas: Query<(&crate::coisa::Coisa, &Transform), Without<Heroi>>, cat: Res<Catalogo>, (raizes, avos): (Query<(&crate::raiz::Raiz, &Transform, &Inimigo), Without<Heroi>>, Query<(&crate::guardiao::Guardiao, &Transform, &Inimigo), Without<Heroi>>), idolos: Query<&Transform, (With<crate::idolo::Idolo>, Without<Heroi>)>, v: Single<&Vida, With<Heroi>>, mut bolsa: ResMut<Bolsa>, mut alvos: Query<(&Transform, &mut Materia, &Vida), (With<Inimigo>, Without<Heroi>)>) {
     if teste.roteiro != "visita" || r.t <= 0.0 {
         return;
     }
@@ -353,13 +353,38 @@ fn visita(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time>, mapa: Res<Mapa>,
     let em = |x: f32| antes < x && r.t >= x;
     let gosta = |p: crate::andar::Papel| if teste.faz == "vigia" { p == crate::andar::Papel::Vigia } else { p == crate::andar::Papel::Jardineiro };
     // `--quem raiz` e `--quem imagem`: parado na frente de um deles, e batendo a partir dos 6 segundos (`--faz fogo`: em vez de bater, põe fogo nele e assiste; `--faz longe`: começa a 5 m e só vai aos 9 segundos)
-    if ["raiz", "imagem"].contains(&teste.quem.as_str()) {
+    if ["raiz", "imagem", "guardiao"].contains(&teste.quem.as_str()) {
         let perto = |v: Vec<Vec3>| v.into_iter().min_by(|a, b| a.distance(t.translation).total_cmp(&b.distance(t.translation)));
-        let alvo = if teste.quem == "raiz" { perto(raizes.iter().filter(|x| x.2.vivo()).map(|x| x.1.translation).collect()) } else { perto(idolos.iter().map(|x| x.translation).collect()) };
+        let alvo = if teste.quem == "guardiao" { perto(avos.iter().filter(|x| x.2.vivo()).map(|x| x.1.translation).collect()) } else if teste.quem == "raiz" { perto(raizes.iter().filter(|x| x.2.vivo()).map(|x| x.1.translation).collect()) } else { perto(idolos.iter().map(|x| x.translation).collect()) };
         if em(0.05) {
             let p = alvo.unwrap_or_default();
             t.translation = mapa.resolve(p + if teste.faz == "longe" { Vec3::new(0.5, 0.0, 5.0) } else { Vec3::new(0.6, 0.0, 2.4) }, 0.4);
             bolsa.espacos[0] = Some(Guardado { tipo: cat.acha("garrafa"), conteudo: [0.0; crate::materia::N] });
+        }
+        // `--faz trota` e `--faz corre`: passa na frente da fila dos avós. `--faz agua`: molha um deles, que é o que uma moringa faz
+        if ["trota", "corre"].contains(&teste.faz.as_str()) {
+            let meio = alvo.unwrap_or_default();
+            if em(0.05) {
+                t.translation = mapa.resolve(meio + Vec3::new(-3.0, 0.0, 1.8), 0.4);
+            }
+            c.mover = if r.t > 2.0 && r.t < 3.2 { Vec2::X } else { Vec2::ZERO };
+            c.correr = teste.faz == "corre";
+            if (r.t * 2.0) as u32 != (antes * 2.0) as u32 {
+                println!("avos t={:.1} x {:.1} | {}", r.t, t.translation.x - meio.x, avos.iter().map(|x| x.0.resume()).collect::<Vec<_>>().join(" "));
+            }
+            return;
+        }
+        if teste.faz == "agua" {
+            if let Some((_, mut m, v)) = alvo.and_then(|p| alvos.iter_mut().find(|x| x.0.translation.distance(p) < 0.1)) {
+                if em(3.0) {
+                    let b = m.cabe();
+                    m.cobre[0] = b;
+                }
+                if (r.t * 2.0) as u32 != (antes * 2.0) as u32 {
+                    println!("agua t={:.1} vida {:.0}/{:.0} agua {:.2} | {}", r.t, v.atual, v.cheia, m.cobre[0], avos.iter().map(|x| x.0.resume()).collect::<Vec<_>>().join(" "));
+                }
+            }
+            return;
         }
         let queima = teste.faz == "fogo";
         if let Some((_, mut m, v)) = alvo.filter(|_| queima).and_then(|p| alvos.iter_mut().find(|x| x.0.translation.distance(p) < 0.1)) {
@@ -379,7 +404,8 @@ fn visita(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time>, mapa: Res<Mapa>,
         }
         if (r.t * 0.5) as u32 != (antes * 0.5) as u32 {
             let s: Vec<String> = raizes.iter().map(|x| x.0.resume()).collect();
-            println!("raizes t={:.0} vida {:.0} | {}", r.t, v.atual, s.join(" | "));
+            let g: Vec<String> = avos.iter().map(|x| x.0.resume()).collect();
+            println!("raizes t={:.0} vida {:.0} | {}{}", r.t, v.atual, s.join(" | "), g.join(" | "));
         }
         return;
     }

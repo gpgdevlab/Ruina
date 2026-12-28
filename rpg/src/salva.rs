@@ -34,6 +34,7 @@ use crate::mapa::Mapa;
 use crate::materia::{Chao, Materia, Regras, Vivo};
 use crate::matilha::{Brasenho, Matilhas};
 use crate::elfo::Elfo;
+use crate::guardiao::{Guardiao, Sal};
 use crate::raiz::Raiz;
 use crate::memoria::{Fala, Memoria};
 use crate::mundo::{chao_novo, Espirro, Fornos};
@@ -348,7 +349,7 @@ fn tira(
     bichos: Query<(Entity, &Bicho, &Vivo, Ser)>,
     lobos: Query<(&Brasenho, &Inimigo, Ser)>,
     idolos: Query<(&Idolo, &Inimigo, Ser)>,
-    (elfos, raizes): (Query<(&Elfo, &Transform, Option<&Vida>, Option<&Materia>)>, Query<(&Raiz, Ser)>),
+    (elfos, raizes, guardioes): (Query<(&Elfo, &Transform, Option<&Vida>, Option<&Materia>)>, Query<(&Raiz, Ser)>, Query<(&Guardiao, Ser)>),
     coisas: Query<(&Coisa, &Transform, &Materia, Has<Oferenda>)>,
     panos: Query<&Pano>,
     materias: Query<&Materia>,
@@ -367,6 +368,8 @@ fn tira(
     moradores.sort_by_key(|m| m.qual);
     let mut raizes: Vec<_> = raizes.iter().filter_map(|(x, (t, v, m))| x.guarda(r, t, v, m)).collect();
     raizes.sort_by_key(|x| x.qual);
+    let mut guardioes: Vec<_> = guardioes.iter().map(|(x, (t, v, m))| x.guarda(r, t, v, m)).collect();
+    guardioes.sort_by_key(|x| x.qual);
     let mut na_mao: Vec<_> = fios.iter().map(|(f, m)| partida::Fio { arma: armas.armas[f.arma].id.clone(), mao: f.mao, corpo: Corpo::de(r, m) }).collect();
     na_mao.sort_by(|a, b| (&a.arma, a.mao).cmp(&(&b.arma, b.mao)));
     let mexida = |m: &Materia| m.arde || m.resta < 0.999 || m.total() > 1e-5 || (m.temp - m.repouso).abs() > 5.0;
@@ -404,6 +407,7 @@ fn tira(
         idolos: imagens,
         moradores,
         raizes,
+        guardioes,
         coisas: Some(soltas.into_iter().map(|(c, t, m, oferenda)| partida::Coisa { oferenda, id: x.cat.tipos[c.tipo].id.clone(), onde: v3(t.translation), giro: t.rotation.to_array().map(curto), conteudo: rotula(r, &c.conteudo), corpo: Corpo::de(r, m) }).collect()),
         chao: Some(guarda_chao(r, &chao)),
         bandeiras: panos
@@ -426,7 +430,7 @@ fn refaz(
     (mut a, mut b, mut c, mut d, mut e): (ResMut<Messages<Poe>>, ResMut<Messages<Fato>>, ResMut<Messages<Quebrou>>, ResMut<Messages<Pancada>>, ResMut<Messages<Espirro>>),
     mut cam: Single<&mut CameraJogo>,
     heroi: Single<(&mut Heroi, &mut Transform, &mut Vida, &mut Materia, &mut Vivo, &mut Andador, &mut Veste), Without<Inimigo>>,
-    soltos: Query<Entity, Or<(With<Bicho>, With<Brasenho>, With<Elfo>, With<Raiz>, With<crate::idolo::Broca>, With<Idolo>, With<Coisa>, With<Fio>)>>,
+    soltos: Query<Entity, Or<(With<Bicho>, With<Brasenho>, With<Elfo>, With<Raiz>, With<Guardiao>, With<Sal>, With<crate::idolo::Broca>, With<Idolo>, With<Coisa>, With<Fio>)>>,
     panos: Query<(Entity, &Pano)>,
 ) {
     let r = &*x.regras;
@@ -502,6 +506,7 @@ fn refaz(
     crate::idolo::refaz(&mut cmd, r, &x.povo, &p.idolos);
     crate::elfo::refaz(&mut cmd, r, &x.povo, &p.moradores);
     crate::raiz::refaz(&mut cmd, r, &x.povo, &p.raizes);
+    crate::guardiao::refaz(&mut cmd, r, &x.povo, &p.guardioes);
     *afago = Afago::default();
     match p.bichos {
         Some(bando) => {

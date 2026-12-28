@@ -74,6 +74,8 @@ pub struct Oferenda;
 
 /// altura do bloco onde fica cada oferenda
 pub const PEDESTAL: f32 = 0.5;
+/// Daqui para cima, em quilos, a coisa barra o caminho em vez de sair rolando.
+const PESADA: f32 = 5.0;
 
 /// Põe uma coisa no mundo.
 #[derive(Message, Clone)]
@@ -126,7 +128,19 @@ pub fn plugin(app: &mut App) {
         .add_message::<Pancada>()
         .add_message::<Quebrou>()
         .add_systems(Startup, (modelos, arruma))
-        .add_systems(Update, (nasce, veste, apanha, quebra).chain().in_set(Fase::Mostrar));
+        .add_systems(Update, (nasce, veste, apanha, quebra).chain().in_set(Fase::Mostrar))
+        .add_systems(Update, estorva.in_set(Fase::Ler));
+}
+
+/// Conta para a rota onde estão as coisas pesadas. Elas são empurradas e quebram, então a lista se refaz de meio em meio segundo.
+fn estorva(tempo: Res<Time>, mut falta: Local<f32>, cat: Res<Catalogo>, povo: Res<Povo>, mut mapa: ResMut<crate::mapa::Mapa>, q: Query<(&Coisa, &Presenca, &Transform)>) {
+    *falta -= tempo.delta_secs();
+    if *falta > 0.0 {
+        return;
+    }
+    *falta = 0.5;
+    mapa.moveis = povo.pedestais().collect();
+    mapa.moveis.extend(q.iter().filter(|x| cat.tipos[x.0.tipo].massa > PESADA).map(|(_, p, t)| [t.translation.x, t.translation.z, p.raio]));
 }
 
 fn modelos(mut cmd: Commands, arquivos: Res<AssetServer>) {
@@ -163,7 +177,7 @@ pub fn cria(cmd: &mut Commands, cat: &Catalogo, regras: &Regras, p: &Poe) -> Ent
         (_, Some([x, y, z])) => (Collider::cuboid(x, y, z), x.max(y).max(z) * 0.5),
         _ => panic!("{} precisa de \"cilindro\" ou \"caixa\"", t.id),
     };
-    let camada = if t.massa > 5.0 { Camada::Pesada } else { Camada::Coisa };
+    let camada = if t.massa > PESADA { Camada::Pesada } else { Camada::Coisa };
     // o que foi arremessado já pode quebrar; o que nasceu parado ainda está se acomodando
     let idade = if p.vel == Vec3::ZERO { 0.0 } else { 1.0 };
     cmd.spawn((

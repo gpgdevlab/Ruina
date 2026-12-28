@@ -12,6 +12,7 @@
     {"nome": "planta",   "cp": 3.0,  "resiste": 90,  "sofre": 0.8, "inflama": 1.6, "arde_em": 260, "dura": 12, "potencia": 90, "fuma": 0.010},
     {"nome": "vidro",    "cp": 0.8,  "resiste": 500, "sofre": 0.1, "choque": 0.5},
     {"nome": "barro",    "cp": 0.9},
+    {"nome": "sal",      "cp": 0.9,  "resiste": 700, "sofre": 0.02, "dissolve": 130},
     {"nome": "couro",    "cp": 1.5,  "resiste": 180, "sofre": 0.3, "inflama": 4.0, "dura": 20, "potencia": 50}
   ],
   "substancias": [

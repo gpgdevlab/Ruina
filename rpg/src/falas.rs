@@ -1,0 +1,164 @@
+//! O que cada povo diz. As histórias se contradizem de propósito, dentro do mesmo povo e de um povo para o outro: ninguém mente, e
+//! ninguém sabe. O teste no fim garante que nenhuma entrega o que o jogo não conta.
+use crate::andar::Papel;
+
+/// Do que se está falando.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Sobre {
+    /// você bateu em um deles
+    Bateu,
+    /// você bateu na imagem deles
+    NaImagem,
+    /// estragou o que eles guardam: planta em Selvara, água em Ossara
+    Estragou,
+    Fogo,
+    Apagou,
+    Levou,
+    Carinho,
+    /// cuidou do que é deles
+    Cuidou,
+    /// mexeu com um avô de sal
+    NoAvo,
+    /// a imagem deles não caiu da primeira vez
+    Segurou,
+    Briga,
+    Medo,
+    /// a imagem deles caiu
+    Caiu,
+    Avisa,
+    Crianca,
+    Amigo,
+    Fechado,
+    Estranho,
+}
+
+pub fn frases(povo: usize, s: Sobre) -> &'static [&'static str] {
+    use Sobre::*;
+    if povo == 2 {
+        return match s {
+            Bateu => &["Aqui! Aqui!", "Eu tenho nome!", "Para com isso!"],
+            NaImagem => &["Larga ela!", "Tem pedido meu aí dentro!", "Ela não fez nada para você!"],
+            Estragou => &["Isso era água de beber.", "Um dia inteiro. No chão.", "Tem criança com sede."],
+            Fogo => &["Cuidado com isso.", "Pedra não queima. Gente, sim."],
+            Apagou => &["Gastou água nisso?", "Apagou. Está bem."],
+            Levou => &["Isso é contado.", "Falta um, então.", "Larga isso."],
+            Carinho => &["Ele não vai com qualquer um.", "Gostou de você."],
+            Cuidou => &["Você escuta. Que bom.", "Senta mais perto.", "Ninguém de fora pergunta isso."],
+            NoAvo => &["É o meu avô!", "Ele estava quieto!", "Deixa os velhos em paz!"],
+            Segurou => &["Ela ficou. Ela sempre fica.", "Eu falei. Eu falei!", "Alguém pediu isso para ela."],
+            Briga => &["Chega!", "Você corre demais.", "Pelo Sal!", "Eu avisei."],
+            Medo => &["Não, não, não.", "Me deixa!", "Socorro!"],
+            Caiu => &["Guarda os pedaços. Guarda todos.", "Aguentou o que deu.", "Pode descer. Devagar."],
+            Avisa => &["Sai de perto dela.", "Devagar. Ainda dá.", "Última vez que eu falo."],
+            Crianca => &["Oi.", "Você tem água?", "Quer ver o meu lugar?"],
+            Amigo => &["Senta. Tem um gole.", "Pode passar.", "Volta. Se der, volta."],
+            Fechado => &["Estou de olho.", "Já vai?", "Aqui não se corre."],
+            Estranho => &["De quem você é neto?", "Não é daqui, é?", "Anda devagar perto dos velhos."],
+        };
+    }
+    match s {
+        Bateu => &["Aqui! Aqui!", "Para com isso!", "Veio para machucar!"],
+        NaImagem => &["Larga ela!", "Ela não fez nada para você!", "Não encosta nela!"],
+        Estragou => &["Isso estava vivo.", "Você tem ideia de quanto tempo isso leva?", "Por quê?"],
+        Fogo => &["Fogo! Fogo!", "Apaga isso!", "Fogo aqui, não!"],
+        Apagou => &["Boa.", "Você apagou."],
+        Levou => &["Isso é nosso.", "Larga isso.", "Tem gente que ia comer."],
+        Carinho => &["Ele não vai com qualquer um.", "Gostou de você."],
+        Cuidou | NoAvo | Segurou => &["Boa mão, a sua.", "Ela viu isso.", "Estava com sede."],
+        Briga => &["Chega!", "Você não é daqui.", "Pela Mãe!", "Eu avisei."],
+        Medo => &["Não, não, não.", "Me deixa!", "Socorro!"],
+        Caiu => &["Cresce de novo. Sempre cresceu.", "Deixa. Ela sabe voltar.", "Pode descer. Ninguém mais segura a porta."],
+        Avisa => &["Sai de perto dela.", "Volta. Ainda dá.", "Última vez que eu falo."],
+        Crianca => &["Oi.", "Você brilha no escuro?", "Vem ver o meu dente."],
+        Amigo => &["Senta. Tem caldo.", "Pode passar.", "Se for descer, desce seco."],
+        Fechado => &["Estou de olho.", "Já vai?", "Não encosta em nada."],
+        Estranho => &["De que porta você veio?", "Não é daqui, é?", "Anda pelo meio. Na beira tem broto."],
+    }
+}
+
+/// Coisas que ele conta, na ordem. Um diz o contrário do outro, e nenhum está mentindo.
+pub fn historias(povo: usize, p: Papel) -> &'static [&'static str] {
+    match (povo, p) {
+        (2, Papel::Jardineiro) => &[
+            "Um gole de manhã, um de noite. O resto é dos velhos.",
+            "Meu avô é aquele do meio. A gente fala com ele todo dia.",
+            "Embarcaram a gente para vender sal. Minha tia diz que era para rezar.",
+            "Perto deles a gente anda. Quem corre está fugindo de alguma coisa.",
+        ],
+        (2, Papel::Vigia) => &[
+            "Aureth, Duram. É a mesma. Só muda a idade de quem chama.",
+            "Bate neles depressa e eles devolvem. Espera, e eles abrem.",
+            "Atrás da parede tem gente que planta. Planta! Com água!",
+            "Ela já caiu uma vez. Ficou de pé assim mesmo.",
+        ],
+        (2, Papel::Reza) => &[
+            "Minha mãe pediu para o pai voltar. A mãe dela pediu a mesma coisa.",
+            "Duram segura quem fica. Aureth segura quem volta. Lá em casa era assim.",
+            "O sal guarda a forma. A voz, não.",
+            "São seis lugares na parede do fundo. A gente espana os seis.",
+        ],
+        (2, Papel::Crianca) => &[
+            "Quando eu crescer vou ficar ali. Já escolhi o lugar.",
+            "Lambe a parede. É boa.",
+            "O mar foi ali e já volta. Faz tempo.",
+            "Não pode chorar em cima do vovô. Faz buraco.",
+        ],
+        (_, Papel::Jardineiro) => &[
+            "Cuidado onde pisa. Isso aí demorou três avós para crescer.",
+            "A gente embarcou para levar ela. Levar para onde, cada um conta de um jeito.",
+            "Iam derreter a nossa junto com as outras. Por isso ninguém daqui desceu.",
+            "Lá no fundo tem um lugar vazio, com a base já pronta. Para quem, eu não sei.",
+        ],
+        (_, Papel::Vigia) => &[
+            "Fogo aqui, não. É a única regra.",
+            "Meu avô dizia que era uma guerra. Minha avó, que era um casamento.",
+            "Do outro lado da parede tem gente que fala com o ferro. A gente bate, eles batem de volta.",
+            "Ela não dorme. Se for lá, vai devagar.",
+        ],
+        (_, Papel::Reza) => &[
+            "Pedi chuva. Choveu do cano.",
+            "Ela muda de rosto quando ninguém olha. O de ontem era mais novo.",
+            "São seis raízes. Cinco a gente sabe para onde vão.",
+            "Mais para baixo tem quem só coma sal. Eu não julgo.",
+        ],
+        (_, Papel::Crianca) => &[
+            "Plantei um dente. Pedi um irmão.",
+            "O que tem lá fora? É maior que aqui?",
+            "Quem fica parado muito tempo vira raiz. Eu já vi.",
+            "O navio ainda está andando. É só encostar o ouvido no chão.",
+        ],
+    }
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    #[test]
+    fn cada_um_tem_historia_e_nenhuma_entrega_o_segredo() {
+        let limpa = |f: &str| {
+            let f = f.to_lowercase();
+            assert!(!["esqueci", "não lembro"].iter().any(|x| f.contains(x)), "{f}");
+            assert!(!f.split(|c: char| !c.is_alphabetic()).any(|x| ["caminho", "orynd", "eco", "ecos"].contains(&x)), "{f}");
+            assert!(f.chars().count() <= 95, "não cabe no balão: {f}");
+        };
+        for povo in [1, 2] {
+            for p in [Papel::Vigia, Papel::Jardineiro, Papel::Reza, Papel::Crianca] {
+                assert!(historias(povo, p).len() >= 4);
+                historias(povo, p).iter().for_each(|f| limpa(f));
+            }
+            use Sobre::*;
+            for s in [Bateu, NaImagem, Estragou, Fogo, Apagou, Levou, Carinho, Cuidou, NoAvo, Segurou, Briga, Medo, Caiu, Avisa, Crianca, Amigo, Fechado, Estranho] {
+                assert!(!frases(povo, s).is_empty());
+                frases(povo, s).iter().for_each(|f| limpa(f));
+            }
+        }
+    }
+
+    /// Os dois nomes do Eco de Ossara existem de propósito, e quem os usa não vê problema nisso.
+    #[test]
+    fn ossara_usa_os_dois_nomes() {
+        let tudo: String = [Papel::Vigia, Papel::Reza].iter().flat_map(|p| historias(2, *p)).copied().collect();
+        assert!(tudo.contains("Aureth") && tudo.contains("Duram"));
+    }
+}

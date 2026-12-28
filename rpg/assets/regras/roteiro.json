@@ -34,5 +34,13 @@
   {"quando": {"caiu:elfo": 1, "agora:calmo": 1}, "diz": "Tinha nome. Eu não perguntei."},
   {"quando": {"incendiou:elfo": 1, "agora:calmo": 1}, "diz": "Não era para pegar em gente."},
   {"quando": {"caiu:elyndra_pela_lamina": 1, "agora:calmo": 1}, "diz": "Madeira boa. Alguém regava isso todo dia."},
-  {"quando": {"caiu:elyndra_pelo_calor": 1, "agora:calmo": 1}, "diz": "Cheira a casa queimada."}
+  {"quando": {"caiu:elyndra_pelo_calor": 1, "agora:calmo": 1}, "diz": "Cheira a casa queimada."},
+  {"quando": {"ouviu:ossara": 1, "agora:calmo": 1}, "diz": "Contam a água em goles. Eu trouxe uma e nem agradeci."},
+  {"quando": {"acordou:guardiao": 1, "agora:calmo": 1}, "diz": "Era uma estátua. Eu passei correndo e ela virou a cabeça."},
+  {"quando": {"travou": 4, "agora:calmo": 1}, "diz": "Bater depressa ele devolve. Espera ele abrir."},
+  {"quando": {"caiu:guardiao_pela_lamina": 1, "agora:calmo": 1}, "diz": "Só sal. E um cinto com nome gravado."},
+  {"quando": {"caiu:guardiao_pelo_calor": 1, "agora:calmo": 1}, "diz": "A água levou. Ficou uma poça salgada."},
+  {"quando": {"caiu:ossara": 1, "agora:calmo": 1}, "diz": "Alguém vai pôr essa pessoa de pé ao lado das outras."},
+  {"quando": {"segurou:aureth": 1, "agora:calmo": 1}, "diz": "Eu vi cair. Não caiu."},
+  {"quando": {"caiu:aureth": 1, "agora:calmo": 1}, "diz": "Tinha papel enrolado dentro. Centenas. Todos com a mesma letra tremida."}
 ]

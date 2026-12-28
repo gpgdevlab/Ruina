@@ -195,14 +195,14 @@ fn dos_impactos(mut cmd: Commands, sons: Res<Sons>, armas: Res<Armas>, real: Res
             Tipo::Acerta | Tipo::Aberto | Tipo::Contra => {
                 let pesada = i.arma.is_none_or(|a| armas.armas[a as usize].massa > 2.0);
                 // só o ídolo é de chapa
-                toca(if pesada { "baque" } else if matches!(i.id, "raiz" | "elyndra") { "madeira" } else if i.id == "idolo" { "acerto" } else { "talho" }, 0.65 + 0.35 * i.forca);
+                toca(if matches!(i.id, "guardiao" | "aureth") { "barro" } else if pesada { "baque" } else if matches!(i.id, "raiz" | "elyndra") { "madeira" } else if i.id == "idolo" { "acerto" } else { "talho" }, 0.65 + 0.35 * i.forca);
                 if i.tipo == Tipo::Contra {
                     toca("trinca", 0.5);
                 }
             }
             Tipo::Quebra => toca("quebra", 1.0),
             Tipo::Apara => toca("aparo", 0.9),
-            Tipo::Segura => toca("bloqueio", 0.8),
+            Tipo::Segura | Tipo::Trava => toca("bloqueio", 0.8),
             Tipo::Mata | Tipo::Machuca | Tipo::Triz => {}
         }
     }

@@ -15,6 +15,8 @@ pub struct Levou {
     pub forte: bool,
     /// foi este que quebrou a postura
     pub quebrou: bool,
+    /// bateu no escudo
+    pub travou: bool,
     pub empurra: f32,
 }
 
@@ -41,6 +43,8 @@ pub struct Inimigo {
     pub caca: bool,
     /// não está em briga com ninguém: a mira não gruda nele, mas o golpe que chegar, chega
     pub manso: bool,
+    /// para onde o escudo está virado, quando há um erguido
+    pub escudo: Option<Vec3>,
     pub empurra: Vec3,
     /// treme com a pancada (só desenho)
     pub sacode: Vec3,
@@ -50,13 +54,13 @@ pub struct Inimigo {
 
 impl Inimigo {
     pub fn novo(id: &'static str, nome: &str, raio: f32, alto: f32, postura: Postura) -> Self {
-        Self { id, nome: nome.into(), modo: String::new(), raio, alto, postura, levou: None, aviso: None, atacando: false, caiu: false, contado: false, caca: false, manso: false, empurra: Vec3::ZERO, sacode: Vec3::ZERO, seguidos: 0.0 }
+        Self { id, nome: nome.into(), modo: String::new(), raio, alto, postura, levou: None, aviso: None, atacando: false, caiu: false, contado: false, caca: false, manso: false, escudo: None, empurra: Vec3::ZERO, sacode: Vec3::ZERO, seguidos: 0.0 }
     }
     /// Inteiro de novo, ou no chão desde antes: a queda de quem já estava caído não conta outra vez.
     pub fn refaz(&mut self, caiu: bool) {
         self.postura = Postura::nova(self.postura.cheia, self.postura.dura);
         (self.caiu, self.contado, self.levou, self.aviso, self.atacando, self.caca) = (caiu, caiu, None, None, false, false);
-        (self.empurra, self.sacode, self.seguidos) = (Vec3::ZERO, Vec3::ZERO, 0.0);
+        (self.empurra, self.sacode, self.seguidos, self.escudo) = (Vec3::ZERO, Vec3::ZERO, 0.0, None);
     }
     pub fn vivo(&self) -> bool {
         !self.caiu
@@ -76,12 +80,17 @@ impl Inimigo {
     pub fn aberto(&self) -> bool {
         self.postura.aberto > 0.0
     }
+    /// Um golpe que vai para `dir` para no escudo? Só cobre a frente: dar a volta resolve.
+    pub fn trava(&self, dir: Vec3) -> bool {
+        !self.aberto() && self.escudo.is_some_and(|e| e.dot(dir) < -0.25)
+    }
     /// Leva um golpe. Devolve se ele quebrou a postura.
     pub fn apanha(&mut self, vida: &mut Vida, c: &Conta, g: &Golpe, dir: Vec3) -> bool {
         vida.tira(c.dano, Causa::Golpe);
+        let travou = self.trava(dir);
         let quebrou = self.postura.bate(c.postura);
-        self.levou = Some(Levou { forte: g.forte || c.contra, quebrou, empurra: g.empurra });
-        self.empurra = dir * g.empurra;
+        self.levou = Some(Levou { forte: g.forte || c.contra, quebrou, travou, empurra: g.empurra });
+        self.empurra = dir * g.empurra * if travou { 0.3 } else { 1.0 };
         quebrou
     }
     /// O golpe dele voltou: perde equilíbrio. Devolve se quebrou.
@@ -143,6 +152,16 @@ fn passa(tempo: Res<Time>, real: Res<Time<Real>>, mut fichas: ResMut<Fichas>, mu
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn o_escudo_cobre_a_frente_e_mais_nada() {
+        let mut i = Inimigo::novo("x", "x", 0.5, 1.0, Postura::nova(100.0, 3.0));
+        assert!(!i.trava(Vec3::NEG_Z), "sem escudo, passa");
+        i.escudo = Some(Vec3::Z);
+        assert!(i.trava(Vec3::NEG_Z) && !i.trava(Vec3::Z) && !i.trava(Vec3::X));
+        i.postura.bate(100.0);
+        assert!(!i.trava(Vec3::NEG_Z), "de postura quebrada ninguém segura nada");
+    }
 
     #[test]
     fn ninguem_fica_preso_apanhando_para_sempre() {

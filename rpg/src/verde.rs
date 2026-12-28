@@ -92,6 +92,15 @@ impl Verde {
         self
     }
 
+    /// Estica ou achata tudo em volta de um ponto.
+    pub fn escala(mut self, k: Vec3, meio: Vec3) -> Self {
+        for (p, n) in self.pos.iter_mut().zip(&mut self.nor) {
+            *p = ((Vec3::from(*p) - meio) * k + meio).into();
+            *n = (Vec3::from(*n) / k).normalize_or(Vec3::Y).into();
+        }
+        self
+    }
+
     pub fn malha(self) -> Mesh {
         Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::RENDER_WORLD)
             .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, vec![[0.0f32; 2]; self.pos.len()])
@@ -157,6 +166,40 @@ pub fn moita(semente: f32) -> Mesh {
     }
     v.malha()
 }
+
+/// Um punhado de cristais de sal saindo do chão.
+pub fn cristais(mut v: Verde, onde: Vec3, semente: f32) -> Verde {
+    let mut d = Dado::novo(semente, 34);
+    for i in 0..d.entre(3, 6) {
+        let g = i as f32 * 1.9 + d.de(0.0, 1.0);
+        let r = Vec3::new(g.cos(), 0.0, g.sin()) * d.de(0.04, 0.24);
+        let alto = d.de(0.12, 0.46);
+        let grosso = alto * 0.22 + 0.02;
+        let p = onde + r;
+        v = v.cano(&[(p, grosso), (p + r * 0.4 + Vec3::Y * alto * 0.7, grosso * 0.85), (p + r * 0.6 + Vec3::Y * alto, 0.0)], 4, d.um(&SAL));
+    }
+    v
+}
+
+/// Uma onda que virou pedra no meio do movimento. O pé fica na origem, e a crista passa um pouco do raio.
+pub fn onda(semente: f32, raio: f32) -> Mesh {
+    let mut d = Dado::novo(semente, 35);
+    let g = d.de(-0.7, 0.7);
+    let (r, lado) = (Vec3::new(g.sin(), 0.0, g.cos()), Vec3::new(g.cos(), 0.0, -g.sin()));
+    let mut v = Verde::default().cano(&[(Vec3::ZERO, raio * 1.15), (Vec3::Y * 0.16, raio * 1.0), (Vec3::Y * 0.30, raio * 0.75)], 9, "80705e");
+    for i in 0..4 {
+        let u = (i as f32 - 1.5) * 0.46;
+        let alto = d.de(1.05, 1.35) * (1.0 - u * u * 0.35);
+        let p = |f: f32, y: f32| lado * u * raio + r * f * raio + Vec3::Y * y * alto;
+        let grosso = raio * 0.42;
+        v = v
+            .cano(&[(p(-0.45, 0.10), grosso), (p(-0.40, 0.50), grosso * 0.92), (p(-0.10, 0.86), grosso * 0.75), (p(0.40, 1.0), grosso * 0.55), (p(0.85, 0.88), grosso * 0.36), (p(0.95, 0.70), 0.0)], 6, if i % 2 == 0 { "a2947c" } else { "80705e" })
+            .cano(&[(p(0.10, 0.98), grosso * 0.58), (p(0.62, 1.00), grosso * 0.46), (p(0.98, 0.80), grosso * 0.22), (p(0.96, 0.66), 0.0)], 5, "f0e6cc");
+    }
+    v.malha()
+}
+
+pub const SAL: [&str; 3] = ["ccbc9c", "f0e6cc", "a2947c"];
 
 /// O vaso dela, com a boca para cima e o pé na origem.
 pub fn vaso() -> Mesh {

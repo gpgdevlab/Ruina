@@ -9,7 +9,7 @@ import bevy_pbr::render::{forward_io::{VertexOutput, FragmentOutput}, pbr_functi
 import package::sombra::luz::{acaso2, degraus};
 
 struct Casca {
-    // cor do corpo, da junta e da lasca clara. No w da primeira, o desenho: 0 laje, 1 tijolo, 2 topo de parede, 3 tábua, 4 terra, 5 tábua em pé, 6 água
+    // cor do corpo, da junta e da lasca clara. No w da primeira, o desenho: 0 laje, 1 tijolo, 2 topo de parede, 3 tábua, 4 terra, 5 tábua em pé, 6 água, 7 sal, 8 pedra em camadas
     corpo: vec4<f32>,
     junta: vec4<f32>,
     lasca: vec4<f32>,
@@ -78,7 +78,58 @@ fn agua(p: vec2<i32>) -> vec3<f32> {
     return casca.corpo.rgb;
 }
 
+// chão de sal: placas de contorno torto, com a beira levantada, como as de um lago que secou
+fn sal(p: vec2<i32>) -> vec3<f32> {
+    let q = vec2<f32>(p + vec2(32000, 24000));
+    let tam = vec2(38.0, 29.0);
+    let cel = floor(q / tam);
+    var perto = 1e6;
+    var outro = 1e6;
+    var dono = vec2(0.0);
+    var lado = 0.0;
+    for (var j = -1; j <= 1; j++) {
+        for (var i = -1; i <= 1; i++) {
+            let k = cel + vec2(f32(i), f32(j));
+            let m = (k + 0.18 + 0.64 * vec2(acaso2(k), acaso2(k + 5.3))) * tam;
+            let v = (q - m) * vec2(1.0, 1.3);
+            let d = length(v);
+            if d < perto { outro = perto; perto = d; dono = k; lado = v.y; } else if d < outro { outro = d; }
+        }
+    }
+    let beira = outro - perto;
+    let s = acaso2(dono + 2.7);
+    var c = casca.corpo.rgb * (0.93 + 0.14 * floor(s * 3.0) / 2.0);
+    // a beira de baixo faz sombra e a de cima pega luz: a placa parece levantada
+    if beira < 1.6 { return select(casca.lasca.rgb, casca.junta.rgb, lado > 0.0); }
+    if beira < 3.0 && lado < 0.0 { return mix(c, casca.lasca.rgb, 0.45); }
+    let grao = acaso2(floor(q / vec2(2.0, 1.0)));
+    if grao > 0.975 { return casca.lasca.rgb; }
+    if grao < 0.03 { c = mix(c, casca.junta.rgb, 0.4); }
+    return c;
+}
+
+// pedra sedimentada: camadas tortas, uma concha presa aqui e ali
+fn camada(p: vec2<i32>) -> vec3<f32> {
+    let x = f32(p.x + 32000);
+    let y = f32(p.y + 400) + 2.6 * sin(x * 0.052) + 1.4 * sin(x * 0.137 + 2.0);
+    let fila = floor(y / 6.0);
+    let d = y - fila * 6.0;
+    let s = acaso2(vec2(fila, 4.0));
+    var c = mix(casca.corpo.rgb, casca.lasca.rgb, 0.55 * floor(s * 3.0) / 2.0) * (0.78 + 0.3 * acaso2(vec2(fila, 9.0)));
+    if d < 1.0 && acaso2(vec2(fila, floor(x / 23.0))) > 0.25 { return casca.junta.rgb; }
+    if d < 2.0 { c = mix(c, casca.lasca.rgb, 0.25); }
+    let k = vec2(floor(x / 27.0), floor(f32(p.y + 400) / 15.0));
+    if acaso2(k + 8.8) > 0.90 {
+        let v = vec2(x - k.x * 27.0 - 13.0, f32(p.y + 400) - k.y * 15.0 - 7.0);
+        let r = length(v);
+        if v.y < 2.0 && r < 4.6 { return select(casca.lasca.rgb, casca.junta.rgb, (i32(v.x) + 12) % 3 == 0 || r > 3.9); }
+    }
+    return c;
+}
+
 fn desenho(p: vec2<i32>, tipo: i32) -> vec3<f32> {
+    if tipo == 7 { return sal(p); }
+    if tipo == 8 { return camada(p); }
     if tipo == 6 { return agua(p); }
     if tipo == 4 { return terra(p); }
     if tipo == 5 { return tabua(p); }

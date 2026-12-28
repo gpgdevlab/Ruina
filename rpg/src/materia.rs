@@ -63,6 +63,9 @@ pub struct Material {
     /// quanto se machuca ao esfriar de repente
     #[serde(default)]
     choque: f32,
+    /// quanto se machuca por litro de água que o desfaz
+    #[serde(default)]
+    dissolve: f32,
     /// temperatura que nunca muda (metal derretido do canal)
     fixo: Option<f32>,
 }
@@ -300,6 +303,14 @@ impl Materia {
             self.dano += s.choque;
         }
         self.dano += (self.temp - mat.resiste).max(0.0) * mat.sofre * dt;
+        // sal se desfaz na água, e a água vai embora salgada: uma moringa tira um pedaço, não a estátua inteira
+        if mat.dissolve > 0.0 {
+            for (q, _) in self.cobre.iter_mut().zip(&r.substancias).filter(|(_, s)| s.abafa) {
+                let gasta = (0.05 * self.area * dt).min(*q);
+                *q -= gasta;
+                self.dano += gasta * mat.dissolve;
+            }
+        }
         s
     }
 }

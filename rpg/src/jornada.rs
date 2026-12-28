@@ -114,6 +114,7 @@ impl Jornada {
 fn esvazia(p: &mut Partida) {
     p.moradores.clear();
     p.raizes.clear();
+    p.guardioes.clear();
     (p.bichos, p.matilhas, p.coisas, p.chao) = (None, None, None, None);
     p.idolos.clear();
     p.bandeiras.clear();

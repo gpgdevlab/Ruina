@@ -1,8 +1,9 @@
-//! A gente de Selvara: elfos que embarcaram para levar a imagem de Elyndra e nunca desceram da nave. Os que estão aqui são netos dos
+//! Quem mora nos andares que não são de Karvan. A gente de Selvara: elfos que embarcaram para levar a imagem de Elyndra e nunca desceram da nave. Os que estão aqui são netos dos
 //! netos. Eles moram neste andar, e quem está no lugar errado é o jogador.
 //!
 //! Ninguém aqui é inimigo por ser quem é. Cada um tem um `animo` com o jogador, que sobe e desce pelo que ELE VIU: planta quebrada,
 //! fogo, roubo, gente ferida; ou planta regada, fogo apagado, bicho acarinhado. O humor passa de um para o outro só de perto.
+//! Em Ossara vale o mesmo, com outros costumes: o que se guarda é a água, não se corre perto dos velhos, e confiança se ganha ouvindo.
 //! Daí sai o resto sozinho: dá para atravessar em paz, dá para ter a casa inteira atrás de você, e dá para ter só metade.
 use bevy::prelude::*;
 
@@ -12,6 +13,7 @@ use crate::boneco::{Animador, Corpo};
 use crate::camera::suave;
 use crate::coisa::{Catalogo, Coisa, Quebrou};
 use crate::comando::Fase;
+use crate::falas::{frases, historias, Sobre};
 use crate::fatos::Fato;
 use crate::fisica::{Andador, Camada, Movimento};
 use crate::heroi::{AcaoHeroi, Heroi, Recebeu};
@@ -40,6 +42,8 @@ enum Tarefa {
     Rega,
     Reza,
     Apaga,
+    /// tira o pó de um avô
+    Cuida,
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -79,6 +83,8 @@ pub struct Elfo {
     estado: Estado,
     frente: Vec3,
     pub papel: Papel,
+    /// 1 Selvara, 2 Ossara, como em `andar::casa`
+    povo: usize,
     /// a posição em `Povo::moradores`
     qual: usize,
     casa: Vec3,
@@ -132,6 +138,7 @@ pub fn refaz(cmd: &mut Commands, r: &Regras, povo: &Povo, de: &[partida::Morador
                     estado: if caiu { Estado::Cai { t: 9.0 } } else { Estado::Vive { onde, faz: Tarefa::Fica, t: dado.de(0.5, 3.0) } },
                     frente: Vec3::new(g.sin(), 0.0, g.cos()),
                     papel: x.papel,
+                    povo: povo.casa,
                     qual,
                     casa: x.onde,
                     animo: s.map_or(if x.papel == Papel::Vigia { -0.1 } else { 0.0 }, |s| s.animo.clamp(-1.0, 1.0)),
@@ -143,7 +150,7 @@ pub fn refaz(cmd: &mut Commands, r: &Regras, povo: &Povo, de: &[partida::Morador
                     dado,
                 },
                 Corpo { arquivo: "heroi.glb", escala },
-                Veste(ELFO + (x.onde.x.to_bits() ^ x.onde.z.to_bits().rotate_left(7)) % 9973),
+                Veste(if povo.casa == 2 { OSSARA } else { ELFO } + (x.onde.x.to_bits() ^ x.onde.z.to_bits().rotate_left(7)) % 9973),
                 Transform::from_translation(onde),
                 Visibility::default(),
                 a,
@@ -151,12 +158,13 @@ pub fn refaz(cmd: &mut Commands, r: &Regras, povo: &Povo, de: &[partida::Morador
             .id();
         // criança não entra na conta da luta: nem mira, nem golpe, nem fogo chegam nela
         if x.papel != Papel::Crianca {
-            let nome = ["Vigia de Selvara", "Quem cuida das plantas", "Quem reza"][match x.papel {
+            let nomes = if povo.casa == 2 { ["Vigia de Ossara", "Quem guarda a água", "Quem reza"] } else { ["Vigia de Selvara", "Quem cuida das plantas", "Quem reza"] };
+            let nome = nomes[match x.papel {
                 Papel::Vigia => 0,
                 Papel::Jardineiro => 1,
                 _ => 2,
             }];
-            let mut ini = Inimigo::novo("elfo", nome, 0.36, 1.85, Postura::nova(if x.papel == Papel::Vigia { 60.0 } else { 30.0 }, 3.0));
+            let mut ini = Inimigo::novo(if povo.casa == 2 { "ossara" } else { "elfo" }, nome, 0.36, 1.85, Postura::nova(if x.papel == Papel::Vigia { 60.0 } else { 30.0 }, 3.0));
             ini.refaz(caiu);
             ini.manso = true;
             let m = Materia::gente(r);
@@ -196,39 +204,9 @@ impl Elfo {
     fn vira(&mut self, para: Vec3, rapidez: f32, dt: f32) {
         self.frente = self.frente.lerp(para.with_y(0.0).normalize_or(self.frente), suave(rapidez, dt)).normalize_or(self.frente);
     }
-    fn diz(&mut self, eu: Entity, frases: &[&'static str], v: &mut MessageWriter<Diz>) {
+    fn diz(&mut self, eu: Entity, sobre: Sobre, v: &mut MessageWriter<Diz>) {
         self.calado = 9.0 + self.dado.de(0.0, 9.0);
-        v.write(Diz { quem: eu, alto: self.alto(), texto: self.dado.um(frases) });
-    }
-}
-
-/// Coisas que ele conta, na ordem. Um diz o contrário do outro, e nenhum está mentindo.
-fn historias(p: Papel) -> &'static [&'static str] {
-    match p {
-        Papel::Jardineiro => &[
-            "Cuidado onde pisa. Isso aí demorou três avós para crescer.",
-            "A gente embarcou para levar ela. Levar para onde, cada um conta de um jeito.",
-            "Iam derreter a nossa junto com as outras. Por isso ninguém daqui desceu.",
-            "Lá no fundo tem um lugar vazio, com a base já pronta. Para quem, eu não sei.",
-        ],
-        Papel::Vigia => &[
-            "Fogo aqui, não. É a única regra.",
-            "Meu avô dizia que era uma guerra. Minha avó, que era um casamento.",
-            "Do outro lado da parede tem gente que fala com o ferro. A gente bate, eles batem de volta.",
-            "Ela não dorme. Se for lá, vai devagar.",
-        ],
-        Papel::Reza => &[
-            "Pedi chuva. Choveu do cano.",
-            "Ela muda de rosto quando ninguém olha. O de ontem era mais novo.",
-            "São seis raízes. Cinco a gente sabe para onde vão.",
-            "Mais para baixo tem quem só coma sal. Eu não julgo.",
-        ],
-        Papel::Crianca => &[
-            "Plantei um dente. Pedi um irmão.",
-            "O que tem lá fora? É maior que aqui?",
-            "Quem fica parado muito tempo vira raiz. Eu já vi.",
-            "O navio ainda está andando. É só encostar o ouvido no chão.",
-        ],
+        v.write(Diz { quem: eu, alto: self.alto(), texto: self.dado.um(frases(self.povo, sobre)) });
     }
 }
 
@@ -252,17 +230,19 @@ fn repara(
     }
     let h = heroi.translation;
     // (onde foi, quanto muda, de quem é a dor, o que se diz)
-    let mut casos: Vec<(Vec3, f32, Option<Entity>, &'static [&'static str])> = vec![];
+    let mut casos: Vec<(Vec3, f32, Option<Entity>, Sobre)> = vec![];
     for g in golpes.read().filter(|g| matches!(g.tipo, Tipo::Acerta | Tipo::Contra | Tipo::Aberto)) {
         match g.id {
-            "elfo" => casos.push((g.onde, -0.35, g.quem, &["Aqui! Aqui!", "Para com isso!", "Veio para machucar!"])),
-            "elyndra" => casos.push((g.onde, -0.14, None, &["Larga ela!", "Ela não fez nada para você!", "Não encosta nela!"])),
+            "elfo" | "ossara" => casos.push((g.onde, -0.35, g.quem, Sobre::Bateu)),
+            "elyndra" | "aureth" => casos.push((g.onde, -0.14, None, Sobre::NaImagem)),
             _ => {}
         }
     }
+    let sal = q.iter().next().is_some_and(|x| x.1.povo == 2);
     let moita = cat.acha("moita");
-    for q in quebras.read().filter(|q| q.tipo == moita && q.onde.distance(h) < 7.0) {
-        casos.push((q.onde, if q.por_fogo { -0.2 } else { -0.35 }, None, &["Isso estava vivo.", "Você tem ideia de quanto tempo isso leva?", "Por quê?"]));
+    let guardam = if sal { cat.acha("moringa") } else { moita };
+    for q in quebras.read().filter(|q| q.tipo == guardam && q.onde.distance(h) < 7.0) {
+        casos.push((q.onde, if q.por_fogo { -0.2 } else { -0.35 }, None, Sobre::Estragou));
     }
     *fogo -= tempo.delta_secs();
     for a in mundo.read() {
@@ -270,19 +250,24 @@ fn repara(
             // fogo que começa perto de você é culpa sua, com ou sem razão
             Acontece::Pegou(_) if a.onde.distance(h) < 6.5 && *fogo <= 0.0 => {
                 *fogo = 1.6;
-                casos.push((a.onde, -0.28, None, &["Fogo! Fogo!", "Apaga isso!", "Fogo aqui, não!"]));
+                // num lugar de madeira é o pior que há; num de pedra, é só falta de cuidado
+                casos.push((a.onde, if sal { -0.06 } else { -0.28 }, None, Sobre::Fogo));
             }
             Acontece::Apagou(_) if a.onde.distance(h) < 3.5 && *fogo <= 0.8 => {
                 *fogo = 1.6;
-                casos.push((a.onde, 0.18, None, &["Boa.", "Você apagou."]));
+                casos.push((a.onde, if sal { 0.05 } else { 0.18 }, None, Sobre::Apagou));
             }
             _ => {}
         }
     }
     for f in fatos.read() {
         match f.0.as_str() {
-            "pegou:marmita" | "pegou:moringa" => casos.push((h, -0.22, None, &["Isso é nosso.", "Larga isso.", "Tem gente que ia comer."])),
-            "carinho:felugem" => casos.push((h, 0.25, None, &["Ele não vai com qualquer um.", "Gostou de você."])),
+            "pegou:marmita" | "pegou:moringa" => casos.push((h, if sal && f.0 == "pegou:moringa" { -0.30 } else { -0.22 }, None, Sobre::Levou)),
+            "carinho:felugem" => casos.push((h, 0.25, None, Sobre::Carinho)),
+            // com um avô acordado e bravo, ninguém culpa quem se defende. Com um quieto, sim
+            "feriu:guardiao" => casos.push((h, -0.45, None, Sobre::NoAvo)),
+            "caiu:guardiao" => casos.push((h, -0.20, None, Sobre::NoAvo)),
+            "segurou:aureth" => casos.push((h, 0.0, None, Sobre::Segurou)),
             _ => {}
         }
     }
@@ -294,13 +279,13 @@ fn repara(
         if molhada && !ja {
             regados.push(e);
             if t.translation.distance(h) < 2.6 && !q.iter().any(|x| matches!(x.1.estado, Estado::Vive { faz: Tarefa::Rega | Tarefa::Apaga, .. }) && x.2.translation.distance(t.translation) < 2.6) {
-                casos.push((t.translation, 0.35, None, &["Boa mão, a sua.", "Ela viu isso.", "Estava com sede."]));
+                casos.push((t.translation, 0.35, None, Sobre::Cuidou));
             }
         } else if !molhada && ja {
             regados.retain(|x| *x != e);
         }
     }
-    for (onde_foi, muda, vitima, frases) in casos {
+    for (onde_foi, muda, vitima, sobre) in casos {
         let mut falou = false;
         for (e, mut elfo, t) in &mut q {
             if matches!(elfo.estado, Estado::Cai { .. }) {
@@ -314,9 +299,9 @@ fn repara(
             let antes = elfo.animo;
             elfo.animo = (elfo.animo + muda * if meu { 1.8 } else { 1.0 }).clamp(-1.0, 1.0);
             // quem já está brigando não comenta; e um comentário por caso basta
-            if !falou && antes > BASTA && (elfo.calado < 7.0 || muda < 0.0) {
+            if !falou && antes > BASTA && (elfo.calado < 7.0 || muda <= 0.0) {
                 falou = true;
-                elfo.diz(e, frases, &mut diz);
+                elfo.diz(e, sobre, &mut diz);
             }
         }
     }
@@ -341,14 +326,18 @@ fn conversa(mut pedidos: MessageReader<Conversa>, heroi: Single<&Transform, With
         if let Estado::Vive { t: falta, .. } = &mut elfo.estado {
             *falta = falta.max(3.5);
         }
-        let h = historias(elfo.papel);
+        let h = historias(elfo.povo, elfo.papel);
         // quem está de cara fechada conta menos
         let ate = if elfo.animo < -0.2 { 1 } else if elfo.animo < 0.2 { h.len() - 1 } else { h.len() };
         let texto = h[elfo.conta % ate];
         elfo.conta += 1;
+        // em Ossara, quem ouve até o fim é de confiança. A mesma história duas vezes já não conta
+        if elfo.povo == 2 && elfo.conta - elfo.qual <= h.len() {
+            elfo.animo = (elfo.animo + 0.16).min(1.0);
+        }
         elfo.calado = 12.0;
         diz.write(Diz { quem: e, alto: elfo.alto(), texto });
-        fato.write(Fato("ouviu:elfo".into()));
+        fato.write(Fato(if elfo.povo == 2 { "ouviu:ossara" } else { "ouviu:elfo" }.into()));
     }
 }
 
@@ -357,7 +346,7 @@ type Corpos<'a> = (Entity, &'a mut Elfo, &'a mut Transform, &'a mut Andador, Opt
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn pensa(
     tempo: Res<Time>,
-    (mapa, regras, cat, armas): (Res<Mapa>, Res<Regras>, Res<Catalogo>, Res<Armas>),
+    (mapa, regras, cat, armas, povo): (Res<Mapa>, Res<Regras>, Res<Catalogo>, Res<Armas>, Res<Povo>),
     mut fichas: ResMut<Fichas>,
     heroi: Single<(&mut Heroi, &Transform, &mut Vida), Without<Elfo>>,
     mut q: Query<Corpos, (With<Elfo>, Without<Heroi>, Without<Idolo>)>,
@@ -385,7 +374,7 @@ fn pensa(
         return;
     }
     let moita = cat.acha("moita");
-    let dela = imagens.iter().find(|i| i.0.deusa == 1 && i.0.guarda);
+    let dela = imagens.iter().find(|i| i.0.deusa > 0 && i.0.guarda);
     // ela caiu agora, na frente deles: acabou o motivo da briga
     let caiu = dela.filter(|i| !i.1.vivo() && *de_pe == Some(i.3));
     *de_pe = dela.filter(|i| i.1.vivo()).map(|i| i.3);
@@ -428,11 +417,11 @@ fn pensa(
             if e.briga() && !(ferido && e.papel == Papel::Jardineiro) {
                 if e.estado != Estado::Persegue {
                     e.estado = Estado::Persegue;
-                    e.diz(eu, &["Chega!", "Você não é daqui.", "Pela Mãe!", "Eu avisei."], &mut diz);
+                    e.diz(eu, Sobre::Briga, &mut diz);
                 }
             } else {
                 e.estado = Estado::Foge { t: 0.0 };
-                e.diz(eu, &["Não, não, não.", "Me deixa!", "Socorro!"], &mut diz);
+                e.diz(eu, Sobre::Medo, &mut diz);
             }
         }
         if caiu.is_some_and(|i| i.2.translation.distance(p) < 13.0) && !matches!(e.estado, Estado::Cai { .. }) && !em_chamas {
@@ -440,7 +429,7 @@ fn pensa(
             e.estado = Estado::Vive { onde: p, faz: Tarefa::Reza, t: e.dado.de(9.0, 16.0) };
             if !falou {
                 falou = true;
-                e.diz(eu, &["Cresce de novo. Sempre cresceu.", "Deixa. Ela sabe voltar.", "Pode descer. Ninguém mais segura a porta."], &mut diz);
+                e.diz(eu, Sobre::Caiu, &mut diz);
             }
         }
         let mut anda = Vec3::ZERO;
@@ -457,8 +446,8 @@ fn pensa(
                     // não chega nunca (tem um caixote no meio): desiste
                     falta -= dt * 0.25;
                 } else {
-                    if matches!(faz, Tarefa::Rega | Tarefa::Apaga | Tarefa::Reza) {
-                        let para = if faz == Tarefa::Reza { dela.map_or(e.casa - Vec3::Z, |i| i.2.translation) } else { onde };
+                    if matches!(faz, Tarefa::Rega | Tarefa::Apaga | Tarefa::Reza | Tarefa::Cuida) {
+                        let para = if faz == Tarefa::Cuida { p - Vec3::Z } else if faz == Tarefa::Reza { dela.map_or(e.casa - Vec3::Z, |i| i.2.translation) } else { onde };
                         e.vira(para - p, 6.0, dt);
                     }
                     let antes = falta;
@@ -473,29 +462,30 @@ fn pensa(
                 }
                 let novo_fogo = fogos.iter().map(|f| f.0).filter(|f| f.distance(p) < 9.0 && mapa.passa(p, *f, 0.0)).min_by(|a, b| a.distance(p).total_cmp(&b.distance(p)));
                 e.estado = match novo_fogo {
-                    Some(f) if faz != Tarefa::Apaga && e.briga() && quem_apaga.iter().filter(|x| x.distance(f) < 1.5).count() < 2 => Estado::Vive { onde: f.with_y(0.0), faz: Tarefa::Apaga, t: 1.0 },
+                    // em Ossara não se gasta água com isso
+                    Some(f) if faz != Tarefa::Apaga && e.povo == 1 && e.briga() && quem_apaga.iter().filter(|x| x.distance(f) < 1.5).count() < 2 => Estado::Vive { onde: f.with_y(0.0), faz: Tarefa::Apaga, t: 1.0 },
                     Some(f) if !e.briga() && f.distance(p) < 5.0 => Estado::Foge { t: 0.0 },
-                    _ if falta <= 0.0 => escolhe(e, p, &mapa, &vasos, moita, hp, vejo),
+                    _ if falta <= 0.0 => escolhe(e, p, &mapa, &vasos, moita, &povo.guardioes, hp, vejo),
                     _ => Estado::Vive { onde, faz, t: falta },
                 };
                 // repara em quem chega
                 if vejo && dist < 3.2 && anda == Vec3::ZERO && matches!(faz, Tarefa::Fica) {
                     e.vira(dir, 3.0, dt);
                     if e.calado < 0.0 {
-                        let frases: &[&str] = match (e.papel, e.animo) {
-                            (Papel::Crianca, _) => &["Oi.", "Você brilha no escuro?", "Vem ver o meu dente."],
-                            (_, x) if x > AMIGO => &["Senta. Tem caldo.", "Pode passar.", "Se for descer, desce seco."],
-                            (_, x) if x < -0.2 => &["Estou de olho.", "Já vai?", "Não encosta em nada."],
-                            _ => &["De que porta você veio?", "Não é daqui, é?", "Anda pelo meio. Na beira tem broto."],
+                        let sobre = match (e.papel, e.animo) {
+                            (Papel::Crianca, _) => Sobre::Crianca,
+                            (_, x) if x > AMIGO => Sobre::Amigo,
+                            (_, x) if x < -0.2 => Sobre::Fechado,
+                            _ => Sobre::Estranho,
                         };
-                        e.diz(eu, frases, &mut diz);
+                        e.diz(eu, sobre, &mut diz);
                     }
                 }
                 // a imagem acordou por causa de você: quem jurou ficar ao lado dela escolhe um lado
                 if let Some((_, i, it, _)) = dela {
                     if i.cacando() && e.papel == Papel::Vigia && vejo && it.translation.distance(p) < 9.0 && e.animo < AMIGO {
                         e.estado = Estado::Avisa { t: 0.0 };
-                        e.diz(eu, &["Sai de perto dela.", "Volta. Ainda dá.", "Última vez que eu falo."], &mut diz);
+                        e.diz(eu, Sobre::Avisa, &mut diz);
                     }
                 }
             }
@@ -612,13 +602,23 @@ fn pensa(
 }
 
 /// O que fazer agora que não há nada urgente.
-fn escolhe(e: &mut Elfo, p: Vec3, mapa: &Mapa, vasos: &Query<(&Coisa, &Transform), (Without<Elfo>, Without<Heroi>)>, moita: usize, hp: Vec3, vejo: bool) -> Estado {
+fn escolhe(e: &mut Elfo, p: Vec3, mapa: &Mapa, vasos: &Query<(&Coisa, &Transform), (Without<Elfo>, Without<Heroi>)>, moita: usize, avos: &[Vec3], hp: Vec3, vejo: bool) -> Estado {
     let volta = |e: &mut Elfo, de: Vec3, raio: f32| {
         let (g, r) = (e.dado.de(0.0, std::f32::consts::TAU), e.dado.de(0.4, 1.0) * raio);
         mapa.resolve(de + Vec3::new(g.cos() * r, 0.0, g.sin() * r), 0.4)
     };
     match e.papel {
-        Papel::Jardineiro if e.dado.chance(0.6) => {
+        Papel::Jardineiro if e.povo == 2 && e.dado.chance(0.6) => {
+            let perto: Vec<Vec3> = avos.iter().filter(|v| v.distance(e.casa) < 18.0).copied().collect();
+            if perto.is_empty() {
+                return Estado::Vive { onde: volta(e, e.casa, 3.0), faz: Tarefa::Fica, t: 3.0 };
+            }
+            // de frente para ele: é assim que se fala com os velhos
+            let v = *e.dado.um(&perto);
+            let onde = mapa.resolve(v + Vec3::new(e.dado.de(-0.4, 0.4), 0.0, 1.05), 0.35);
+            Estado::Vive { onde, faz: Tarefa::Cuida, t: e.dado.de(5.0, 9.0) }
+        }
+        Papel::Jardineiro if e.povo == 1 && e.dado.chance(0.6) => {
             let perto: Vec<Vec3> = vasos.iter().filter(|v| v.0.tipo == moita && v.1.translation.distance(e.casa) < 11.0).map(|v| v.1.translation.with_y(0.0)).collect();
             if perto.is_empty() {
                 return Estado::Vive { onde: volta(e, e.casa, 3.0), faz: Tarefa::Fica, t: 3.0 };
@@ -665,6 +665,7 @@ fn anima(tempo: Res<Time>, mut q: Query<(&Elfo, &mut Animador, &Andador)>) {
                 a.anda(v, rumo.x.atan2(rumo.z), e.escala, 0.2, tempo.delta_secs());
             }
             Estado::Vive { faz: Tarefa::Reza, .. } => a.toca("reza", 0.4, 0.7, true),
+            Estado::Vive { faz: Tarefa::Cuida, .. } => a.toca("pega", 0.3, 0.6, true),
             Estado::Vive { faz: Tarefa::Rega | Tarefa::Apaga, t, .. } if t < 1.4 => a.toca("pega", 0.25, 0.8, true),
             Estado::Avisa { .. } | Estado::Persegue | Estado::Recua { .. } => a.toca("guarda", 0.2, 1.0, true),
             _ => a.toca("parado", 0.35, 0.9, true),
@@ -679,6 +680,12 @@ const CABELOS: [&str; 6] = ["f0ecd8", "e8c878", "b86048", "2e2430", "7e5638", "c
 /// (túnica, barra e cinto)
 const TUNICAS: [(&str, &str); 7] = [("3c5a8c", "e8c878"), ("4a7a4c", "f7bd6a"), ("d6cfa8", "4a7a4c"), ("6a4a86", "d6e6da"), ("3f8c80", "f7bd6a"), ("8a2c50", "e8c878"), ("c8a04c", "5a3a2a")];
 
+/// `Veste` da gente de Ossara.
+const OSSARA: u32 = ELFO + (1 << 20);
+const PELES_O: [&str; 4] = ["8c6a48", "7e5638", "5a4430", "b08a5c"];
+const CABELOS_O: [&str; 4] = ["2e2430", "3a2a1c", "c0b0ac", "5a4430"];
+const TUNICAS_O: [(&str, &str); 6] = [("d8caa8", "5a8c80"), ("a2947c", "7e5638"), ("4c5a68", "ccbc9c"), ("b08a5c", "2c4a48"), ("5a8c80", "f0e6cc"), ("7e5638", "f7bd6a")];
+
 struct Jeito {
     pele: &'static str,
     cabelo: &'static str,
@@ -687,6 +694,9 @@ struct Jeito {
 
 fn jeito(n: u32) -> Jeito {
     let mut d = Dado::novo((n - ELFO) as f32 + 0.5, 78);
+    if n >= OSSARA {
+        return Jeito { pele: d.um(&PELES_O), cabelo: d.um(&CABELOS_O), tunica: *d.um(&TUNICAS_O) };
+    }
     Jeito { pele: d.um(&PELES), cabelo: d.um(&CABELOS), tunica: *d.um(&TUNICAS) }
 }
 
@@ -717,6 +727,13 @@ fn veste(mut cmd: Commands, novos: Query<(Entity, &Elfo, &Veste, &Animador), Add
                 cmd.spawn((Mesh3d(malhas.add(v.malha())), MeshMaterial3d(mat.clone()), t, ChildOf(o)));
             }
         };
+        if e.povo == 2 {
+            ossara(e.papel, &j, &mut d, &mut poe);
+            if let (Some(o), Some(arma)) = (a.osso("hand_r"), ferramenta(e.papel)) {
+                cmd.spawn((Mesh3d(malhas.add(arma.malha())), MeshMaterial3d(mat.clone()), ChildOf(o)));
+            }
+            continue;
+        }
         // orelhas
         let mut c = Verde::default();
         for x in [-1.0, 1.0] {
@@ -775,20 +792,79 @@ fn veste(mut cmd: Commands, novos: Query<(Entity, &Elfo, &Veste, &Animador), Add
     }
 }
 
+/// Gente de sol forte: pano enrolado na cabeça com a ponta solta, manto aberto na frente, concha e bronze velho.
+fn ossara(papel: Papel, j: &Jeito, d: &mut Dado, poe: &mut impl FnMut(&str, Transform, Verde)) {
+    let (pano, barra) = j.tunica;
+    let em = |x: f32, y: f32, z: f32| Vec3::new(x, y, z);
+    let aqui = |y: f32, r: f32| (Vec3::new(0.0, y, 0.0), r);
+    let mut c = Verde::default();
+    if papel == Papel::Crianca {
+        // cabelo preso no alto, com um osso de peixe
+        c = c.bola(em(0.0, 1.95, -0.03), Vec3::new(0.055, 0.075, 0.055), j.cabelo).cano(&[(em(-0.11, 1.93, -0.03), 0.010), (em(0.11, 1.97, -0.03), 0.010)], 4, "f0e6cc");
+    } else {
+        // três voltas de pano, cada uma um pouco torta
+        for i in 0..3 {
+            let (y, r) = (1.80 + 0.045 * i as f32, 0.128 - 0.012 * i as f32);
+            let torto = d.de(-0.02, 0.02);
+            let volta: Vec<(Vec3, f32)> = (0..=8).map(|k| {
+                let g = k as f32 / 8.0 * std::f32::consts::TAU;
+                (em(g.sin() * r, y + g.sin() * torto, g.cos() * r + 0.005), 0.036)
+            }).collect();
+            c = c.cano(&volta, 5, if i == 1 { barra } else { pano });
+        }
+        c = c.bola(em(0.0, 1.90, 0.0), Vec3::new(0.10, 0.05, 0.10), pano);
+        // a ponta que cai pelas costas
+        let x = if d.chance(0.5) { 0.07 } else { -0.07 };
+        c = c.cano(&[(em(x, 1.82, -0.11), 0.040), (em(x * 1.3, 1.60, -0.17), 0.048), (em(x * 1.6, 1.30, -0.21), 0.042), (em(x * 1.6, 1.16, -0.22), 0.010)], 5, barra);
+    }
+    if papel == Papel::Vigia {
+        // véu no rosto: sal no olho cega
+        c = c.cano(&[(em(0.0, 1.70, 0.045), 0.098), (em(0.0, 1.60, 0.045), 0.120), (em(0.0, 1.50, 0.05), 0.085)], 8, barra);
+    }
+    poe("head", Transform::IDENTITY, c);
+    // túnica reta até o joelho, faixa na cintura e uma barra
+    let (pe, largo) = if papel == Papel::Vigia { (0.52, 0.25) } else { (0.36, 0.28) };
+    let mut saia = Verde::default()
+        .cano(&[aqui(1.12, 0.160), aqui(0.92, 0.185), aqui(pe + 0.07, largo)], 10, pano)
+        .cano(&[aqui(pe + 0.07, largo + 0.004), aqui(pe, largo + 0.012)], 10, barra)
+        .cano(&[aqui(1.13, 0.170), aqui(1.03, 0.180)], 10, barra);
+    // manto por trás, até o calcanhar, aberto na frente
+    for i in 0..5 {
+        let g = (i as f32 - 2.0) * 0.52;
+        let r = em(g.sin(), 0.0, -g.cos());
+        saia = saia.cano(&[(r * 0.17 + Vec3::Y * 1.10, 0.075), (r * 0.25 + Vec3::Y * 0.70, 0.090), (r * 0.34 + Vec3::Y * d.de(0.16, 0.24), 0.060)], 4, if i % 2 == 0 { pano } else { barra });
+    }
+    // cabaça de água na cintura: ninguém anda sem
+    saia = saia.bola(em(0.20, 0.98, 0.08), Vec3::new(0.055, 0.075, 0.055), "7e5638").bola(em(0.20, 1.06, 0.08), Vec3::splat(0.030), "7e5638");
+    poe("pelvis", Transform::IDENTITY, saia);
+    let mut peito = Verde::default().cano(&[aqui(1.57, 0.10), aqui(1.50, 0.185), aqui(1.38, 0.205)], 9, pano);
+    if papel == Papel::Reza {
+        // o sinal de Ossara: um sol cortado por uma linha
+        peito = peito.bola(em(0.0, 1.36, 0.19), Vec3::new(0.080, 0.080, 0.025), "f7bd6a").cano(&[(em(-0.13, 1.36, 0.218), 0.011), (em(0.13, 1.36, 0.218), 0.011)], 4, "3a2a1c");
+    } else {
+        // colar de concha
+        for k in 0..5 {
+            let g = (k as f32 - 2.0) * 0.40;
+            peito = peito.bola(em(g.sin() * 0.17, 1.49 - 0.07 * g.cos(), g.cos() * 0.17 + 0.02), Vec3::new(0.026, 0.032, 0.018), if k % 2 == 0 { "f0e6cc" } else { "5a8c80" });
+        }
+    }
+    poe("spine_03", Transform::IDENTITY, peito);
+}
+
+/// O que a gente de Ossara leva na mão: lança com ponta de sal, ou o rodo de juntar sal.
+fn ferramenta(p: Papel) -> Option<Verde> {
+    let em = |z: f32, y: f32| Vec3::new(-0.031, 0.12 + y, z);
+    let cabo = |a: f32, b: f32| Verde::default().cano(&[(em(a, 0.0), 0.016), (em(b, 0.0), 0.016)], 5, "7e5638");
+    match p {
+        Papel::Vigia => Some(cabo(-0.75, 0.95).cano(&[(em(0.90, 0.0), 0.030), (em(0.98, 0.0), 0.030)], 5, "5a8c80").cano(&[(em(0.96, 0.0), 0.030), (em(1.06, 0.0), 0.060), (em(1.36, 0.0), 0.0)], 4, "f0e6cc")),
+        Papel::Jardineiro => Some(cabo(-0.45, 0.85).cano(&[(em(0.86, 0.0) - Vec3::X * 0.24, 0.030), (em(0.86, 0.0) + Vec3::X * 0.24, 0.030)], 4, "a2947c")),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
-
-    #[test]
-    fn cada_um_tem_historia_e_nenhuma_entrega_o_segredo() {
-        for p in [Papel::Vigia, Papel::Jardineiro, Papel::Reza, Papel::Crianca] {
-            assert!(historias(p).len() >= 4);
-            for f in historias(p) {
-                let f = f.to_lowercase();
-                assert!(!["caminho", "esqueci", "não lembro", "orynd", "eco"].iter().any(|x| f.contains(x)), "{f}");
-            }
-        }
-    }
 
     #[test]
     fn o_golpe_deles_avisa_antes() {

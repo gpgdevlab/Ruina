@@ -640,11 +640,17 @@ fn corta(
         let mut c = conta(g, &forca, &i.postura, i.vai_bater(0.6));
         c.dano *= parte;
         c.postura *= parte;
+        // escudo: o golpe leve quase não entra, e o pesado entra pelo braço
+        let travou = i.trava(dir);
+        if travou {
+            c.dano *= if g.forte { 0.35 } else { 0.10 };
+            c.postura *= if g.forte { 1.0 } else { 0.25 };
+        }
         let aberto = i.aberto();
         let quebrou = i.apanha(v, &c, g, dir);
         let onde = x.translation - dir * i.raio * 0.8 + Vec3::Y * i.alto * 0.6;
         let arma = matches!(q.de, De::Combo | De::Pesado | De::Habilidade(_)).then_some(q.arma);
-        let tipo = if c.contra { Tipo::Contra } else if aberto { Tipo::Aberto } else { Tipo::Acerta };
+        let tipo = if travou { Tipo::Trava } else if c.contra { Tipo::Contra } else if aberto { Tipo::Aberto } else { Tipo::Acerta };
         let i = Impacto { tipo, onde, dir: (dir + puxa).normalize_or(dir), forca: g.tremor * parte, dano: c.dano, quem: Some(e), id: i.id, arma };
         impactos.write(i);
         if !v.viva() {
