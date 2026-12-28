@@ -267,11 +267,9 @@ impl Couro {
         (pts, idx)
     }
 
-    /// O bicho em três versões, da mais peluda para a mais simples (`distancia.rs` escolhe). `densidade`: tufos por metro quadrado
-    /// de pele. `largo`: largura do tufo em relação ao comprimento.
-    pub fn malhas(&self, densidade: f32, largo: f32, semente: f32) -> [Mesh; 3] {
-        let pele = self.superficie();
-        std::array::from_fn(|i| self.malha(&pele, densidade, largo, semente, &PELAGENS[i]))
+    /// `densidade`: tufos por metro quadrado de pele. `largo`: largura do tufo em relação ao comprimento.
+    pub fn malhas(&self, densidade: f32, largo: f32, semente: f32) -> Mesh {
+        self.malha(&self.superficie(), densidade, largo, semente, &PELAGEM)
     }
 
     fn malha(&self, (pts, faces): &(Vec<Ponto>, Vec<u32>), densidade: f32, largo: f32, semente: f32, jeito: &Pelagem) -> Mesh {
@@ -378,8 +376,7 @@ impl Couro {
     }
 }
 
-/// Como o pelo muda com a distância. Um tufo tem uns 5 mm de largura: a quatro metros já é menor que um ponto da tela, e a placa
-/// gastaria o mesmo que gasta de perto. Menos tufos e mais largos cobrem a mesma pele.
+/// Como o pelo é feito. O bicho inteiro cabe em uns vinte pontos da tela: poucos tufos, bem largos, dão o contorno e bastam.
 struct Pelagem {
     quantos: f32,
     largo: f32,
@@ -389,7 +386,7 @@ struct Pelagem {
     pele: f32,
 }
 
-const PELAGENS: [Pelagem; 3] = [Pelagem { quantos: 1.0, largo: 1.0, pontos: 7, pele: 0.42 }, Pelagem { quantos: 0.28, largo: 2.0, pontos: 5, pele: 0.52 }, Pelagem { quantos: 0.08, largo: 3.4, pontos: 3, pele: 0.74 }];
+const PELAGEM: Pelagem = Pelagem { quantos: 0.08, largo: 3.4, pontos: 3, pele: 0.74 };
 
 /// Esqueleto de um bicho: onde cada osso fica parado e em quem ele se prende.
 pub struct Osso {
@@ -420,15 +417,15 @@ pub fn arma(cmd: &mut Commands, dono: Entity, ossos: &[Osso]) -> Vec<Entity> {
 /// O que a entidade da pele precisa ter. Ela não some quando o osso sai do lugar: a caixa dela é a do descanso.
 /// Uma parte do corpo. `alcance`: a caixa, em volta da raiz do bicho, de onde o corpo não sai em movimento nenhum. Quem está fora da
 /// câmera não é desenhado, e o Bevy não tem como adivinhar essa caixa: quem mexe os ossos somos nós.
-pub fn pele(malha: &[Handle<Mesh>; 3], bind: Handle<SkinnedMeshInverseBindposes>, ossos: Vec<Entity>, alcance: f32) -> impl Bundle {
+pub fn pele(malha: &Handle<Mesh>, bind: Handle<SkinnedMeshInverseBindposes>, ossos: Vec<Entity>, alcance: f32) -> impl Bundle {
     let caixa = Aabb::from_min_max(Vec3::new(-alcance, -alcance * 0.5, -alcance), Vec3::splat(alcance));
-    (crate::distancia::Peca::bicho(malha, alcance), SkinnedMesh { inverse_bindposes: bind, joints: ossos }, caixa, NoAutoAabb, Transform::default())
+    (Mesh3d(malha.clone()), SkinnedMesh { inverse_bindposes: bind, joints: ossos }, caixa, NoAutoAabb, Transform::default())
 }
 
 /// Fabrica os couros de vários bichos ao mesmo tempo, um em cada núcleo do processador. São centenas de milhares de fios.
-pub fn curte(malhas: &mut Assets<Mesh>, couros: Vec<(Couro, [f32; 3])>) -> std::vec::IntoIter<[Handle<Mesh>; 3]> {
+pub fn curte(malhas: &mut Assets<Mesh>, couros: Vec<(Couro, [f32; 3])>) -> std::vec::IntoIter<Handle<Mesh>> {
     let feitas = ComputeTaskPool::get().scope(|s| couros.iter().for_each(|(c, [densidade, largo, semente])| s.spawn(async move { c.malhas(*densidade, *largo, *semente) })));
-    feitas.into_iter().map(|m| m.map(|m| malhas.add(m))).collect::<Vec<_>>().into_iter()
+    feitas.into_iter().map(|m| malhas.add(m)).collect::<Vec<_>>().into_iter()
 }
 
 #[cfg(test)]
@@ -472,23 +469,13 @@ mod testes {
         let mut c = bicho();
         c.volumes.iter_mut().for_each(|v| v.tom.pelo = 0.03);
         let careca = c.superficie().1.len();
-        for (m, pouco) in c.malhas(4000.0, 0.2, 0.5).iter().zip([3000, 500, 40]) {
+        let m = c.malhas(4000.0, 0.2, 0.5);
         let p = m.attribute(Mesh::ATTRIBUTE_POSITION).unwrap().as_float3().unwrap();
         let n = m.attribute(Mesh::ATTRIBUTE_NORMAL).unwrap().as_float3().unwrap();
         let i: Vec<usize> = m.indices().unwrap().iter().skip(careca).collect();
-        assert!(i.len() > pouco, "{} de {pouco}", i.len());
+        assert!(i.len() > 40, "{}", i.len());
         let certas = i.chunks_exact(3).filter(|t| { let [a, b, c] = [t[0], t[1], t[2]].map(|k| Vec3::from(p[k])); (b - a).cross(c - a).dot(Vec3::from(n[t[1]])) > 0.0 }).count();
         assert!(certas * 100 > i.len() / 3 * 95, "{certas} de {}", i.len() / 3);
-        }
-    }
-
-    #[test]
-    fn cada_versao_pesa_bem_menos_que_a_anterior() {
-        let mut c = bicho();
-        c.volumes.iter_mut().for_each(|v| v.tom.pelo = 0.03);
-        let careca = c.superficie().0.len();
-        let n = c.malhas(20000.0, 0.2, 0.5).map(|m| m.count_vertices() - careca);
-        assert!(n[1] * 4 < n[0] && n[2] * 5 < n[1], "{n:?}");
     }
 
     #[test]

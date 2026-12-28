@@ -37,6 +37,10 @@ impl Guardado {
 pub const ESPACOS: usize = 5;
 const FORCA: f32 = 9.5;
 
+/// Quem descobre o que há para pegar roda aqui.
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct VePerto;
+
 #[derive(Resource, Default)]
 pub struct Bolsa {
     pub espacos: [Option<Guardado>; ESPACOS],
@@ -60,7 +64,7 @@ impl Bolsa {
 }
 
 pub fn plugin(app: &mut App) {
-    app.init_resource::<Bolsa>().add_systems(Update, (escolhe, procura, pede, faz, efeitos, derrama, segura).chain().in_set(Fase::Agir).after(AcaoHeroi));
+    app.init_resource::<Bolsa>().add_systems(Update, (escolhe, procura.in_set(VePerto), pede, faz, efeitos, derrama, segura).chain().in_set(Fase::Agir).after(AcaoHeroi));
 }
 
 fn escolhe(c: Res<Comando>, mut b: ResMut<Bolsa>) {
@@ -166,15 +170,17 @@ fn faz(
         Gesto::Joga => {
             let i = b.mao;
             let Some(g) = b.espacos[i].take() else { return };
-            // mirando num ídolo, a conta da parábola é do jogo; sem mira, vai para onde a câmera olha
-            let mira = cam.alvo.and_then(|e| inimigos.get(e).ok()).filter(|x| x.1.vivo()).map(|x| x.0.translation + Vec3::Y * 1.2);
+            // mirando em alguém, a conta da parábola é do jogo; sem mira, vai para a frente
+            let mira = cam.alvo.and_then(|e| inimigos.get(e).ok()).filter(|x| x.1.vivo()).map(|x| x.0.translation + Vec3::Y * 1.2)
+                // com o mouse, cai onde ele aponta
+                .or(cam.ponto.map(|p| t.translation + (p - t.translation).clamp_length_max(9.0)));
             let vel = match mira {
                 Some(p) => {
                     let d = p - mao;
                     let tempo = (d.xz().length() / (FORCA * 1.1)).max(0.12);
                     d / tempo + Vec3::Y * 0.5 * GRAVIDADE * tempo
                 }
-                None => Quat::from_euler(EulerRot::YXZ, cam.giro, (0.32 - cam.altura * 1.1).clamp(-1.2, 0.8), 0.0) * Vec3::NEG_Z * FORCA,
+                None => Quat::from_euler(EulerRot::YXZ, cam.giro, 0.19, 0.0) * Vec3::NEG_Z * FORCA,
             };
             fato.write(Fato(format!("jogou:{}", cat.tipos[g.tipo].id)));
             poe.write(Poe { tipo: g.tipo, conteudo: g.conteudo, onde: mao, vel });

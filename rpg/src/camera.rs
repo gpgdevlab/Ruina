@@ -1,86 +1,111 @@
-//! Câmera por cima do ombro, com trava de mira e tremor.
-use bevy::camera::Hdr;
+//! Câmera de cima, inclinada, presa a pontos inteiros. E para onde o jogador aponta: com o mouse, com o analógico direito ou, sem
+//! nenhum dos dois, para onde anda.
+use bevy::camera::{Hdr, ScalingMode};
 use bevy::core_pipeline::tonemapping::Tonemapping;
-use bevy::post_process::bloom::Bloom;
-use bevy::post_process::effect_stack::Vignette;
 use bevy::prelude::*;
-use bevy::render::view::{ColorGrading, ColorGradingGlobal, ColorGradingSection, NoIndirectDrawing};
+use bevy::render::view::NoIndirectDrawing;
 
 use crate::caminho::Ritmo;
-use crate::comando::{Comando, Fase};
+use crate::comando::{Comando, Fase, Mira};
 use crate::heroi::Heroi;
 use crate::inimigo::Inimigo;
-use crate::mapa::Mapa;
+use crate::pixel::{ALTO, FUNDO, PPM, TELA};
 
-#[derive(Component)]
+#[derive(Component, Default)]
 pub struct CameraJogo {
+    /// para onde ele mira, em radianos: 0 é o fundo da tela
     pub giro: f32,
-    pub altura: f32,
-    pub dist: f32,
+    /// o lugar exato, quando é o mouse que aponta
+    pub ponto: Option<Vec3>,
+    /// a mira é de mouse ou de analógico: vale mais que a direção em que ele anda
+    pub aponta: bool,
     pub alvo: Option<Entity>,
     /// 0..1, some sozinho
     pub tremor: f32,
     foco: Vec3,
+    /// quanto ela se adianta para o lado da mira
+    adianta: Vec3,
     /// coice das pancadas: (deslocamento, velocidade) de uma mola
     empurrao: (Vec3, Vec3),
-    /// metros para a direita do herói: abre com a mira travada, senão ele tampa o alvo
-    ombro: f32,
-    /// quanto da distância ela usa agora: encolhe quando um corpo grande entra na frente
-    folga: f32,
-    /// mouse acumulado para trocar de alvo com um puxão
+    /// analógico acumulado para trocar de alvo com um puxão
     puxao: f32,
 }
 
 impl CameraJogo {
-    /// Vai direto para trás de quem está neste lugar, sem atravessar o templo voando.
+    /// Vai direto para quem está neste lugar, sem atravessar o templo voando.
     pub fn pula(&mut self, onde: Vec3, giro: f32) {
-        (self.giro, self.altura, self.alvo, self.tremor, self.foco, self.empurrao) = (giro, 0.12, None, 0.0, onde + Vec3::Y * 1.4, (Vec3::ZERO, Vec3::ZERO));
+        *self = Self { giro, foco: onde, ..default() };
     }
     /// Empurra a câmera uns tantos metros; ela volta sozinha.
     pub fn coice(&mut self, d: Vec3) {
         self.empurrao.1 += d * 28.0;
     }
+    pub fn olha(&self) -> Vec3 {
+        Quat::from_rotation_y(self.giro) * Vec3::NEG_Z
+    }
 }
 
 pub fn plugin(app: &mut App) {
-    app.add_systems(Startup, cria).add_systems(Update, (trava, segue).chain().in_set(Fase::Mostrar));
+    app.add_systems(Startup, cria).add_systems(Update, aponta.in_set(Fase::Agir).before(crate::heroi::AcaoHeroi)).add_systems(Update, (trava, segue).chain().in_set(Fase::Mostrar));
 }
 
-fn cria(mut cmd: Commands, imagens: ResMut<Assets<Image>>) {
+fn cria(mut cmd: Commands, mapa: Res<crate::mapa::Mapa>) {
     cmd.spawn((
         Camera3d::default(),
-        CameraJogo { giro: 0.0, altura: 0.12, dist: 3.7, alvo: None, tremor: 0.0, foco: Vec3::new(0.0, 1.4, 11.0), empurrao: (Vec3::ZERO, Vec3::ZERO), ombro: 0.42, folga: 1.0, puxao: 0.0 },
-        Projection::Perspective(PerspectiveProjection { fov: 0.86, near: 0.1, far: 120.0, ..default() }),
-        Transform::from_xyz(0.0, 2.0, 16.0),
+        CameraJogo { foco: mapa.entrada, ..default() },
+        Projection::Orthographic(OrthographicProjection { near: 0.0, far: 60.0, scaling_mode: ScalingMode::Fixed { width: TELA.x as f32 / PPM, height: TELA.y as f32 / PPM }, ..OrthographicProjection::default_3d() }),
+        Transform::default(),
         Hdr,
         Msaa::Off,
-        Tonemapping::TonyMcMapface,
-        Bloom { intensity: 0.22, ..Bloom::NATURAL },
-        // sombra puxando para o azul e luz para o laranja: o contraste frio/quente que dá o tom de cinema
-        ColorGrading {
-            global: ColorGradingGlobal { post_saturation: 0.98, exposure: 0.95, ..default() },
-            shadows: ColorGradingSection { lift: 0.004, contrast: 1.04, ..default() },
-            midtones: ColorGradingSection { contrast: 1.06, ..default() },
-            highlights: ColorGradingSection { saturation: 1.05, ..default() },
-        },
-        Vignette { intensity: 0.32, ..default() },
-        crate::cena::luz_ambiente(imagens),
+        Tonemapping::None,
         // desenho indireto pela placa falha em alguns drivers, e com ~500 objetos não faz diferença de velocidade
         NoIndirectDrawing,
-    ))
-    // luz de recorte presa na câmera: sem ela o herói vira silhueta quando está de costas para o fogo
-    .with_child((PointLight { color: Color::srgb(0.86, 0.90, 1.0), intensity: 34_000.0, range: 7.5, radius: 0.5, ..default() }, Transform::from_xyz(-1.3, 1.1, -1.4)));
+        // a paleta certa vem com o andar, em `cena.rs`
+        crate::cena::paleta(0),
+    ));
+}
+
+fn aponta(comando: Res<Comando>, cam: Single<(&mut CameraJogo, &Camera, &GlobalTransform)>, heroi: Single<&Transform, With<Heroi>>, inimigos: Query<&Transform, With<Inimigo>>) {
+    let (mut c, camera, onde) = cam.into_inner();
+    let vira = |d: Vec3| (-d.x).atan2(-d.z);
+    (c.ponto, c.aponta) = (None, comando.mira != Mira::Nenhuma);
+    match comando.mira {
+        Mira::Ponto(p) => {
+            // onde o raio do mouse bate na altura do peito dele
+            let chao = InfinitePlane3d::new(Vec3::Y);
+            let bate = camera.logical_viewport_size().and_then(|t| camera.viewport_to_world(onde, p * t).ok()).and_then(|r| Some(r.get_point(r.intersect_plane(heroi.translation + Vec3::Y * 0.5, chao)?)));
+            if let Some(x) = bate {
+                let d = (x - heroi.translation).with_y(0.0);
+                c.ponto = Some(heroi.translation + d);
+                if d.length() > 0.25 {
+                    c.giro = vira(d);
+                }
+            }
+        }
+        Mira::Lado(v) => c.giro = vira(Vec3::new(v.x, 0.0, -v.y)),
+        Mira::Nenhuma if comando.mover.length() > 0.1 => c.giro = vira(Vec3::new(comando.mover.x, 0.0, -comando.mover.y)),
+        Mira::Nenhuma => {}
+    }
+    // sem mouse, a trava segura a mira nele
+    if let (true, Some(a)) = (c.ponto.is_none(), c.alvo.and_then(|e| inimigos.get(e).ok())) {
+        c.giro = vira(a.translation - heroi.translation);
+    }
 }
 
 /// Trava, destrava e troca de alvo. Quando o alvo cai no meio da luta, a mira passa sozinha para o próximo.
 fn trava(comando: Res<Comando>, real: Res<Time<Real>>, mut cam: Single<&mut CameraJogo>, heroi: Single<&Transform, With<Heroi>>, inimigos: Query<(Entity, &Transform, &Inimigo)>) {
-    let olha = Quat::from_rotation_y(cam.giro) * Vec3::NEG_Z;
+    let olha = cam.olha();
     let vivos: Vec<(Entity, Vec3, bool)> = inimigos.iter().filter(|x| x.2.vivo()).map(|(e, t, i)| (e, (t.translation - heroi.translation).with_y(0.0), i.cacando())).filter(|x| x.1.length() < 14.0).collect();
     // perto conta, e estar no meio da tela conta também
     let nota = |d: Vec3| d.length() + (1.0 - d.normalize_or_zero().dot(olha)) * 4.0;
     let melhor = |v: &[(Entity, Vec3, bool)]| v.iter().min_by(|a, b| nota(a.1).total_cmp(&nota(b.1))).map(|x| x.0);
     if comando.trava {
-        cam.alvo = if cam.alvo.is_some() { None } else { melhor(&vivos) };
+        // com o mouse em cima de outro, trava nele; no mesmo, solta
+        let novo = match cam.ponto {
+            Some(p) => vivos.iter().min_by(|a, b| [a, b].map(|x| x.1.distance(p - heroi.translation)).iter().copied().reduce(|x, y| x - y).unwrap().total_cmp(&0.0)).map(|x| x.0),
+            None => melhor(&vivos),
+        };
+        cam.alvo = if cam.alvo.is_some() && (cam.ponto.is_none() || cam.alvo == novo) { None } else { novo };
         cam.puxao = 0.0;
     }
     let Some(alvo) = cam.alvo else { return };
@@ -89,8 +114,9 @@ fn trava(comando: Res<Comando>, real: Res<Time<Real>>, mut cam: Single<&mut Came
         cam.alvo = melhor(&brigando);
         return;
     };
-    // um puxão do mouse (ou do analógico) passa para o próximo daquele lado
-    cam.puxao = (cam.puxao + comando.olhar.x) * (1.0 - suave(7.0, real.delta_secs()));
+    // um puxão do analógico passa para o próximo daquele lado
+    let lado = if let Mira::Lado(v) = comando.mira { v.x } else { 0.0 };
+    cam.puxao = (cam.puxao + lado * 3.0 * real.delta_secs()) * (1.0 - suave(7.0, real.delta_secs()));
     if cam.puxao.abs() > 0.22 {
         if let Some(e) = vizinho(&vivos.iter().map(|x| x.1).collect::<Vec<_>>(), i, cam.puxao.signum()) {
             cam.alvo = Some(vivos[e].0);
@@ -107,86 +133,45 @@ pub fn vizinho(alvos: &[Vec3], atual: usize, lado: f32) -> Option<usize> {
     alvos.iter().enumerate().filter(|(i, _)| *i != atual).map(|(i, d)| (i, giro(*d).rem_euclid(std::f32::consts::TAU))).min_by(|a, b| a.1.total_cmp(&b.1)).map(|x| x.0)
 }
 
-/// Até onde a câmera pode recuar sem ter um corpo entre ela e o foco.
-fn tampa(foco: Vec3, tras: Vec3, dist: f32, corpos: impl Iterator<Item = (Vec3, f32)>) -> f32 {
-    let plano = tras.with_y(0.0);
-    let larg = plano.length().max(0.2);
-    let rumo = plano / larg;
-    corpos
-        .filter_map(|(p, raio)| {
-            let d = (p - foco).with_y(0.0);
-            let ao_longo = d.dot(rumo);
-            let lado = (d - rumo * ao_longo).length();
-            // quem está quase encostado no herói não conta: ali a câmera não teria para onde ir
-            (ao_longo > raio + 0.5 && ao_longo - raio < dist * larg + 0.5 && lado < raio + 0.45).then(|| ((ao_longo - raio - 0.35) / larg).max(2.0))
-        })
-        .fold(dist, f32::min)
-}
-
 /// Aproximação suave que dá o mesmo resultado em 30 ou 144 quadros por segundo.
 pub fn suave(rapidez: f32, dt: f32) -> f32 {
     1.0 - (-rapidez * dt).exp()
 }
 
-#[allow(clippy::too_many_arguments)]
-fn segue(ritmo: Res<Ritmo>, comando: Res<Comando>, tempo: Res<Time>, real: Res<Time<Real>>, mapa: Res<Mapa>, cam: Single<(&mut CameraJogo, &mut Transform), Without<Heroi>>, heroi: Single<&Transform, With<Heroi>>, inimigos: Query<(&Transform, &Inimigo), (Without<CameraJogo>, Without<Heroi>)>) {
+/// A câmera que põe este ponto no meio da tela. Só para em ponto inteiro: senão o desenho do chão treme quando ela anda.
+pub fn de_cima(foco: Vec3) -> Transform {
+    let tras = Vec3::new(0.0, FUNDO, ALTO);
+    let cima = Vec3::new(0.0, ALTO, -FUNDO);
+    let inteiro = |v: f32| (v * PPM).round() / PPM;
+    Transform::from_translation(Vec3::X * inteiro(foco.x) + cima * inteiro(foco.dot(cima)) + tras * (foco.dot(tras) + 30.0)).looking_to(-tras, Vec3::Y)
+}
+
+fn segue(ritmo: Res<Ritmo>, tempo: Res<Time>, real: Res<Time<Real>>, cam: Single<(&mut CameraJogo, &mut Transform), Without<Heroi>>, heroi: Single<&Transform, With<Heroi>>, inimigos: Query<&Transform, (With<Inimigo>, Without<Heroi>, Without<CameraJogo>)>) {
     let (mut c, mut t) = cam.into_inner();
-    // escolhendo habilidade o jogo quase para, mas a câmera ainda precisa virar para o alvo novo
+    // escolhendo habilidade o jogo quase para, mas a câmera ainda precisa ir para o alvo novo
     let dt = if ritmo.tatico { real.delta_secs().min(0.05) } else { tempo.delta_secs() };
-    let mut ombro = 0.42;
-    if let Some((a, i)) = c.alvo.and_then(|e| inimigos.get(e).ok()) {
-        let d = a.translation - heroi.translation;
-        let quer = (-d.x).atan2(-d.z);
-        let dif = (quer - c.giro + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU) - std::f32::consts::PI;
-        c.giro += dif * suave(6.0, dt);
-        // bicho baixo some atrás das pernas dele: a câmera sobe e abre mais
-        let baixo = (1.6 - i.alto).clamp(0.0, 0.7) / 0.7;
-        c.altura += (0.20 + 0.24 * baixo - c.altura) * suave(4.0, dt);
-        ombro = 0.60 + 0.25 * baixo;
-    } else {
-        c.giro -= comando.olhar.x;
-        c.altura = (c.altura + comando.olhar.y).clamp(-0.35, 1.05);
-    }
-    let quer = heroi.translation + Vec3::Y * 1.38;
-    c.foco = c.foco.lerp(quer, suave(14.0, dt));
-    let giro = Quat::from_euler(EulerRot::YXZ, c.giro, -c.altura, 0.0);
-    // olha um pouco por cima do ombro direito, para o herói não tapar o que está na frente
-    c.ombro += (ombro - c.ombro) * suave(4.0, dt);
-    let ombro = giro * Vec3::X * c.ombro;
-    // ídolo entre a câmera e o herói tampa a luta: ela passa para a frente dele
-    let tras = giro * Vec3::Z;
-    let corpos = inimigos.iter().filter(|x| x.1.vivo() && x.1.alto > 1.4).map(|(t, i)| (t.translation, i.raio));
-    let livre = tampa(c.foco + ombro, tras, c.dist, corpos) / c.dist;
-    c.folga += (livre - c.folga) * suave(if livre < c.folga { 12.0 } else { 3.0 }, real.delta_secs().min(0.05));
-    let mut p = c.foco + ombro + tras * c.dist * c.folga;
-    p.x = p.x.clamp(-mapa.larg - 0.2, mapa.larg + 0.2);
-    p.z = p.z.clamp(mapa.z0 - 0.4, mapa.z1 + 1.2);
-    p.y = p.y.max(0.35);
+    // mostra mais do lado para onde ele aponta, e quem está travado entra no quadro
+    let quer = match (c.alvo.and_then(|e| inimigos.get(e).ok()), c.ponto) {
+        (Some(a), _) => (a.translation - heroi.translation).with_y(0.0) * 0.35,
+        (_, Some(p)) => (p - heroi.translation) * 0.16,
+        _ if c.aponta => c.olha() * 1.2,
+        _ => Vec3::ZERO,
+    };
+    c.adianta = c.adianta.lerp(quer.clamp_length_max(1.8), suave(4.0, dt));
+    c.foco = c.foco.lerp(heroi.translation, suave(9.0, dt));
     let s = real.elapsed_secs();
-    let k = c.tremor * c.tremor * 0.10;
-    let treme = Vec3::new((s * 61.0).sin(), (s * 73.0 + 1.0).sin(), (s * 53.0 + 2.0).sin()) * k;
+    let k = c.tremor * c.tremor * 0.16;
     c.tremor = (c.tremor - real.delta_secs() * 2.6).max(0.0);
-    // a mola corre no relógio de verdade: na parada do golpe é ela que mostra a força
     let passo = real.delta_secs().min(1.0 / 30.0);
     let (x, v) = c.empurrao;
     let v = v + (x * -180.0 - v * 18.0) * passo;
     c.empurrao = (x + v * passo, v);
-    let treme = treme + c.empurrao.0;
-    *t = Transform::from_translation(p + treme).looking_at(c.foco + ombro, Vec3::Y);
+    *t = de_cima(c.foco + c.adianta + Vec3::Y * 0.6 + Vec3::new((s * 61.0).sin(), (s * 73.0 + 1.0).sin(), (s * 53.0 + 2.0).sin()) * k + c.empurrao.0);
 }
 
 #[cfg(test)]
 mod testes {
     use super::*;
-
-    #[test]
-    fn corpo_atras_do_heroi_nao_tampa_a_camera() {
-        let ve = |p: Vec3| tampa(Vec3::Y * 1.4, Vec3::Z, 3.7, [(p, 0.6)].into_iter());
-        assert_eq!(ve(Vec3::new(0.0, 0.0, -2.0)), 3.7);
-        assert_eq!(ve(Vec3::new(2.5, 0.0, 2.0)), 3.7);
-        assert!(ve(Vec3::new(0.2, 0.0, 3.4)) < 2.7);
-        assert!(ve(Vec3::new(0.2, 0.0, 4.4)) < 3.7, "colado atrás da câmera também atrapalha");
-    }
 
     #[test]
     fn o_puxao_vai_para_o_lado_certo() {

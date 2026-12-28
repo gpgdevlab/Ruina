@@ -125,12 +125,12 @@ pub fn texto(m: &Medidor, d: &DiagnosticsStore, info: Option<&RenderAdapterInfo>
     s
 }
 
-fn mostra(mut cmd: Commands, m: Res<Medidor>, d: Res<DiagnosticsStore>, info: Option<Res<RenderAdapterInfo>>, q: Res<crate::qualidade::Qualidade>, janela: Option<Single<&Window, With<PrimaryWindow>>>, arquivos: Res<AssetServer>, mut painel: Query<(Entity, &mut Text), With<Painel>>, mut espera: Local<u32>) {
+fn mostra(mut cmd: Commands, m: Res<Medidor>, d: Res<DiagnosticsStore>, info: Option<Res<RenderAdapterInfo>>, q: Res<crate::qualidade::Ponto>, janela: Option<Single<&Window, With<PrimaryWindow>>>, arquivos: Res<AssetServer>, mut painel: Query<(Entity, &mut Text), With<Painel>>, mut espera: Local<u32>) {
     *espera = (*espera + 1) % 20;
-    let descreve = || texto(&m, &d, info.as_deref(), &format!("qualidade {} · janela {}", q.nome(), janela.as_ref().map_or(String::new(), |j| format!("{}x{}", j.physical_width(), j.physical_height()))));
+    let descreve = || texto(&m, &d, info.as_deref(), &format!("desenho {}x{}, {} por ponto · janela {}", q.tela.x, q.tela.y, q.lado, janela.as_ref().map_or(String::new(), |j| format!("{}x{}", j.physical_width(), j.physical_height()))));
     match (m.aberto, painel.single_mut()) {
         (true, Err(_)) => {
-            cmd.spawn((Text::new(descreve()), letra(&arquivos, 17.0), TextColor(TINTA), BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.7)), Node { position_type: PositionType::Absolute, left: px(20), top: px(20), padding: UiRect::all(px(10)), ..default() }, GlobalZIndex(20), Painel));
+            cmd.spawn((Text::new(descreve()), letra(&arquivos, 11.0), TextColor(TINTA), BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.7)), Node { position_type: PositionType::Absolute, left: px(20), top: px(20), padding: UiRect::all(px(10)), ..default() }, GlobalZIndex(20), Painel));
         }
         (true, Ok((_, mut t))) if *espera == 0 => t.0 = descreve(),
         (false, Ok((e, _))) => cmd.entity(e).despawn(),
@@ -165,12 +165,12 @@ fn inventario(teste: Option<Res<crate::foto::Teste>>, carga: Res<Carga>, malhas:
     v.iter().take(40).for_each(|(n, vert, tri, tem, ve, s)| println!("  {:>7} vértices {tri:>6} triângulos  {ve:>3} de {tem:<3} {}{n}", vert, if *s { "(sem sombra) " } else { "" }));
 }
 
-fn escreve(m: Res<Medidor>, d: Res<DiagnosticsStore>, info: Option<Res<RenderAdapterInfo>>, q: Res<crate::qualidade::Qualidade>, teste: Option<Res<crate::foto::Teste>>) {
+fn escreve(m: Res<Medidor>, d: Res<DiagnosticsStore>, info: Option<Res<RenderAdapterInfo>>, q: Res<crate::qualidade::Ponto>, teste: Option<Res<crate::foto::Teste>>) {
     let n: u32 = m.conta.iter().sum();
     if n < 5 {
         return;
     }
-    let mut s = texto(&m, &d, info.as_deref(), &format!("qualidade {}", q.nome()));
+    let mut s = texto(&m, &d, info.as_deref(), &format!("desenho {}x{}, {} por ponto", q.tela.x, q.tela.y, q.lado));
     s += &format!("\nna sessão inteira ({:.0} s, {n} quadros):\n", m.t);
     for (nome, de, ate) in [("60 ou mais", 0, 17), ("30 a 60", 17, 34), ("15 a 30", 34, 67), ("menos de 15", 67, 500)] {
         s += &format!("  {nome} quadros por segundo: {:.1}%\n", m.conta.get(de..ate).unwrap_or_default().iter().sum::<u32>() as f32 / n as f32 * 100.0);

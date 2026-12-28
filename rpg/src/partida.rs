@@ -17,10 +17,11 @@ use bevy::prelude::Vec3;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::jornada::{Jornada, Rastro};
 use crate::materia::{Materia, Mistura, Regras, Vivo};
 use crate::natureza::Jeito;
 
-pub const VERSAO: u64 = 1;
+pub const VERSAO: u64 = 2;
 pub const ESPACOS: usize = 3;
 
 /// litros de cada coisa
@@ -45,12 +46,16 @@ pub struct Partida {
     pub heroi: Option<Heroi>,
     pub fios: Vec<Fio>,
     pub bichos: Option<Vec<Bicho>>,
-    pub matilha: Option<Matilha>,
+    pub matilhas: Option<Vec<Matilha>>,
     pub idolos: Vec<Idolo>,
     pub coisas: Option<Vec<Coisa>>,
     pub chao: Option<Chao>,
     /// só as que queimaram ou se molharam
     pub bandeiras: Vec<Bandeira>,
+    /// `None`: ninguém desceu ainda
+    pub jornada: Option<Jornada>,
+    /// o felugem que vem junto de um andar para o outro
+    pub companheiro: Option<Bicho>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
@@ -116,7 +121,8 @@ impl Default for Corpo {
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(default)]
 pub struct Heroi {
-    pub onde: [f32; 3],
+    /// `None`: na entrada do andar
+    pub onde: Option<[f32; 3]>,
     pub frente: [f32; 3],
     /// para onde a câmera olhava
     pub giro: f32,
@@ -171,8 +177,6 @@ impl Default for Bicho {
 #[serde(default)]
 pub struct Matilha {
     pub lobos: Vec<Lobo>,
-    /// segundos até outra aparecer
-    pub renasce: f32,
     pub deu_dente: bool,
 }
 
@@ -200,7 +204,8 @@ impl Default for Lobo {
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(default)]
 pub struct Idolo {
-    pub rosto: usize,
+    /// qual das imagens do andar
+    pub qual: usize,
     pub onde: [f32; 3],
     pub frente: [f32; 3],
     pub vida: f32,
@@ -215,6 +220,9 @@ pub struct Coisa {
     pub id: String,
     pub onde: [f32; 3],
     pub giro: [f32; 4],
+    /// está aos pés de uma imagem, à espera de quem escolha
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub oferenda: bool,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub conteudo: Cobre,
     pub corpo: Corpo,
@@ -286,13 +294,23 @@ pub enum Falha {
 }
 
 impl Partida {
+    /// A versão 1 era um jogo de um lugar só, com um herói que não morria. Ele vira o primeiro a ter chegado até a nave: o corpo
+    /// está lá, com a arma que usava, e o felugem que o seguia continua por perto.
+    fn da_primeira(self) -> Self {
+        let bicho = self.bichos.iter().flatten().find(|b| b.apegado).cloned();
+        let antes = vec![Rastro { pessoa: 1, andar: crate::andar::SORTEADOS, arma: self.heroi.map_or(String::new(), |h| h.arma), bicho, achado: false }];
+        let jornada = Jornada { semente: self.semente, pessoa: crate::pessoa::Pessoa::nova(|n| n == 1), antes, ..Jornada::default() };
+        Self { versao: VERSAO, tempo: self.tempo, quando: self.quando, ajustes: self.ajustes, semente: jornada.semente_do_andar(), jornada: Some(jornada), ..Self::default() }
+    }
+
     fn de_texto(t: &str) -> Result<Self, Falha> {
         let ruim = |e: serde_json::Error| Falha::Ruim(e.to_string());
         let v: Value = serde_json::from_str(t).map_err(ruim)?;
         match v.get("versao").and_then(Value::as_u64) {
             Some(n) if n > VERSAO => Err(Falha::Nova),
             // quando o formato mudar, é aqui que o arquivo antigo vira novo: um passo por versão, em ordem
-            Some(n) if n >= 1 => serde_json::from_value(v).map_err(ruim),
+            Some(1) => serde_json::from_value(v).map(Self::da_primeira).map_err(ruim),
+            Some(n) if n >= 2 => serde_json::from_value(v).map_err(ruim),
             _ => Err(Falha::Ruim("não tem versão".into())),
         }
     }
@@ -403,19 +421,15 @@ fn troca(de: &Path, para: &Path) -> std::io::Result<()> {
 
 /// O bastante para reconhecer uma partida entre três.
 pub fn resumo(p: &Partida) -> String {
-    let bando = p.bichos.as_deref().unwrap_or_default();
-    let mut v = vec![match bando.len() {
-        0 => "nenhum felugem".into(),
-        1 => "1 felugem".to_string(),
-        n => format!("{n} felugens"),
-    }];
-    if let Some(b) = bando.iter().find(|b| b.apegado) {
-        v.push(format!("um {} segue você", b.natureza));
+    let Some(j) = &p.jornada else { return "ninguém desceu ainda".into() };
+    let mut v = vec![j.quem().apresenta(), j.lugar().into()];
+    if let Some(b) = p.bichos.iter().flatten().find(|b| b.apegado) {
+        v.push(format!("com um felugem {}", b.natureza));
     }
-    match p.build.as_ref().map_or(0, |b| b.feitos.len()) {
+    match j.antes.len() {
         0 => {}
-        1 => v.push("1 feito".into()),
-        n => v.push(format!("{n} feitos")),
+        1 => v.push("1 ficou pelo caminho".into()),
+        n => v.push(format!("{n} ficaram pelo caminho")),
     }
     v.join(" · ")
 }
@@ -509,11 +523,22 @@ mod testes {
     /// Um jogo futuro acrescenta e tira partes: o que falta vira o padrão, o que sobra é ignorado.
     #[test]
     fn parte_que_falta_ou_sobra_nao_atrapalha() {
-        let p = Partida::de_texto(r#"{"versao":1,"tempo":5,"peixes":[1,2],"bichos":[{"natureza":"brabo","asas":2}]}"#).unwrap();
+        let p = Partida::de_texto(r#"{"versao":2,"tempo":5,"peixes":[1,2],"bichos":[{"natureza":"brabo","asas":2}]}"#).unwrap();
         assert!(p.heroi.is_none() && p.chao.is_none() && p.fatos.is_empty());
         let b = &p.bichos.unwrap()[0];
         assert!(b.natureza == "brabo" && b.vida == 1.0 && b.jeito == Jeito::COMUM && b.corpo.resta == 1.0);
         assert!(Partida::de_texto("{}").is_err() && Partida::de_texto("[]").is_err());
+    }
+
+    /// Quem jogou a versão antiga não perde a partida: o herói dela vira a primeira pessoa que ficou.
+    #[test]
+    fn a_partida_antiga_vira_o_primeiro_rastro() {
+        let t = r#"{"versao":1,"tempo":50,"semente":3,"ajustes":{"luta":"Facil","numeros":true},"heroi":{"onde":[1,0,2],"arma":"martelo"},"matilha":{"renasce":3},"bichos":[{"apegado":true,"nasceu":4,"licoes":{"fogo":0.8}}]}"#;
+        let p = Partida::de_texto(t).unwrap();
+        assert!(p.versao == VERSAO && p.tempo == 50.0 && p.heroi.is_none() && p.ajustes.unwrap().numeros);
+        let j = p.jornada.unwrap();
+        assert!(j.andar == 0 && j.pessoa != 1);
+        assert!(j.antes[0].arma == "martelo" && j.antes[0].bicho.as_ref().unwrap().licoes["fogo"] == 0.8);
     }
 
     #[test]

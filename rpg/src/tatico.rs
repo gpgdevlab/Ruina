@@ -13,7 +13,7 @@ use crate::inimigo::Inimigo;
 use crate::luta::{Armas, Efeito};
 use crate::materia::Regras;
 use crate::som::Voz;
-use crate::tela::{letra, FUNDO, OURO, TINTA};
+use crate::tela::{LINHA, SOMBRA, letra, FUNDO, OURO, TINTA};
 
 /// Uma linha da lista.
 #[derive(Clone, PartialEq)]
@@ -133,9 +133,9 @@ pub fn escolhe(
         ritmo.tatico = t.aberto;
     }
     // a câmera continua dele; o corpo, não
-    let olhar = c.olhar;
+    let mira = c.mira;
     c.cala();
-    c.olhar = olhar;
+    c.mira = mira;
 }
 
 fn cria(mut cmd: Commands) {
@@ -160,25 +160,25 @@ fn desenha(mut cmd: Commands, t: Res<Tatico>, real: Res<Time<Real>>, h: Single<&
         return;
     }
     let tem = h.impeto.0;
-    cmd.spawn((Node { position_type: PositionType::Absolute, left: px(36), bottom: px(128), width: px(370), flex_direction: FlexDirection::Column, row_gap: px(3), ..default() }, Painel)).with_children(|c| {
-        c.spawn((Text::new("Clique usa · A e D trocam o alvo · Tab volta"), letra(&arquivos, 18.0), TextColor(TINTA.with_alpha(0.65)), TextShadow::default()));
+    cmd.spawn((Node { position_type: PositionType::Absolute, left: px(8), bottom: px(48), width: px(170), flex_direction: FlexDirection::Column, row_gap: px(1), ..default() }, Painel)).with_children(|c| {
+        c.spawn((Text::new("Clique usa · A e D trocam o alvo · Tab volta"), letra(&arquivos, 11.0), LINHA, TextColor(TINTA.with_alpha(0.75)), SOMBRA));
         for (i, l) in t.linhas.iter().enumerate() {
             let (x, eu) = (&armas.habilidades[l.qual], i == t.i);
             let forte = if l.falta.is_none() { 1.0 } else { 0.42 };
             c.spawn((
-                Node { padding: UiRect::axes(px(12), px(5)), justify_content: JustifyContent::SpaceBetween, align_items: AlignItems::Center, border: UiRect::left(px(if eu { 4 } else { 0 })), margin: UiRect::left(px(if eu { 0 } else { 4 })), ..default() },
+                Node { padding: UiRect::axes(px(4), px(1)), justify_content: JustifyContent::SpaceBetween, align_items: AlignItems::Center, border: UiRect::left(px(if eu { 2 } else { 0 })), margin: UiRect::left(px(if eu { 0 } else { 2 })), ..default() },
                 BackgroundColor(if eu { FUNDO.with_alpha(0.92) } else { FUNDO.with_alpha(0.62) }),
                 BorderColor::all(OURO),
             ))
             .with_children(|c| {
-                c.spawn((Text::new(format!("{}  {}", i + 1, x.nome)), letra(&arquivos, 25.0), TextColor(TINTA.with_alpha(forte))));
-                c.spawn(Node { column_gap: px(5), ..default() }).with_children(|c| {
+                c.spawn((Text::new(format!("{}  {}", i + 1, x.nome)), letra(&arquivos, 11.0), LINHA, TextColor(TINTA.with_alpha(forte))));
+                c.spawn(Node { column_gap: px(2), ..default() }).with_children(|c| {
                     for k in 0..x.custo {
                         let cheio = tem >= k as f32 + 1.0;
-                        c.spawn((Node { width: px(20), height: px(8), border: UiRect::all(px(1)), ..default() }, BackgroundColor(if cheio { OURO } else { Color::NONE }), BorderColor::all(OURO.with_alpha(0.7))));
+                        c.spawn((Node { width: px(9), height: px(5), border: UiRect::all(px(1)), ..default() }, BackgroundColor(if cheio { OURO } else { Color::NONE }), BorderColor::all(OURO.with_alpha(0.7))));
                     }
                     if x.custo == 0 {
-                        c.spawn((Text::new("de graça"), letra(&arquivos, 17.0), TextColor(TINTA.with_alpha(0.55))));
+                        c.spawn((Text::new("de graça"), letra(&arquivos, 11.0), LINHA, TextColor(TINTA.with_alpha(0.55))));
                     }
                 });
             });
@@ -188,6 +188,6 @@ fn desenha(mut cmd: Commands, t: Res<Tatico>, real: Res<Time<Real>>, h: Single<&
         if let Some(f) = l.falta {
             diz += &format!(" ({f})");
         }
-        c.spawn((Text::new(diz), letra(&arquivos, 20.0), TextColor(TINTA.with_alpha(0.9)), TextShadow::default(), Node { margin: UiRect::top(px(5)), ..default() }));
+        c.spawn((Text::new(diz), letra(&arquivos, 11.0), LINHA, TextColor(TINTA), SOMBRA, Node { margin: UiRect::top(px(3)), ..default() }));
     });
 }

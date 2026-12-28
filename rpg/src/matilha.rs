@@ -6,8 +6,9 @@ use std::f32::consts::{PI, TAU};
 
 use bevy::prelude::*;
 
+use crate::andar::{Povo, Toca};
 use crate::aprende::{taxa_da_dor, Licoes, BOTE};
-use crate::camera::{suave, CameraJogo};
+use crate::camera::suave;
 use crate::cena::acaso;
 use crate::coisa::{Catalogo, Poe, Quebrou};
 use crate::comando::Fase;
@@ -29,8 +30,6 @@ use crate::som::Voz;
 use crate::vida::Vida;
 
 const VIDA: f32 = 74.0;
-const QUANTOS: usize = 3;
-const TOCA: Vec3 = Vec3::new(-3.5, 0.0, -9.0);
 /// temperatura da crina de um brasenho inteiro
 pub const BRASA: f32 = 520.0;
 /// abaixo disso a crina é carvão
@@ -86,7 +85,8 @@ pub struct Brasenho {
     fingiu: bool,
     /// a crina ainda está acesa?
     pub aceso: bool,
-    /// lugar dele na roda
+    /// de qual matilha do andar ele é, e o lugar dele na roda
+    grupo: usize,
     vaga: usize,
     /// segundos até querer morder de novo
     fome: f32,
@@ -130,53 +130,69 @@ impl Modo {
     }
 }
 
-/// O que a matilha sabe junto.
-#[derive(Resource, Default)]
-pub struct Matilha {
+/// O que uma matilha sabe junto.
+#[derive(Default, Clone)]
+struct Matilha {
+    toca: Vec3,
+    quantos: usize,
     caidos: usize,
     caca: bool,
     /// a roda gira devagar, e às vezes troca de lado
     giro: f32,
     lado: f32,
-    renasce: f32,
+    /// segundos desde que o último caiu
+    vazia: f32,
     deu_dente: bool,
 }
 
-pub fn plugin(app: &mut App) {
-    app.init_resource::<Matilha>().add_systems(Startup, nasce).add_systems(Update, (junta, pensa).chain().in_set(Fase::Agir).in_set(Especies).after(AcaoHeroi).before(Movimento));
-}
+/// As matilhas do andar. Uma não sabe da outra.
+#[derive(Resource, Default)]
+pub struct Matilhas(Vec<Matilha>);
 
-fn toca(mapa: &Mapa, vaga: usize) -> Vec3 {
-    let g = vaga as f32 / QUANTOS as f32 * TAU;
-    mapa.resolve(TOCA + Vec3::new(g.cos(), 0.0, g.sin()) * 1.1, 0.4)
+pub fn plugin(app: &mut App) {
+    app.init_resource::<Matilhas>().add_systems(Startup, nasce).add_systems(Update, (junta, pensa).chain().in_set(Fase::Agir).in_set(Especies).after(AcaoHeroi).before(Movimento));
 }
 
 impl Matilha {
-    pub fn guarda<'a>(&self, (r, racas, naturezas, mapa): (&Regras, &Racas, &Naturezas, &Mapa), q: impl Iterator<Item = (&'a Brasenho, &'a Inimigo, &'a Transform, &'a Vida, &'a Materia)>) -> partida::Matilha {
+    fn nova(t: &Toca) -> Self {
+        Self { toca: t.onde, quantos: t.quantos.max(1), lado: 1.0, ..default() }
+    }
+    /// Onde dorme o da vaga tal.
+    fn cama(&self, mapa: &Mapa, vaga: usize) -> Vec3 {
+        let g = vaga as f32 / self.quantos as f32 * TAU;
+        mapa.resolve(self.toca + Vec3::new(g.cos(), 0.0, g.sin()) * 1.1, 0.4)
+    }
+}
+
+impl Matilhas {
+    pub fn guarda<'a>(&self, (r, racas, naturezas, mapa): (&Regras, &Racas, &Naturezas, &Mapa), q: impl Iterator<Item = (&'a Brasenho, &'a Inimigo, &'a Transform, &'a Vida, &'a Materia)>) -> Vec<partida::Matilha> {
+        let mut todas: Vec<_> = self.0.iter().map(|m| partida::Matilha { lobos: vec![], deu_dente: m.deu_dente }).collect();
         let mut v: Vec<_> = q.collect();
-        v.sort_by_key(|x| x.0.vaga);
-        let lobos = v.into_iter().map(|(b, i, t, v, m)| partida::Lobo {
-            raca: racas.brasenho[b.raca].id.clone(),
-            natureza: naturezas.todas[b.natureza].nome.clone(),
-            jeito: b.jeito,
-            // no meio da caçada eles voltam para a toca: ninguém abre a partida cercado
-            onde: v3(if i.cacando() { toca(mapa, b.vaga) } else { t.translation }),
-            frente: v3(b.frente),
-            vida: curto(v.fracao()),
-            aceso: b.aceso,
-            licoes: b.licoes.guarda(r),
-            corpo: Corpo::de(r, m),
-        });
-        partida::Matilha { lobos: lobos.collect(), renasce: curto(self.renasce), deu_dente: self.deu_dente }
+        v.sort_by_key(|x| (x.0.grupo, x.0.vaga));
+        for (b, i, t, v, m) in v {
+            todas[b.grupo].lobos.push(partida::Lobo {
+                raca: racas.brasenho[b.raca].id.clone(),
+                natureza: naturezas.todas[b.natureza].nome.clone(),
+                jeito: b.jeito,
+                // no meio da caçada eles voltam para a toca: ninguém abre a partida cercado
+                onde: v3(if i.cacando() { self.0[b.grupo].cama(mapa, b.vaga) } else { t.translation }),
+                frente: v3(b.frente),
+                vida: curto(v.fracao()),
+                aceso: b.aceso,
+                licoes: b.licoes.guarda(r),
+                corpo: Corpo::de(r, m),
+            });
+        }
+        todas
     }
 
-    pub fn refaz(&mut self, cmd: &mut Commands, (r, racas, naturezas): (&Regras, &Racas, &Naturezas), s: &partida::Matilha) {
-        let caidos = s.lobos.iter().filter(|x| x.vida <= 0.0).count();
-        *self = Self { caidos, renasce: s.renasce, deu_dente: s.deu_dente, ..default() };
-        for (vaga, x) in s.lobos.iter().enumerate() {
+    pub fn refaz(&mut self, cmd: &mut Commands, (r, racas, naturezas): (&Regras, &Racas, &Naturezas), povo: &Povo, s: &[partida::Matilha]) {
+        self.0 = povo.tocas.iter().zip(s).map(|(t, s)| Matilha { caidos: s.lobos.iter().filter(|x| x.vida <= 0.0).count(), deu_dente: s.deu_dente, ..Matilha::nova(t) }).collect();
+        let todos = s.iter().take(self.0.len()).enumerate().flat_map(|(g, m)| m.lobos.iter().enumerate().map(move |(v, x)| (g, v, x)));
+        for (grupo, vaga, x) in todos {
             let raca = racas.brasenho.iter().position(|y| y.id == x.raca).unwrap_or(0);
             let caiu = x.vida <= 0.0;
-            poe(cmd, r, naturezas, vaga, x.onde.into(), raca, naturezas.acha(&x.natureza), |b, i, v, m, a| {
+            poe(cmd, r, naturezas, (grupo, vaga), x.onde.into(), raca, naturezas.acha(&x.natureza), |b, i, v, m, a| {
                 (b.jeito, b.licoes, b.aceso) = (x.jeito, Licoes::refaz(r, &x.licoes), x.aceso);
                 b.frente = Vec3::from(x.frente).normalize_or(Vec3::Z);
                 v.atual *= x.vida.clamp(0.0, 1.0);
@@ -193,31 +209,33 @@ impl Matilha {
     }
 }
 
-/// A matilha de uma partida nova.
-pub fn nasce(mut cmd: Commands, mut m: ResMut<Matilha>, regras: Res<Regras>, racas: Res<Racas>, naturezas: Res<Naturezas>, semente: Res<crate::bicho::Semente>, mapa: Res<Mapa>) {
-    *m = Matilha::default();
-    for i in 0..QUANTOS {
+/// As matilhas de um andar novo.
+pub fn nasce(mut cmd: Commands, mut m: ResMut<Matilhas>, regras: Res<Regras>, racas: Res<Racas>, naturezas: Res<Naturezas>, semente: Res<crate::bicho::Semente>, mapa: Res<Mapa>, povo: Res<Povo>) {
+    m.0 = povo.tocas.iter().map(Matilha::nova).collect();
+    for (grupo, vaga) in m.0.iter().enumerate().flat_map(|(g, x)| (0..x.quantos).map(move |v| (g, v))) {
+        let i = grupo * 5 + vaga;
         let qual = naturezas.da_vez(i, semente.0 + 9.0);
-        poe(&mut cmd, &regras, &naturezas, i, toca(&mapa, i), racas.da_vez(racas.brasenho.len(), i, semente.0 + 4.0), qual, |b, _, _, _, _| b.jeito = naturezas.jeito(qual, semente.0 + i as f32 * 2.3));
+        poe(&mut cmd, &regras, &naturezas, (grupo, vaga), m.0[grupo].cama(&mapa, vaga), racas.da_vez(racas.brasenho.len(), i, semente.0 + 4.0), qual, |b, _, _, _, _| b.jeito = naturezas.jeito(qual, semente.0 + i as f32 * 2.3));
     }
 }
 
 /// Um brasenho. `ajusta` mexe nele antes de ele entrar no mundo.
 #[allow(clippy::too_many_arguments)]
-fn poe(cmd: &mut Commands, regras: &Regras, naturezas: &Naturezas, i: usize, onde: Vec3, raca: usize, qual: usize, ajusta: impl FnOnce(&mut Brasenho, &mut Inimigo, &mut Vida, &mut Materia, &mut Andador)) {
+fn poe(cmd: &mut Commands, regras: &Regras, naturezas: &Naturezas, (grupo, vaga): (usize, usize), onde: Vec3, raca: usize, qual: usize, ajusta: impl FnOnce(&mut Brasenho, &mut Inimigo, &mut Vida, &mut Materia, &mut Andador)) {
     let mut ini = Inimigo::novo("brasenho", &format!("Brasenho {}", naturezas.todas[qual].nome), 0.42, 0.95, Postura::nova(42.0, 3.0));
     ini.modo = naturezas.caca(qual);
-    let g = i as f32 / QUANTOS as f32 * TAU;
-    let mut b = Brasenho { acao: Acao::Ronda { para: onde, espera: g }, frente: Vec3::new(g.sin(), 0.0, g.cos()), semente: i as f32 * 17.3 + 2.0, raca, natureza: qual, jeito: Jeito::COMUM, acuado: false, fingiu: false, licoes: Licoes::default(), vida_antes: VIDA, aceso: true, vaga: i, fome: 0.6 + 0.8 * i as f32, notou: false };
+    let i = grupo * 5 + vaga;
+    let g = vaga as f32 * 2.1;
+    let mut b = Brasenho { acao: Acao::Ronda { para: onde, espera: g }, frente: Vec3::new(g.sin(), 0.0, g.cos()), semente: i as f32 * 17.3 + 2.0, raca, natureza: qual, jeito: Jeito::COMUM, acuado: false, fingiu: false, licoes: Licoes::default(), vida_antes: VIDA, aceso: true, grupo, vaga, fome: 0.6 + 0.8 * i as f32, notou: false };
     let (mut v, mut m, mut a) = (Vida::nova(VIDA), Materia::crina(regras, BRASA), Andador::novo(0.36, 0.95, Camada::Corpo));
     ajusta(&mut b, &mut ini, &mut v, &mut m, &mut a);
     let t = Transform::from_translation(onde).with_rotation(Quat::from_rotation_y(b.frente.x.atan2(b.frente.z)));
     cmd.spawn((ini, b, t, Visibility::default(), (v, m, Presenca { raio: 0.28, meio: 0.42, no_chao: true }, a)));
 }
 
-/// Um viu, todos viram. Caiu a matilha inteira, outra aparece depois, longe dos olhos dele.
-#[allow(clippy::too_many_arguments)]
-fn junta(tempo: Res<Time>, cat: Res<Catalogo>, regras: Res<Regras>, mapa: Res<Mapa>, heroi: Single<(&Transform, &Vida), (With<Heroi>, Without<Brasenho>)>, mut m: ResMut<Matilha>, mut q: Query<(&mut Brasenho, &mut Inimigo, &mut Transform, &mut Vida, &mut Materia, &mut Andador)>, mut quebras: MessageReader<Quebrou>, mut poe: MessageWriter<Poe>, mut voz: MessageWriter<Voz>) {
+/// Um viu, todos viram.
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
+fn junta(tempo: Res<Time>, cat: Res<Catalogo>, mapa: Res<Mapa>, heroi: Single<(&Transform, &Vida), (With<Heroi>, Without<Brasenho>)>, mut todas: ResMut<Matilhas>, mut q: Query<(&mut Brasenho, &Inimigo, &Transform, &Vida)>, mut quebras: MessageReader<Quebrou>, mut poe: MessageWriter<Poe>, mut voz: MessageWriter<Voz>) {
     let dt = tempo.delta_secs();
     let (h, hv) = *heroi;
     // barulho longe: o curioso larga a toca e vai ver. Uma garrafa jogada separa a matilha
@@ -228,51 +246,45 @@ fn junta(tempo: Res<Time>, cat: Res<Catalogo>, regras: Res<Regras>, mapa: Res<Ma
             }
         }
     }
-    // caiu um: quem gosta dos outros vem para cima, quem tem medo abre distância
-    let caidos = q.iter().filter(|x| !x.1.vivo()).count();
-    if caidos > m.caidos {
-        for (mut b, _, t, ..) in q.iter_mut().filter(|y| y.1.vivo()) {
-            if b.jeito.grude > 0.7 {
-                b.fome = 0.0;
-                voz.write(Voz { qual: "uiva", onde: t.translation, volume: 0.7 });
-            } else if b.jeito.coragem < 0.3 && b.acao == Acao::Cerca {
-                b.acao = Acao::Volta { t: 0.0 };
-                b.fome += 1.5;
+    let agora = tempo.elapsed_secs();
+    for (g, m) in todas.0.iter_mut().enumerate() {
+        // caiu um: quem gosta dos outros vem para cima, quem tem medo abre distância
+        let caidos = q.iter().filter(|x| x.0.grupo == g && !x.1.vivo()).count();
+        if caidos > m.caidos {
+            for (mut b, _, t, ..) in q.iter_mut().filter(|y| y.0.grupo == g && y.1.vivo()) {
+                if b.jeito.grude > 0.7 {
+                    b.fome = 0.0;
+                    voz.write(Voz { qual: "uiva", onde: t.translation, volume: 0.7 });
+                } else if b.jeito.coragem < 0.3 && b.acao == Acao::Cerca {
+                    b.acao = Acao::Volta { t: 0.0 };
+                    b.fome += 1.5;
+                }
             }
         }
-    }
-    m.caidos = caidos;
-    let perto = q.iter().filter(|x| x.1.vivo()).map(|x| x.2.translation.distance(h.translation)).fold(f32::INFINITY, f32::min);
-    let apanhou = q.iter().any(|x| x.1.vivo() && x.3.ferido < 0.2);
-    let era = m.caca;
-    m.caca = hv.viva() && (perto < if era { 15.0 } else { 7.0 } || apanhou);
-    if m.caca && !era {
-        voz.write(Voz { qual: "uiva", onde: TOCA, volume: 1.3 });
-        m.lado = if acaso(tempo.elapsed_secs()) > 0.5 { 1.0 } else { -1.0 };
-    }
-    if acaso((tempo.elapsed_secs() * 0.4).floor() * 0.77) > 0.85 {
-        m.lado = -m.lado;
-    }
-    m.giro += m.lado * 0.45 * dt;
-    if perto < f32::INFINITY {
-        m.renasce = 60.0;
-        return;
-    }
-    if !m.deu_dente && m.renasce < 59.0 {
-        m.deu_dente = true;
-        if let Some(x) = q.iter().next() {
-            poe.write(Poe { tipo: cat.acha("dente"), conteudo: Default::default(), onde: x.2.translation + Vec3::Y * 0.4, vel: Vec3::ZERO });
+        m.caidos = caidos;
+        let vivos = || q.iter().filter(|x| x.0.grupo == g && x.1.vivo());
+        let dist = |p: Vec3| p.distance(h.translation);
+        let perto = vivos().map(|x| dist(x.2.translation)).fold(f32::INFINITY, f32::min);
+        // quem não o vê não sabe dele: parede esconde
+        let viu = vivos().any(|x| dist(x.2.translation) < 7.0 && mapa.passa(x.2.translation, h.translation, 0.0));
+        let apanhou = vivos().any(|x| x.3.ferido < 0.2);
+        let era = m.caca;
+        m.caca = hv.viva() && (if era { perto < 15.0 } else { viu } || apanhou);
+        if m.caca && !era {
+            voz.write(Voz { qual: "uiva", onde: m.toca, volume: 1.3 });
+            m.lado = if acaso(agora + g as f32) > 0.5 { 1.0 } else { -1.0 };
         }
-    }
-    m.renasce -= dt;
-    if m.renasce < 0.0 && h.translation.distance(TOCA) > 8.0 {
-        for (mut b, mut i, mut t, mut v, mut c, mut a) in &mut q {
-            let g = b.vaga as f32 * 2.1;
-            t.translation = mapa.resolve(TOCA + Vec3::new(g.cos(), 0.0, g.sin()) * 1.1, 0.4);
-            (*v, *c, a.fantasma) = (Vida::nova(VIDA), Materia::crina(&regras, BRASA), false);
-            (i.caiu, i.postura) = (false, Postura::nova(i.postura.cheia, i.postura.dura));
-            // são outros: não sabem o que estes aprenderam
-            (b.acao, b.aceso, b.licoes, b.vida_antes) = (Acao::Ronda { para: t.translation, espera: g }, true, Licoes::default(), VIDA);
+        if acaso((agora * 0.4).floor() * 0.77 + g as f32) > 0.85 {
+            m.lado = -m.lado;
+        }
+        m.giro += m.lado * 0.45 * dt;
+        m.vazia = if perto < f32::INFINITY { 0.0 } else { m.vazia + dt };
+        if !m.deu_dente && m.vazia > 1.0 {
+            m.deu_dente = true;
+            // só a maior deixa: senão o andar vira uma coleção de dentes
+            if let Some(x) = q.iter().find(|x| x.0.grupo == g).filter(|_| m.quantos >= 3) {
+                poe.write(Poe { tipo: cat.acha("dente"), conteudo: Default::default(), onde: x.2.translation + Vec3::Y * 0.4, vel: Vec3::ZERO });
+            }
         }
     }
 }
@@ -299,9 +311,8 @@ fn pensa(
     mut chao: ResMut<Chao>,
     fornos: Res<Fornos>,
     mapa: Res<Mapa>,
-    m: Res<Matilha>,
+    todas: Res<Matilhas>,
     mut fichas: ResMut<Fichas>,
-    cam: Single<&CameraJogo>,
     heroi: Single<(&mut Heroi, &Transform, &mut Vida, &mut Materia), Without<Inimigo>>,
     mut q: Query<Corpos>,
     (mut faiscas, mut respingos): (MessageWriter<Faiscas>, MessageWriter<Respinga>),
@@ -314,16 +325,16 @@ fn pensa(
         return;
     }
     let (mut h, ht, mut hv, mut hm) = heroi.into_inner();
-    let olha = Quat::from_rotation_y(cam.giro) * Vec3::NEG_Z;
     let encharcado = hm.cobre[regras.sub("agua")] > hm.cabe() * 0.25;
-    let outros: Vec<(Entity, Vec3)> = q.iter().filter(|x| x.2.vivo()).map(|x| (x.0, x.3.translation)).collect();
-    let vivos = outros.len().max(1);
+    let outros: Vec<(Entity, Vec3, usize)> = q.iter().filter(|x| x.2.vivo()).map(|x| (x.0, x.3.translation, x.1.grupo)).collect();
     let agua = regras.sub("agua");
     // apagou agora: os que estão olhando aprendem com ele
     let apagou: Vec<Vec3> = q.iter().filter(|x| x.1.aceso && x.6.temp < APAGA && x.2.vivo()).map(|x| x.3.translation).collect();
-    let aberto: Vec<Entity> = q.iter().filter(|x| x.2.vivo() && x.2.aberto()).map(|x| x.0).collect();
+    let aberto: Vec<(Entity, usize)> = q.iter().filter(|x| x.2.vivo() && x.2.aberto()).map(|x| (x.0, x.1.grupo)).collect();
     for (eu, mut b, mut ini, mut t, mut a, v, mut corpo) in &mut q {
         let aqui = t.translation;
+        let m = &todas.0[b.grupo];
+        let vivos = outros.iter().filter(|x| x.2 == b.grupo).count().max(1);
         let d = (ht.translation - aqui).with_y(0.0);
         let (dist, dir) = (d.length(), d.normalize_or(b.frente));
         let s = tempo.elapsed_secs() + b.semente;
@@ -370,7 +381,9 @@ fn pensa(
         if b.aceso && corpo.temp < APAGA && ini.vivo() {
             b.aceso = false;
             corpo.repouso = 40.0;
-            fato.write(Fato("apagou:brasenho".into()));
+            if dist < crate::fatos::LONGE {
+                fato.write(Fato("apagou:brasenho".into()));
+            }
             voz.write(Voz { qual: "ganido", onde: aqui, volume: 0.5 });
         } else if !b.aceso && corpo.temp > 420.0 {
             b.aceso = true;
@@ -380,7 +393,7 @@ fn pensa(
         // ocupado com outro, o herói é convite
         b.fome -= dt * if encharcado { 0.4 } else if h.cortando() { 2.2 } else { 1.0 };
         // companheiro no chão: quem é de grude não espera a vez
-        if b.jeito.grude > 0.7 && aberto.iter().any(|x| *x != eu) {
+        if b.jeito.grude > 0.7 && aberto.iter().any(|x| x.0 != eu && x.1 == b.grupo) {
             b.fome -= dt * 3.0;
         }
         let vem_golpe = h.cortando() && dist < 2.5 && h.frente.dot(-dir) > 0.4;
@@ -402,13 +415,14 @@ fn pensa(
                 vira = 4.0;
                 let mut novo = (para, espera - dt);
                 if falta.length() > 0.4 {
+                    olhar = mapa.rumo(aqui, para).normalize_or(olhar);
                     anda = olhar * 1.1;
                     // travou em alguma coisa? desiste e escolhe outro canto
                     novo.1 = espera.max(0.8) - if a.real.length() < 0.2 { dt * 2.0 } else { 0.0 };
                 }
                 if novo.1 <= 0.0 {
                     let g = acaso(s) * TAU;
-                    novo = (mapa.resolve(TOCA + Vec3::new(g.cos(), 0.0, g.sin()) * (0.6 + 2.2 * acaso(s + 0.5)), 0.5), 1.0 + 3.0 * acaso(s + 0.2));
+                    novo = (mapa.resolve(m.toca + Vec3::new(g.cos(), 0.0, g.sin()) * (0.6 + 2.2 * acaso(s + 0.5)), 0.5), 1.0 + 3.0 * acaso(s + 0.2));
                 }
                 b.acao = if m.caca { Acao::Cerca } else { Acao::Ronda { para: novo.0, espera: novo.1 } };
             }
@@ -423,8 +437,13 @@ fn pensa(
                 } else {
                     let raio = modo.raio + if encharcado { 1.3 } else { 0.0 } + if b.acuado { 2.2 } else { 0.0 } + 0.35 * (s * 0.9).sin();
                     let g = m.giro + b.vaga as f32 / vivos as f32 * TAU;
-                    let lugar = mapa.resolve(ht.translation + Vec3::new(g.cos(), 0.0, g.sin()) * raio, 0.5);
-                    let falta = (lugar - aqui).with_y(0.0);
+                    let mut lugar = mapa.resolve(ht.translation + Vec3::new(g.cos(), 0.0, g.sin()) * raio, 0.5);
+                    // a roda não atravessa parede: num corredor, ela vira uma fila
+                    let vejo = mapa.passa(aqui, ht.translation, 0.0);
+                    if !mapa.passa(ht.translation, lugar, 0.2) {
+                        lugar = aqui + if vejo && dist < raio { -dir } else { Vec3::ZERO };
+                    }
+                    let falta = if vejo { (lugar - aqui).with_y(0.0) } else { mapa.rumo(aqui, ht.translation) };
                     anda = falta.clamp_length_max(1.0) * modo.corre * if dist > 6.0 { 6.2 } else { 3.4 };
                     // atravessar por cima dele não é cercar: contorna
                     if dist < 1.9 && anda.dot(dir) > 0.0 {
@@ -433,12 +452,7 @@ fn pensa(
                     if dist > 6.0 {
                         olhar = anda.normalize_or(dir);
                     }
-                    // quem está fora da tela espera mais: levar mordida sem ver não é desafio, é azar
-                    let visto = (-dir).dot(olha) > 0.35;
-                    if !visto {
-                        b.fome += dt * 0.55;
-                    }
-                    if b.fome < 0.0 && dist < 4.6 && dist > 1.2 && fichas.0 < armas.modo().fichas {
+                    if b.fome < 0.0 && vejo && dist < 4.6 && dist > 1.2 && fichas.0 < armas.modo().fichas {
                         fichas.0 += 1;
                         // duas mentiras seguidas não: a segunda é de verdade, e é essa que pega quem relaxou
                         let finta = !b.fingiu && acaso(s * 2.7) < modo.finta;
@@ -536,7 +550,7 @@ fn pensa(
                     Some(f) if corpo.cobre[agua] > 0.006 && (f.distance(aqui) < 1.15 || f.distance(aqui) < 2.4 && !molhado(&chao, &regras, aqui)) => b.acao = Acao::Sacode { t: 0.0 },
                     Some(f) if f.distance(aqui) < 1.15 => b.acao = Acao::Acende { t: 0.0 },
                     Some(f) => {
-                        anda = (f - aqui).normalize_or(dir) * 4.6;
+                        anda = mapa.rumo(aqui, f).normalize_or(dir) * 4.6;
                         olhar = anda.normalize();
                     }
                     None => b.acao = Acao::Volta { t: 0.0 },
@@ -579,7 +593,7 @@ fn pensa(
             anda = *desvia.iter().find(|x| !poca(&chao, &regras, aqui, x.normalize(), medo)).unwrap_or(&(-anda * 0.5));
         }
         // um não pisa no outro
-        for (_, p) in outros.iter().filter(|x| x.0 != eu) {
+        for (_, p, _) in outros.iter().filter(|x| x.0 != eu) {
             let longe = (aqui - *p).with_y(0.0);
             // na toca todos se apertam igual; caçando, o solitário abre espaço
             let espaco = if m.caca { modo.espaco } else { 1.1 };

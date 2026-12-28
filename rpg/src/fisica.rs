@@ -5,7 +5,8 @@ use bevy::prelude::*;
 
 use crate::camera::suave;
 use crate::comando::Fase;
-use crate::mapa::Mapa;
+use crate::cena::DoAndar;
+use crate::mapa::{Mapa, Piso};
 use crate::materia::{Chao, Regras};
 
 /// Quem é quem na hora de esbarrar.
@@ -72,20 +73,32 @@ pub fn plugin(app: &mut App) {
 #[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Movimento;
 
-/// O templo como a física vê: caixas e cilindros simples. Rápido, e ninguém prende o pé num cano.
-fn paredes(mut cmd: Commands, mapa: Res<Mapa>) {
+/// O andar como a física vê: caixas e cilindros simples. Rápido, e ninguém prende o pé numa quina.
+pub fn paredes(mut cmd: Commands, mapa: Res<Mapa>) {
     let mut bloco = |c: Vec3, t: Vec3| {
-        cmd.spawn((RigidBody::Static, Collider::cuboid(t.x, t.y, t.z), CollisionLayers::new(Camada::Cenario, LayerMask::ALL), Friction::new(0.7), Transform::from_translation(c)));
+        cmd.spawn((RigidBody::Static, Collider::cuboid(t.x, t.y, t.z), CollisionLayers::new(Camada::Cenario, LayerMask::ALL), Friction::new(0.7), Transform::from_translation(c), DoAndar));
     };
-    let (meio, comp) = ((mapa.z0 + mapa.z1) * 0.5, mapa.z1 - mapa.z0);
-    bloco(Vec3::new(0.0, -0.5, meio), Vec3::new(mapa.larg * 2.0 + 4.0, 1.0, comp + 4.0));
-    for s in [-1.0, 1.0] {
-        bloco(Vec3::new(s * (mapa.larg + 0.5), 4.0, meio), Vec3::new(1.0, 8.0, comp + 4.0));
+    let tam = Vec2::new(mapa.nx as f32, mapa.nz as f32);
+    let meio = mapa.origem + tam * 0.5;
+    bloco(Vec3::new(meio.x, -0.5, meio.y), Vec3::new(tam.x, 1.0, tam.y));
+    // quadrados de parede em fila viram uma caixa só
+    for z in 0..mapa.nz as i32 {
+        let mut x = 0;
+        while x < mapa.nx as i32 {
+            let de = x;
+            while mapa.piso(IVec2::new(x, z)) == Piso::Parede {
+                x += 1;
+            }
+            if x > de {
+                let c = mapa.centro(IVec2::new(de, z));
+                let l = (x - de) as f32;
+                bloco(c + Vec3::new(l * 0.5 - 0.5, 4.0, 0.0), Vec3::new(l, 8.0, 1.0));
+            }
+            x += 1;
+        }
     }
-    bloco(Vec3::new(0.0, 4.0, mapa.z0 - 0.5), Vec3::new(mapa.larg * 2.0 + 4.0, 8.0, 1.0));
-    bloco(Vec3::new(0.0, 4.0, mapa.z1 + 0.5), Vec3::new(mapa.larg * 2.0 + 4.0, 8.0, 1.0));
     for &[x, z, r] in &mapa.obstaculos {
-        cmd.spawn((RigidBody::Static, Collider::cylinder(r, 1.1), CollisionLayers::new(Camada::Cenario, LayerMask::ALL), Transform::from_xyz(x, 0.55, z)));
+        cmd.spawn((RigidBody::Static, Collider::cylinder(r, 1.1), CollisionLayers::new(Camada::Cenario, LayerMask::ALL), Transform::from_xyz(x, 0.55, z), DoAndar));
     }
 }
 

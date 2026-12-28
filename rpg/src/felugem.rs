@@ -232,10 +232,10 @@ fn perna(r: &Felino) -> Couro {
 
 /// Uma raça já esculpida.
 struct Feito {
-    corpo: [Handle<Mesh>; 3],
-    cabeca: [Handle<Mesh>; 3],
-    queixo: [Handle<Mesh>; 3],
-    perna: [Handle<Mesh>; 3],
+    corpo: Handle<Mesh>,
+    cabeca: Handle<Mesh>,
+    queixo: Handle<Mesh>,
+    perna: Handle<Mesh>,
     bind: Handle<SkinnedMeshInverseBindposes>,
 }
 

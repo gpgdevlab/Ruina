@@ -7,9 +7,9 @@ use crate::caminho::Ritmo;
 
 #[derive(Resource, Default, Clone, Debug)]
 pub struct Comando {
-    /// x: direita, y: frente (do ponto de vista da câmera), tamanho até 1
+    /// x: direita da tela, y: para o fundo, tamanho até 1
     pub mover: Vec2,
-    pub olhar: Vec2,
+    pub mira: Mira,
     pub correr: bool,
     pub golpe: bool,
     pub pesado: bool,
@@ -49,6 +49,18 @@ impl Comando {
     }
 }
 
+/// Para onde ele aponta, separado de para onde anda.
+#[derive(Default, Clone, Copy, Debug, PartialEq)]
+pub enum Mira {
+    /// só teclado, ou analógico direito solto: aponta para onde anda
+    #[default]
+    Nenhuma,
+    /// o mouse, em partes da janela (0 a 1, de cima para baixo)
+    Ponto(Vec2),
+    /// o analógico direito
+    Lado(Vec2),
+}
+
 /// Quem roda antes de quem: primeiro ler o que o jogador quer, depois agir.
 #[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Fase {
@@ -79,9 +91,9 @@ fn prende_mouse(ritmo: Res<Ritmo>, botoes: Res<ButtonInput<MouseButton>>, mut cu
     }
 }
 
-/// Solta o mouse para um menu, ou o prende de volta no jogo.
+/// Solta o mouse para um menu, ou o prende na janela: escondido, porque a mira é desenhada pelo jogo (`tela.rs`).
 pub fn solta_mouse(cursor: &mut CursorOptions, solta: bool) {
-    cursor.grab_mode = if solta { CursorGrabMode::None } else { CursorGrabMode::Locked };
+    cursor.grab_mode = if solta { CursorGrabMode::None } else { CursorGrabMode::Confined };
     cursor.visible = solta;
 }
 
@@ -101,13 +113,21 @@ fn le(
     mouse: Res<AccumulatedMouseMotion>,
     rodinha: Res<AccumulatedMouseScroll>,
     controles: Query<&Gamepad>,
-    cursor: Single<&CursorOptions, With<PrimaryWindow>>,
+    janela: Single<(&CursorOptions, &Window), With<PrimaryWindow>>,
     tempo: Res<Time<Real>>,
+    mut com_mouse: Local<bool>,
     mut antes: Local<bool>,
     mut segurou: Local<f32>,
     mut analogico: Local<IVec2>,
 ) {
+    let (cursor, janela) = *janela;
     let preso = cursor.grab_mode != CursorGrabMode::None;
+    // quem mexeu no mouse por último mira com ele; quem bate pelo teclado ou pelo controle mira andando
+    if preso && (mouse.delta.length() > 2.0 || botoes.get_just_pressed().next().is_some()) {
+        *com_mouse = true;
+    } else if teclas.any_just_pressed([KeyCode::KeyJ, KeyCode::KeyK]) || controles.iter().any(|g| g.get_just_pressed().next().is_some() || g.right_stick().length() > 0.3) {
+        *com_mouse = false;
+    }
     // o clique que prende o mouse não pode virar golpe: só valem os cliques de quando ele já estava preso
     let vale = preso && *antes;
     *antes = preso;
@@ -115,7 +135,7 @@ fn le(
     let toque = |v: [KeyCode; 2]| teclas.any_just_pressed(v) as i32;
     let mut n = Comando {
         mover: Vec2::new(eixo([KeyCode::KeyD, KeyCode::ArrowRight], [KeyCode::KeyA, KeyCode::ArrowLeft]), eixo([KeyCode::KeyW, KeyCode::ArrowUp], [KeyCode::KeyS, KeyCode::ArrowDown])),
-        olhar: if preso { mouse.delta * 0.0024 } else { Vec2::ZERO },
+        mira: janela.cursor_position().filter(|_| *com_mouse && preso).map_or(Mira::Nenhuma, |p| Mira::Ponto(p / janela.size())),
         correr: teclas.pressed(KeyCode::ShiftLeft),
         golpe: vale && botoes.just_pressed(MouseButton::Left) || teclas.just_pressed(KeyCode::KeyJ),
         pesado: vale && botoes.just_pressed(MouseButton::Right) || teclas.just_pressed(KeyCode::KeyK),
@@ -140,7 +160,9 @@ fn le(
         // zona morta: analógico parado nunca marca zero exato
         let zona = |v: Vec2| if v.length() < 0.18 { Vec2::ZERO } else { v };
         n.mover += zona(g.left_stick());
-        n.olhar += zona(g.right_stick()) * Vec2::new(1.0, -1.0) * 3.0 * tempo.delta_secs();
+        if g.right_stick().length() > 0.3 {
+            n.mira = Mira::Lado(g.right_stick());
+        }
         n.correr |= g.pressed(GamepadButton::RightTrigger2) || g.pressed(GamepadButton::LeftThumb);
         n.golpe |= g.just_pressed(GamepadButton::West);
         n.pesado |= g.just_pressed(GamepadButton::North);

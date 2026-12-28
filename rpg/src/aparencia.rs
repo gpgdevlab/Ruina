@@ -34,7 +34,7 @@ pub struct Propria;
 
 /// Cópias dos materiais originais, para mudar um ídolo sem mudar todos. Só nasce quando precisa.
 #[derive(Component)]
-struct Pele<M: Tecido> {
+pub struct Pele<M: Tecido> {
     /// (original, cópia)
     mats: Vec<(Handle<M>, Handle<M>)>,
     estado: [u8; 4],

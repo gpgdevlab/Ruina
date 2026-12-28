@@ -49,7 +49,7 @@ fn conta_reflexo(c: Res<PipelineCache>, p: Option<Res<GeneratorPipelines>>, q: Q
 fn cortina(mut cmd: Commands, mut tempo: ResMut<Time<Virtual>>, arquivos: Res<AssetServer>) {
     tempo.pause();
     cmd.spawn((Node { position_type: PositionType::Absolute, width: percent(100), height: percent(100), align_items: AlignItems::Center, justify_content: JustifyContent::Center, ..default() }, BackgroundColor(Color::srgb(0.012, 0.012, 0.02)), GlobalZIndex(10), Cortina))
-        .with_child((Text::new("Acendendo a fornalha..."), crate::tela::letra(&arquivos, 26.0), TextColor(Color::srgb(0.95, 0.55, 0.25))));
+        .with_child((Text::new("Acendendo a fornalha..."), crate::tela::letra(&arquivos, 22.0), TextColor(Color::srgb(0.95, 0.55, 0.25))));
 }
 
 fn espera(mut cmd: Commands, mut c: ResMut<Carga>, mut tempo: ResMut<Time<Virtual>>, arquivos: Res<AssetServer>, cenas: Query<&WorldAssetRoot>, corpos: Query<Has<Animador>, With<Corpo>>, cortina: Query<Entity, With<Cortina>>, teste: Option<Res<crate::foto::Teste>>) {

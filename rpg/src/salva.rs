@@ -3,7 +3,8 @@
 //! O jogo salva sozinho, e só existe a partida de agora: não há "voltar para antes". É de propósito. O que o herói perde
 //! pelo caminho, perdeu; se desse para recarregar, perder não queria dizer nada. A tela não explica isso, este comentário sim.
 //!
-//! Abrir uma partida e começar uma nova são a mesma coisa: `refaz` recebe uma `Partida`, e uma vazia dá o templo do começo.
+//! Abrir uma partida e começar uma nova são a mesma coisa: `refaz` recebe uma `Partida`, e uma vazia dá o primeiro andar, com alguém que acabou de chegar.
+//! Descer e morrer também: `jornada.rs` diz o que muda na foto, e o mundo é refeito a partir dela.
 //! Quem criar um sistema novo com estado acrescenta uma parte em `Partida`, uma linha em `tira` e uma em `refaz`.
 use std::thread::JoinHandle;
 
@@ -11,6 +12,7 @@ use bevy::ecs::message::Messages;
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
+use crate::andar::{Andar, Povo};
 use crate::arma::Fio;
 use crate::bicho::{Afago, Bicho, Bichos, Semente};
 use crate::bolsa::{Bolsa, Guardado};
@@ -18,27 +20,32 @@ use crate::build::{Aviso, Build, Livro};
 use crate::caminho::{Dobra, Ritmo};
 use crate::camera::CameraJogo;
 use crate::carga::Carga;
-use crate::coisa::{cria, Catalogo, Coisa, Pancada, Poe, Quebrou};
+use crate::cena::DoAndar;
+use crate::coisa::{cria, Catalogo, Coisa, Oferenda, Pancada, Poe, Quebrou};
 use crate::fatos::{Fato, Fatos, Roteiro};
 use crate::fisica::Andador;
-use crate::heroi::{entrada, Estado, Heroi, VIDA};
+use crate::heroi::{Estado, Heroi, VIDA};
 use crate::idolo::Idolo;
 use crate::impacto::Numeros;
 use crate::inimigo::Inimigo;
+use crate::jornada::{self, Jornada};
 use crate::luta::{Armas, Impeto};
 use crate::mapa::Mapa;
 use crate::materia::{Chao, Materia, Regras, Vivo};
-use crate::matilha::{Brasenho, Matilha};
+use crate::matilha::{Brasenho, Matilhas};
 use crate::memoria::{Fala, Memoria};
 use crate::mundo::{chao_novo, Espirro, Fornos};
 use crate::natureza::Naturezas;
 use crate::pano::Pano;
 use crate::partida::{self, agora, curto, mistura, rotula, sangue, v3, Corpo, Partida, Pasta, VERSAO};
 use crate::raca::Racas;
+use crate::ser::Veste;
 use crate::vida::Vida;
 
 /// segundos entre uma gravação e outra quando nada de importante acontece
 const TANTO: f32 = 60.0;
+/// o que o ofício já ensinou, na conta das práticas de `build.json`
+const SABE: f32 = 40.0;
 /// quilos do herói
 const PESO: f32 = 70.0;
 
@@ -49,6 +56,12 @@ pub enum Pedido {
     Nada,
     Abre(usize),
     Recomeca(usize),
+    /// mais um andar para baixo
+    Desce,
+    /// a pessoa ficou pelo caminho
+    Morre,
+    /// acendeu a vela e foi embora
+    Chega,
     Sai,
 }
 
@@ -124,7 +137,7 @@ pub fn plugin(app: &mut App) {
 #[allow(clippy::too_many_arguments)]
 fn quando(tempo: Res<Time<Real>>, ritmo: Res<Ritmo>, carga: Res<Carga>, mut s: ResMut<Salva>, heroi: Single<(&Heroi, &Vida)>, mut fatos: MessageReader<Fato>, mut dobras: MessageReader<Dobra>, mut antes: Local<(bool, bool)>) {
     let (h, v) = *heroi;
-    const MARCA: [&str; 7] = ["prometeu", "caiu:", "apegou:", "perdeu:", "nasceu:", "brotou:", "virou_fuligem:"];
+    const MARCA: [&str; 8] = ["achou:", "prometeu", "caiu:", "apegou:", "perdeu:", "nasceu:", "brotou:", "virou_fuligem:"];
     let marca = fatos.read().filter(|f| MARCA.iter().any(|m| f.0.starts_with(m))).count() + dobras.read().count();
     let acabou = |antes: &mut bool, agora: bool| std::mem::replace(antes, agora) && !agora;
     // acabou a luta, ou fechou a ficha
@@ -177,7 +190,12 @@ fn confere(mut s: ResMut<Salva>, mut avisa: MessageWriter<Aviso>) {
 
 fn foto(w: &mut World) -> Partida {
     let t = std::time::Instant::now();
-    let p = w.run_system_cached(tira).expect("a foto do mundo não depende de nada que possa faltar");
+    let mut p = w.run_system_cached(tira).expect("a foto do mundo não depende de nada que possa faltar");
+    // fechar a janela na hora da queda não salva ninguém: quem abrir a partida já é outra pessoa
+    let caiu = w.query::<&Heroi>().iter(w).any(|h| matches!(h.estado, Estado::Caido { .. }));
+    if caiu {
+        jornada::passa(&mut p, true, Semente::nova().0);
+    }
     debug!("foto do mundo em {:?}", t.elapsed());
     p
 }
@@ -197,6 +215,23 @@ fn atende(w: &mut World) {
     let pedido = std::mem::take(&mut *w.resource_mut::<Pedido>());
     // a partida de agora fica guardada antes de dar lugar a outra; se não der, ninguém sai do lugar
     let atual = w.resource::<Salva>().espaco;
+    if matches!(pedido, Pedido::Desce | Pedido::Morre | Pedido::Chega) {
+        let mut p = foto(w);
+        match pedido {
+            Pedido::Desce => jornada::desce(&mut p),
+            Pedido::Chega => {
+                if let Some(j) = &mut p.jornada {
+                    j.acesas += 1 + j.velas;
+                }
+                jornada::passa(&mut p, false, Semente::nova().0);
+            }
+            // a foto de quem caiu já é a da pessoa seguinte
+            _ => {}
+        }
+        abre(w, p);
+        w.resource_mut::<Salva>().pede(0.5);
+        return;
+    }
     // (só sair é que passa na segunda vez: disco cheio não pode prender ninguém no jogo)
     let insiste = pedido == Pedido::Sai && w.resource::<Salva>().falha.is_some();
     if pedido != Pedido::Recomeca(atual.unwrap_or(usize::MAX)) {
@@ -211,7 +246,7 @@ fn atende(w: &mut World) {
     let mut s = w.resource_mut::<Salva>();
     s.espera();
     let (i, p) = match pedido {
-        Pedido::Nada => return,
+        Pedido::Nada | Pedido::Desce | Pedido::Morre | Pedido::Chega => return,
         Pedido::Sai => {
             s.guardada = true;
             w.write_message(AppExit::Success);
@@ -232,12 +267,32 @@ fn atende(w: &mut World) {
                 return;
             }
             s.pede(1.0);
-            (i, Partida { semente: Semente::nova().0, ..default() })
+            let j = Jornada::nova(Semente::nova().0);
+            (i, Partida { semente: j.semente_do_andar(), jornada: Some(j), ..default() })
         }
     };
     (s.espaco, s.tempo, s.desde) = (Some(i), p.tempo, 0.0);
     info!("partida {}: {}", i + 1, partida::resumo(&p));
-    w.run_system_cached_with(refaz, p).expect("refazer o mundo não depende de nada que possa faltar");
+    abre(w, p);
+}
+
+/// Troca o mundo inteiro pelo desta partida: primeiro o andar, depois quem está nele.
+fn abre(w: &mut World, p: Partida) {
+    let j = p.jornada.clone().unwrap_or_else(|| Jornada::nova(p.semente));
+    let a = Andar::de(j.semente, j.andar, w.resource::<Catalogo>());
+    info!("{}, andar {} ({})", j.quem().apresenta(), j.andar, j.lugar());
+    let velhos: Vec<Entity> = w.query_filtered::<Entity, With<DoAndar>>().iter(w).collect();
+    velhos.into_iter().for_each(|e| _ = w.try_despawn(e));
+    w.insert_resource(Fornos::do_mapa(&a.mapa));
+    w.insert_resource(a.mapa);
+    w.insert_resource(a.povo);
+    w.insert_resource(j);
+    const OK: &str = "refazer o mundo não depende de nada que possa faltar";
+    w.run_system_cached(crate::cena::monta).expect(OK);
+    w.run_system_cached(crate::fisica::paredes).expect(OK);
+    w.run_system_cached(jornada::monta).expect(OK);
+    w.run_system_cached_with(refaz, p).expect(OK);
+    w.run_system_cached(crate::manchas::prepara).expect(OK);
     w.run_system_cached(crate::menu::clareia).expect("a cortina não depende de nada");
 }
 
@@ -268,6 +323,8 @@ struct Tabelas<'w> {
     naturezas: Res<'w, Naturezas>,
     mapa: Res<'w, Mapa>,
     fornos: Res<'w, Fornos>,
+    povo: Res<'w, Povo>,
+    jornada: Res<'w, Jornada>,
 }
 
 type Ser = (&'static Transform, &'static Vida, &'static Materia);
@@ -278,29 +335,27 @@ fn tira(
     x: Tabelas,
     s: Res<Salva>,
     (semente, fatos, roteiro, memoria, build, bolsa): (Res<Semente>, Res<Fatos>, Res<Roteiro>, Res<Memoria>, Res<Build>, Res<Bolsa>),
-    (armas, numeros, matilha, afago, chao): (Res<Armas>, Res<Numeros>, Res<Matilha>, Res<Afago>, Res<Chao>),
+    (armas, numeros, matilha, afago, chao): (Res<Armas>, Res<Numeros>, Res<Matilhas>, Res<Afago>, Res<Chao>),
     cam: Single<&CameraJogo>,
     heroi: Single<(&Heroi, &Vivo, Ser)>,
     fios: Query<(&Fio, &Materia)>,
     bichos: Query<(Entity, &Bicho, &Vivo, Ser)>,
     lobos: Query<(&Brasenho, &Inimigo, Ser)>,
     idolos: Query<(&Idolo, &Inimigo, Ser)>,
-    coisas: Query<(&Coisa, &Transform, &Materia)>,
+    coisas: Query<(&Coisa, &Transform, &Materia, Has<Oferenda>)>,
     panos: Query<&Pano>,
     materias: Query<&Materia>,
 ) -> Partida {
     let r = &*x.regras;
     let (h, vivo, (t, v, m)) = *heroi;
-    // caído, ele já está a caminho da entrada: guarda como se tivesse levantado
-    let de_pe = v.viva() && !matches!(h.estado, Estado::Caido { .. });
     // a ordem das entidades muda a cada partida aberta: aqui quem manda é algo que é deles
     let mut bando: Vec<_> = bichos.iter().filter(|b| b.3.1.viva()).collect();
     bando.sort_by(|a, b| a.1.nasceu.total_cmp(&b.1.nasceu));
     let mut soltas: Vec<_> = coisas.iter().collect();
-    let chave = |c: &(&Coisa, &Transform, &Materia)| (c.0.tipo, (c.1.translation * 100.0).as_ivec3().to_array());
+    let chave = |c: &(&Coisa, &Transform, &Materia, bool)| (c.0.tipo, (c.1.translation * 100.0).as_ivec3().to_array());
     soltas.sort_by_key(chave);
     let mut imagens: Vec<_> = idolos.iter().map(|(i, ini, (t, v, m))| i.guarda(r, ini, t, v, m)).collect();
-    imagens.sort_by_key(|i| i.rosto);
+    imagens.sort_by_key(|i| i.qual);
     let mut na_mao: Vec<_> = fios.iter().map(|(f, m)| partida::Fio { arma: armas.armas[f.arma].id.clone(), mao: f.mao, corpo: Corpo::de(r, m) }).collect();
     na_mao.sort_by(|a, b| (&a.arma, a.mao).cmp(&(&b.arma, b.mao)));
     let mexida = |m: &Materia| m.arde || m.resta < 0.999 || m.total() > 1e-5 || (m.temp - m.repouso).abs() > 5.0;
@@ -321,20 +376,22 @@ fn tira(
         },
         ajustes: Some(partida::Ajustes { luta: armas.modo().nome.clone(), numeros: numeros.0 }),
         heroi: Some(partida::Heroi {
-            onde: v3(if de_pe { t.translation } else { entrada(&x.mapa) }),
-            frente: v3(if de_pe { h.frente } else { Vec3::NEG_Z }),
-            giro: if de_pe { curto(cam.giro) } else { 0.0 },
-            vida: if de_pe { curto(v.fracao()) } else { 1.0 },
+            onde: Some(v3(t.translation)),
+            frente: v3(h.frente),
+            giro: curto(cam.giro),
+            vida: curto(v.fracao()),
             impeto: curto(h.impeto.0),
             arma: armas.armas[h.arma].id.clone(),
-            corpo: if de_pe { Corpo::de(r, m) } else { Corpo::de(r, &Materia::gente(r)) },
-            sangue: if de_pe { rotula(r, &vivo.sangue) } else { default() },
+            corpo: Corpo::de(r, m),
+            sangue: rotula(r, &vivo.sangue),
         }),
+        jornada: Some(x.jornada.clone()),
+        companheiro: None,
         fios: na_mao,
         bichos: Some(bando.into_iter().map(|(e, b, vivo, (t, v, m))| b.guarda((r, &x.bichos, &x.racas, &x.naturezas), t.translation, v, m, vivo, afago.apegado == Some(e))).collect()),
-        matilha: Some(matilha.guarda((r, &x.racas, &x.naturezas, &x.mapa), lobos.iter().map(|(b, i, (t, v, m))| (b, i, t, v, m)))),
+        matilhas: Some(matilha.guarda((r, &x.racas, &x.naturezas, &x.mapa), lobos.iter().map(|(b, i, (t, v, m))| (b, i, t, v, m)))),
         idolos: imagens,
-        coisas: Some(soltas.into_iter().map(|(c, t, m)| partida::Coisa { id: x.cat.tipos[c.tipo].id.clone(), onde: v3(t.translation), giro: t.rotation.to_array().map(curto), conteudo: rotula(r, &c.conteudo), corpo: Corpo::de(r, m) }).collect()),
+        coisas: Some(soltas.into_iter().map(|(c, t, m, oferenda)| partida::Coisa { oferenda, id: x.cat.tipos[c.tipo].id.clone(), onde: v3(t.translation), giro: t.rotation.to_array().map(curto), conteudo: rotula(r, &c.conteudo), corpo: Corpo::de(r, m) }).collect()),
         chao: Some(guarda_chao(r, &chao)),
         bandeiras: panos
             .iter()
@@ -351,13 +408,12 @@ fn refaz(
     mut cmd: Commands,
     x: Tabelas,
     (mut semente, mut fatos, mut roteiro, mut memoria, mut build, mut bolsa): (ResMut<Semente>, ResMut<Fatos>, ResMut<Roteiro>, ResMut<Memoria>, ResMut<Build>, ResMut<Bolsa>),
-    (mut armas, mut numeros, mut matilha, mut afago, mut chao, mut fala, mut ritmo, mut mornas): (ResMut<Armas>, ResMut<Numeros>, ResMut<Matilha>, ResMut<Afago>, ResMut<Chao>, ResMut<Fala>, ResMut<Ritmo>, ResMut<Mornas>),
+    (mut armas, mut numeros, mut matilha, mut afago, mut chao, mut fala, mut ritmo, mut mornas): (ResMut<Armas>, ResMut<Numeros>, ResMut<Matilhas>, ResMut<Afago>, ResMut<Chao>, ResMut<Fala>, ResMut<Ritmo>, ResMut<Mornas>),
     // recado da partida de antes não pode ser lido na de agora
     (mut a, mut b, mut c, mut d, mut e): (ResMut<Messages<Poe>>, ResMut<Messages<Fato>>, ResMut<Messages<Quebrou>>, ResMut<Messages<Pancada>>, ResMut<Messages<Espirro>>),
     mut cam: Single<&mut CameraJogo>,
-    heroi: Single<(&mut Heroi, &mut Transform, &mut Vida, &mut Materia, &mut Vivo, &mut Andador), Without<Inimigo>>,
-    mut idolos: Query<(&mut Idolo, &mut Inimigo, &mut Transform, &mut Andador, &mut Vida, &mut Materia)>,
-    soltos: Query<Entity, Or<(With<Bicho>, With<Brasenho>, With<Coisa>, With<Fio>)>>,
+    heroi: Single<(&mut Heroi, &mut Transform, &mut Vida, &mut Materia, &mut Vivo, &mut Andador, &mut Veste), Without<Inimigo>>,
+    soltos: Query<Entity, Or<(With<Bicho>, With<Brasenho>, With<Idolo>, With<Coisa>, With<Fio>)>>,
     panos: Query<(Entity, &Pano)>,
 ) {
     let r = &*x.regras;
@@ -371,13 +427,22 @@ fn refaz(
     semente.0 = p.semente;
     fatos.0 = p.fatos;
     *roteiro = Roteiro::depois_de(p.ditas);
-    *memoria = Memoria::do_templo();
+    let quem = x.jornada.quem();
+    *memoria = Memoria::de(&quem, &x.povo);
     for l in &mut memoria.0 {
         if let Some(s) = p.lembrancas.get(l.nome) {
             (l.gasto, l.ouvida) = (s.gasto.min(2), s.ouvida);
         }
     }
-    *build = p.build.map_or_else(|| Build::nova(&x.livro, 0), |b| abre_build(&b, &x.livro, &armas));
+    *build = p.build.map_or_else(
+        || {
+            // quem chega agora traz o que aprendeu no ofício
+            let mut b = Build::nova(&x.livro, armas.acha(quem.oficio.arma));
+            b.xp.iter_mut().zip(&x.livro.praticas).filter(|(_, p)| p.id == quem.oficio.sabe).for_each(|(x, _)| *x = SABE);
+            b
+        },
+        |b| abre_build(&b, &x.livro, &armas),
+    );
     *bolsa = Bolsa::default();
     let tipo = |id: &str| x.cat.tipos.iter().position(|t| t.id == id);
     for (e, g) in bolsa.espacos.iter_mut().zip(p.bolsa.espacos) {
@@ -385,6 +450,17 @@ fn refaz(
     }
     bolsa.mao = p.bolsa.mao.min(bolsa.espacos.len() - 1);
     bolsa.colecao = p.bolsa.colecao.iter().filter_map(|(id, n)| Some((tipo(id)?, *n))).collect();
+    if p.heroi.is_none() {
+        for (e, id) in bolsa.espacos.iter_mut().zip(quem.oficio.traz) {
+            let tipo = x.cat.acha(id);
+            if let Some(i) = x.livro.amuletos.iter().position(|a| a.id == *id) {
+                build.achados.push(i);
+                build.usa.push(i);
+            } else {
+                *e = Some(Guardado { tipo, conteudo: x.cat.cheio(r, tipo) });
+            }
+        }
+    }
     // ajuste é de quem joga, não da partida: numa nova, fica como está
     if let Some(a) = p.ajustes {
         armas.poe_modo(&a.luta);
@@ -393,13 +469,14 @@ fn refaz(
     *fala = Fala::default();
     (ritmo.lento, ritmo.trava, ritmo.tatico) = (0.0, 0.0, false);
 
-    let (mut h, mut t, mut v, mut m, mut vivo, mut anda) = heroi.into_inner();
-    let s = p.heroi.unwrap_or_else(|| partida::Heroi { onde: v3(entrada(&x.mapa)), frente: [0.0, 0.0, -1.0], vida: 1.0, corpo: Corpo::de(r, &Materia::gente(r)), ..default() });
+    let (mut h, mut t, mut v, mut m, mut vivo, mut anda, mut veste) = heroi.into_inner();
+    veste.set_if_neq(Veste(x.jornada.pessoa));
+    let s = p.heroi.unwrap_or_else(|| partida::Heroi { onde: None, arma: quem.oficio.arma.into(), frente: [0.0, 0.0, -1.0], vida: 1.0, corpo: Corpo::de(r, &Materia::gente(r)), ..default() });
     *h = Heroi::novo();
     h.arma = armas.armas.iter().position(|a| a.id == s.arma).filter(|a| build.armas.contains(a)).unwrap_or(build.armas[0]);
     h.impeto = Impeto(s.impeto.clamp(0.0, Impeto::CHEIO));
     h.frente = Vec3::from(s.frente).with_y(0.0).normalize_or(Vec3::NEG_Z);
-    *t = Transform::from_translation(s.onde.into()).with_rotation(Quat::from_rotation_y(h.frente.x.atan2(h.frente.z)));
+    *t = Transform::from_translation(s.onde.map_or(x.mapa.entrada, Vec3::from)).with_rotation(Quat::from_rotation_y(h.frente.x.atan2(h.frente.z)));
     // a vida cheia muda com a build, e quem acerta isso é o herói, no quadro seguinte
     *v = Vida::nova(VIDA);
     v.atual *= s.vida.clamp(0.01, 1.0);
@@ -409,9 +486,7 @@ fn refaz(
     cam.pula(t.translation, s.giro);
     mornas.0 = p.fios;
 
-    for (mut i, mut ini, mut t, mut a, mut v, mut m) in &mut idolos {
-        i.refaz(r, &p.idolos, &mut ini, &mut t, &mut a, &mut v, &mut m);
-    }
+    crate::idolo::refaz(&mut cmd, r, &x.povo, &p.idolos);
     *afago = Afago::default();
     match p.bichos {
         Some(bando) => {
@@ -422,10 +497,23 @@ fn refaz(
                 }
             }
         }
-        None => cmd.run_system_cached(crate::bicho::povoa),
+        None => {
+            cmd.run_system_cached(crate::bicho::povoa);
+            // o que andava com quem caiu aqui ainda está por perto, com tudo que aprendeu
+            for (i, onde) in x.jornada.caidos(&x.povo) {
+                if let Some(b) = &x.jornada.antes[i].bicho {
+                    let b = partida::Bicho { onde: v3(x.mapa.resolve(onde + Vec3::new(0.8, 0.0, 0.5), 0.2)), apegado: false, apego: b.apego * 0.6, ..b.clone() };
+                    Bicho::volta(&mut cmd, (r, &x.bichos, &x.racas, &x.naturezas), &b);
+                }
+            }
+        }
     }
-    match &p.matilha {
-        Some(s) => matilha.refaz(&mut cmd, (r, &x.racas, &x.naturezas), s),
+    if let Some(b) = &p.companheiro {
+        let b = partida::Bicho { onde: v3(x.mapa.resolve(t.translation + Vec3::new(0.7, 0.0, 0.4), 0.2)), ..b.clone() };
+        afago.apegado = Bicho::volta(&mut cmd, (r, &x.bichos, &x.racas, &x.naturezas), &b);
+    }
+    match &p.matilhas {
+        Some(s) => matilha.refaz(&mut cmd, (r, &x.racas, &x.naturezas), &x.povo, s),
         None => cmd.run_system_cached(crate::matilha::nasce),
     }
     match p.coisas {
@@ -433,6 +521,9 @@ fn refaz(
             for s in coisas {
                 let Some(tipo) = tipo(&s.id) else { continue };
                 let e = cria(&mut cmd, &x.cat, r, &Poe { tipo, conteudo: mistura(r, &s.conteudo), onde: s.onde.into(), vel: Vec3::ZERO });
+                if s.oferenda {
+                    cmd.entity(e).insert(Oferenda);
+                }
                 let giro = Quat::from_array(s.giro);
                 let giro = if giro.length_squared() > 0.5 { giro.normalize() } else { Quat::IDENTITY };
                 cmd.entity(e).insert(Transform::from_translation(s.onde.into()).with_rotation(giro)).entry::<Materia>().and_modify(move |mut m| (m.temp, m.resta, m.arde) = (s.corpo.temp, s.corpo.resta, s.corpo.arde));
@@ -440,7 +531,7 @@ fn refaz(
         }
         None => cmd.run_system_cached(crate::coisa::arruma),
     }
-    *chao = chao_novo(r, &x.mapa, &x.fornos);
+    *chao = chao_novo(r, &x.mapa, &x.povo, &x.fornos);
     if let Some(s) = &p.chao {
         abre_chao(r, &mut chao, s);
     }

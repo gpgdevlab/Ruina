@@ -4,7 +4,8 @@ use bevy::prelude::*;
 
 use crate::cena::acaso;
 use crate::comando::Fase;
-use crate::mapa::Mapa;
+use crate::andar::Povo;
+use crate::mapa::{Mapa, Piso};
 use crate::rastro::Faiscas;
 use crate::materia::{tique, Acontece, Chao, Fonte, Materia, Presente, Quem, Regras, Vivo};
 
@@ -31,7 +32,7 @@ impl Fornos {
     /// Litros de fuligem por segundo de cada fogareiro.
     pub const FUMA: f32 = 0.0007;
 
-    /// As luzes mais fortes do templo são os fogareiros.
+    /// As luzes mais fortes do andar são os fogareiros.
     pub fn do_mapa(mapa: &Mapa) -> Self {
         Self(mapa.luzes.iter().filter(|l| l[3] > 0.9).map(|l| Fonte { pos: Vec3::new(l[0], 0.75, l[2]), raio: 0.45, potencia: 25.0 }).collect())
     }
@@ -79,21 +80,25 @@ pub fn plugin(app: &mut App) {
     let regras = Regras::carrega();
     let mapa = app.world().resource::<Mapa>();
     let fornos = Fornos::do_mapa(mapa);
-    let chao = chao_novo(&regras, mapa, &fornos);
+    let chao = chao_novo(&regras, mapa, app.world().resource::<Povo>(), &fornos);
     app.insert_resource(regras).insert_resource(chao).insert_resource(fornos).add_message::<Aconteceu>().init_resource::<Fagulhas>().add_message::<Espirro>().add_systems(Update, (espirros, fagulhas, passa_o_tempo).chain().in_set(Fase::Mostrar));
 }
 
-/// O chão do templo como uma partida nova o encontra.
-pub fn chao_novo(regras: &Regras, mapa: &Mapa, fornos: &Fornos) -> Chao {
-    let mut chao = Chao::novo(regras, Vec2::new(-mapa.larg - 0.2, mapa.z0 - 0.2), Vec2::new(mapa.larg + 0.2, mapa.z1 + 0.2), LADO);
-    let [x0, x1, z0, z1] = mapa.canal;
+/// O chão do andar como quem chega o encontra.
+pub fn chao_novo(regras: &Regras, mapa: &Mapa, povo: &Povo, fornos: &Fornos) -> Chao {
+    let mut chao = Chao::novo(regras, mapa.origem, mapa.origem + Vec2::new(mapa.nx as f32, mapa.nz as f32), LADO);
     let fundido = regras.material("fundido");
     for i in 0..chao.cel.len() {
         let p = chao.centro(i);
-        if p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1 {
-            chao.cel[i].material = fundido;
+        match mapa.piso(mapa.quadrado(p)) {
+            Piso::Canal => chao.cel[i].material = fundido,
+            Piso::Chao => {}
+            _ => chao.solido[i] = true,
         }
-        chao.solido[i] = mapa.obstaculos.iter().any(|o| Vec2::new(o[0], o[1]).distance(p.xz()) < o[2]);
+        chao.solido[i] |= mapa.obstaculos.iter().any(|o| Vec2::new(o[0], o[1]).distance(p.xz()) < o[2]);
+    }
+    for (o, quanto, q, raio) in &povo.pocas {
+        chao.derrama(Vec3::new(q.x, 0.0, q.y), *raio, &regras.mistura(o, *quanto));
     }
     // o templo já estava aceso quando a partida começou
     for n in 0..60 {

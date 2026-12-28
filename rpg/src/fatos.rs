@@ -89,11 +89,19 @@ pub fn plugin(app: &mut App) {
     app.add_message::<Fato>().init_resource::<Fatos>().insert_resource(Roteiro::carrega()).add_systems(Update, (observa, quedas, anota, sente, reage).chain().in_set(Fase::Mostrar));
 }
 
+/// metros: mais longe que isso, ele nem viu
+pub const LONGE: f32 = 11.0;
+
 /// Traduz o que os outros sistemas já avisam. Eles não sabem que existe roteiro.
 #[allow(clippy::too_many_arguments)]
-fn observa(cat: Res<Catalogo>, mut mundo: MessageReader<Aconteceu>, mut quebras: MessageReader<Quebrou>, mut fato: MessageWriter<Fato>, corpos: Query<(Option<&Inimigo>, Has<Heroi>, Option<&Bicho>)>, mut treino: MessageWriter<crate::build::Treino>, bichos: Res<Bichos>,) {
+fn observa(cat: Res<Catalogo>, mut mundo: MessageReader<Aconteceu>, mut quebras: MessageReader<Quebrou>, mut fato: MessageWriter<Fato>, corpos: Query<(Option<&Inimigo>, Has<Heroi>, Option<&Bicho>)>, mut treino: MessageWriter<crate::build::Treino>, bichos: Res<Bichos>, heroi: Single<&Transform, With<Heroi>>, lugares: Query<&GlobalTransform>) {
+    // o que acontece longe não conta: o templo queima e molha sozinho, e ninguém ganha ponto por isso
+    let perto = |e: Entity| lugares.get(e).is_ok_and(|t| t.translation().distance(heroi.translation) < LONGE);
     for a in mundo.read() {
         let (Acontece::Pegou(_), Some(e)) = (a.o, a.quem) else { continue };
+        if !perto(e) {
+            continue;
+        }
         match corpos.get(e) {
             Ok((_, _, Some(b))) => drop(fato.write(Fato(format!("incendiou:{}", bichos.especies[b.especie].id)))),
             Ok((Some(i), ..)) => {
@@ -104,7 +112,7 @@ fn observa(cat: Res<Catalogo>, mut mundo: MessageReader<Aconteceu>, mut quebras:
             _ => {}
         }
     }
-    for q in quebras.read() {
+    for q in quebras.read().filter(|q| q.onde.distance(heroi.translation) < LONGE) {
         fato.write(Fato(format!("{}:{}", if q.por_fogo { "queimou" } else { "quebrou" }, cat.tipos[q.tipo].id)));
     }
 }

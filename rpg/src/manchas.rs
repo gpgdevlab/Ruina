@@ -7,7 +7,7 @@ use bevy::mesh::VertexAttributeValues;
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 
-use crate::cena::acaso;
+use crate::cena::{acaso, DoAndar};
 use crate::comando::Fase;
 use crate::materia::{Chao, Regras};
 
@@ -33,10 +33,10 @@ pub fn plugin(app: &mut App) {
     app.add_systems(Startup, prepara).add_systems(Update, pinta.in_set(Fase::Mostrar));
 }
 
-fn prepara(mut cmd: Commands, chao: Res<Chao>, mut imagens: ResMut<Assets<Image>>, mut malhas: ResMut<Assets<Mesh>>, mut mats: ResMut<Assets<StandardMaterial>>) {
+pub fn prepara(mut cmd: Commands, chao: Res<Chao>, mut imagens: ResMut<Assets<Image>>, mut malhas: ResMut<Assets<Mesh>>, mut mats: ResMut<Assets<StandardMaterial>>) {
     let t = Extent3d { width: (chao.nx * FINO) as u32, height: (chao.nz * FINO) as u32, depth_or_array_layers: 1 };
     let mut img = Image::new_fill(t, TextureDimension::D2, &[0, 0, 0, 0], TextureFormat::Rgba8UnormSrgb, RenderAssetUsages::default());
-    img.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor { mag_filter: ImageFilterMode::Linear, min_filter: ImageFilterMode::Linear, ..default() });
+    img.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor { mag_filter: ImageFilterMode::Nearest, min_filter: ImageFilterMode::Nearest, ..default() });
     let imagem = imagens.add(img);
     let mat = mats.add(StandardMaterial { base_color_texture: Some(imagem.clone()), perceptual_roughness: 0.24, reflectance: 0.42, alpha_mode: AlphaMode::Blend, depth_bias: 40.0, ..default() });
     for z in (0..chao.nz).step_by(PEDACO) {
@@ -48,7 +48,7 @@ fn prepara(mut cmd: Commands, chao: Res<Chao>, mut imagens: ResMut<Assets<Image>
                 uv.iter_mut().for_each(|p| *p = ((de + Vec2::from(*p) * tam) / Vec2::new(chao.nx as f32, chao.nz as f32)).to_array());
             }
             let meio = chao.origem + (de + tam * 0.5) * chao.lado;
-            cmd.spawn((Mesh3d(malhas.add(malha)), MeshMaterial3d(mat.clone()), Transform::from_xyz(meio.x, 0.014, meio.y), NotShadowCaster, Visibility::Hidden, Pedaco(x, z), crate::foto::Cenario));
+            cmd.spawn((Mesh3d(malhas.add(malha)), MeshMaterial3d(mat.clone()), Transform::from_xyz(meio.x, 0.014, meio.y), NotShadowCaster, Visibility::Hidden, Pedaco(x, z), crate::foto::Cenario, DoAndar));
         }
     }
     cmd.insert_resource(Manchas { imagem, mat, espera: 0.0, antes: vec![Vec4::ZERO; chao.nx * chao.nz] });

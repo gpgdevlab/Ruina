@@ -333,10 +333,10 @@ struct Pecas {
 
 /// Uma raça já esculpida.
 struct Feito {
-    corpo: [Handle<Mesh>; 3],
-    patas: [Handle<Mesh>; 3],
-    cabeca: [Handle<Mesh>; 3],
-    queixo: [Handle<Mesh>; 3],
+    corpo: Handle<Mesh>,
+    patas: Handle<Mesh>,
+    cabeca: Handle<Mesh>,
+    queixo: Handle<Mesh>,
     bind: Handle<SkinnedMeshInverseBindposes>,
     bind_queixo: Handle<SkinnedMeshInverseBindposes>,
 }

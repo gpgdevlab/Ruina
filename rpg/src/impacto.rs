@@ -201,15 +201,15 @@ fn mostra(mut cmd: Commands, kit: Res<Kit>, liga: Res<Numeros>, arquivos: Res<As
         }
         if liga.0 && i.dano >= 1.0 && matches!(i.tipo, Tipo::Acerta | Tipo::Aberto | Tipo::Contra) {
             let (tam, cor) = match i.tipo {
-                Tipo::Acerta => (21.0, Color::srgb(0.98, 0.93, 0.84)),
-                Tipo::Aberto => (29.0, Color::srgb(1.0, 0.72, 0.30)),
-                _ => (29.0, Color::srgb(1.0, 0.95, 0.62)),
+                Tipo::Acerta => (11.0, Color::srgb(0.98, 0.93, 0.84)),
+                Tipo::Aberto => (22.0, Color::srgb(1.0, 0.72, 0.30)),
+                _ => (22.0, Color::srgb(1.0, 0.95, 0.62)),
             };
             cmd.spawn((
                 Text::new(format!("{:.0}", i.dano)),
                 crate::tela::letra(&arquivos, tam),
                 TextColor(cor),
-                TextShadow::default(),
+                crate::tela::SOMBRA,
                 Node { position_type: PositionType::Absolute, ..default() },
                 Numero { onde: i.onde + Vec3::Y * 0.25, idade: 0.0, lado: crate::cena::acaso(*n) - 0.5 },
             ));
@@ -246,8 +246,8 @@ fn numeros(mut cmd: Commands, tempo: Res<Time>, cam: Single<(&Camera, &GlobalTra
         let sobe = 1.0 - (1.0 - k).powi(3);
         match c.world_to_viewport(ct, n.onde) {
             Ok(p) => {
-                no.left = px(p.x + n.lado * 70.0 * sobe - 10.0);
-                no.top = px(p.y - 52.0 * sobe);
+                no.left = px((p.x + n.lado * 26.0 * sobe - 4.0).round());
+                no.top = px((p.y - 20.0 * sobe - 6.0).round());
                 cor.0.set_alpha((3.0 * (1.0 - k)).min(1.0));
             }
             Err(_) => cor.0.set_alpha(0.0),

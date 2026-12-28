@@ -1,14 +1,24 @@
-//! O templo: modelo, luzes, névoa e brasas no ar.
+//! O que não se mexe: chão, parede, pilar, fogareiro e luz, montados da grade do `mapa.rs` a cada andar. O desenho das pedras sai de
+//! uma conta em `casca.wesl`; aqui só se decide onde há pedra e de que cor.
 use bevy::asset::RenderAssetUsages;
-use bevy::light::{FogVolume, GeneratedEnvironmentMapLight, NotShadowCaster, VolumetricLight};
-use bevy::camera::visibility::NoFrustumCulling;
+use bevy::light::NotShadowCaster;
 use bevy::mesh::{Indices, PrimitiveTopology};
+use bevy::pbr::{ExtendedMaterial, MaterialExtension};
 use bevy::prelude::*;
-use bevy::render::render_resource::{AsBindGroup, Extent3d, TextureDimension, TextureFormat, TextureViewDescriptor, TextureViewDimension};
+use bevy::render::render_resource::{AsBindGroup, ShaderType};
 use bevy::shader::ShaderRef;
 
-use crate::mapa::Mapa;
-use crate::qualidade::{Fornalha, Lua};
+use crate::camera::CameraJogo;
+use crate::mapa::{Mapa, Piso};
+use crate::pixel::Traco;
+
+/// Some quando se troca de andar.
+#[derive(Component)]
+pub struct DoAndar;
+
+/// A luz fria que vem de cima, a única com sombra.
+#[derive(Component)]
+pub struct Lua;
 
 #[derive(Component)]
 struct Fogo {
@@ -16,124 +26,265 @@ struct Fogo {
     fase: f32,
 }
 
-#[derive(Asset, AsBindGroup, TypePath, Clone)]
-struct Brasas {
-    #[uniform(0)]
-    z: Vec4,
-}
-
-impl Material for Brasas {
-    fn vertex_shader() -> ShaderRef {
-        "sombra/brasas.wesl".into()
-    }
-    fn fragment_shader() -> ShaderRef {
-        "sombra/brasas.wesl".into()
-    }
-    fn enable_prepass() -> bool {
-        false
-    }
-    fn enable_shadows() -> bool {
-        false
-    }
-}
-
 pub const FOGO: Color = Color::srgb(1.0, 0.64, 0.36);
-const LUA: Color = Color::srgb(0.62, 0.78, 1.0);
+/// altura das paredes, em metros
+const PAREDE: f32 = 2.2;
+/// a parede da frente é cortada: inteira, ela taparia a sala que está atrás dela
+const MURETA: f32 = 0.45;
+
+/// As cores de um lugar. É a paleta, mais que o desenho, que diz onde se está.
+struct Estilo {
+    paleta: &'static str,
+    /// corpo, junta e lasca
+    laje: [&'static str; 3],
+    tijolo: [&'static str; 3],
+    topo: [&'static str; 3],
+    lua: ([f32; 3], f32),
+    ambiente: ([f32; 3], f32),
+    /// 0 laje, 3 tábua
+    piso: f32,
+}
+
+/// Gente, bicho e fogo usam sempre as mesmas cores; só o resto muda.
+macro_rules! paleta {
+    ($lugar:literal) => {
+        concat!($lugar, " 8f4448 b86048 e08a50 f7bd6a fff0b8 ff7a2a ff4a1c c42818 7a1420 5a7a9e 8fb4c4 d6e6da 58b48c 5a3a2a 7e5638 a8794a d0a878 c0b0ac f4d8c0")
+    };
+}
+
+const ESTILOS: [Estilo; 4] = [
+    // dormitórios: tábua e roxo de fim de tarde
+    Estilo {
+        paleta: paleta!("0d0814 1c1024 2e1a34 47263f 6b3346 2a2a4a 3c4a72 1f4a4a 2f7a6c 6a5a68 93808a 3a2c3e 4e6a3a"),
+        laje: ["5a4248", "2c1a28", "80605a"],
+        tijolo: ["7a4a4a", "2c1a28", "b9806a"],
+        topo: ["2a1f30", "0d0814", "3a2c3e"],
+        lua: ([0.88, 0.84, 1.0], 2500.0),
+        ambiente: ([0.76, 0.70, 0.95], 130.0),
+        piso: 3.0,
+    },
+    // cisternas: pedra molhada, verde e azul
+    Estilo {
+        paleta: paleta!("060f16 0c1c26 14303c 1e4a54 2f6c70 18263e 2c4468 1a3c3c 3f8c80 4a6468 74908e 22363c 4e7a4a"),
+        laje: ["3c5a5c", "14303c", "68908a"],
+        tijolo: ["2f5a62", "0c1c26", "5c948c"],
+        topo: ["12222c", "060f16", "22363c"],
+        lua: ([0.72, 0.94, 1.0], 2700.0),
+        ambiente: ([0.60, 0.86, 0.95], 140.0),
+        piso: 0.0,
+    },
+    // fornalhas: ferro e vermelho
+    Estilo {
+        paleta: paleta!("100606 220a0c 3a1012 58181a 84261e 2a1a2c 48304a 3a2a2a 6a4a3a 5e4846 8a6c62 341c1e 6a5a2a"),
+        laje: ["4e3638", "220a0c", "7a5850"],
+        tijolo: ["6a2c28", "220a0c", "a8543c"],
+        topo: ["220f12", "100606", "341c1e"],
+        lua: ([1.0, 0.80, 0.74], 2100.0),
+        ambiente: ([0.95, 0.66, 0.62], 120.0),
+        piso: 0.0,
+    },
+    // a nave: noite azul e ouro
+    Estilo {
+        paleta: paleta!("0a0a18 141430 24244c 3a386a 5a4a7c 1c2a50 344a80 20405a 3c7a8c 5e5a78 8c88a0 2a2848 5a7a5a"),
+        laje: ["4c4a68", "1c1a38", "7a7896"],
+        tijolo: ["544a78", "141430", "8c7ea8"],
+        topo: ["1a1a38", "0a0a18", "2a2848"],
+        lua: ([0.78, 0.84, 1.0], 3000.0),
+        ambiente: ([0.66, 0.70, 1.0], 140.0),
+        piso: 0.0,
+    },
+];
+
+pub fn paleta(lugar: usize) -> Traco {
+    Traco::novo(ESTILOS[lugar].paleta)
+}
 
 pub fn plugin(app: &mut App) {
-    app.insert_resource(ClearColor(Color::srgb(0.055, 0.075, 0.15)))
-        .insert_resource(GlobalAmbientLight { color: Color::srgb(0.66, 0.74, 0.95), brightness: 130.0, ..default() })
-        .add_systems(Startup, monta)
-        .add_systems(Update, tremula)
-        .add_plugins(MaterialPlugin::<Brasas>::default());
+    app.insert_resource(ClearColor(Color::BLACK)).add_systems(Startup, monta).add_systems(Update, tremula).add_plugins(MaterialPlugin::<Casca>::default());
 }
 
-fn monta(mut cmd: Commands, arquivos: Res<AssetServer>, mapa: Res<Mapa>, mut malhas: ResMut<Assets<Mesh>>, mut brasas: ResMut<Assets<Brasas>>) {
-    cmd.spawn((WorldAssetRoot(arquivos.load(GltfAssetLabel::Scene(0).from_asset("templo.glb"))), crate::foto::Cenario));
-    // a lua só entra pelos rasgos do casco: a sombra do próprio casco recorta os feixes
-    cmd.spawn((
-        DirectionalLight { color: LUA, illuminance: 16000.0, shadow_maps_enabled: true, ..default() },
-        VolumetricLight,
-        Lua,
-        Transform::from_xyz(7.0, 16.0, 3.0).looking_at(Vec3::new(0.0, 0.0, -3.0), Vec3::Y),
-    ));
-    // a fornalha do altar, que recorta tudo em contraluz
-    cmd.spawn((
-        SpotLight { color: FOGO, intensity: 2_600_000.0, range: 46.0, radius: 0.4, inner_angle: 0.35, outer_angle: 1.0, shadow_maps_enabled: true, ..default() },
-        Transform::from_xyz(0.0, 6.4, mapa.z0 - 2.6).looking_at(Vec3::new(0.0, 0.6, 4.0), Vec3::Y),
-        Fogo { base: 2_600_000.0, fase: 0.3 },
-        Fornalha,
-    ));
-    // clarão que banha o sinal na parede do fundo
-    cmd.spawn((PointLight { color: FOGO, intensity: 900_000.0, range: 14.0, radius: 0.5, ..default() }, Transform::from_xyz(0.0, 4.2, mapa.z0 - 3.4), Fogo { base: 900_000.0, fase: 2.0 }));
+/// Um monte de retângulos numa malha só: a placa desenha o andar inteiro com meia dúzia de pedidos.
+#[derive(Default)]
+struct Forma {
+    pos: Vec<[f32; 3]>,
+    nor: Vec<[f32; 3]>,
+    ind: Vec<u32>,
+}
+
+impl Forma {
+    /// Canto e os dois lados; a frente é para onde aponta `a × b`.
+    fn face(&mut self, o: Vec3, a: Vec3, b: Vec3) {
+        let i = self.pos.len() as u32;
+        let n = a.cross(b).normalize_or(Vec3::Y).to_array();
+        self.pos.extend([o, o + a, o + a + b, o + b].map(|p| p.to_array()));
+        self.nor.extend([n; 4]);
+        self.ind.extend([0, 1, 2, 0, 2, 3].map(|k| i + k));
+    }
+    fn chao(&mut self, m: &Mapa, c: IVec2, y: f32) {
+        self.face(m.centro(c) + Vec3::new(-0.5, y, -0.5), Vec3::Z, Vec3::X);
+    }
+    /// As quatro faces de fora de uma caixa, e a de cima.
+    fn caixa(&mut self, c: Vec3, t: Vec3) {
+        let (h, y) = (t * 0.5, Vec3::Y * t.y);
+        self.face(c + Vec3::new(-h.x, -h.y, h.z), Vec3::X * t.x, y);
+        self.face(c + Vec3::new(h.x, -h.y, -h.z), Vec3::NEG_X * t.x, y);
+        self.face(c + Vec3::new(h.x, -h.y, h.z), Vec3::NEG_Z * t.z, y);
+        self.face(c + Vec3::new(-h.x, -h.y, -h.z), Vec3::Z * t.z, y);
+        self.face(c + Vec3::new(-h.x, h.y, -h.z), Vec3::Z * t.z, Vec3::X * t.x);
+    }
+    fn malha(self) -> Mesh {
+        Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::RENDER_WORLD)
+            .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, vec![[0.0f32; 2]; self.pos.len()])
+            .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, self.pos)
+            .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, self.nor)
+            .with_inserted_indices(Indices::U32(self.ind))
+    }
+}
+
+/// Altura da parede neste quadrado: baixa quando há chão logo atrás dela.
+fn alto(m: &Mapa, c: IVec2) -> f32 {
+    match m.piso(c) {
+        Piso::Parede if m.anda(c - IVec2::Y) || m.anda(c - IVec2::Y * 2) => MURETA,
+        Piso::Parede => PAREDE,
+        _ => 0.0,
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn monta(
+    mut cmd: Commands,
+    mapa: Res<Mapa>,
+    mut malhas: ResMut<Assets<Mesh>>,
+    mut cascas: ResMut<Assets<Casca>>,
+    mut mats: ResMut<Assets<StandardMaterial>>,
+    mut ambiente: ResMut<GlobalAmbientLight>,
+    cam: Option<Single<&mut Traco, With<CameraJogo>>>,
+) {
+    let e = &ESTILOS[mapa.lugar];
+    if let Some(mut t) = cam {
+        **t = Traco::novo(e.paleta);
+    }
+    let de = |c: [f32; 3]| Color::srgb(c[0], c[1], c[2]);
+    (ambiente.color, ambiente.brightness) = (de(e.ambiente.0), e.ambiente.1);
+    cmd.spawn((DirectionalLight { color: de(e.lua.0), illuminance: e.lua.1, shadow_maps_enabled: true, ..default() }, Lua, DoAndar, Transform::from_xyz(-5.0, 12.0, 4.0).looking_at(Vec3::ZERO, Vec3::Y)));
+
+    let cor = |h: &str| Color::from(Srgba::hex(h).unwrap()).to_linear().to_vec4();
+    let mut casca = |tipo: f32, [corpo, junta, lasca]: [&str; 3]| {
+        let base = StandardMaterial { perceptual_roughness: 1.0, reflectance: 0.0, ..default() };
+        cascas.add(Casca { base, extension: Entalhe { d: Desenho { corpo: cor(corpo).with_w(tipo), junta: cor(junta), lasca: cor(lasca) } } })
+    };
+    let (laje, tijolo, topo) = (casca(e.piso, e.laje), casca(1.0, e.tijolo), casca(2.0, e.topo));
+    let (mut chao, mut lado, mut cima, mut metal, mut grade) = (Forma::default(), Forma::default(), Forma::default(), Forma::default(), Forma::default());
+    for c in mapa.todos(Piso::Chao) {
+        chao.chao(&mapa, c, 0.0);
+    }
+    for c in mapa.todos(Piso::Canal) {
+        metal.chao(&mapa, c, -0.35);
+        let m = mapa.centro(c);
+        // chapa de ferro com rasgos: o fogo aparece, mas quem está em cima dele ainda se lê
+        for x in [-0.25, 0.25] {
+            grade.caixa(m + Vec3::new(x, -0.03, 0.0), Vec3::new(0.27, 0.06, 1.0));
+        }
+        grade.caixa(m + Vec3::new(0.0, -0.031, -0.42), Vec3::new(1.0, 0.06, 0.16));
+        // o beiço da vala
+        for (d, o, a) in [(IVec2::NEG_Y, Vec3::new(-0.5, -0.35, -0.5), Vec3::X), (IVec2::X, Vec3::new(0.5, -0.35, -0.5), Vec3::Z), (IVec2::NEG_X, Vec3::new(-0.5, -0.35, 0.5), Vec3::NEG_Z)] {
+            if mapa.piso(c + d) != Piso::Canal {
+                lado.face(m + o, a, Vec3::Y * 0.35);
+            }
+        }
+    }
+    for c in mapa.todos(Piso::Parede) {
+        let (h, m) = (alto(&mapa, c), mapa.centro(c));
+        cima.chao(&mapa, c, h);
+        // só a face de baixo e as dos lados aparecem para esta câmera
+        for (d, o, a) in [(IVec2::Y, Vec3::new(-0.5, 0.0, 0.5), Vec3::X), (IVec2::X, Vec3::new(0.5, 0.0, 0.5), Vec3::NEG_Z), (IVec2::NEG_X, Vec3::new(-0.5, 0.0, -0.5), Vec3::Z), (IVec2::NEG_Y, Vec3::new(0.5, 0.0, -0.5), Vec3::NEG_X)] {
+            let v = alto(&mapa, c + d);
+            if v < h && mapa.piso(c + d) != Piso::Vazio {
+                lado.face(m + o + Vec3::Y * v, a, Vec3::Y * (h - v));
+            }
+        }
+    }
+    for (f, m) in [(chao, &laje), (lado, &tijolo), (cima, &topo)] {
+        cmd.spawn((Mesh3d(malhas.add(f.malha())), MeshMaterial3d(m.clone()), Transform::default(), DoAndar, crate::foto::Cenario));
+    }
+    let ferro = mats.add(StandardMaterial { base_color: Color::srgb(0.24, 0.21, 0.28), perceptual_roughness: 0.8, ..default() });
+    if !metal.pos.is_empty() {
+        let quente = mats.add(StandardMaterial { base_color: Color::BLACK, emissive: LinearRgba::rgb(3.2, 0.60, 0.05), ..default() });
+        cmd.spawn((Mesh3d(malhas.add(metal.malha())), MeshMaterial3d(quente), Transform::default(), NotShadowCaster, DoAndar, crate::foto::Cenario));
+        cmd.spawn((Mesh3d(malhas.add(grade.malha())), MeshMaterial3d(ferro.clone()), Transform::default(), DoAndar, crate::foto::Cenario));
+    }
+
+    // pilar com fogo é um fogareiro; sem fogo, é uma coluna quebrada
+    let tem_fogo = |x: f32, z: f32| mapa.luzes.iter().any(|l| Vec2::new(l[0], l[2]).distance(Vec2::new(x, z)) < 0.1);
+    let (coluna, prato) = (malhas.add(Cylinder::new(1.0, 1.0).mesh().resolution(10).build()), malhas.add(Torus { minor_radius: 0.10, major_radius: 0.36 }.mesh().major_resolution(12).minor_resolution(5).build()));
+    let brasa = mats.add(StandardMaterial { base_color: Color::BLACK, emissive: LinearRgba::rgb(7.0, 2.2, 0.25), ..default() });
+    let latao = mats.add(StandardMaterial { base_color: Color::srgb(0.66, 0.42, 0.22), perceptual_roughness: 0.8, ..default() });
+    for (i, &[x, z, r]) in mapa.obstaculos.iter().enumerate() {
+        if tem_fogo(x, z) {
+            cmd.spawn((Mesh3d(coluna.clone()), MeshMaterial3d(ferro.clone()), Transform::from_xyz(x, 0.32, z).with_scale(Vec3::new(0.24, 0.64, 0.24)), DoAndar, crate::foto::Cenario));
+            cmd.spawn((Mesh3d(prato.clone()), MeshMaterial3d(latao.clone()), Transform::from_xyz(x, 0.72, z), DoAndar, crate::foto::Cenario));
+            cmd.spawn((Mesh3d(coluna.clone()), MeshMaterial3d(brasa.clone()), Transform::from_xyz(x, 0.66, z).with_scale(Vec3::new(0.34, 0.12, 0.34)), NotShadowCaster, DoAndar, crate::foto::Cenario));
+        } else {
+            let h = 1.0 + 0.7 * acaso(i as f32 * 3.1);
+            cmd.spawn((Mesh3d(coluna.clone()), MeshMaterial3d(tijolo.clone()), Transform::from_xyz(x, h * 0.5, z).with_scale(Vec3::new(r, h, r)), DoAndar, crate::foto::Cenario));
+            cmd.spawn((Mesh3d(malhas.add(Circle::new(r))), MeshMaterial3d(topo.clone()), Transform::from_xyz(x, h + 0.004, z).with_rotation(Quat::from_rotation_x(-std::f32::consts::FRAC_PI_2)), DoAndar, crate::foto::Cenario));
+        }
+    }
     for (i, &[x, y, z, k]) in mapa.luzes.iter().enumerate() {
-        let base = 170_000.0 * k;
-        cmd.spawn((PointLight { color: FOGO, intensity: base, range: 11.0, radius: 0.12, ..default() }, Transform::from_xyz(x, y, z), Fogo { base, fase: i as f32 * 1.7 }));
+        let base = 230_000.0 * k;
+        cmd.spawn((PointLight { color: FOGO, intensity: base, range: 7.0, radius: 0.12, ..default() }, Transform::from_xyz(x, y + 0.9, z), Fogo { base, fase: i as f32 * 1.7 }, DoAndar));
     }
-    // o metal que corre no canal ilumina por baixo
-    for i in 0..7 {
-        cmd.spawn((PointLight { color: Color::srgb(1.0, 0.55, 0.26), intensity: 60_000.0, range: 7.0, radius: 0.6, ..default() }, Transform::from_xyz(0.0, 0.25, mapa.z0 + 3.0 + i as f32 * 5.6)));
-    }
-    cmd.spawn((FogVolume { fog_color: Color::srgb(0.60, 0.62, 0.78), density_factor: 0.016, absorption: 0.12, scattering: 0.40, scattering_asymmetry: 0.55, ..default() }, Transform::from_xyz(0.0, 5.0, -5.0).with_scale(Vec3::new(15.0, 12.0, 46.0))));
-    // brasas soltas: seis pontas para cada uma, todas na mesma malha; quem as move é a placa
-    let pontas = (0..220).flat_map(|i| (0..6).map(move |k| k as f32 / 6.0 * std::f32::consts::TAU).map(move |g| [g.cos(), g.sin(), i as f32])).collect::<Vec<[f32; 3]>>();
-    let faces = (0..220).flat_map(|i| [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5].map(|k| i * 6 + k)).collect();
-    let malha = Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::RENDER_WORLD).with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, pontas).with_inserted_indices(Indices::U32(faces));
-    cmd.spawn((Mesh3d(malhas.add(malha)), MeshMaterial3d(brasas.add(Brasas { z: Vec4::new(mapa.z0, mapa.z1, 0.0, 0.0) })), NotShadowCaster, NoFrustumCulling, crate::foto::Cenario));
 }
 
-fn tremula(tempo: Res<Time>, mut pontos: Query<(&Fogo, &mut PointLight)>, mut focos: Query<(&Fogo, &mut SpotLight)>) {
+pub type Casca = ExtendedMaterial<StandardMaterial, Entalhe>;
+
+/// Chão e parede: o desenho sai de uma conta em `casca.wesl`.
+#[derive(Asset, AsBindGroup, TypePath, Clone, Debug)]
+pub struct Entalhe {
+    #[uniform(100)]
+    d: Desenho,
+}
+
+#[derive(ShaderType, Clone, Copy, Debug)]
+pub struct Desenho {
+    corpo: Vec4,
+    junta: Vec4,
+    lasca: Vec4,
+}
+
+impl MaterialExtension for Entalhe {
+    fn fragment_shader() -> ShaderRef {
+        "sombra/casca.wesl".into()
+    }
+}
+
+fn tremula(tempo: Res<Time>, mut pontos: Query<(&Fogo, &mut PointLight)>) {
     let t = tempo.elapsed_secs();
     let k = |f: &Fogo| f.base * (1.0 + 0.10 * (t * 7.3 + f.fase).sin() + 0.07 * (t * 13.1 + f.fase * 2.3).sin() + 0.05 * (t * 2.1 + f.fase).sin());
     pontos.iter_mut().for_each(|(f, mut l)| l.intensity = k(f));
-    focos.iter_mut().for_each(|(f, mut l)| l.intensity = k(f));
 }
 
-/// Número "aleatório" fixo por brasa: assim não é preciso guardar estado nenhum.
+/// Número "aleatório" fixo: o mesmo `n` dá sempre o mesmo resultado, e não é preciso guardar estado nenhum.
 pub fn acaso(n: f32) -> f32 {
     (n * 127.1).sin().mul_add(43758.547, 0.0).rem_euclid(1.0)
 }
 
-/// Mapa de reflexos pintado por conta: é o que faz o metal parecer metal. Quente no altar, frio no alto.
-pub fn luz_ambiente(mut imagens: ResMut<Assets<Image>>) -> GeneratedEnvironmentMapLight {
-    const N: u32 = 64;
-    let mut dados = Vec::with_capacity((N * N * 6 * 8) as usize);
-    for face in 0..6 {
-        for y in 0..N {
-            for x in 0..N {
-                let (u, v) = ((x as f32 + 0.5) / N as f32 * 2.0 - 1.0, (y as f32 + 0.5) / N as f32 * 2.0 - 1.0);
-                let d = match face {
-                    0 => Vec3::new(1.0, -v, -u),
-                    1 => Vec3::new(-1.0, -v, u),
-                    2 => Vec3::new(u, 1.0, v),
-                    3 => Vec3::new(u, -1.0, -v),
-                    4 => Vec3::new(u, -v, 1.0),
-                    _ => Vec3::new(-u, -v, -1.0),
-                }
-                .normalize();
-                let mut c = Vec3::new(0.030, 0.038, 0.070).lerp(Vec3::new(0.05, 0.075, 0.16), d.y * 0.5 + 0.5);
-                let perto = |dir: Vec3, larg: f32| ((d.dot(dir.normalize()) - 1.0) / larg).exp();
-                c += Vec3::new(3.0, 1.45, 0.55) * perto(Vec3::new(0.0, 0.18, -1.0), 0.05);
-                c += Vec3::new(0.8, 0.40, 0.17) * perto(Vec3::new(0.0, -1.0, -0.2), 0.12);
-                c += Vec3::new(0.55, 0.9, 1.9) * perto(Vec3::new(0.45, 0.9, 0.25), 0.03);
-                c += Vec3::new(0.35, 0.55, 1.1) * perto(Vec3::new(-0.5, 0.7, 0.7), 0.05);
-                for s in [-1.0, 1.0] {
-                    c += Vec3::new(1.2, 0.62, 0.28) * (perto(Vec3::new(s, 0.05, -0.8), 0.015) + perto(Vec3::new(s, 0.05, 0.5), 0.015));
-                }
-                for k in [c.x, c.y, c.z, 1.0] {
-                    dados.extend_from_slice(&meio(k).to_le_bytes());
-                }
-            }
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    #[test]
+    fn as_paletas_cabem_e_nao_tem_cor_torta() {
+        for e in &ESTILOS {
+            assert_eq!(e.paleta.split_whitespace().count(), crate::pixel::CORES);
+            Traco::novo(e.paleta);
         }
     }
-    let mut img = Image::new(Extent3d { width: N, height: N, depth_or_array_layers: 6 }, TextureDimension::D2, dados, TextureFormat::Rgba16Float, RenderAssetUsages::RENDER_WORLD);
-    img.texture_view_descriptor = Some(TextureViewDescriptor { dimension: Some(TextureViewDimension::Cube), ..default() });
-    GeneratedEnvironmentMapLight { environment_map: imagens.add(img), intensity: 1500.0, ..default() }
-}
 
-/// f32 para meio-float (16 bits), só para valores positivos comuns.
-fn meio(v: f32) -> u16 {
-    let b = v.max(0.0).to_bits();
-    let e = ((b >> 23) & 0xff) as i32 - 112;
-    if e <= 0 { 0 } else { ((e as u16) << 10) | ((b >> 13) & 0x3ff) as u16 }
+    #[test]
+    fn a_parede_da_frente_nao_tapa_o_chao() {
+        // com esta inclinação, uma parede de altura h esconde h * ALTO / FUNDO metros atrás dela
+        let esconde = |h: f32| h * crate::pixel::ALTO / crate::pixel::FUNDO;
+        assert!(esconde(PAREDE) <= 2.0 && esconde(MURETA) < 0.5);
+    }
 }

@@ -22,6 +22,8 @@ import bevy_pbr::render::{
     pbr_functions::{apply_pbr_lighting, main_pass_post_lighting_processing},
 };
 
+import package::sombra::luz::degraus;
+
 struct Toque {
     // rgb: luz da borda vinda de cima; a: força
     contorno: vec4<f32>,
@@ -66,7 +68,8 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
 @if(VERTEX_COLORS)
     out.color = vec4(out.color.rgb + toque.brasa.rgb * pow(1.0 - in.color.a, 2.0), out.color.a);
 
-    out.color = main_pass_post_lighting_processing(pbr, out.color);
+    let viva = toque.brasa.rgb;
+    out.color = vec4(degraus(out.color.rgb * 1.5 + base * 0.25, base, in.position.xy, 0.75), out.color.a);
     return out;
 }
 }

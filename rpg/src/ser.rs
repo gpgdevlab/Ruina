@@ -10,7 +10,9 @@ use bevy::render::render_resource::{AsBindGroup, ShaderType};
 use bevy::shader::ShaderRef;
 
 use crate::boneco::Corpo;
+use crate::heroi::Heroi;
 use crate::pano::Pano;
+use crate::pessoa::Pessoa;
 
 pub type Ser = ExtendedMaterial<StandardMaterial, Toque>;
 
@@ -55,32 +57,81 @@ pub fn pelo(base: StandardMaterial) -> Ser {
     Ser { base, extension: Toque { d: Dados::PELO } }
 }
 
-/// Materiais dos `.glb` já convertidos: dois ídolos dividem o mesmo.
+/// Quem é a pessoa deste corpo (`pessoa.rs`): dela saem a cor da pele, do cabelo e da roupa.
+#[derive(Component, Clone, Copy, PartialEq, Debug)]
+pub struct Veste(pub u32);
+
+/// Como o material era no `.glb`, para vestir outra pessoa no mesmo corpo.
+#[derive(Component)]
+struct Original(Handle<StandardMaterial>, String);
+
+/// Materiais dos `.glb` já convertidos: dois ídolos dividem o mesmo, e a mesma pessoa também.
 #[derive(Resource, Default)]
-pub struct Feitos(HashMap<AssetId<StandardMaterial>, Handle<Ser>>);
+struct Feitos(HashMap<(AssetId<StandardMaterial>, Option<u32>), Handle<Ser>>);
 
 pub fn plugin(app: &mut App) {
-    app.add_plugins(MaterialPlugin::<Ser>::default()).init_resource::<Feitos>().add_systems(Update, vira.after(crate::pano::roupa_do_heroi));
+    app.add_plugins(MaterialPlugin::<Ser>::default()).init_resource::<Feitos>().add_systems(Update, (vira, troca).chain().after(crate::pano::roupa_do_heroi));
 }
 
 /// Troca o material comum pelo dos seres em tudo que nasceu dentro de um corpo (e nos panos que ele veste).
-#[allow(clippy::type_complexity)]
-fn vira(mut cmd: Commands, novos: Query<(Entity, Option<&GltfMaterialName>, &MeshMaterial3d<StandardMaterial>, Option<&Pano>), Added<MeshMaterial3d<StandardMaterial>>>, pais: Query<&ChildOf>, corpos: Query<(), With<Corpo>>, idolos: Query<(), With<crate::idolo::Idolo>>, mats: Res<Assets<StandardMaterial>>, mut seres: ResMut<Assets<Ser>>, mut feitos: ResMut<Feitos>) {
+#[allow(clippy::type_complexity, clippy::too_many_arguments)]
+fn vira(
+    mut cmd: Commands,
+    novos: Query<(Entity, Option<&GltfMaterialName>, &MeshMaterial3d<StandardMaterial>, Option<&Pano>), Added<MeshMaterial3d<StandardMaterial>>>,
+    pais: Query<&ChildOf>,
+    corpos: Query<Option<&Veste>, With<Corpo>>,
+    heroi: Query<&Veste, With<Heroi>>,
+    idolos: Query<(), With<crate::idolo::Idolo>>,
+    mut feitos: ResMut<Feitos>,
+    mats: Res<Assets<StandardMaterial>>,
+    mut seres: ResMut<Assets<Ser>>,
+) {
     for (e, nome, m, pano) in &novos {
-        if pano.is_some_and(|p| p.vestido()) || nome.is_some() && pais.iter_ancestors(e).any(|p| corpos.contains(p)) {
-            let Some(s) = feitos.converte(&m.0, nome.map_or("lenco", |n| &n.0), &mats, &mut seres) else { continue };
-            cmd.entity(e).remove::<MeshMaterial3d<StandardMaterial>>().insert(MeshMaterial3d(s));
-            // costura, olho e fivela ficam dentro da sombra do resto do corpo
-            if nome.is_some_and(|n| ["linha", "olho", "pelo", "borracha", "latao"].contains(&n.0.as_str())) && !pais.iter_ancestors(e).any(|p| idolos.contains(p)) {
-                cmd.entity(e).insert(NotShadowCaster);
+        let veste = if pano.is_some_and(|p| p.vestido()) {
+            heroi.iter().next().copied()
+        } else if let (Some(_), Some(v)) = (nome, pais.iter_ancestors(e).find_map(|p| corpos.get(p).ok())) {
+            v.copied()
+        } else {
+            continue;
+        };
+        let nome = nome.map_or("lenco", |n| &n.0);
+        let Some(s) = feitos.converte(&m.0, nome, veste, &mats, &mut seres) else { continue };
+        cmd.entity(e).remove::<MeshMaterial3d<StandardMaterial>>().insert((MeshMaterial3d(s), Original(m.0.clone(), nome.into())));
+        if let Some(v) = veste.filter(|_| nome == "cabelo") {
+            cmd.entity(e).insert(cabelo(v));
+        }
+        // costura, olho e fivela ficam dentro da sombra do resto do corpo
+        if ["linha", "olho", "pelo", "borracha", "latao"].contains(&nome) && !pais.iter_ancestors(e).any(|p| idolos.contains(p)) {
+            cmd.entity(e).insert(NotShadowCaster);
+        }
+    }
+}
+
+fn cabelo(v: Veste) -> Visibility {
+    if Pessoa::de(v.0).careca { Visibility::Hidden } else { Visibility::Inherited }
+}
+
+/// Chegou outra pessoa: o corpo é o mesmo modelo, com outra pele e outra roupa.
+#[allow(clippy::type_complexity)]
+fn troca(mut cmd: Commands, novas: Query<(Entity, &Veste, Has<Heroi>), Changed<Veste>>, partes: Query<(Entity, &Original, Has<Pano>)>, pais: Query<&ChildOf>, mut feitos: ResMut<Feitos>, mats: Res<Assets<StandardMaterial>>, mut seres: ResMut<Assets<Ser>>) {
+    for (dono, v, e_heroi) in &novas {
+        // as cópias que `aparencia.rs` fez eram da roupa de antes
+        cmd.entity(dono).remove::<crate::aparencia::Pele<Ser>>();
+        for (e, o, pano) in partes.iter().filter(|x| if x.2 { e_heroi } else { pais.iter_ancestors(x.0).any(|p| p == dono) }) {
+            if let Some(s) = feitos.converte(&o.0, &o.1, Some(*v), &mats, &mut seres) {
+                cmd.entity(e).insert(MeshMaterial3d(s));
+            }
+            if o.1 == "cabelo" && !pano {
+                cmd.entity(e).insert(cabelo(*v));
             }
         }
     }
 }
 
 impl Feitos {
-    pub fn converte(&mut self, h: &Handle<StandardMaterial>, nome: &str, mats: &Assets<StandardMaterial>, seres: &mut Assets<Ser>) -> Option<Handle<Ser>> {
-        if let Some(s) = self.0.get(&h.id()) {
+    fn converte(&mut self, h: &Handle<StandardMaterial>, nome: &str, veste: Option<Veste>, mats: &Assets<StandardMaterial>, seres: &mut Assets<Ser>) -> Option<Handle<Ser>> {
+        let chave = (h.id(), veste.map(|v| v.0));
+        if let Some(s) = self.0.get(&chave) {
             return Some(s.clone());
         }
         let d = match nome {
@@ -89,8 +140,25 @@ impl Feitos {
             "cabelo" | "pelo" => Dados { contorno: Vec4::new(0.6, 0.7, 1.0, 0.8), ..Dados::PELO },
             _ => Dados::PANO,
         };
-        let s = seres.add(Ser { base: mats.get(h)?.clone(), extension: Toque { d } });
-        self.0.insert(h.id(), s.clone());
+        let mut base = mats.get(h)?.clone();
+        // relevo, reflexo e sujeira fina viram chuvisco quando a pessoa inteira cabe em 40 pontos: fica só a cor
+        (base.normal_map_texture, base.occlusion_texture, base.metallic_roughness_texture) = (None, None, None);
+        (base.metallic, base.perceptual_roughness, base.reflectance) = (0.0, 0.9, 0.1);
+        if let Some(c) = veste.and_then(|v| Pessoa::de(v.0).cor(nome)) {
+            let c = c.to_linear();
+            // o rosto e a mão guardam o desenho do modelo, e só mudam de tom: divide pela cor média que a imagem deles já tem
+            let media = match nome {
+                "cabeca" => [0.269, 0.099, 0.051],
+                "maos" => [0.182, 0.071, 0.037],
+                _ => {
+                    base.base_color_texture = None;
+                    [1.0; 3]
+                }
+            };
+            base.base_color = Color::linear_rgb(c.red / media[0], c.green / media[1], c.blue / media[2]);
+        }
+        let s = seres.add(Ser { base, extension: Toque { d } });
+        self.0.insert(chave, s.clone());
         Some(s)
     }
 }

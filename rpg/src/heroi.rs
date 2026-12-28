@@ -159,11 +159,6 @@ const DESVIA: (f32, f32) = (0.50, 0.34);
 /// esquiva começada há menos que isso conta como "em cima da hora"
 const TRIZ: f32 = 0.24;
 
-/// Por onde ele entra no templo, e onde levanta depois de cair.
-pub fn entrada(mapa: &Mapa) -> Vec3 {
-    Vec3::new(0.0, 0.0, mapa.z1 - 3.0)
-}
-
 impl Heroi {
     pub fn novo() -> Self {
         Self {
@@ -253,14 +248,15 @@ pub fn plugin(app: &mut App) {
     app.add_systems(Startup, nasce).add_systems(Update, (age, corta, anima).chain().in_set(Fase::Agir).in_set(AcaoHeroi));
 }
 
+pub const ESCALA: f32 = 1.12;
 /// Meio do corpo e raio, para as regras de matéria.
 const PRESENCA: Presenca = Presenca { raio: 0.35, meio: 0.9, no_chao: true };
 
-fn nasce(mut cmd: Commands, mapa: Res<Mapa>, regras: Res<Regras>) {
+fn nasce(mut cmd: Commands, mapa: Res<Mapa>, regras: Res<Regras>, j: Res<crate::jornada::Jornada>) {
     cmd.spawn((
-        Heroi::novo(),
-        Corpo { arquivo: "heroi.glb", escala: 1.0 },
-        Transform::from_translation(entrada(&mapa)),
+        (Heroi::novo(), crate::ser::Veste(j.pessoa)),
+        Corpo { arquivo: "heroi.glb", escala: ESCALA },
+        Transform::from_translation(mapa.entrada),
         Visibility::default(),
         (Vida::nova(VIDA), Materia::gente(&regras), Vivo::novo(70.0, 0.0), PRESENCA, Andador::novo(0.35, 1.75, Camada::Heroi)),
     ));
@@ -277,9 +273,11 @@ fn vira(atual: Vec3, quer: Vec3, k: f32) -> Vec3 {
 /// O que ele enxerga na hora de escolher um golpe.
 struct Volta<'a> {
     armas: &'a Armas,
-    /// para onde o jogador empurra (zero = nenhum lado)
+    /// para onde ele anda (zero = parado): é para onde a esquiva vai
+    anda: Vec3,
+    /// para onde vai o golpe: a mira, se houver uma; senão, para onde ele anda
     quer: Vec3,
-    /// para onde a câmera olha
+    /// a última direção que ele apontou
     olha: Vec3,
     /// (quem, distância até ele, raio dele)
     alvos: Vec<(Entity, Vec3, f32)>,
@@ -334,7 +332,7 @@ impl Heroi {
     }
     fn comeca_esquiva(&mut self, v: &Volta) -> bool {
         let alvo = v.travado.map(|i| v.alvos[i].1.normalize_or(self.frente));
-        let (dir, rola) = match (v.quer.try_normalize(), alvo) {
+        let (dir, rola) = match (v.anda.try_normalize(), alvo) {
             // com a mira travada, ele sai de lado sem tirar os olhos do inimigo
             (Some(d), Some(a)) if d.dot(a) < 0.5 => {
                 self.frente = a;
@@ -367,7 +365,6 @@ impl Heroi {
 fn age(
     comando: Res<Comando>,
     tempo: Res<Time>,
-    mapa: Res<Mapa>,
     regras: Res<Regras>,
     armas: Res<Armas>,
     ganhos: Res<Ganhos>,
@@ -378,10 +375,10 @@ fn age(
     mut dobras: MessageWriter<Dobra>,
     mut fato: MessageWriter<crate::fatos::Fato>,
     cam: Single<&CameraJogo>,
-    q: Single<(&mut Heroi, &mut Transform, &mut Andador, &mut Vida, &mut Materia, &mut Vivo), Without<Inimigo>>,
+    q: Single<(&mut Heroi, &mut Transform, &mut Andador, &mut Vida, &mut Materia, &Vivo), Without<Inimigo>>,
     inimigos: Query<(Entity, &Transform, &Inimigo)>,
 ) {
-    let (mut h, mut t, mut anda, mut vida, mut corpo, mut vivo) = q.into_inner();
+    let (mut h, mut t, mut anda, mut vida, mut corpo, vivo) = q.into_inner();
     let h = &mut *h;
     let dt = tempo.delta_secs();
     let Efeitos { embriaguez, .. } = vivo.efeitos(&regras);
@@ -399,14 +396,13 @@ fn age(
         h.bebendo = false;
         h.impeto = Impeto::default();
     }
-    let giro = Quat::from_rotation_y(cam.giro);
     // bêbado não anda reto: a direção que ele toma balança em volta da que o jogador pediu
     let s = tempo.elapsed_secs();
     let tonto = Quat::from_rotation_y(((s * 1.7).sin() + (s * 2.9 + 1.0).sin() * 0.6) * 0.42 * embriaguez.min(1.8));
-    let quer = tonto * giro * Vec3::new(comando.mover.x, 0.0, -comando.mover.y);
+    let quer = tonto * Vec3::new(comando.mover.x, 0.0, -comando.mover.y);
     let alvos: Vec<(Entity, Vec3, f32)> = inimigos.iter().filter(|(_, _, i)| i.vivo()).map(|(e, x, i)| (e, (x.translation - t.translation).with_y(0.0), i.raio)).filter(|a| a.1.length() < 16.0).collect();
     h.em_luta = inimigos.iter().any(|(_, x, i)| i.cacando() && x.translation.distance(t.translation) < 9.0);
-    let volta = Volta { armas: &armas, quer, olha: giro * Vec3::NEG_Z, travado: cam.alvo.and_then(|e| alvos.iter().position(|a| a.0 == e)), alvos };
+    let volta = Volta { armas: &armas, anda: quer, quer: if cam.aponta { tonto * cam.olha() } else { quer }, olha: cam.olha(), travado: cam.alvo.and_then(|e| alvos.iter().position(|a| a.0 == e)), alvos };
 
     // o último botão apertado vale por um instante: apertar um pouco cedo não pode ser punido
     if comando.esquiva {
@@ -546,7 +542,7 @@ fn age(
                 h.livre();
                 ritmo.lento = 0.55;
                 dobras.write(Dobra { de, para });
-                let volta = Volta { quer: Vec3::ZERO, olha: h.frente, travado: None, alvos: volta.alvos.iter().map(|a| (a.0, a.1 + de - para, a.2)).collect(), armas: &armas };
+                let volta = Volta { anda: Vec3::ZERO, quer: Vec3::ZERO, olha: h.frente, travado: None, alvos: volta.alvos.iter().map(|a| (a.0, a.1 + de - para, a.2)).collect(), armas: &armas };
                 h.atende(&volta);
             }
         }
@@ -579,15 +575,8 @@ fn age(
         }
         Estado::Caido { t: tc } => {
             h.vel *= 1.0 - suave(6.0, dt);
-            if tc + dt > 4.2 {
-                *vida = Vida::nova(vida.cheia);
-                *corpo = Materia::gente(&regras);
-                *vivo = Vivo::novo(70.0, 0.0);
-                h.estado = Estado::Livre;
-                t.translation = entrada(&mapa);
-            } else {
-                h.estado = Estado::Caido { t: tc + dt };
-            }
+            // quem cai não levanta: `jornada.rs` traz outra pessoa
+            h.estado = Estado::Caido { t: tc + dt };
         }
     }
     if let (Estado::Esquiva { rola, t: te, .. }, true) = (h.estado, std::mem::discriminant(&antes) != std::mem::discriminant(&h.estado)) {

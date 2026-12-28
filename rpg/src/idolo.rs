@@ -2,6 +2,7 @@
 use bevy::gltf::GltfMaterialName;
 use bevy::prelude::*;
 
+use crate::andar::Povo;
 use crate::boneco::{Animador, Corpo};
 use crate::camera::{suave, CameraJogo};
 use crate::coisa::Pancada;
@@ -13,6 +14,7 @@ use crate::inimigo::{bate_no_heroi, Especies, Inimigo};
 use crate::luta::{curva, Ataque, Postura};
 use crate::ser::Ser;
 use crate::som::Voz;
+use crate::mapa::Mapa;
 use crate::materia::{Materia, Regras};
 use crate::mundo::Presenca;
 use crate::partida::{self, curto, v3};
@@ -61,6 +63,11 @@ pub struct Idolo {
     conta: usize,
     /// qual dos rostos do arquivo é o dele: cada imagem foi montada por gente diferente
     rosto: usize,
+    /// a posição dela em `Povo::imagens`
+    qual: usize,
+    tamanho: f32,
+    /// é ela que guarda a descida
+    pub guarda: bool,
 }
 
 /// O que acende nele: a fornalha do peito, os olhos e a boca da marreta.
@@ -75,18 +82,35 @@ struct Fornalha {
 }
 
 pub fn plugin(app: &mut App) {
-    app.add_systems(Startup, nasce).add_systems(Update, (acende, brilha).chain().in_set(Fase::Mostrar)).add_systems(Update, (pensa, anima).chain().in_set(Fase::Agir).in_set(Especies).after(AcaoHeroi).before(Movimento));
+    app.add_systems(Startup, povoa).add_systems(Update, (acende, brilha).chain().in_set(Fase::Mostrar)).add_systems(Update, (pensa, anima).chain().in_set(Fase::Agir).in_set(Especies).after(AcaoHeroi).before(Movimento));
 }
 
-fn nasce(mut cmd: Commands, regras: Res<Regras>) {
-    for (rosto, p) in [Vec3::new(1.4, 0.0, -3.0), Vec3::new(-1.6, 0.0, -14.5)].into_iter().enumerate() {
+/// As imagens deste andar, de pé e à espera.
+pub fn povoa(mut cmd: Commands, regras: Res<Regras>, povo: Res<Povo>) {
+    refaz(&mut cmd, &regras, &povo, &[]);
+}
+
+/// Põe todas no lugar. As que estão em `de` voltam como estavam.
+pub fn refaz(cmd: &mut Commands, r: &Regras, povo: &Povo, de: &[partida::Idolo]) {
+    for (qual, x) in povo.imagens.iter().enumerate() {
+        let s = de.iter().find(|s| s.qual == qual);
+        let caiu = s.and_then(|s| s.caiu);
+        let frente = s.map_or(Vec3::Z, |s| Vec3::from(s.frente)).normalize_or(Vec3::Z);
+        let k = x.tamanho;
+        // a pequena é mais leve em tudo: cai antes e perde o equilíbrio antes
+        let mut v = Vida::nova((VIDA * k * k).round());
+        v.atual = v.cheia * if caiu.is_some() { 0.0 } else { s.map_or(1.0, |s| s.vida.clamp(0.01, 1.0)) };
+        let mut ini = Inimigo::novo("idolo", if k < 0.8 { "Imagem miúda" } else { "Imagem de Vulkar" }, 0.6 * k, 2.35 * k, Postura::nova(110.0 * k * k, 4.5));
+        ini.refaz(caiu.is_some());
+        let mut a = Andador::novo(0.6 * k, 2.4 * k, Camada::Corpo);
+        a.fantasma = caiu.is_some();
         cmd.spawn((
-            Inimigo::novo("idolo", "Imagem de Vulkar", 0.6, 2.35, Postura::nova(110.0, 4.5)),
-            Idolo { estado: Estado::Espera, frente: Vec3::Z, casa: p, conta: 0, rosto },
-            Corpo { arquivo: "idolo.glb", escala: TAM },
-            Transform::from_translation(p),
+            ini,
+            Idolo { estado: caiu.map_or(Estado::Espera, |t| Estado::Cai { t: t.max(1.0) }), frente, casa: x.onde, conta: 0, rosto: x.rosto, qual, tamanho: k, guarda: x.guarda },
+            Corpo { arquivo: "idolo.glb", escala: TAM * k },
+            Transform::from_translation(s.map_or(x.onde, |s| s.onde.into())).with_rotation(Quat::from_rotation_y(frente.x.atan2(frente.z))),
             Visibility::default(),
-            (Vida::nova(VIDA), Materia::idolo(&regras), Presenca { raio: 0.6, meio: 1.1, no_chao: true }, Andador::novo(0.6, 2.4, Camada::Corpo)),
+            (v, s.map_or(Materia::idolo(r), |s| s.corpo.em(r, Materia::idolo(r))), Presenca { raio: 0.6 * k, meio: 1.1 * k, no_chao: true }, a),
         ));
     }
 }
@@ -96,31 +120,21 @@ impl Idolo {
         let caiu = if let Estado::Cai { t } = self.estado { Some(curto(t)) } else { None };
         // no meio da briga, ele volta para o lugar dele: ninguém abre a partida debaixo de uma marreta
         let onde = if ini.cacando() { self.casa } else { t.translation };
-        partida::Idolo { rosto: self.rosto, onde: v3(onde), frente: v3(self.frente), vida: curto(v.fracao()), caiu, corpo: partida::Corpo::de(r, m) }
-    }
-    /// Como estava na partida guardada, ou como nasce se ela não falar dele.
-    pub fn refaz(&mut self, r: &Regras, de: &[partida::Idolo], ini: &mut Inimigo, t: &mut Transform, a: &mut Andador, v: &mut Vida, m: &mut Materia) {
-        let salvo = de.iter().find(|x| x.rosto == self.rosto);
-        let caiu = salvo.and_then(|x| x.caiu);
-        (self.estado, self.conta) = (caiu.map_or(Estado::Espera, |t| Estado::Cai { t: t.max(1.0) }), 0);
-        self.frente = salvo.map_or(Vec3::Z, |x| Vec3::from(x.frente)).normalize_or(Vec3::Z);
-        *t = Transform::from_translation(salvo.map_or(self.casa, |x| x.onde.into())).with_rotation(Quat::from_rotation_y(self.frente.x.atan2(self.frente.z)));
-        *v = Vida::nova(v.cheia);
-        v.atual = v.cheia * if caiu.is_some() { 0.0 } else { salvo.map_or(1.0, |x| x.vida.clamp(0.01, 1.0)) };
-        *m = salvo.map_or(Materia::idolo(r), |x| x.corpo.em(r, Materia::idolo(r)));
-        a.firma();
-        a.fantasma = caiu.is_some();
-        ini.refaz(caiu.is_some());
+        partida::Idolo { qual: self.qual, onde: v3(onde), frente: v3(self.frente), vida: curto(v.fracao()), caiu, corpo: partida::Corpo::de(r, m) }
     }
 }
 
 type Corpos<'a> = (Entity, &'a mut Idolo, &'a mut Inimigo, &'a mut Transform, &'a mut Andador, &'a mut Vida, &'a mut Materia, Option<&'a Animador>);
 
 #[allow(clippy::too_many_arguments)]
-fn pensa(tempo: Res<Time>, regras: Res<Regras>, mut faiscas: MessageWriter<Faiscas>, mut pancadas: MessageWriter<Pancada>, mut impactos: MessageWriter<Impacto>, mut voz: MessageWriter<Voz>, mut cam: Single<&mut CameraJogo>, heroi: Single<(&mut Heroi, &Transform, &mut Vida), Without<Inimigo>>, mut q: Query<Corpos>) {
+fn pensa(tempo: Res<Time>, mut faiscas: MessageWriter<Faiscas>, mut pancadas: MessageWriter<Pancada>, mut impactos: MessageWriter<Impacto>, mut voz: MessageWriter<Voz>, mut cam: Single<&mut CameraJogo>, mapa: Res<Mapa>, heroi: Single<(&mut Heroi, &Transform, &mut Vida), Without<Inimigo>>, mut q: Query<Corpos>) {
     let dt = tempo.delta_secs();
     let (mut h, ht, mut hv) = heroi.into_inner();
-    for (eu, mut i, mut ini, mut t, mut a, mut v, mut corpo, anim) in &mut q {
+    for (eu, mut i, mut ini, mut t, mut a, v, _, anim) in &mut q {
+        // menor é mais ligeira, alcança menos e dói menos
+        let k = i.tamanho;
+        let passo = k.powf(-0.7);
+        let dt = if matches!(i.estado, Estado::Bate { .. }) { dt * pressa(k) } else { dt };
         // não importa se foi lâmina, fogo ou água fria: sem vida, cai
         if !v.viva() && ini.vivo() {
             i.estado = Estado::Cai { t: 0.0 };
@@ -143,11 +157,12 @@ fn pensa(tempo: Res<Time>, regras: Res<Regras>, mut faiscas: MessageWriter<Faisc
         let dir = d.normalize_or(i.frente);
         let mut anda = Vec3::ZERO;
         let mut mira = 0.0;
+        let mut olhar = dir;
         let vivo = hv.viva();
         ini.aviso = None;
         match i.estado {
             Estado::Espera => {
-                if dist < 9.0 && vivo {
+                if dist < 9.0 && vivo && mapa.passa(t.translation, ht.translation, 0.0) {
                     i.estado = Estado::Persegue;
                 }
             }
@@ -155,16 +170,18 @@ fn pensa(tempo: Res<Time>, regras: Res<Regras>, mut faiscas: MessageWriter<Faisc
                 mira = 5.0;
                 if !vivo || dist > 15.0 {
                     let volta = (i.casa - t.translation).with_y(0.0);
-                    anda = volta.clamp_length_max(1.3);
+                    anda = mapa.rumo(t.translation, i.casa).clamp_length_max(1.3);
                     if volta.length() < 0.3 {
                         i.estado = Estado::Espera;
                     }
-                } else if dist < 2.3 {
+                } else if dist < 0.4 + 1.9 * k && mapa.passa(t.translation, ht.translation, 0.0) {
                     let qual = i.conta % 3 % 2;
                     i.conta += 1;
                     i.estado = Estado::Bate { qual, t: 0.0, valeu: false };
                 } else {
-                    anda = dir * 1.75;
+                    let rumo = mapa.rumo(t.translation, ht.translation).normalize_or(dir);
+                    anda = rumo * 1.75 * passo;
+                    olhar = rumo;
                 }
             }
             Estado::Bate { qual, t: tb, mut valeu } => {
@@ -172,22 +189,22 @@ fn pensa(tempo: Res<Time>, regras: Res<Regras>, mut faiscas: MessageWriter<Faisc
                 let tb = tb + dt;
                 if tb < b.ativo.0 * 0.75 {
                     mira = 3.0;
-                    anda = dir * if dist > 1.7 { 0.9 } else { 0.0 };
+                    anda = dir * if dist > 0.3 + 1.4 * k { 0.9 } else { 0.0 };
                 }
                 if !valeu && tb < b.ativo.1 {
                     ini.aviso = Some(b.ativo.0 - tb);
                 }
                 let mut aparado = false;
-                if !valeu && tb > b.ativo.0 && tb < b.ativo.1 && dist < b.alcance && i.frente.dot(dir) > b.cone && vivo {
+                if !valeu && tb > b.ativo.0 && tb < b.ativo.1 && dist < 0.3 + (b.alcance - 0.3) * k && i.frente.dot(dir) > b.cone && vivo {
                     valeu = true;
-                    let golpe = Ataque { dano: b.dano, dir, de: t.translation, forte: b.forte };
+                    let golpe = Ataque { dano: b.dano * (0.4 + 0.6 * k), dir, de: t.translation, forte: b.forte };
                     aparado = bate_no_heroi(&mut h, &mut hv, &golpe, eu, ht.translation - dir * 0.45 + Vec3::Y * 1.3, &mut impactos) == Recebeu::Aparou;
                 }
                 if qual == 0 && tb - dt < b.ativo.0 + 0.08 && tb >= b.ativo.0 + 0.08 && !aparado {
-                    cam.tremor = cam.tremor.max(0.6);
+                    cam.tremor = cam.tremor.max(0.6 * k);
                     voz.write(Voz { qual: "martelo", onde: t.translation, volume: 1.2 });
-                    faiscas.write(Faiscas { onde: t.translation + i.frente * 1.9 + Vec3::Y * 0.1, dir: Vec3::Y * 0.9, quantas: 34, forca: 6.0, brasa: 0.5 });
-                    pancadas.write(Pancada { onde: t.translation + i.frente * 1.9 + Vec3::Y * 0.2, raio: 1.7, impulso: i.frente * 5.0 + Vec3::Y * 4.0, de: eu });
+                    faiscas.write(Faiscas { onde: t.translation + i.frente * 1.9 * k + Vec3::Y * 0.1, dir: Vec3::Y * 0.9, quantas: 34, forca: 6.0, brasa: 0.5 });
+                    pancadas.write(Pancada { onde: t.translation + i.frente * 1.9 * k + Vec3::Y * 0.2, raio: 1.7 * k, impulso: i.frente * 5.0 + Vec3::Y * 4.0, de: eu });
                 }
                 i.estado = if tb > b.fim { Estado::Descansa { t: 0.0 } } else { Estado::Bate { qual, t: tb, valeu } };
                 if aparado {
@@ -205,27 +222,22 @@ fn pensa(tempo: Res<Time>, regras: Res<Regras>, mut faiscas: MessageWriter<Faisc
             Estado::Aberto { t: ta } => i.estado = if ini.aberto() { Estado::Aberto { t: ta + dt } } else { Estado::Descansa { t: 0.2 } },
             Estado::Cai { t: tc } => {
                 i.estado = Estado::Cai { t: tc + dt };
-                // cena de teste: ele se remonta, mas só depois de dar tempo de explorar o templo com calma
-                if tc > 45.0 && dist > 7.0 {
-                    *v = Vida::nova(v.cheia);
-                    *corpo = Materia::idolo(&regras);
-                    a.fantasma = false;
-                    ini.caiu = false;
-                    ini.postura = Postura::nova(ini.postura.cheia, ini.postura.dura);
-                    i.estado = Estado::Espera;
-                    t.translation = i.casa;
-                }
             }
         }
         ini.atacando = matches!(i.estado, Estado::Bate { .. });
         ini.caca = !matches!(i.estado, Estado::Espera | Estado::Cai { .. });
         if mira > 0.0 {
-            i.frente = i.frente.lerp(dir, suave(mira, dt)).normalize_or(dir);
+            i.frente = i.frente.lerp(olhar, suave(mira, dt)).normalize_or(dir);
         }
         let engrena = if i.estado == Estado::Persegue { anim.map_or(1.0, |x| tranco(x.fase)) } else { 1.0 };
         a.quer = anda * engrena + ini.empurra;
         t.rotation = Quat::from_rotation_y(i.frente.x.atan2(i.frente.z));
     }
+}
+
+/// O quanto o golpe de uma imagem deste tamanho é mais rápido que o da grande.
+fn pressa(k: f32) -> f32 {
+    k.powf(-0.5)
 }
 
 impl Idolo {
@@ -320,7 +332,7 @@ fn anima(tempo: Res<Time>, mut q: Query<(&Idolo, &mut Animador, &Andador)>) {
         match i.estado {
             Estado::Persegue if anda.real.length() > 0.12 => {
                 let rumo = Quat::from_rotation_y(i.frente.x.atan2(i.frente.z)).inverse() * anda.real;
-                a.anda(anda.real.length(), rumo.x.atan2(rumo.z) * 0.5, TAM, 0.30, tempo.delta_secs());
+                a.anda(anda.real.length(), rumo.x.atan2(rumo.z) * 0.5, TAM * i.tamanho, 0.30, tempo.delta_secs());
             }
             Estado::Espera | Estado::Descansa { .. } | Estado::Persegue => a.toca("parado", 0.35, 0.8, true),
             Estado::Bate { qual, t, .. } => {

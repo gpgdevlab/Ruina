@@ -4,6 +4,7 @@ use bevy::gltf::GltfMesh;
 use bevy::prelude::*;
 use serde::Deserialize;
 
+use crate::andar::Povo;
 use crate::comando::Fase;
 use crate::fisica::Camada;
 use crate::materia::{espirra, Chao, Materia, Mistura, Regras, N};
@@ -42,7 +43,8 @@ pub struct Tipo {
 #[serde(deny_unknown_fields)]
 pub struct Catalogo {
     pub tipos: Vec<Tipo>,
-    no_templo: Vec<(String, f32, f32)>,
+    /// o que há na nave
+    pub no_templo: Vec<(String, f32, f32)>,
 }
 
 impl Catalogo {
@@ -65,6 +67,13 @@ pub struct Coisa {
     /// recém-criada: ainda se acomodando, não quebra à toa
     idade: f32,
 }
+
+/// Está aos pés de uma imagem, com outras duas. Quem leva, leva uma.
+#[derive(Component)]
+pub struct Oferenda;
+
+/// altura do bloco onde fica cada oferenda
+pub const PEDESTAL: f32 = 0.5;
 
 /// Põe uma coisa no mundo.
 #[derive(Message, Clone)]
@@ -124,15 +133,20 @@ fn modelos(mut cmd: Commands, arquivos: Res<AssetServer>) {
     cmd.insert_resource(Modelos { coisas: arquivos.load("coisas.glb"), armas: arquivos.load("armas.glb") });
 }
 
-/// O que há no templo no começo de uma partida.
-pub fn arruma(cat: Res<Catalogo>, regras: Res<Regras>, mut poe: MessageWriter<Poe>) {
+/// O que há no andar quando se chega pela primeira vez.
+pub fn arruma(mut cmd: Commands, cat: Res<Catalogo>, regras: Res<Regras>, povo: Res<Povo>) {
     let mut ja: Vec<Vec2> = vec![];
-    for (id, x, z) in &cat.no_templo {
+    for (id, Vec2 { x, y: z }) in &povo.coisas {
         let tipo = cat.acha(id);
         // no mesmo lugar? empilha
         let andar = ja.iter().filter(|p| p.distance(Vec2::new(*x, *z)) < 0.05).count() as f32;
         ja.push(Vec2::new(*x, *z));
-        poe.write(Poe { tipo, conteudo: cat.cheio(&regras, tipo), onde: Vec3::new(*x, 0.2 + andar * 0.29, *z), vel: Vec3::ZERO });
+        cria(&mut cmd, &cat, &regras, &Poe { tipo, conteudo: cat.cheio(&regras, tipo), onde: Vec3::new(*x, 0.2 + andar * 0.29, *z), vel: Vec3::ZERO });
+    }
+    for (id, onde) in &povo.oferendas {
+        let tipo = cat.acha(id);
+        let e = cria(&mut cmd, &cat, &regras, &Poe { tipo, conteudo: cat.cheio(&regras, tipo), onde: *onde + Vec3::Y * (PEDESTAL + 0.2), vel: Vec3::ZERO });
+        cmd.entity(e).insert(Oferenda);
     }
 }
 

@@ -1,9 +1,10 @@
-//! RPG de ação no universo de Ruina, muito depois de Ruina: ninguém lembra o que aconteceu.
+//! Roguelike no universo de Ruina, muito depois de Ruina: ninguém lembra o que aconteceu.
 //!
 //! Cada módulo é um plugin do Bevy. Quem for ler do zero: comece por `heroi.rs`.
 // no Windows, a versão final abre sem a janela preta do terminal
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod andar;
 mod aparencia;
 mod aprende;
 mod arma;
@@ -21,7 +22,6 @@ mod comando;
 mod couro;
 mod fatos;
 mod felugem;
-mod distancia;
 mod ficha;
 mod fisica;
 mod foto;
@@ -29,6 +29,7 @@ mod heroi;
 mod idolo;
 mod impacto;
 mod inimigo;
+mod jornada;
 mod lenco;
 mod luta;
 mod manchas;
@@ -44,6 +45,8 @@ mod natureza;
 mod pano;
 mod particulas;
 mod partida;
+mod pessoa;
+mod pixel;
 mod postura;
 mod qualidade;
 mod raca;
@@ -66,7 +69,8 @@ use bevy::winit::WinitPlugin;
 fn main() {
     let teste = foto::Teste::dos_argumentos();
     let mut app = App::new();
-    let base = DefaultPlugins.set(WindowPlugin {
+    // imagem ampliada continua feita de quadradinhos
+    let base = DefaultPlugins.set(ImagePlugin::default_nearest()).set(WindowPlugin {
         primary_window: Some(Window {
             title: "Ruina RPG (nome provisório)".into(),
             resolution: WindowResolution::new(1280, 720),
@@ -88,8 +92,8 @@ fn main() {
         app.add_plugins(t);
     }
     app.add_plugins((
-        mapa::plugin,
         comando::plugin,
+        jornada::plugin,
         boneco::plugin,
         cena::plugin,
         camera::plugin,
@@ -98,7 +102,7 @@ fn main() {
         lenco::plugin,
         tela::plugin,
         carga::plugin,
-        (qualidade::plugin, textura::plugin, distancia::plugin),
+        (pixel::plugin, qualidade::plugin, textura::plugin),
         rastro::plugin,
         som::plugin,
         memoria::plugin,

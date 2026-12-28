@@ -9,6 +9,7 @@ use serde::Deserialize;
 
 use crate::aprende::{taxa_da_dor, Licoes, BARULHO, FOGO};
 use crate::camera::suave;
+use crate::andar::Povo;
 use crate::cena::acaso;
 use crate::coisa::{Pancada, Quebrou};
 use crate::comando::{Comando, Fase};
@@ -62,7 +63,6 @@ pub struct Especie {
 #[serde(deny_unknown_fields)]
 pub struct Bichos {
     pub especies: Vec<Especie>,
-    no_templo: Vec<(String, f32, f32)>,
 }
 
 impl Bichos {
@@ -368,12 +368,11 @@ pub fn plugin(app: &mut App) {
         .add_systems(Update, (digere, brota, conta).chain().in_set(Fase::Mostrar));
 }
 
-/// O bando que já mora no templo.
-pub fn povoa(mut cmd: Commands, cat: Res<Bichos>, regras: Res<Regras>, racas: Res<Racas>, naturezas: Res<Naturezas>, semente: Res<Semente>) {
-    for (i, (id, x, z)) in cat.no_templo.iter().enumerate() {
-        let e = cat.especies.iter().position(|e| e.id == *id).unwrap_or_else(|| panic!("não existe o bicho {id}"));
+/// O bando que já mora no andar.
+pub fn povoa(mut cmd: Commands, cat: Res<Bichos>, regras: Res<Regras>, racas: Res<Racas>, naturezas: Res<Naturezas>, semente: Res<Semente>, povo: Res<Povo>) {
+    for (i, q) in povo.felugens.iter().enumerate() {
         let s = semente.0 + i as f32 * 1.31;
-        nasce(&mut cmd, &cat, &regras, e, Vec3::new(*x, 0.0, *z), s, 1.0, racas.da_vez(racas.felugem.len(), i, semente.0), (&naturezas, naturezas.da_vez(i, semente.0)), Licoes::default());
+        nasce(&mut cmd, &cat, &regras, 0, Vec3::new(q.x, 0.0, q.y), s, 1.0, racas.da_vez(racas.felugem.len(), i, semente.0), (&naturezas, naturezas.da_vez(i, semente.0)), Licoes::default());
     }
 }
 
@@ -1192,20 +1191,18 @@ mod testes {
         assert_eq!(b.escolhe(&Percebe { em_chamas: true, ..p }), Acao::Foge);
     }
 
-    /// Nome errado no JSON só apareceria como bicho que não come. E o templo precisa dar comida para o bando que mora nele.
+    /// Nome errado no JSON só apareceria como bicho que não come. E a nave precisa dar comida para o bando que mora nela.
     #[test]
-    fn o_templo_sustenta_o_bando() {
+    fn a_nave_sustenta_o_bando() {
         let (r, b) = (Regras::carrega(), Bichos::carrega());
-        for (id, ..) in &b.no_templo {
-            assert!(b.especies.iter().any(|e| e.id == *id), "não existe o bicho {id}");
-        }
         for e in &b.especies {
             r.material(&e.material);
             (r.vetor(&e.gosta), r.vetor(&e.alimenta), r.sub(e.brota_de.as_deref().unwrap_or("agua")));
             assert!(e.passo < e.trote && e.trote < e.corrida);
         }
-        let fogareiros = Fornos::do_mapa(&crate::mapa::Mapa::carrega()).0.len() as f32;
-        let gasta: f32 = b.no_templo.iter().map(|(id, ..)| b.especies.iter().find(|e| e.id == *id).unwrap().gasta).sum();
+        let a = crate::andar::Andar::nave(&crate::coisa::Catalogo::carrega());
+        let fogareiros = Fornos::do_mapa(&a.mapa).0.len() as f32;
+        let gasta = a.povo.felugens.len() as f32 * b.especies[0].gasta;
         assert!(fogareiros * Fornos::FUMA > gasta, "{} < {gasta}", fogareiros * Fornos::FUMA);
     }
 }

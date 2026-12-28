@@ -124,6 +124,12 @@ fn liga(ev: On<WorldInstanceReady>, mut cmd: Commands, prontos: Query<&Pronto>, 
     // a cena acabou de nascer, na pose de descanso: nela o rosto aponta para a frente do corpo
     let giro = ossos.get("head").map_or(Quat::IDENTITY, |h| std::iter::once(*h).chain(pais.iter_ancestors(*h).take_while(|e| *e != ev.entity)).filter_map(|e| onde.get(e).ok()).fold(Quat::IDENTITY, |q, t| t.rotation * q));
     let mut a = Animador { rosto: giro.inverse() * Vec3::Z, player, raiz: ev.entity, clipes: p.1.clone(), ossos, atual: String::new(), camadas: vec![], troca: (0.0, 0.0), fase: 0.2, passos: 0, tras: false, torce: 0.0 };
+    // cabeça e mãos maiores que as de verdade: vistas de cima e pequenas, são elas que dizem quem é e o que está fazendo
+    for (n, k) in [("head", 1.38), ("hand_l", 1.25), ("hand_r", 1.25)] {
+        if let Some(e) = a.ossos.get(n) {
+            cmd.entity(*e).entry::<Transform>().and_modify(move |mut t| t.scale *= k);
+        }
+    }
     a.toca("parado", 0.0, 1.0, true);
     cmd.entity(p.2).insert(a);
 }

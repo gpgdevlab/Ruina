@@ -2,6 +2,7 @@
 use bevy::input::mouse::AccumulatedMouseMotion;
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
+use bevy::text::LineHeight;
 use bevy::window::{CursorOptions, PrimaryWindow};
 
 use crate::caminho::Ritmo;
@@ -208,12 +209,12 @@ fn desenha(mut cmd: Commands, m: Res<Menu>, salva: Res<Salva>, arquivos: Res<Ass
     if m.tela == Tela::Fechada {
         return;
     }
-    let texto = |s: String, tam: f32, cor: Color| (Text::new(s), letra(&arquivos, tam), TextColor(cor));
+    let texto = |s: String, tam: f32, cor: Color| (Text::new(s), letra(&arquivos, tam), LineHeight::Px(tam), TextColor(cor));
     let fraca = TINTA.with_alpha(0.62);
     let caixa = |eu: bool| (BackgroundColor(FUNDO.with_alpha(if eu { 1.0 } else { 0.7 })), BorderColor::all(if eu { OURO } else { TINTA.with_alpha(0.14) }));
     let (ok, volta) = if controles.is_empty() { ("E", "Esc") } else { ("A", "B") };
     cmd.spawn((
-        Node { position_type: PositionType::Absolute, width: percent(100), height: percent(100), flex_direction: FlexDirection::Column, justify_content: JustifyContent::Center, align_items: AlignItems::Center, row_gap: px(12), ..default() },
+        Node { position_type: PositionType::Absolute, width: percent(100), height: percent(100), flex_direction: FlexDirection::Column, justify_content: JustifyContent::Center, align_items: AlignItems::Center, row_gap: px(4), ..default() },
         BackgroundColor(Color::srgba(0.02, 0.02, 0.035, if m.inicio { 0.96 } else { 0.88 })),
         GlobalZIndex(12),
         Raiz,
@@ -223,17 +224,17 @@ fn desenha(mut cmd: Commands, m: Res<Menu>, salva: Res<Salva>, arquivos: Res<Ass
         Tela::Pausa(i) => {
             for (k, nome) in PAUSA.iter().enumerate() {
                 let nome = if k == 2 && salva.falha.is_some() { "Sair sem salvar" } else { nome };
-                c.spawn((Hovered::default(), Alvo(k, 0), Node { width: px(300), padding: UiRect::axes(px(18), px(11)), border: UiRect::all(px(2)), justify_content: JustifyContent::Center, ..default() }, caixa(k == i))).with_child(texto(nome.to_string(), 26.0, if k == i { TINTA } else { fraca }));
+                c.spawn((Hovered::default(), Alvo(k, 0), Node { width: px(120), padding: UiRect::axes(px(6), px(4)), border: UiRect::all(px(1)), justify_content: JustifyContent::Center, ..default() }, caixa(k == i))).with_child(texto(nome.to_string(), 11.0, if k == i { TINTA } else { fraca }));
             }
             let (pe, cor) = match (&salva.falha, salva.espaco) {
                 (Some(e), _) => (format!("Não consegui salvar: {e}"), Color::srgb(0.94, 0.50, 0.36)),
                 (None, Some(e)) => (format!("Partida {} · {} de jogo · o jogo salva sozinho", e + 1, duracao(salva.tempo)), fraca),
                 (None, None) => ("Esta partida não está sendo salva".into(), fraca),
             };
-            c.spawn((texto(pe, 19.0, cor), Node { margin: UiRect::top(px(10)), ..default() }));
+            c.spawn((texto(pe, 11.0, cor), Node { margin: UiRect::top(px(4)), ..default() }));
         }
         Tela::Partidas { i, botao, certeza } => {
-            c.spawn((texto("Partidas".into(), 34.0, OURO), Node { margin: UiRect::bottom(px(6)), ..default() }));
+            c.spawn((texto("Partidas".into(), 22.0, OURO), Node { margin: UiRect::bottom(px(2)), ..default() }));
             let hoje = agora();
             for k in 0..=ESPACOS {
                 let eu = k == i;
@@ -243,10 +244,10 @@ fn desenha(mut cmd: Commands, m: Res<Menu>, salva: Res<Salva>, arquivos: Res<Ass
                     let aqui = eu && b == botao;
                     let nome = if aqui && certeza { "Recomeçar mesmo?" } else { nome };
                     let cor = if aqui && certeza { Color::srgb(0.94, 0.50, 0.36) } else if aqui { TINTA } else { fraca };
-                    c.spawn((Hovered::default(), Alvo(k, b), Node { padding: UiRect::axes(px(14), px(7)), border: UiRect::all(px(2)), ..default() }, BackgroundColor(Color::NONE), BorderColor::all(if aqui { cor } else { Color::NONE }))).with_child(texto(nome.into(), 22.0, cor));
+                    c.spawn((Hovered::default(), Alvo(k, b), Node { padding: UiRect::axes(px(4), px(2)), border: UiRect::all(px(1)), ..default() }, BackgroundColor(Color::NONE), BorderColor::all(if aqui { cor } else { Color::NONE }))).with_child(texto(nome.into(), 22.0, cor));
                 };
                 let Some(e) = m.lista.get(k) else {
-                    c.spawn(Node { margin: UiRect::top(px(8)), ..default() }).with_children(|c| botao_(c, 0, nomes[0]));
+                    c.spawn(Node { margin: UiRect::top(px(3)), ..default() }).with_children(|c| botao_(c, 0, nomes[0]));
                     continue;
                 };
                 let (nome, conta) = match e {
@@ -255,25 +256,25 @@ fn desenha(mut cmd: Commands, m: Res<Menu>, salva: Res<Salva>, arquivos: Res<Ass
                     Espaco::Falhou(Falha::Nova) => ("Feita numa versão mais nova do jogo".into(), "Atualize o jogo para continuar esta.".into()),
                     Espaco::Falhou(Falha::Ruim(_)) => ("Arquivo danificado".into(), "Nem a cópia de reserva abriu.".into()),
                 };
-                c.spawn((Node { width: px(760), min_height: px(82), padding: UiRect::axes(px(20), px(12)), border: UiRect::all(px(2)), align_items: AlignItems::Center, column_gap: px(20), ..default() }, caixa(eu))).with_children(|c| {
-                    c.spawn((texto((k + 1).to_string(), 34.0, if eu { OURO } else { fraca }), Node { width: px(26), ..default() }));
-                    c.spawn(Node { flex_grow: 1.0, flex_direction: FlexDirection::Column, row_gap: px(3), ..default() }).with_children(|c| {
-                        c.spawn(texto(nome, 23.0, if eu { TINTA } else { fraca }));
+                c.spawn((Node { width: px(390), min_height: px(38), padding: UiRect::axes(px(6), px(3)), border: UiRect::all(px(1)), align_items: AlignItems::Center, column_gap: px(6), ..default() }, caixa(eu))).with_children(|c| {
+                    c.spawn((texto((k + 1).to_string(), 22.0, if eu { OURO } else { fraca }), Node { width: px(14), ..default() }));
+                    c.spawn(Node { flex_grow: 1.0, flex_direction: FlexDirection::Column, row_gap: px(1), ..default() }).with_children(|c| {
+                        c.spawn(texto(nome, 11.0, if eu { TINTA } else { fraca }));
                         if !conta.is_empty() {
-                            c.spawn(texto(conta, 18.0, fraca));
+                            c.spawn(texto(conta, 11.0, fraca));
                         }
                     });
                     nomes.iter().enumerate().for_each(|(b, n)| botao_(c, b, n));
                 });
             }
             let pe = if certeza { format!("Isto apaga a partida {}. {ok} de novo para confirmar, {volta} para desistir.", i + 1) } else if salva.espaco.is_some() { format!("{ok} escolhe · {volta} volta") } else { format!("{ok} escolhe") };
-            c.spawn((texto(pe, 19.0, if certeza { OURO } else { fraca }), Node { margin: UiRect::top(px(6)), ..default() }));
+            c.spawn((texto(pe, 11.0, if certeza { OURO } else { fraca }), Node { margin: UiRect::top(px(3)), ..default() }));
         }
     });
 }
 
 fn selo(mut cmd: Commands, arquivos: Res<AssetServer>) {
-    cmd.spawn((Text::new("salvo"), letra(&arquivos, 18.0), TextColor(TINTA.with_alpha(0.0)), Node { position_type: PositionType::Absolute, right: px(36), top: px(30), ..default() }, GlobalZIndex(13), Selo(0.0)));
+    cmd.spawn((Text::new("salvo"), letra(&arquivos, 11.0), TextColor(TINTA.with_alpha(0.0)), Node { position_type: PositionType::Absolute, right: px(8), bottom: px(8), ..default() }, GlobalZIndex(13), Selo(0.0)));
 }
 
 /// Aparece quando a gravação chegou no disco, não quando foi pedida.

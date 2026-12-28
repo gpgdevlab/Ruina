@@ -9,10 +9,5 @@
       "barriga": 0.06, "gasta": 0.0006,
       "bando": 14, "brota_de": "fuligem"
     }
-  ],
-  "no_templo": [
-    ["felugem", 3.0, 11.6], ["felugem", 3.7, 11.0], ["felugem", 2.3, 10.9],
-    ["felugem", -3.4, 1.9], ["felugem", -2.9, 1.2],
-    ["felugem", 3.3, -10.9], ["felugem", 3.9, -11.7]
   ]
 }

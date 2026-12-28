@@ -16,6 +16,7 @@ use crate::comando::{Comando, Fase, Leitura, Menus};
 use crate::fatos::Fatos;
 use crate::heroi::Heroi;
 use crate::inimigo::Inimigo;
+use crate::mapa::Mapa;
 use crate::materia::{Chao, Materia, Regras};
 use crate::vida::Vida;
 
@@ -26,16 +27,14 @@ pub struct Teste {
     saida: String,
     passo: f32,
     lado: (u32, u32),
-    /// `--leve`: qualidade baixa, para o render por software andar mais rápido
-    leve: bool,
     /// `--medir`: câmera ligada o tempo todo, para `medidor.rs` contar quadros de verdade
     pub medir: bool,
-    /// `--qualidade media`
-    qualidade: Option<String>,
     /// `--sem-tela`: só simula, até o último tempo de `--fotos`
     pub sem_tela: bool,
     /// `--semente N`: a mesma semente dá o mesmo bando
-    semente: f32,
+    pub semente: f32,
+    /// `--andar 2`: em qual da descida. Sem isso, a nave, que é sempre igual; `jornada`: tudo de verdade, com morte e descida
+    andar: Option<usize>,
     /// `--arma martelo`: já começa com ela
     arma: Option<String>,
     /// `--estudio`: some com o templo e a tela, põe chão quadriculado e luz neutra. Para olhar corpo e movimento
@@ -73,6 +72,14 @@ impl Teste {
         self.roteiro == "abertura"
     }
 
+    pub fn andar(&self) -> usize {
+        self.andar.unwrap_or(if self.jornada() { 0 } else { crate::andar::SORTEADOS })
+    }
+    /// Morrer e descer valem neste roteiro?
+    pub fn jornada(&self) -> bool {
+        self.abertura() || self.roteiro == "jornada"
+    }
+
     pub fn dos_argumentos() -> Option<Self> {
         let a: Vec<String> = std::env::args().collect();
         let pega = |n: &str| a.iter().position(|x| x == n).and_then(|i| a.get(i + 1)).cloned();
@@ -87,7 +94,7 @@ impl Teste {
             v.resize(5, 0.0);
             v.try_into().ok()
         });
-        Some(Self { estudio: a.iter().any(|x| x == "--estudio"), quem: pega("--quem").unwrap_or("heroi".into()), faz: pega("--faz").unwrap_or_default(), natureza: pega("--natureza"), raca: pega("--raca").and_then(|x| x.parse().ok()), esteira: pega("--esteira").and_then(|x| x.parse().ok()), frio: a.iter().any(|x| x == "--frio"), olho, arma: pega("--arma"), semente: pega("--semente").and_then(|x| x.parse().ok()).unwrap_or(1.0), sem_tela: a.iter().any(|x| x == "--sem-tela"), leve: a.iter().any(|x| x == "--leve"), medir: a.iter().any(|x| x == "--medir"), qualidade: pega("--qualidade"), roteiro, fotos, lado, saida: pega("--saida").unwrap_or("capturas/foto".into()), passo: pega("--passo").and_then(|x| x.parse().ok()).unwrap_or(1.0 / 30.0) })
+        Some(Self { andar: pega("--andar").and_then(|x| x.parse().ok()), estudio: a.iter().any(|x| x == "--estudio"), quem: pega("--quem").unwrap_or("heroi".into()), faz: pega("--faz").unwrap_or_default(), natureza: pega("--natureza"), raca: pega("--raca").and_then(|x| x.parse().ok()), esteira: pega("--esteira").and_then(|x| x.parse().ok()), frio: a.iter().any(|x| x == "--frio"), olho, arma: pega("--arma"), semente: pega("--semente").and_then(|x| x.parse().ok()).unwrap_or(1.0), sem_tela: a.iter().any(|x| x == "--sem-tela"), medir: a.iter().any(|x| x == "--medir"), roteiro, fotos, lado, saida: pega("--saida").unwrap_or("capturas/foto".into()), passo: pega("--passo").and_then(|x| x.parse().ok()).unwrap_or(1.0 / 30.0) })
     }
 }
 
@@ -97,13 +104,13 @@ impl Plugin for Teste {
         let mut n = app.world_mut().resource_mut::<crate::natureza::Naturezas>();
         n.so = self.natureza.as_ref().map(|x| n.todas.iter().position(|y| y.nome == *x).unwrap_or_else(|| panic!("não existe a natureza {x}")));
         app.insert_resource(self.clone())
-            .insert_resource(crate::bicho::Semente(self.semente))
             .init_resource::<Relogio>()
             .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f32(self.passo)))
             .add_systems(Startup, janela)
             .add_systems(PostStartup, (arma, estudio))
             .add_systems(Update, (limpa_estudio, segue_quem).chain().after(enquadra))
             .add_systems(Update, dirige.in_set(Fase::Ler).after(Leitura).before(Menus))
+            .add_systems(Update, joga.in_set(Fase::Ler).after(dirige).before(Menus))
             .add_systems(Update, dirige_base.in_set(Fase::Ler).after(dirige).before(Menus))
             .add_systems(Update, (anota, anota_mundo, anota_bando).after(Fase::Mostrar))
             .add_systems(Update, enquadra.after(Fase::Mostrar))
@@ -113,13 +120,7 @@ impl Plugin for Teste {
     }
 }
 
-fn janela(t: Res<Teste>, mut j: Single<&mut Window>, mut q: ResMut<crate::qualidade::Qualidade>) {
-    if t.leve {
-        *q = crate::qualidade::Qualidade::Baixa;
-    }
-    if let Some(n) = &t.qualidade {
-        *q = crate::qualidade::Qualidade::acha(n);
-    }
+fn janela(t: Res<Teste>, mut j: Single<&mut Window>) {
     j.resolution.set(t.lado.0 as f32, t.lado.1 as f32);
 }
 
@@ -216,7 +217,7 @@ fn segue_quem(teste: Res<Teste>, cam: Single<&mut Transform, With<CameraJogo>>, 
 
 #[allow(clippy::too_many_arguments)]
 /// Faz o papel do jogador: em que segundo aperta o quê.
-fn dirige(teste: Res<Teste>, mut r: ResMut<Relogio>, tempo: Res<Time<Real>>, mut c: ResMut<Comando>, heroi: Single<(&mut Transform, Option<&Animador>, &Heroi, &Vida), Without<Inimigo>>, inimigos: Query<(&Transform, &Inimigo, Option<&Animador>, &Vida)>, mut cam: Single<&mut CameraJogo>, carga: Res<crate::carga::Carga>, memoria: Res<crate::memoria::Memoria>, mapa: Res<crate::mapa::Mapa>) {
+fn dirige(teste: Res<Teste>, mut r: ResMut<Relogio>, tempo: Res<Time<Real>>, mut c: ResMut<Comando>, heroi: Single<(&mut Transform, Option<&Animador>, &Heroi, &Vida), Without<Inimigo>>, inimigos: Query<(&Transform, &Inimigo, Option<&Animador>, &Vida)>, carga: Res<crate::carga::Carga>, memoria: Res<crate::memoria::Memoria>, mapa: Res<Mapa>) {
     *c = Comando::default();
     let (mut ht, anim, h, hv) = heroi.into_inner();
     if !r.comecou {
@@ -244,7 +245,7 @@ fn dirige(teste: Res<Teste>, mut r: ResMut<Relogio>, tempo: Res<Time<Real>>, mut
             roteiro = "";
             if let Some(l) = memoria.0[..quantas].get((k / 0.5) as usize) {
                 // chega pelo lado do meio da nave, espera um pouco e olha
-                ht.translation = mapa.resolve(Vec3::new(l.ponto.x * 0.8, 0.0, l.ponto.y), 0.35);
+                ht.translation = mapa.resolve(Vec3::new(l.pontos[0].0.x * 0.8, 0.0, l.pontos[0].0.y), 0.35);
                 c.olha = (k % 0.5) > 0.3 && (k % 0.5) - tempo.delta_secs() <= 0.3;
             }
         }
@@ -265,7 +266,6 @@ fn dirige(teste: Res<Teste>, mut r: ResMut<Relogio>, tempo: Res<Time<Real>>, mut
         "luta" | "caminho" | "apanha" | "joga" => {
             if em(0.034) || t <= 0.05 {
                 ht.translation = Vec3::new(1.4, 0.0, -1.0);
-                cam.dist = 4.8;
             }
             c.trava = em(0.1);
             if roteiro == "luta" {
@@ -290,6 +290,50 @@ fn dirige(teste: Res<Teste>, mut r: ResMut<Relogio>, tempo: Res<Time<Real>>, mut
     if (t * 10.0) as u32 != (antes * 10.0) as u32 && std::env::var("DIARIO").is_ok() {
         let i = inimigos.iter().map(|(p, _, a, v)| format!("[{:.1} {:.1} vida {:.0} {}]", p.translation.x, p.translation.z, v.atual, a.map_or("", |a| &a.atual))).collect::<Vec<_>>().join(" ");
         println!("t={t:.2} heroi ({:.2} {:.2}) vida {:.0} {:?} {} | {i}", ht.translation.x, ht.translation.z, hv.atual, h.estado, anim.map_or("", |a| &a.atual));
+    }
+}
+
+/// Roteiro "jornada": alguém que joga de verdade, só que mal. Vai até quem guarda a descida, briga com quem aparecer, desce, morre e
+/// começa de novo. Roda horas de jogo em minutos (`--sem-tela`) e acha o que ninguém pensou em testar.
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
+fn joga(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c: ResMut<Comando>, heroi: Single<(&Transform, &Heroi, &Vida)>, inimigos: Query<(&Transform, &Inimigo)>, (mapa, povo, j, lugar, fala): (Res<Mapa>, Res<crate::andar::Povo>, Res<crate::jornada::Jornada>, Res<crate::jornada::Lugar>, Res<crate::memoria::Fala>), mut diario: Local<(i32, usize, u32)>) {
+    if teste.roteiro != "jornada" || r.t <= 0.0 {
+        return;
+    }
+    let (t, h, v) = *heroi;
+    let (p, dt) = (t.translation, tempo.delta_secs());
+    // para onde se vai: a tela é o mundo visto de cima
+    let anda = |c: &mut Comando, d: Vec3| c.mover = Vec2::new(d.x, -d.z).normalize_or_zero();
+    let vez = |cada: f32| (r.t / cada) as u32 != ((r.t - dt) / cada) as u32;
+    let briga = inimigos.iter().filter(|x| x.1.vivo() && x.1.cacando() && x.0.translation.distance(p) < 9.0).min_by(|a, b| a.0.translation.distance(p).total_cmp(&b.0.translation.distance(p)));
+    if let Some((e, _)) = briga {
+        let d = (e.translation - p).with_y(0.0);
+        c.mira = crate::comando::Mira::Lado(Vec2::new(d.x, -d.z).normalize_or(Vec2::Y));
+        if d.length() > 1.9 {
+            anda(&mut c, mapa.rumo(p, e.translation));
+        }
+        c.golpe = vez(0.24) && d.length() < 2.6;
+        // às vezes demora a reagir
+        let vem = inimigos.iter().any(|x| x.1.vai_bater(0.16) && x.0.translation.distance(p) < 4.0);
+        if vem && !h.invulneravel() && crate::cena::acaso((r.t * 1.3).floor()) > 0.35 {
+            anda(&mut c, Vec3::new(d.z, 0.0, -d.x));
+            c.esquiva = true;
+        }
+    } else if lugar.perto.is_some() {
+        c.olha = vez(0.5);
+    } else {
+        let guarda = povo.imagens.iter().find(|i| i.guarda).map(|i| i.onde);
+        let altar = povo.olhares.iter().find(|o| o.tema == crate::pessoa::VELAS).map(|o| Vec3::new(o.onde.x, 0.0, o.onde.y));
+        let corpo = j.caidos(&povo).into_iter().find(|x| !j.antes[x.0].achado).map(|x| x.1);
+        if let Some(q) = if j.na_nave() { altar } else { corpo.or(if lugar.aberta { mapa.boca } else { guarda }) } {
+            anda(&mut c, mapa.rumo(p, q));
+            c.correr = q.distance(p) > 9.0;
+        }
+    }
+    let agora = (r.t as i32 / 10, j.andar, j.pessoa);
+    if agora != *diario && std::env::var("DIARIO").is_ok() {
+        println!("jornada t={:.0} {} em {} ({}) vida {:.0} em ({:.1} {:.1}) inimigos {} velas {} antes {} acesas {} | {}", r.t, j.quem().nome, j.lugar(), j.andar, v.atual, p.x, p.z, inimigos.iter().filter(|x| x.1.vivo()).count(), j.velas, j.antes.len(), j.acesas, if fala.resta > 0.0 { &fala.texto } else { "" });
+        *diario = agora;
     }
 }
 
@@ -343,7 +387,6 @@ fn dirige_base(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c
                 lugar(1.1, 5.4, Vec3::new(0.57, 0.0, -0.82), -0.60);
                 leva(&["botija", "botija"]);
                 inimigos.iter_mut().for_each(|(mut t, _)| t.translation.z = -19.0);
-                cam.altura = 0.42;
             }
             c.joga = em(0.4) || em(1.8);
             c.escolhe = em(1.5).then_some(1);
@@ -365,7 +408,6 @@ fn dirige_base(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c
             if comeco {
                 lugar(3.6, 12.9, Vec3::NEG_Z, 0.0);
                 leva(&["botija", "moringa"]);
-                cam.altura = 0.75;
             }
             c.usando = t > 0.1 && t < 3.0;
             c.mover = if t > 0.6 && t < 1.2 { Vec2::new(0.4, 0.1) } else if t > 3.0 && t < 3.15 { Vec2::new(0.0, -0.4) } else { Vec2::ZERO };
@@ -397,7 +439,6 @@ fn dirige_base(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c
             if comeco {
                 lugar(3.9, 9.2, Vec3::NEG_X, 2.2);
                 leva(&["botija"]);
-                cam.altura = 1.0;
             }
             c.joga = em(0.3);
             c.mover = if t > 1.4 && t < 2.2 { Vec2::new(-0.2, 1.0) } else { Vec2::ZERO };
@@ -454,7 +495,6 @@ fn dirige_base(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c
         "matilha" | "matilha_esquiva" | "matilha_bruta" => {
             if comeco {
                 lugar(-2.6, -3.6, Vec3::NEG_Z, 0.1);
-                cam.dist = 4.6;
                 inimigos.iter_mut().filter(|x| x.1.id == "idolo").for_each(|mut x| x.0.translation.z = -21.0);
             }
             let bicho: Vec<(Vec3, bool)> = inimigos.iter().filter(|x| x.1.vivo() && x.1.id == "brasenho").map(|x| (x.0.translation, x.1.vai_bater(0.17))).collect();
@@ -583,8 +623,11 @@ fn dirige_base(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c
             }
             c.golpe = (t * 3.0) as u32 != (antes * 3.0) as u32 && t < 2.5;
         }
-        _ => {}
+        _ => return,
     }
+    // os roteiros dizem "para a frente" de quem olha para `giro`; o jogo quer o lado da tela
+    let d = Quat::from_rotation_y(cam.giro) * Vec3::new(c.mover.x, 0.0, -c.mover.y);
+    c.mover = Vec2::new(d.x, -d.z);
 }
 
 /// Com DIARIO=1, uma linha por bicho a cada dois segundos.
@@ -640,44 +683,29 @@ fn anota(fala: Res<crate::memoria::Fala>, memoria: Res<crate::memoria::Memoria>,
     *antes = (fala.texto.clone(), gasto);
 }
 
-/// Enquadramentos fixos para ver o herói e o cenário parados.
+/// Roteiros em que a câmera fica em outro lugar que não o herói.
 fn enquadra(teste: Res<Teste>, cam: Single<&mut Transform, (With<CameraJogo>, Without<Heroi>)>, heroi: Single<&Transform, With<Heroi>>, bando: Query<(Entity, &Transform, &Bicho), (Without<Heroi>, Without<CameraJogo>)>, lobos: Query<(Entity, &Transform, &crate::matilha::Brasenho), Without<CameraJogo>>) {
     let mut c = cam.into_inner();
     let h = heroi.translation;
-    let (p, a) = match teste.roteiro.as_str() {
-        "retrato" => (h + Vec3::new(0.5, 1.62, -1.5), h + Vec3::new(0.0, 1.60, 0.0)),
-        "corpo" => (h + Vec3::new(-1.7, 1.35, -3.4), h + Vec3::new(0.0, 0.98, 0.0)),
-        "gestos" => (h + Vec3::new(-1.1, 1.5, -3.3), h + Vec3::new(0.0, 0.95, 0.0)),
-        // sempre o mesmo bicho, de três quartos
-        "felugem" => {
-            let Some((_, t, b)) = bando.iter().min_by_key(|x| x.0) else { return };
-            let lado = Vec3::new(b.frente.z, 0.0, -b.frente.x);
-            (t.translation + b.frente * 0.95 + lado * 0.55 + Vec3::Y * 0.50, t.translation + Vec3::Y * 0.22)
-        }
-        "carinho" => (h + Vec3::new(1.9, 1.05, 1.3), h + Vec3::new(0.3, 0.55, -0.3)),
+    let a = match teste.roteiro.as_str() {
+        "retrato" | "corpo" | "gestos" | "carinho" => h + Vec3::Y * 0.6,
+        "felugem" => bando.iter().min_by_key(|x| x.0).map_or(h, |x| x.1.translation),
         "bando" | "epidemia" | "vela" => {
             let v: Vec<Vec3> = bando.iter().map(|x| x.1.translation).filter(|p| p.z > 6.0).collect();
-            let m = v.iter().sum::<Vec3>() / v.len().max(1) as f32;
-            (m + Vec3::new(-0.75, 0.75, -1.75), m + Vec3::Y * 0.12)
+            v.iter().sum::<Vec3>() / v.len().max(1) as f32
         }
-        "nave" => (Vec3::new(0.6, 2.2, 14.0), Vec3::new(0.0, 3.2, -10.0)),
-        "altar" => (Vec3::new(2.4, 1.7, -13.5), Vec3::new(0.0, 3.4, -26.0)),
-        "idolo" => (Vec3::new(3.1, 1.6, 0.6), Vec3::new(1.4, 1.35, -3.0)),
-        // o primeiro da matilha, de três quartos
-        "brasenho" => {
-            let Some((_, t, b)) = lobos.iter().min_by_key(|x| x.0) else { return };
-            let lado = Vec3::new(b.frente.z, 0.0, -b.frente.x);
-            (t.translation + b.frente * 1.35 + lado * 1.35 + Vec3::Y * 1.0, t.translation + Vec3::Y * 0.55)
-        }
+        "nave" => Vec3::new(0.0, 0.0, 6.0),
+        "altar" => Vec3::new(0.0, 0.0, -22.0),
+        "idolo" => Vec3::new(1.4, 1.0, -3.0),
+        "brasenho" => lobos.iter().min_by_key(|x| x.0).map_or(h, |x| x.1.translation),
         _ => return,
     };
-    *c = Transform::from_translation(p).looking_at(a, Vec3::Y);
+    *c = crate::camera::de_cima(a);
 }
 
 /// Desenhar por software é lento: só liga a câmera um pouco antes de cada foto. A simulação não muda.
 fn poupa(teste: Res<Teste>, r: Res<Relogio>, mut cam: Single<&mut Camera, With<CameraJogo>>) {
-    // a suavização da qualidade alta junta vários quadros seguidos; a baixa não precisa
-    let antes = if teste.leve { 0.07 } else { 0.27 };
+    let antes = 0.07;
     let perto = teste.fotos.iter().any(|x| r.t > x - antes && r.t < x + 0.04);
     let liga = !r.comecou || perto || teste.medir;
     if cam.is_active != liga {
