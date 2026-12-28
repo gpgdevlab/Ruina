@@ -36,6 +36,8 @@ pub struct Animador {
     pub raiz: Entity,
     clipes: Arc<HashMap<String, (AnimationNodeIndex, f32)>>,
     ossos: HashMap<String, Entity>,
+    /// onde cada osso está na pose de descanso, visto do corpo
+    repouso: HashMap<Entity, Mat4>,
     pub atual: String,
     camadas: Vec<Camada>,
     /// segundos que a troca atual leva, e quantos já foram
@@ -123,7 +125,8 @@ fn liga(ev: On<WorldInstanceReady>, mut cmd: Commands, prontos: Query<&Pronto>, 
     cmd.entity(player).insert(AnimationGraphHandle(p.0.clone()));
     // a cena acabou de nascer, na pose de descanso: nela o rosto aponta para a frente do corpo
     let giro = ossos.get("head").map_or(Quat::IDENTITY, |h| std::iter::once(*h).chain(pais.iter_ancestors(*h).take_while(|e| *e != ev.entity)).filter_map(|e| onde.get(e).ok()).fold(Quat::IDENTITY, |q, t| t.rotation * q));
-    let mut a = Animador { rosto: giro.inverse() * Vec3::Z, player, raiz: ev.entity, clipes: p.1.clone(), ossos, atual: String::new(), camadas: vec![], troca: (0.0, 0.0), fase: 0.2, passos: 0, tras: false, torce: 0.0 };
+    let repouso = ossos.values().map(|o| (*o, std::iter::once(*o).chain(pais.iter_ancestors(*o).take_while(|e| *e != ev.entity)).filter_map(|e| onde.get(e).ok()).fold(Mat4::IDENTITY, |m, t| t.to_matrix() * m))).collect();
+    let mut a = Animador { repouso, rosto: giro.inverse() * Vec3::Z, player, raiz: ev.entity, clipes: p.1.clone(), ossos, atual: String::new(), camadas: vec![], troca: (0.0, 0.0), fase: 0.2, passos: 0, tras: false, torce: 0.0 };
     // cabeça e mãos maiores que as de verdade: vistas de cima e pequenas, são elas que dizem quem é e o que está fazendo
     for (n, k) in [("head", 1.38), ("hand_l", 1.25), ("hand_r", 1.25)] {
         if let Some(e) = a.ossos.get(n) {
@@ -141,6 +144,13 @@ impl Animador {
 
     pub fn osso(&self, nome: &str) -> Option<Entity> {
         self.ossos.get(nome).copied()
+    }
+
+    /// Para prender uma peça num osso: `onde` é o lugar dela no corpo em descanso (de pé, braços abertos, olhando para +Z), em
+    /// metros do modelo. Devolve o osso e o `Transform` que ela precisa ter dentro dele.
+    pub fn prende(&self, osso: &str, onde: Transform) -> Option<(Entity, Transform)> {
+        let o = self.osso(osso)?;
+        Some((o, Transform::from_matrix(self.repouso.get(&o)?.inverse() * onde.to_matrix())))
     }
 
     /// Tudo que estava tocando passa a sumir.

@@ -80,6 +80,11 @@ impl Teste {
         self.abertura() || self.roteiro == "jornada"
     }
 
+    /// O número que vem depois deste argumento.
+    pub fn numero(nome: &str) -> Option<f32> {
+        std::env::args().skip_while(|a| a != nome).nth(1)?.parse().ok()
+    }
+
     pub fn dos_argumentos() -> Option<Self> {
         let a: Vec<String> = std::env::args().collect();
         let pega = |n: &str| a.iter().position(|x| x == n).and_then(|i| a.get(i + 1)).cloned();
@@ -111,7 +116,7 @@ impl Plugin for Teste {
             .add_systems(Update, (limpa_estudio, segue_quem).chain().after(enquadra))
             .add_systems(Update, dirige.in_set(Fase::Ler).after(Leitura).before(Menus))
             .add_systems(Update, joga.in_set(Fase::Ler).after(dirige).before(Menus))
-            .add_systems(Update, dirige_base.in_set(Fase::Ler).after(dirige).before(Menus))
+            .add_systems(Update, (dirige_base, visita).in_set(Fase::Ler).after(dirige).before(Menus))
             .add_systems(Update, (anota, anota_mundo, anota_bando).after(Fase::Mostrar))
             .add_systems(Update, enquadra.after(Fase::Mostrar))
             .add_systems(Update, esteira.after(Fase::Agir).after(crate::fisica::Movimento).before(Fase::Mostrar))
@@ -319,7 +324,7 @@ fn joga(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c: ResMu
             anda(&mut c, Vec3::new(d.z, 0.0, -d.x));
             c.esquiva = true;
         }
-    } else if lugar.perto.is_some() {
+    } else if lugar.perto.is_some_and(|p| !matches!(p, crate::jornada::Perto::Gente(_))) {
         c.olha = vez(0.5);
     } else {
         let guarda = povo.imagens.iter().find(|i| i.guarda).map(|i| i.onde);
@@ -334,6 +339,65 @@ fn joga(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c: ResMu
     if agora != *diario && std::env::var("DIARIO").is_ok() {
         println!("jornada t={:.0} {} em {} ({}) vida {:.0} em ({:.1} {:.1}) inimigos {} velas {} antes {} acesas {} | {}", r.t, j.quem().nome, j.lugar(), j.andar, v.atual, p.x, p.z, inimigos.iter().filter(|x| x.1.vivo()).count(), j.velas, j.antes.len(), j.acesas, if fala.resta > 0.0 { &fala.texto } else { "" });
         *diario = agora;
+    }
+}
+
+/// Roteiro "visita": chega perto de quem mora no andar, puxa conversa, e depois faz o que não devia. `--quem` escolhe o quê:
+/// "vaso" quebra uma planta, "elfo" bate em alguém; sem isso, só conversa.
+fn visita(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time>, mapa: Res<Mapa>, mut c: ResMut<Comando>, heroi: Single<(&mut Transform, &mut Heroi)>, gente: Query<(&crate::elfo::Elfo, &Transform), Without<Heroi>>, coisas: Query<(&crate::coisa::Coisa, &Transform), Without<Heroi>>, cat: Res<Catalogo>, raizes: Query<(&crate::raiz::Raiz, &Transform, &Inimigo), Without<Heroi>>, idolos: Query<&Transform, (With<crate::idolo::Idolo>, Without<Heroi>)>, v: Single<&Vida, With<Heroi>>, mut bolsa: ResMut<Bolsa>) {
+    if teste.roteiro != "visita" || r.t <= 0.0 {
+        return;
+    }
+    let (mut t, h) = heroi.into_inner();
+    let antes = r.t - tempo.delta_secs();
+    let em = |x: f32| antes < x && r.t >= x;
+    let gosta = |p: crate::andar::Papel| if teste.faz == "vigia" { p == crate::andar::Papel::Vigia } else { p == crate::andar::Papel::Jardineiro };
+    // `--quem raiz` e `--quem imagem`: parado na frente de um deles, e batendo a partir dos 6 segundos (`--faz fogo`: joga óleo e brasa)
+    if ["raiz", "imagem"].contains(&teste.quem.as_str()) {
+        let perto = |v: Vec<Vec3>| v.into_iter().min_by(|a, b| a.distance(t.translation).total_cmp(&b.distance(t.translation)));
+        let alvo = if teste.quem == "raiz" { perto(raizes.iter().filter(|x| x.2.vivo()).map(|x| x.1.translation).collect()) } else { perto(idolos.iter().map(|x| x.translation).collect()) };
+        if em(0.05) {
+            let p = alvo.unwrap_or_default();
+            t.translation = mapa.resolve(p + Vec3::new(0.6, 0.0, 2.4), 0.4);
+            bolsa.espacos[0] = Some(Guardado { tipo: cat.acha("garrafa"), conteudo: [0.0; crate::materia::N] });
+        }
+        if let Some(p) = alvo.filter(|_| r.t > 6.0) {
+            let d = (p - t.translation).with_y(0.0);
+            c.mira = crate::comando::Mira::Lado(Vec2::new(d.x, -d.z).normalize_or(Vec2::Y));
+            let rumo = mapa.rumo(t.translation, p);
+            c.mover = if d.length() > 1.5 { Vec2::new(rumo.x, -rumo.z).normalize_or_zero() } else { Vec2::ZERO };
+            c.golpe = d.length() < 2.2 && h.estado == crate::heroi::Estado::Livre;
+        }
+        if (r.t * 0.5) as u32 != (antes * 0.5) as u32 {
+            let s: Vec<String> = raizes.iter().map(|x| x.0.resume()).collect();
+            println!("raizes t={:.0} vida {:.0} | {}", r.t, v.atual, s.join(" | "));
+        }
+        return;
+    }
+    let Some((_, e)) = gente.iter().filter(|g| gosta(g.0.papel)).min_by(|a, b| a.1.translation.x.total_cmp(&b.1.translation.x)) else { return };
+    if em(0.05) {
+        t.translation = mapa.resolve(e.translation + Vec3::new(1.3, 0.0, 0.9), 0.4);
+    }
+    c.olha = em(2.0) || em(6.0) || em(10.0);
+    if (r.t * 0.5) as u32 != (antes * 0.5) as u32 {
+        let v: Vec<String> = gente.iter().map(|g| format!("{} {:.1}m", g.0.resume(), g.1.translation.distance(t.translation))).collect();
+        println!("gente t={:.0} eu {:.1},{:.1} vejo {:?} {}", r.t, t.translation.x, t.translation.z, gente.iter().map(|g| mapa.passa(g.1.translation, t.translation, 0.0) as u8).collect::<Vec<_>>(), v.join(" | "));
+    }
+    let moita = cat.acha("moita");
+    let alvo = match teste.quem.as_str() {
+        "vaso" => coisas.iter().filter(|x| x.0.tipo == moita).map(|x| x.1.translation).min_by(|a, b| a.distance(t.translation).total_cmp(&b.distance(t.translation))),
+        "elfo" => Some(e.translation),
+        _ => None,
+    };
+    if let Some(p) = alvo.filter(|_| r.t > 13.0 && r.t < 17.0) {
+        let d = (p - t.translation).with_y(0.0);
+        c.mira = crate::comando::Mira::Lado(Vec2::new(d.x, -d.z).normalize_or(Vec2::Y));
+        if d.length() > 1.3 {
+            let rumo = mapa.rumo(t.translation, p);
+            c.mover = Vec2::new(rumo.x, -rumo.z).normalize_or_zero();
+        } else {
+            c.golpe = h.estado == crate::heroi::Estado::Livre;
+        }
     }
 }
 

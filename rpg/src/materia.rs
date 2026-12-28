@@ -401,6 +401,8 @@ pub struct Chao {
     pub cel: Vec<Materia>,
     /// parede: nada escorre para cá
     pub solido: Vec<bool>,
+    /// onde brota líquido sem parar, e quanto cada um segura
+    pub nascentes: Vec<(usize, Mistura)>,
 }
 
 impl Chao {
@@ -408,7 +410,7 @@ impl Chao {
         let n = ((max - min) / lado).ceil();
         let (nx, nz) = (n.x as usize, n.y as usize);
         let area = lado * lado;
-        Self { nx, nz, lado, origem: min, cel: vec![Materia::nova(r.material("chapa"), 18.0 * area, area); nx * nz], solido: vec![false; nx * nz] }
+        Self { nx, nz, lado, origem: min, cel: vec![Materia::nova(r.material("chapa"), 18.0 * area, area); nx * nz], solido: vec![false; nx * nz], nascentes: vec![] }
     }
     pub fn em(&self, p: Vec3) -> Option<usize> {
         let c = ((p.xz() - self.origem) / self.lado).floor();
@@ -611,6 +613,13 @@ pub fn tique(r: &Regras, chao: &mut Chao, coisas: &mut [Presente], fixas: &[Font
         conta(&mut out, Quem::Chao(i), &s);
     }
     chao.escorre(r);
+    // a vala volta a encher, e leva embora o que não é dela
+    for (i, m) in std::mem::take(&mut chao.nascentes) {
+        for (a, b) in chao.cel[i].cobre.iter_mut().zip(m) {
+            *a += (b - *a) * (0.8 * dt).min(1.0);
+        }
+        chao.nascentes.push((i, m));
+    }
     out
 }
 

@@ -92,10 +92,15 @@ pub fn chao_novo(regras: &Regras, mapa: &Mapa, povo: &Povo, fornos: &Fornos) -> 
         let p = chao.centro(i);
         match mapa.piso(mapa.quadrado(p)) {
             Piso::Canal => chao.cel[i].material = fundido,
+            // na conta certa para encher a vala sem transbordar
+            Piso::Rego => chao.nascentes.push((i, regras.mistura("agua", 0.78 * LADO * LADO))),
             Piso::Chao => {}
             _ => chao.solido[i] = true,
         }
         chao.solido[i] |= mapa.obstaculos.iter().any(|o| Vec2::new(o[0], o[1]).distance(p.xz()) < o[2]);
+    }
+    for (i, m) in chao.nascentes.clone() {
+        chao.cel[i].cobre = m;
     }
     for (o, quanto, q, raio) in &povo.pocas {
         chao.derrama(Vec3::new(q.x, 0.0, q.y), *raio, &regras.mistura(o, *quanto));

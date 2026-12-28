@@ -48,6 +48,8 @@ pub struct Partida {
     pub bichos: Option<Vec<Bicho>>,
     pub matilhas: Option<Vec<Matilha>>,
     pub idolos: Vec<Idolo>,
+    pub moradores: Vec<Morador>,
+    pub raizes: Vec<Raiz>,
     pub coisas: Option<Vec<Coisa>>,
     pub chao: Option<Chao>,
     /// só as que queimaram ou se molharam
@@ -199,6 +201,32 @@ impl Default for Lobo {
     fn default() -> Self {
         Self { raca: String::new(), natureza: String::new(), jeito: Jeito::COMUM, onde: [0.0; 3], frente: [0.0, 0.0, 1.0], vida: 1.0, aceso: true, licoes: BTreeMap::new(), corpo: Corpo::default() }
     }
+}
+
+/// Um Enraizado, pela posição em `Povo::raizes`.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(default)]
+pub struct Raiz {
+    pub qual: usize,
+    pub onde: [f32; 3],
+    pub vida: f32,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub caiu: bool,
+    pub corpo: Corpo,
+}
+
+/// Quem mora no andar, pela posição em `Povo::moradores`.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(default)]
+pub struct Morador {
+    pub qual: usize,
+    pub onde: [f32; 3],
+    pub animo: f32,
+    pub vida: f32,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub caiu: bool,
+    pub conta: usize,
+    pub corpo: Corpo,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]

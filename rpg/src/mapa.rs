@@ -12,6 +12,8 @@ pub enum Piso {
     Chao,
     /// grade por cima do metal derretido: dá para andar, e o que cai ali esquenta
     Canal,
+    /// vala rasa por onde corre água: nunca seca
+    Rego,
     Parede,
 }
 
@@ -24,7 +26,7 @@ pub struct Mapa {
     pub cel: Vec<Piso>,
     /// x, z, raio
     pub obstaculos: Vec<[f32; 3]>,
-    /// x, y, z, força; as de força maior que 0,9 são fogareiros
+    /// x, y, z, força; as de força maior que 0,9 são fogareiros, e as outras são bulbos que brilham sem queimar
     pub luzes: Vec<[f32; 4]>,
     /// x, altura de cima, z, largura, comprimento
     pub bandeiras: Vec<[f32; 5]>,
@@ -44,7 +46,7 @@ impl Mapa {
         if c.x < 0 || c.y < 0 || c.x as usize >= self.nx || c.y as usize >= self.nz { Piso::Vazio } else { self.cel[c.y as usize * self.nx + c.x as usize] }
     }
     pub fn anda(&self, c: IVec2) -> bool {
-        matches!(self.piso(c), Piso::Chao | Piso::Canal)
+        matches!(self.piso(c), Piso::Chao | Piso::Canal | Piso::Rego)
     }
     pub fn quadrado(&self, p: Vec3) -> IVec2 {
         (p.xz() - self.origem).floor().as_ivec2()

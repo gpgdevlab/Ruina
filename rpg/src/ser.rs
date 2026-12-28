@@ -53,6 +53,15 @@ impl Dados {
     const OLHO: Self = Self { contorno: Vec4::ZERO, sombra: Vec4::new(0.0, 0.0, 0.0, 3.0), brasa: Vec4::ZERO };
 }
 
+/// A cor de uma parte do corpo de quem veste isto.
+fn tinta(v: Veste, material: &str) -> Option<Color> {
+    if v.0 >= crate::elfo::ELFO { crate::elfo::cor(v.0, material) } else { Pessoa::de(v.0).cor(material) }
+}
+
+pub fn pano(base: StandardMaterial) -> Ser {
+    Ser { base, extension: Toque { d: Dados::PANO } }
+}
+
 pub fn pelo(base: StandardMaterial) -> Ser {
     Ser { base, extension: Toque { d: Dados::PELO } }
 }
@@ -108,7 +117,7 @@ fn vira(
 }
 
 fn cabelo(v: Veste) -> Visibility {
-    if Pessoa::de(v.0).careca { Visibility::Hidden } else { Visibility::Inherited }
+    if v.0 < crate::elfo::ELFO && Pessoa::de(v.0).careca { Visibility::Hidden } else { Visibility::Inherited }
 }
 
 /// Chegou outra pessoa: o corpo é o mesmo modelo, com outra pele e outra roupa.
@@ -144,7 +153,7 @@ impl Feitos {
         // relevo, reflexo e sujeira fina viram chuvisco quando a pessoa inteira cabe em 40 pontos: fica só a cor
         (base.normal_map_texture, base.occlusion_texture, base.metallic_roughness_texture) = (None, None, None);
         (base.metallic, base.perceptual_roughness, base.reflectance) = (0.0, 0.9, 0.1);
-        if let Some(c) = veste.and_then(|v| Pessoa::de(v.0).cor(nome)) {
+        if let Some(c) = veste.and_then(|v| tinta(v, nome)) {
             let c = c.to_linear();
             // o rosto e a mão guardam o desenho do modelo, e só mudam de tom: divide pela cor média que a imagem deles já tem
             let media = match nome {

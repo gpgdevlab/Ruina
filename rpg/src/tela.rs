@@ -249,7 +249,7 @@ fn mapinha(tempo: Res<Time<Real>>, mapa: Res<Mapa>, j: Res<Jornada>, lugar: Res<
         let aqui = mapa.sala_de(heroi.translation) == Some(*i);
         for c in (-4..tam.y + 4).flat_map(|z| (-4..tam.x + 4).map(move |x| IVec2::new(x, z) + *canto)) {
             if mapa.anda(c) && mapa.sala_de(mapa.centro(c)).is_none_or(|s| s == *i) {
-                poe(c, if mapa.piso(c) == Piso::Canal { [196, 80, 40, 230] } else if aqui { [147, 128, 138, 230] } else { [90, 74, 96, 230] });
+                poe(c, if mapa.piso(c) == Piso::Canal { [196, 80, 40, 230] } else if mapa.piso(c) == Piso::Rego { [63, 140, 128, 230] } else if aqui { [147, 128, 138, 230] } else { [90, 74, 96, 230] });
             }
         }
     }
@@ -280,6 +280,7 @@ fn legenda(ritmo: Res<Ritmo>, lugar: Res<Lugar>, fala: Res<Fala>, memoria: Res<M
             Perto::Boca => "descer",
             Perto::Corpo(_) => "chegar perto",
             Perto::Altar => "acender a vela",
+            Perto::Gente(_) => "falar",
         };
         (format!("{tecla} · {faz}"), 0.8)
     } else if let Some(i) = fala.perto {

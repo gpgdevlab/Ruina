@@ -14,7 +14,43 @@ pub const SORTEADOS: usize = 6;
 /// lado da grade, em quadrados: é o teto do tamanho de um andar
 const LADO: i32 = 52;
 
-pub const LUGARES: [&str; 4] = ["Os Dormitórios", "As Cisternas", "As Fornalhas", "A Nave"];
+pub const LUGARES: [&str; 5] = ["Os Dormitórios", "As Cisternas", "As Fornalhas", "A Nave", "O Viveiro"];
+pub const NAVE: usize = 3;
+/// onde ficou a gente de Selvara
+pub const VIVEIRO: usize = 4;
+
+/// Os povos que uma vela abre: (velas acesas que é preciso haver, lugar deles, de onde são). Karvan está aberto desde o começo.
+pub const POVOS: [(u32, usize, &str); 1] = [(1, VIVEIRO, "gente de Selvara")];
+
+/// Por onde passa uma descida: um lugar a cada dois andares. O primeiro é sempre de Karvan; os outros dois são sorteados entre os
+/// povos abertos, e Karvan ocupa o que sobrar. Fica guardada na partida: povo novo só aparece na descida seguinte.
+#[derive(serde::Serialize, serde::Deserialize, Clone, Copy, PartialEq, Debug)]
+pub struct Rota(pub [usize; 3]);
+
+impl Default for Rota {
+    fn default() -> Self {
+        Self([0, 1, 2])
+    }
+}
+
+impl Rota {
+    pub fn nova(semente: f32, acesas: u32) -> Self {
+        let mut d = Dado::novo(semente, 991);
+        let mut abertos: Vec<usize> = POVOS.iter().filter(|p| acesas >= p.0).map(|p| p.1).collect();
+        let mut r = Self::default();
+        // com dois povos ou mais, os dois lugares de baixo são deles; com um só, ele fica em um dos dois
+        let mut vagas = vec![1, 2];
+        while !abertos.is_empty() && !vagas.is_empty() {
+            let v = vagas.swap_remove(d.entre(0, vagas.len() as i32 - 1) as usize);
+            r.0[v] = abertos.swap_remove(d.entre(0, abertos.len() as i32 - 1) as usize);
+        }
+        r
+    }
+    /// Que lugar é o andar `n`.
+    pub fn lugar(&self, n: usize) -> usize {
+        if n >= SORTEADOS { NAVE } else { self.0[n * 3 / SORTEADOS].min(LUGARES.len() - 1) }
+    }
+}
 
 /// Dado viciado de propósito: a mesma semente rola sempre os mesmos números.
 pub struct Dado(u64);
@@ -35,6 +71,9 @@ impl Dado {
     pub fn f(&mut self) -> f32 {
         (self.rola() >> 40) as f32 / (1u64 << 24) as f32
     }
+    pub fn de(&mut self, a: f32, b: f32) -> f32 {
+        a + (b - a) * self.f()
+    }
     /// de `a` até `b`, com os dois valendo
     pub fn entre(&mut self, a: i32, b: i32) -> i32 {
         a + (self.rola() % (b - a + 1) as u64) as i32
@@ -54,7 +93,7 @@ pub struct Toca {
     pub quantos: usize,
 }
 
-/// Uma imagem de Vulkar de pé, à espera.
+/// Uma imagem de pé, à espera. `lugar.povo` diz de quem.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Imagem {
     pub onde: Vec3,
@@ -63,6 +102,23 @@ pub struct Imagem {
     pub tamanho: f32,
     /// é ela que guarda a descida
     pub guarda: bool,
+    /// 0: de Vulkar; 1: de Elyndra
+    pub deusa: usize,
+}
+
+/// O que um morador faz da vida. Só o vigia e o jardineiro brigam, e só com motivo.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Papel {
+    Vigia,
+    Jardineiro,
+    Reza,
+    Crianca,
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Morador {
+    pub onde: Vec3,
+    pub papel: Papel,
 }
 
 /// Um lugar para onde se olha: o que cada pessoa vê ali depende dela.
@@ -80,6 +136,9 @@ pub struct Povo {
     pub felugens: Vec<Vec2>,
     pub tocas: Vec<Toca>,
     pub imagens: Vec<Imagem>,
+    pub moradores: Vec<Morador>,
+    /// onde há um Enraizado plantado
+    pub raizes: Vec<Vec3>,
     pub olhares: Vec<Olhar>,
     /// poças que já estavam lá: (substância, litros, onde, raio)
     pub pocas: Vec<(&'static str, f32, Vec2, f32)>,
@@ -92,11 +151,6 @@ pub struct Povo {
 pub struct Andar {
     pub mapa: Mapa,
     pub povo: Povo,
-}
-
-/// Que lugar é o andar `n`.
-pub fn lugar(n: usize) -> usize {
-    if n >= SORTEADOS { 3 } else { n * 3 / SORTEADOS }
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -133,16 +187,15 @@ impl Sala {
 }
 
 impl Andar {
-    pub fn de(semente: f32, n: usize, cat: &Catalogo) -> Self {
+    pub fn de(semente: f32, n: usize, rota: Rota, cat: &Catalogo) -> Self {
         if n >= SORTEADOS {
             return Self::nave(cat);
         }
         // de vez em quando a planta sai apertada demais: tenta de novo com o dado seguinte
-        (0..64).find_map(|k| Self::sorteia(&mut Dado::novo(semente, n as u64 * 64 + k), n)).unwrap_or_else(|| Self::nave(cat))
+        (0..64).find_map(|k| Self::sorteia(&mut Dado::novo(semente, n as u64 * 64 + k), n, rota.lugar(n))).unwrap_or_else(|| Self::nave(cat))
     }
 
-    fn sorteia(d: &mut Dado, n: usize) -> Option<Self> {
-        let lugar = lugar(n);
+    fn sorteia(d: &mut Dado, n: usize, lugar: usize) -> Option<Self> {
         let quantas = 6 + n.min(4) / 2;
         let mut salas = planta(d, quantas)?;
         let mut m = Mapa { nx: LADO as usize, nz: LADO as usize, cel: vec![Piso::Vazio; (LADO * LADO) as usize], lugar, ..default() };
@@ -185,7 +238,7 @@ impl Andar {
             coisas: cat.no_templo.iter().map(|(id, x, z)| (id.clone(), Vec2::new(*x, *z))).collect(),
             felugens: [(3.0, 11.6), (3.7, 11.0), (2.3, 10.9), (-3.4, 1.9), (-2.9, 1.2), (3.3, -10.9), (3.9, -11.7)].map(Vec2::from).to_vec(),
             tocas: vec![Toca { onde: Vec3::new(-3.5, 0.0, -9.0), quantos: 3 }],
-            imagens: [(1.4, -3.0), (-1.6, -14.5)].into_iter().enumerate().map(|(rosto, (x, z))| Imagem { onde: Vec3::new(x, 0.0, z), rosto, tamanho: 1.0, guarda: false }).collect(),
+            imagens: [(1.4, -3.0), (-1.6, -14.5)].into_iter().enumerate().map(|(rosto, (x, z))| Imagem { onde: Vec3::new(x, 0.0, z), rosto, tamanho: 1.0, guarda: false, deusa: 0 }).collect(),
             olhares: vec![olhar(0, -4.0, -22.6, 1.6), olhar(1, -5.6, 6.4, 2.4), olhar(2, -2.75, -4.5, 1.7), olhar(3, 0.0, -10.0, 2.0), olhar(4, 3.6, -22.0, 1.7), olhar(5, 0.0, -21.6, 2.0)],
             rastros: vec![Vec3::new(-4.6, 0.0, -13.2), Vec3::new(4.8, 0.0, 9.6), Vec3::new(-4.4, 0.0, 4.4)],
             ..default()
@@ -307,7 +360,8 @@ fn cava(d: &mut Dado, m: &mut Mapa, salas: &[Sala], lugar: usize) {
         // quinas cortadas em algumas: sala toda quadrada cansa
         let corte = if s.tam.min_element() >= 8 && d.chance(0.45) { d.entre(1, 2) } else { 0 };
         // o canal nunca passa na sala da entrada, e nas fornalhas passa em quase toda
-        let canal = i > 0 && d.chance([0.30, 0.0, 0.75, 0.0][lugar]);
+        let canal = i > 0 && d.chance([0.30, 0.0, 0.75, 0.0, 0.80][lugar]);
+        let vala = if lugar == VIVEIRO { Piso::Rego } else { Piso::Canal };
         let deitado = d.chance(0.5);
         let meio = s.tam / 2 + IVec2::new(d.entre(-1, 0), d.entre(-1, 0));
         for z in 0..s.tam.y {
@@ -317,7 +371,7 @@ fn cava(d: &mut Dado, m: &mut Mapa, salas: &[Sala], lugar: usize) {
                     continue;
                 }
                 let no_canal = canal && if deitado { (0..2).contains(&(z - meio.y)) } else { (0..2).contains(&(x - meio.x)) };
-                poe(s.canto + IVec2::new(x, z), if no_canal { Piso::Canal } else { Piso::Chao });
+                poe(s.canto + IVec2::new(x, z), if no_canal { vala } else { Piso::Chao });
             }
         }
     }
@@ -436,21 +490,32 @@ impl Lugares<'_> {
     }
 }
 
+/// Comida para dividir e água para o que é verde.
+fn coisas_da_casa(l: &mut Lugares, d: &mut Dado, deixa: &mut impl FnMut(&mut Lugares, &mut Dado, &str, bool)) {
+    for id in ["marmita", "moringa", "moringa"] {
+        deixa(l, d, id, true);
+    }
+}
+
 const OUTROS: [&str; 5] = ["garrafa", "moringa", "botija", "caixote", "caixote"];
 
 fn povoa(d: &mut Dado, m: &mut Mapa, salas: &[Sala], n: usize) -> Povo {
     let mut p = Povo::default();
     let mut ja = HashSet::new();
     let lugar = m.lugar;
+    let verde = lugar == VIVEIRO;
     let (mut luzes, mut obstaculos, mut bandeiras) = (vec![], vec![], vec![]);
     let mapa = m.clone();
     for (i, s) in salas.iter().enumerate() {
         let meio = mapa.meio(i);
         let mut l = Lugares { m: &mapa, s, ja: &mut ja, fogo: vec![] };
         // pilares: quebram a linha de quem investe, e é neles que fica o fogo
+        // no viveiro só há fogo na entrada, no depósito e um na sala da imagem: quem mora num lugar de madeira tem medo dele
+        let mut brasas = if !verde || matches!(s.uso, Uso::Entrada | Uso::Deposito) { 9 } else { (s.uso == Uso::Guarda) as usize };
         let mut fogo = |obstaculos: &mut Vec<[f32; 3]>, q: Vec2| {
             obstaculos.push([q.x, q.y, 0.42]);
-            luzes.push([q.x, 1.25, q.y, 1.0]);
+            luzes.push([q.x, 1.25, q.y, if brasas > 0 { 1.0 } else { 0.5 }]);
+            brasas = brasas.saturating_sub(1);
         };
         let recuo = (s.tam - 1).as_vec2() * 0.5 - 1.5;
         let mut pilares: Vec<Vec2> = vec![];
@@ -479,7 +544,7 @@ fn povoa(d: &mut Dado, m: &mut Mapa, salas: &[Sala], n: usize) -> Povo {
         for x in (s.canto.x + 1..s.fim().x - 1).step_by(3) {
             let c = IVec2::new(x, s.canto.y);
             let longe_do_fogo = l.fogo.iter().all(|f| (*f - c).abs().max_element() > 2);
-            if d.chance(0.5) && longe_do_fogo && mapa.anda(c) && mapa.piso(c - IVec2::Y) == Piso::Parede && mapa.piso(c + IVec2::X - IVec2::Y) == Piso::Parede && mapa.piso(c - IVec2::X - IVec2::Y) == Piso::Parede {
+            if !verde && d.chance(0.5) && longe_do_fogo && mapa.anda(c) && mapa.piso(c - IVec2::Y) == Piso::Parede && mapa.piso(c + IVec2::X - IVec2::Y) == Piso::Parede && mapa.piso(c - IVec2::X - IVec2::Y) == Piso::Parede {
                 let q = mapa.centro(c);
                 bandeiras.push([q.x, 2.0, q.z - 0.5 + 0.1, 0.9, 1.5]);
             }
@@ -509,11 +574,20 @@ fn povoa(d: &mut Dado, m: &mut Mapa, salas: &[Sala], n: usize) -> Povo {
                 for _ in 0..d.entre(2, 4) {
                     deixa(&mut l, d, "caixote", true);
                 }
-                deixa(&mut l, d, ["garrafa", "moringa", "botija"][lugar.min(2)], true);
+                deixa(&mut l, d, ["garrafa", "moringa", "botija", "garrafa", "botija"][lugar], true);
                 deixa(&mut l, d, "marmita", true);
                 let premio = ["martelo", "laminas", "prego", "guizo", "fita", "dente"];
                 let qual = (n + d.entre(0, 1) as usize * 2) % 6;
                 deixa(&mut l, d, premio[qual], false);
+            }
+            Uso::Bando if verde => {
+                // uma casa: gente, comida e água
+                let quem = [Papel::Jardineiro, Papel::Crianca, Papel::Jardineiro, Papel::Reza, Papel::Vigia];
+                for papel in &quem[..3 + (n >= 4) as usize + d.entre(0, 1) as usize] {
+                    p.moradores.extend(l.acha(d, false).map(|q| Morador { onde: Vec3::new(q.x, 0.0, q.y), papel: *papel }));
+                }
+                coisas_da_casa(&mut l, d, &mut deixa);
+                p.felugens.extend(l.acha(d, false));
             }
             Uso::Bando => {
                 let centro = l.acha(d, false).unwrap_or(meio.xz());
@@ -523,22 +597,43 @@ fn povoa(d: &mut Dado, m: &mut Mapa, salas: &[Sala], n: usize) -> Povo {
                 }
                 deixa(&mut l, d, "marmita", true);
             }
+            Uso::Matilha if verde => {
+                for _ in 0..(2 + n / 2).min(4) {
+                    p.raizes.extend(l.acha(d, false).map(|q| Vec3::new(q.x, 0.0, q.y)));
+                }
+            }
             Uso::Matilha => p.tocas.push(Toca { onde: meio, quantos: (2 + (n + 1) / 2).min(4) }),
+            Uso::Imagens if verde => {
+                // um altar de casa: a imagem miúda e quem reza para ela
+                p.imagens.push(Imagem { onde: meio - Vec3::Z * 0.6, rosto: 0, tamanho: 0.62, guarda: false, deusa: 1 });
+                p.moradores.push(Morador { onde: mapa.resolve(meio + Vec3::new(0.4, 0.0, 1.6), 0.4), papel: Papel::Reza });
+                p.moradores.extend(l.acha(d, true).map(|q| Morador { onde: Vec3::new(q.x, 0.0, q.y), papel: Papel::Vigia }));
+            }
             Uso::Imagens => {
                 for k in 0..1 + (n >= 3) as usize {
                     if let Some(q) = l.acha(d, false) {
-                        p.imagens.push(Imagem { onde: Vec3::new(q.x, 0.0, q.y), rosto: (n + k) % 2, tamanho: 0.62, guarda: false });
+                        p.imagens.push(Imagem { onde: Vec3::new(q.x, 0.0, q.y), rosto: (n + k) % 2, tamanho: 0.62, guarda: false, deusa: 0 });
                     }
                 }
             }
             Uso::Guarda => {
-                p.imagens.push(Imagem { onde: meio - Vec3::Z * 1.0, rosto: n % 2, tamanho: 0.86 + 0.02 * n as f32, guarda: true });
+                p.imagens.push(Imagem { onde: meio - Vec3::Z * 1.0, rosto: n % 2, tamanho: 0.86 + 0.02 * n as f32, guarda: true, deusa: verde as usize });
+                if verde {
+                    // os dois que juraram ficar de pé ao lado dela
+                    p.moradores.extend([-1.0, 1.0].map(|x| Morador { onde: meio + Vec3::new(x * 2.6, 0.0, -0.4), papel: Papel::Vigia }));
+                }
                 m.boca = Some(meio - Vec3::Z * (s.tam.y as f32 * 0.5 - 2.6));
                 let mut v = vec!["martelo", "laminas", "prego", "guizo", "fita", "dente", "marmita"];
                 for k in 0..3 {
                     let id = v.swap_remove(d.entre(0, v.len() as i32 - 1) as usize);
                     p.oferendas.push((id.into(), meio + Vec3::new((k as f32 - 1.0) * 1.7, 0.0, s.tam.y as f32 * 0.5 - 2.4)));
                 }
+            }
+        }
+        if verde && s.uso != Uso::Guarda {
+            for _ in 0..d.entre(2, 5) {
+                let beira = d.chance(0.6);
+                deixa(&mut l, d, "moita", beira);
             }
         }
         // o que já estava derramado
@@ -593,14 +688,22 @@ mod testes {
 
     fn todos() -> Vec<(usize, Andar)> {
         let cat = Catalogo::carrega();
-        (0..60).flat_map(|s| (0..SORTEADOS).map(move |n| (s, n))).map(|(s, n)| (n, Andar::de(s as f32 * 7.31 + 0.5, n, &cat))).collect()
+        (0..60).flat_map(|s| (0..SORTEADOS).map(move |n| (s, n))).flat_map(|(s, n)| {
+                let semente = s as f32 * 7.31 + 0.5;
+                [0, 1].map(|velas| (n, Andar::de(semente, n, Rota::nova(semente, velas), &cat), Rota::nova(semente, velas)))
+            })
+            .map(|(n, a, r)| {
+                assert_eq!(a.mapa.lugar, r.lugar(n), "caiu na nave por falta de espaço");
+                (n, a)
+            })
+            .collect()
     }
 
     #[test]
     fn da_para_chegar_em_tudo() {
         for (n, a) in todos() {
             let m = &a.mapa;
-            assert_eq!(m.lugar, lugar(n), "caiu na nave por falta de espaço");
+            let _ = n;
             let mut visto = HashSet::from([m.quadrado(m.entrada)]);
             let mut fila = vec![m.quadrado(m.entrada)];
             while let Some(c) = fila.pop() {
@@ -610,7 +713,7 @@ mod testes {
                     }
                 }
             }
-            let total = m.todos(Piso::Chao).count() + m.todos(Piso::Canal).count();
+            let total = [Piso::Chao, Piso::Canal, Piso::Rego].map(|p| m.todos(p).count()).iter().sum::<usize>();
             assert_eq!(visto.len(), total, "tem sala fechada");
             let p = &a.povo;
             let lugares = p.coisas.iter().map(|c| c.1).chain(p.felugens.iter().copied()).chain(p.tocas.iter().map(|t| t.onde.xz())).chain(p.imagens.iter().map(|i| i.onde.xz())).chain(p.rastros.iter().map(|r| r.xz())).chain(p.oferendas.iter().map(|o| o.1.xz())).chain(m.boca.map(|b| b.xz()));
@@ -640,7 +743,7 @@ mod testes {
         for (n, a) in todos() {
             let p = &a.povo;
             assert_eq!(p.imagens.iter().filter(|i| i.guarda).count(), 1);
-            assert!(a.mapa.boca.is_some() && p.oferendas.len() == 3 && !p.rastros.is_empty() && !p.tocas.is_empty(), "andar {n}: {} oferendas, {} rastros, {} tocas", p.oferendas.len(), p.rastros.len(), p.tocas.len());
+            assert!(a.mapa.boca.is_some() && p.oferendas.len() == 3 && !p.rastros.is_empty() && !(p.tocas.is_empty() && p.raizes.is_empty()), "andar {n}: {} oferendas, {} rastros, {} tocas", p.oferendas.len(), p.rastros.len(), p.tocas.len());
             assert!(p.coisas.iter().any(|c| c.0 == "marmita"), "sem comida no andar {n}");
             assert!(p.tocas.iter().all(|t| t.onde.distance(a.mapa.entrada) > 7.0), "matilha em cima de quem chega");
             formas.insert((a.mapa.nx, a.mapa.nz, a.mapa.todos(Piso::Chao).count()));
@@ -648,12 +751,30 @@ mod testes {
         assert!(formas.len() > 200, "só {} plantas diferentes", formas.len());
     }
 
+    /// A vela de alguém abre um povo, e a descida continua com o mesmo tamanho.
+    #[test]
+    fn cada_vela_abre_um_povo() {
+        let mut onde = HashSet::new();
+        for s in 0..40 {
+            let [antes, depois] = [0, 1].map(|v| Rota::nova(s as f32 * 3.3, v));
+            assert_eq!(antes, Rota::default());
+            assert_eq!((depois.lugar(0), depois.0.iter().filter(|l| **l == VIVEIRO).count()), (0, 1));
+            onde.insert(depois.0.iter().position(|l| *l == VIVEIRO));
+        }
+        assert_eq!(onde.len(), 2, "sempre no mesmo lugar da descida");
+        for (_, a) in todos().iter().filter(|x| x.1.mapa.lugar == VIVEIRO) {
+            assert!(a.povo.moradores.len() >= 3 && !a.povo.raizes.is_empty() && a.povo.imagens.iter().all(|i| i.deusa == 1));
+            let fogos = a.mapa.luzes.iter().filter(|l| l[3] > 0.9).count();
+            assert!((2..12).contains(&fogos), "{fogos} fogos num lugar de madeira");
+        }
+    }
+
     #[test]
     fn a_mesma_semente_da_o_mesmo_andar() {
         let cat = Catalogo::carrega();
-        let [a, b] = [0, 1].map(|_| Andar::de(3.7, 2, &cat));
+        let [a, b] = [0, 1].map(|_| Andar::de(3.7, 2, Rota::default(), &cat));
         assert_eq!(format!("{:?}", a.povo), format!("{:?}", b.povo));
         assert!(a.mapa.cel == b.mapa.cel);
-        assert!(a.mapa.cel != Andar::de(3.8, 2, &cat).mapa.cel);
+        assert!(a.mapa.cel != Andar::de(3.8, 2, Rota::default(), &cat).mapa.cel);
     }
 }

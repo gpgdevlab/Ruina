@@ -177,11 +177,11 @@ fn reage(tempo: Res<Time>, mut roteiro: ResMut<Roteiro>, mut f: ResMut<Fatos>, m
 pub fn conhecidos() -> Vec<String> {
     let mut existe: Vec<String> = [
         "queimou:bandeira", "incendiou:heroi", "caiu:heroi", "agora:calmo", "agora:em_chamas", "agora:bebado", "agora:molhado", "agora:com_oleo", "agora:vida", "agora:bando", "agora:bando_bebado", "lambeu:heroi", "lambeu:idolo",
-        "esquivou", "aparou", "defendeu", "contra", "forjou", "banhou", "soprou", "prometeu", "achou_as_promessas", "apagou:brasenho", "acendeu:brasenho",
+        "ouviu:elfo", "esquivou", "aparou", "defendeu", "contra", "forjou", "banhou", "soprou", "prometeu", "achou_as_promessas", "apagou:brasenho", "acendeu:brasenho",
     ]
     .map(String::from)
     .into();
-    for i in ["idolo", "brasenho"] {
+    for i in ["idolo", "brasenho", "elfo", "raiz"] {
         existe.extend([format!("incendiou:{i}"), format!("abriu:{i}"), format!("caiu:{i}"), format!("caiu:{i}_pelo_calor"), format!("caiu:{i}_pela_lamina")]);
     }
     existe.extend(crate::luta::Armas::carrega().armas.iter().map(|a| format!("bateu:{}", a.id)));

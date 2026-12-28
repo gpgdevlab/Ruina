@@ -60,8 +60,7 @@ fn cria(mut cmd: Commands, mapa: Res<crate::mapa::Mapa>) {
         Tonemapping::None,
         // desenho indireto pela placa falha em alguns drivers, e com ~500 objetos não faz diferença de velocidade
         NoIndirectDrawing,
-        // a paleta certa vem com o andar, em `cena.rs`
-        crate::cena::paleta(0),
+        crate::cena::paleta(mapa.lugar),
     ));
 }
 
@@ -95,7 +94,7 @@ fn aponta(comando: Res<Comando>, cam: Single<(&mut CameraJogo, &Camera, &GlobalT
 /// Trava, destrava e troca de alvo. Quando o alvo cai no meio da luta, a mira passa sozinha para o próximo.
 fn trava(comando: Res<Comando>, real: Res<Time<Real>>, mut cam: Single<&mut CameraJogo>, heroi: Single<&Transform, With<Heroi>>, inimigos: Query<(Entity, &Transform, &Inimigo)>) {
     let olha = cam.olha();
-    let vivos: Vec<(Entity, Vec3, bool)> = inimigos.iter().filter(|x| x.2.vivo()).map(|(e, t, i)| (e, (t.translation - heroi.translation).with_y(0.0), i.cacando())).filter(|x| x.1.length() < 14.0).collect();
+    let vivos: Vec<(Entity, Vec3, bool)> = inimigos.iter().filter(|x| x.2.alvo()).map(|(e, t, i)| (e, (t.translation - heroi.translation).with_y(0.0), i.cacando())).filter(|x| x.1.length() < 14.0).collect();
     // perto conta, e estar no meio da tela conta também
     let nota = |d: Vec3| d.length() + (1.0 - d.normalize_or_zero().dot(olha)) * 4.0;
     let melhor = |v: &[(Entity, Vec3, bool)]| v.iter().min_by(|a, b| nota(a.1).total_cmp(&nota(b.1))).map(|x| x.0);

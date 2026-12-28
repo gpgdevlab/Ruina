@@ -401,7 +401,7 @@ fn age(
     let s = tempo.elapsed_secs();
     let tonto = Quat::from_rotation_y(((s * 1.7).sin() + (s * 2.9 + 1.0).sin() * 0.6) * 0.42 * embriaguez.min(1.8));
     let quer = tonto * Vec3::new(comando.mover.x, 0.0, -comando.mover.y);
-    let alvos: Vec<(Entity, Vec3, f32)> = inimigos.iter().filter(|(_, _, i)| i.vivo()).map(|(e, x, i)| (e, (x.translation - t.translation).with_y(0.0), i.raio)).filter(|a| a.1.length() < 16.0).collect();
+    let alvos: Vec<(Entity, Vec3, f32)> = inimigos.iter().filter(|(_, _, i)| i.alvo()).map(|(e, x, i)| (e, (x.translation - t.translation).with_y(0.0), i.raio)).filter(|a| a.1.length() < 16.0).collect();
     h.em_luta = inimigos.iter().any(|(_, x, i)| i.cacando() && x.translation.distance(t.translation) < 9.0);
     let volta = Volta { armas: &armas, anda: quer, quer: if cam.aponta { tonto * cam.olha() } else { quer }, olha: cam.olha(), travado: cam.alvo.and_then(|e| alvos.iter().position(|a| a.0 == e)), alvos };
 

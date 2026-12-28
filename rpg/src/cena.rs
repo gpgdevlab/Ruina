@@ -8,6 +8,7 @@ use bevy::prelude::*;
 use bevy::render::render_resource::{AsBindGroup, ShaderType};
 use bevy::shader::ShaderRef;
 
+use crate::andar::VIVEIRO;
 use crate::camera::CameraJogo;
 use crate::mapa::{Mapa, Piso};
 use crate::pixel::Traco;
@@ -27,6 +28,8 @@ struct Fogo {
 }
 
 pub const FOGO: Color = Color::srgb(1.0, 0.64, 0.36);
+/// a luz dos bulbos: brilha e não queima
+const LUME: Color = Color::srgb(0.86, 1.0, 0.52);
 /// altura das paredes, em metros
 const PAREDE: f32 = 2.2;
 /// a parede da frente é cortada: inteira, ela taparia a sala que está atrás dela
@@ -41,8 +44,10 @@ struct Estilo {
     topo: [&'static str; 3],
     lua: ([f32; 3], f32),
     ambiente: ([f32; 3], f32),
-    /// 0 laje, 3 tábua
+    /// 0 laje, 3 tábua, 4 terra
     piso: f32,
+    /// 1 tijolo, 5 tábua em pé com hera
+    parede: f32,
 }
 
 /// Gente, bicho e fogo usam sempre as mesmas cores; só o resto muda.
@@ -52,7 +57,7 @@ macro_rules! paleta {
     };
 }
 
-const ESTILOS: [Estilo; 4] = [
+const ESTILOS: [Estilo; 5] = [
     // dormitórios: tábua velha, roxo apagado. O chão nunca é da cor de fogo: quem se mexe é que tem que chamar o olho
     Estilo {
         paleta: paleta!("0d0814 1a1226 2a1e3a 3e2c4e 5a4462 2a2a4a 3c4a72 1f4a4a 2f7a6c 6e5e74 93808a 33283e 4e6a3a"),
@@ -62,6 +67,7 @@ const ESTILOS: [Estilo; 4] = [
         lua: ([0.88, 0.84, 1.0], 2500.0),
         ambiente: ([0.76, 0.70, 0.95], 130.0),
         piso: 3.0,
+        parede: 1.0,
     },
     // cisternas: pedra molhada, verde e azul
     Estilo {
@@ -72,6 +78,7 @@ const ESTILOS: [Estilo; 4] = [
         lua: ([0.72, 0.94, 1.0], 2700.0),
         ambiente: ([0.60, 0.86, 0.95], 140.0),
         piso: 0.0,
+        parede: 1.0,
     },
     // fornalhas: ferro e vermelho
     Estilo {
@@ -82,6 +89,7 @@ const ESTILOS: [Estilo; 4] = [
         lua: ([1.0, 0.80, 0.74], 2100.0),
         ambiente: ([0.95, 0.66, 0.62], 120.0),
         piso: 0.0,
+        parede: 1.0,
     },
     // a nave: noite azul e ouro
     Estilo {
@@ -92,6 +100,18 @@ const ESTILOS: [Estilo; 4] = [
         lua: ([0.78, 0.84, 1.0], 3000.0),
         ambiente: ([0.66, 0.70, 1.0], 140.0),
         piso: 0.0,
+        parede: 1.0,
+    },
+    // viveiro: terra, casca e folha, com a tarde entrando por cima. É o único lugar que cresce
+    Estilo {
+        paleta: paleta!("0a100c 141e16 22301e 2f452a 4a6838 1e2c30 2f5a58 3f8c80 6a9a4c a8b85c 6a5a3c 2e2418 8a6a44"),
+        laje: ["4a4230", "2e2418", "6a5a3c"],
+        tijolo: ["6a5238", "2e2418", "3f5c30"],
+        topo: ["22301e", "0a100c", "3a5230"],
+        lua: ([1.0, 0.94, 0.74], 3000.0),
+        ambiente: ([0.78, 0.92, 0.80], 150.0),
+        piso: 4.0,
+        parede: 5.0,
     },
 ];
 
@@ -173,7 +193,7 @@ pub fn monta(
         let base = StandardMaterial { perceptual_roughness: 1.0, reflectance: 0.0, ..default() };
         cascas.add(Casca { base, extension: Entalhe { d: Desenho { corpo: cor(corpo).with_w(tipo), junta: cor(junta), lasca: cor(lasca) } } })
     };
-    let (laje, tijolo, topo) = (casca(e.piso, e.laje), casca(1.0, e.tijolo), casca(2.0, e.topo));
+    let (laje, tijolo, topo) = (casca(e.piso, e.laje), casca(e.parede, e.tijolo), casca(2.0, e.topo));
     let (mut chao, mut lado, mut cima, mut metal, mut grade) = (Forma::default(), Forma::default(), Forma::default(), Forma::default(), Forma::default());
     for c in mapa.todos(Piso::Chao) {
         chao.chao(&mapa, c, 0.0);
@@ -207,6 +227,23 @@ pub fn monta(
     for (f, m) in [(chao, &laje), (lado, &tijolo), (cima, &topo)] {
         cmd.spawn((Mesh3d(malhas.add(f.malha())), MeshMaterial3d(m.clone()), Transform::default(), DoAndar, crate::foto::Cenario));
     }
+    // a vala: leito fundo e água por cima, que é a mesma do chão molhado (`manchas.rs`)
+    let (mut leito, mut agua) = (Forma::default(), Forma::default());
+    for c in mapa.todos(Piso::Rego) {
+        leito.chao(&mapa, c, -0.30);
+        agua.chao(&mapa, c, -0.07);
+        let m = mapa.centro(c);
+        for (d, o, a) in [(IVec2::NEG_Y, Vec3::new(-0.5, -0.30, -0.5), Vec3::X), (IVec2::X, Vec3::new(0.5, -0.30, -0.5), Vec3::Z), (IVec2::NEG_X, Vec3::new(-0.5, -0.30, 0.5), Vec3::NEG_Z)] {
+            if mapa.piso(c + d) != Piso::Rego {
+                leito.face(m + o, a, Vec3::Y * 0.30);
+            }
+        }
+    }
+    if !agua.pos.is_empty() {
+        let cor = casca(6.0, ["2f5a58", "1e3c40", "8fc4b4"]);
+        cmd.spawn((Mesh3d(malhas.add(leito.malha())), MeshMaterial3d(laje.clone()), Transform::default(), DoAndar, crate::foto::Cenario));
+        cmd.spawn((Mesh3d(malhas.add(agua.malha())), MeshMaterial3d(cor), Transform::default(), NotShadowCaster, DoAndar, crate::foto::Cenario));
+    }
     let ferro = mats.add(StandardMaterial { base_color: Color::srgb(0.24, 0.21, 0.28), perceptual_roughness: 0.8, ..default() });
     if !metal.pos.is_empty() {
         let quente = mats.add(StandardMaterial { base_color: Color::BLACK, emissive: LinearRgba::rgb(0.52, 0.045, 0.015), ..default() });
@@ -214,13 +251,23 @@ pub fn monta(
         cmd.spawn((Mesh3d(malhas.add(grade.malha())), MeshMaterial3d(ferro.clone()), Transform::default(), DoAndar, crate::foto::Cenario));
     }
 
-    // pilar com fogo é um fogareiro; sem fogo, é uma coluna quebrada
-    let tem_fogo = |x: f32, z: f32| mapa.luzes.iter().any(|l| Vec2::new(l[0], l[2]).distance(Vec2::new(x, z)) < 0.1);
+    // pilar com fogo é um fogareiro; com luz fraca, um bulbo; sem nada, é uma coluna quebrada
+    let luz_em = |x: f32, z: f32| mapa.luzes.iter().find(|l| Vec2::new(l[0], l[2]).distance(Vec2::new(x, z)) < 0.1).map(|l| l[3]);
+    let verde = mapa.lugar == VIVEIRO;
+    let planta = mats.add(StandardMaterial { perceptual_roughness: 1.0, reflectance: 0.0, ..default() });
+    let lume = mats.add(StandardMaterial { base_color: Color::BLACK, emissive: LinearRgba::rgb(2.6, 2.9, 0.9), ..default() });
     let (coluna, prato) = (malhas.add(Cylinder::new(1.0, 1.0).mesh().resolution(10).build()), malhas.add(Torus { minor_radius: 0.10, major_radius: 0.36 }.mesh().major_resolution(12).minor_resolution(5).build()));
     let brasa = mats.add(StandardMaterial { base_color: Color::BLACK, emissive: LinearRgba::rgb(7.0, 2.2, 0.25), ..default() });
     let latao = mats.add(StandardMaterial { base_color: Color::srgb(0.66, 0.42, 0.22), perceptual_roughness: 0.8, ..default() });
     for (i, &[x, z, r]) in mapa.obstaculos.iter().enumerate() {
-        if tem_fogo(x, z) {
+        let muda = i as f32 * 3.1 + x;
+        if luz_em(x, z).is_some_and(|k| k < 0.9) {
+            let (haste, bulbo, _) = crate::verde::bulbo(muda);
+            cmd.spawn((Mesh3d(malhas.add(haste)), MeshMaterial3d(planta.clone()), Transform::from_xyz(x, 0.0, z), DoAndar, crate::foto::Cenario));
+            cmd.spawn((Mesh3d(malhas.add(bulbo)), MeshMaterial3d(lume.clone()), Transform::from_xyz(x, 0.0, z), NotShadowCaster, DoAndar, crate::foto::Cenario));
+        } else if verde && luz_em(x, z).is_none() {
+            cmd.spawn((Mesh3d(malhas.add(crate::verde::tronco(muda, r, 1.0 + 0.7 * acaso(muda)))), MeshMaterial3d(planta.clone()), Transform::from_xyz(x, 0.0, z), DoAndar, crate::foto::Cenario));
+        } else if luz_em(x, z).is_some() {
             cmd.spawn((Mesh3d(coluna.clone()), MeshMaterial3d(ferro.clone()), Transform::from_xyz(x, 0.32, z).with_scale(Vec3::new(0.24, 0.64, 0.24)), DoAndar, crate::foto::Cenario));
             cmd.spawn((Mesh3d(prato.clone()), MeshMaterial3d(latao.clone()), Transform::from_xyz(x, 0.72, z), DoAndar, crate::foto::Cenario));
             cmd.spawn((Mesh3d(coluna.clone()), MeshMaterial3d(brasa.clone()), Transform::from_xyz(x, 0.66, z).with_scale(Vec3::new(0.34, 0.12, 0.34)), NotShadowCaster, DoAndar, crate::foto::Cenario));
@@ -232,7 +279,8 @@ pub fn monta(
     }
     for (i, &[x, y, z, k]) in mapa.luzes.iter().enumerate() {
         let base = 230_000.0 * k;
-        cmd.spawn((PointLight { color: FOGO, intensity: base, range: 7.0, radius: 0.12, ..default() }, Transform::from_xyz(x, y + 0.9, z), Fogo { base, fase: i as f32 * 1.7 }, DoAndar));
+        let cor = if k < 0.9 { LUME } else { FOGO };
+        cmd.spawn((PointLight { color: cor, intensity: base, range: 7.0, radius: 0.12, ..default() }, Transform::from_xyz(x, y + 0.9, z), Fogo { base, fase: i as f32 * 1.7 }, DoAndar));
     }
 }
 

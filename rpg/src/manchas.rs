@@ -62,14 +62,18 @@ fn pinta(tempo: Res<Time>, regras: Res<Regras>, chao: Res<Chao>, mut m: ResMut<M
     m.espera = 0.1;
     // altura de líquido em cada quadrado, com a cor da mistura já pesada pelo quanto cada substância cobre
     let area = chao.lado * chao.lado;
+    let brota: std::collections::HashMap<usize, crate::materia::Mistura> = chao.nascentes.iter().copied().collect();
     let cel: Vec<Vec4> = chao
         .cel
         .iter()
-        .map(|c| {
+        .enumerate()
+        .map(|(i, c)| {
             if c.total() < 1e-6 {
                 return Vec4::ZERO;
             }
-            regras.substancias.iter().zip(c.cobre).map(|(s, q)| Vec4::new(s.cor[0], s.cor[1], s.cor[2], 1.0) * s.cor[3] * (q / area)).sum()
+            // a água da vala tem desenho próprio (`casca.wesl`): aqui só entra o que caiu nela
+            let sua = brota.get(&i).copied().unwrap_or_default();
+            regras.substancias.iter().zip(c.cobre.iter().zip(sua).map(|(q, s)| if s > 0.0 { 0.0 } else { *q })).map(|(s, q)| Vec4::new(s.cor[0], s.cor[1], s.cor[2], 1.0) * s.cor[3] * (q / area)).sum()
         })
         .collect();
     // mandar a imagem de novo para a placa custa: só quando dá para ver a diferença

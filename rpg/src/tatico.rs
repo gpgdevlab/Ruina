@@ -103,7 +103,7 @@ pub fn escolhe(
         toca("menu");
     }
     if c.nav.x != 0 {
-        let vivos: Vec<(Entity, Vec3)> = inimigos.iter().filter(|x| x.2.vivo()).map(|x| (x.0, (x.1.translation - ht.translation).with_y(0.0))).filter(|x| x.1.length() < 12.0).collect();
+        let vivos: Vec<(Entity, Vec3)> = inimigos.iter().filter(|x| x.2.alvo()).map(|x| (x.0, (x.1.translation - ht.translation).with_y(0.0))).filter(|x| x.1.length() < 12.0).collect();
         if let Some(i) = vivos.iter().position(|x| Some(x.0) == cam.alvo) {
             if let Some(j) = vizinho(&vivos.iter().map(|x| x.1).collect::<Vec<_>>(), i, c.nav.x as f32) {
                 cam.alvo = Some(vivos[j].0);

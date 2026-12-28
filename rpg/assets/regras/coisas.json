@@ -11,7 +11,8 @@
     {"id": "guizo",      "nome": "guizo sem bolinha",  "material": "ferro",   "massa": 0.2, "area": 0.01, "cilindro": [0.045, 0.09],   "amuleto": true},
     {"id": "dente",      "nome": "dente de brasenho",  "material": "ferro",   "massa": 0.2, "area": 0.01, "caixa": [0.12, 0.05, 0.05], "amuleto": true},
     {"id": "fita",       "nome": "fita de promessa",   "material": "ferro",   "massa": 0.2, "area": 0.01, "caixa": [0.12, 0.04, 0.10], "amuleto": true},
-    {"id": "caixote",    "nome": "caixote",            "material": "madeira", "massa": 9.0, "area": 0.90, "caixa": [0.62, 0.20, 0.35], "quebra": 9.0, "fixo_no_mundo": true}
+    {"id": "caixote",    "nome": "caixote",            "material": "madeira", "massa": 9.0, "area": 0.90, "caixa": [0.62, 0.20, 0.35], "quebra": 9.0, "fixo_no_mundo": true},
+    {"id": "moita",      "nome": "vaso de planta",     "material": "planta",  "massa": 7.0, "area": 0.55, "cilindro": [0.17, 0.26],  "quebra": 5.0, "conteudo": ["agua", 0.25], "gole": 0.0, "fixo_no_mundo": true}
   ],
   "no_templo": [
     ["garrafa", 4.6, 11.0], ["garrafa", 4.75, 11.15], ["moringa", -4.4, 9.6], ["moringa", -4.7, 9.4], ["botija", 4.4, 5.2], ["botija", -4.5, 2.6], ["marmita", -4.4, 5.0],

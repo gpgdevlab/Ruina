@@ -68,6 +68,8 @@ pub struct Idolo {
     tamanho: f32,
     /// é ela que guarda a descida
     pub guarda: bool,
+    /// de quem é a imagem, como em `andar::Imagem`
+    pub deusa: usize,
 }
 
 /// O que acende nele: a fornalha do peito, os olhos e a boca da marreta.
@@ -106,7 +108,7 @@ pub fn refaz(cmd: &mut Commands, r: &Regras, povo: &Povo, de: &[partida::Idolo])
         a.fantasma = caiu.is_some();
         cmd.spawn((
             ini,
-            Idolo { estado: caiu.map_or(Estado::Espera, |t| Estado::Cai { t: t.max(1.0) }), frente, casa: x.onde, conta: 0, rosto: x.rosto, qual, tamanho: k, guarda: x.guarda },
+            Idolo { estado: caiu.map_or(Estado::Espera, |t| Estado::Cai { t: t.max(1.0) }), frente, casa: x.onde, conta: 0, rosto: x.rosto, qual, tamanho: k, guarda: x.guarda, deusa: x.deusa },
             Corpo { arquivo: "idolo.glb", escala: TAM * k },
             Transform::from_translation(s.map_or(x.onde, |s| s.onde.into())).with_rotation(Quat::from_rotation_y(frente.x.atan2(frente.z))),
             Visibility::default(),

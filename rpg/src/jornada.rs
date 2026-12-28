@@ -8,7 +8,7 @@ use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::andar::{Andar, Dado, Povo, LUGARES, SORTEADOS};
+use crate::andar::{Andar, Dado, Povo, Rota, LUGARES, POVOS, SORTEADOS};
 use crate::boneco::{Animador, Corpo};
 use crate::cena::{Casca, DoAndar, FOGO};
 use crate::coisa::{cria, Catalogo, Coisa, Oferenda, Poe, PEDESTAL};
@@ -16,6 +16,7 @@ use crate::comando::{Comando, Fase};
 use crate::fatos::Fato;
 use crate::heroi::{Estado, Heroi};
 use crate::idolo::Idolo;
+use crate::elfo::{Conversa, Elfo};
 use crate::inimigo::Inimigo;
 use crate::mapa::Mapa;
 use crate::materia::Regras;
@@ -32,6 +33,8 @@ use crate::som::Voz;
 pub struct Jornada {
     /// de onde saem os andares desta descida
     pub semente: f32,
+    /// por que lugares ela passa
+    pub rota: Rota,
     pub andar: usize,
     /// o número de quem está jogando (`pessoa.rs`)
     pub pessoa: u32,
@@ -70,7 +73,11 @@ impl Jornada {
         Pessoa::de(self.pessoa)
     }
     pub fn lugar(&self) -> &'static str {
-        LUGARES[crate::andar::lugar(self.andar)]
+        LUGARES[self.rota.lugar(self.andar)]
+    }
+    /// De onde são os que moram aqui, quando não são de Karvan.
+    fn gente(&self) -> &'static str {
+        POVOS.iter().find(|p| p.1 == self.rota.lugar(self.andar)).map_or("", |p| p.2)
     }
     pub fn na_nave(&self) -> bool {
         self.andar >= SORTEADOS
@@ -96,6 +103,8 @@ impl Jornada {
 
 /// Tira da partida tudo que é do andar em que ela estava: o próximo começa com o que tem.
 fn esvazia(p: &mut Partida) {
+    p.moradores.clear();
+    p.raizes.clear();
     (p.bichos, p.matilhas, p.coisas, p.chao) = (None, None, None, None);
     p.idolos.clear();
     p.bandeiras.clear();
@@ -131,7 +140,7 @@ pub fn passa(p: &mut Partida, caiu: bool, semente: f32) {
         j.antes.drain(..sobra);
     }
     let pessoa = Pessoa::nova(|n| n == j.pessoa || j.antes.iter().any(|r| r.pessoa == n));
-    let nova = Jornada { semente, pessoa, antes: j.antes, acesas: j.acesas, ..default() };
+    let nova = Jornada { semente, rota: Rota::nova(semente, j.acesas), pessoa, antes: j.antes, acesas: j.acesas, ..default() };
     // da vida de antes só ficam os ajustes de quem joga, o tempo e o que está no templo
     *p = Partida { versao: p.versao, tempo: p.tempo, quando: p.quando, ajustes: p.ajustes.take(), semente: nova.semente_do_andar(), jornada: Some(nova), ..default() };
 }
@@ -143,6 +152,8 @@ pub enum Perto {
     /// alguém que ficou, pela posição em `Jornada::antes`
     Corpo(usize),
     Altar,
+    /// alguém que mora aqui, disposto a conversar
+    Gente(Entity),
 }
 
 #[derive(Resource, Default)]
@@ -171,6 +182,9 @@ pub fn plugin(app: &mut App) {
     let mut j = Jornada::nova(teste.map_or_else(|| crate::bicho::Semente::nova().0, |t| t.1));
     if let Some((andar, _)) = teste {
         (j.andar, j.pessoa) = (andar, 7);
+        // `--velas N`: como se N pessoas já tivessem chegado
+        j.acesas = crate::foto::Teste::numero("--velas").unwrap_or(0.0) as u32;
+        j.rota = Rota::nova(j.semente, j.acesas);
         // para fotografar quem ficou sem ter que morrer antes
         if j.andar > 0 {
             j.antes.push(Rastro { pessoa: 3, andar, arma: "martelo".into(), ..default() });
@@ -178,7 +192,7 @@ pub fn plugin(app: &mut App) {
     }
     // no teste, o bando sai da semente pura: os roteiros antigos contam com isso
     let bando = if teste.is_some() { j.semente } else { j.semente_do_andar() };
-    let a = Andar::de(j.semente, j.andar, &Catalogo::carrega());
+    let a = Andar::de(j.semente, j.andar, j.rota, &Catalogo::carrega());
     app.insert_resource(crate::bicho::Semente(bando))
         .insert_resource(Memoria::de(&j.quem(), &a.povo))
         .insert_resource(j)
@@ -193,7 +207,7 @@ pub fn plugin(app: &mut App) {
 /// O que só existe por causa da descida: boca, pedestais, corpos e o altar.
 #[allow(clippy::too_many_arguments)]
 pub fn monta(mut cmd: Commands, j: Res<Jornada>, mapa: Res<Mapa>, povo: Res<Povo>, mut lugar: ResMut<Lugar>, mut malhas: ResMut<Assets<Mesh>>, mut mats: ResMut<Assets<StandardMaterial>>, mut cascas: ResMut<Assets<Casca>>) {
-    *lugar = Lugar { titulo: (j.lugar().into(), if j.andar == 0 { j.quem().apresenta() } else { String::new() }, 4.0), ..default() };
+    *lugar = Lugar { titulo: (j.lugar().into(), if j.andar == 0 { j.quem().apresenta() } else { j.gente().into() }, 4.0), ..default() };
     let caixa = malhas.add(Cuboid::from_length(1.0));
     let mut tinta = |c: [f32; 3], brilha: f32| mats.add(StandardMaterial { base_color: Color::srgb(c[0], c[1], c[2]), emissive: LinearRgba::rgb(c[0], c[1] * 0.5, c[2] * 0.2) * brilha, perceptual_roughness: 0.9, ..default() });
     let (tranca, ferro, breu, brasa, cera, chama) = (tinta([0.44, 0.38, 0.46], 0.0), tinta([0.26, 0.22, 0.28], 0.0), tinta([0.0, 0.0, 0.0], 0.0), tinta([1.0, 0.5, 0.2], 3.0), tinta([0.86, 0.76, 0.58], 0.0), tinta([1.0, 0.85, 0.5], 14.0));
@@ -256,7 +270,7 @@ pub fn monta(mut cmd: Commands, j: Res<Jornada>, mapa: Res<Mapa>, povo: Res<Povo
 }
 
 #[allow(clippy::too_many_arguments)]
-fn alcanca(mut l: ResMut<Lugar>, j: Res<Jornada>, mapa: Res<Mapa>, povo: Res<Povo>, heroi: Single<(&Heroi, &Transform)>, inimigos: Query<&Inimigo>, bolsa: Res<crate::bolsa::Bolsa>, memoria: Res<Memoria>) {
+fn alcanca(gente: Query<(Entity, &Elfo, &Transform)>, mut l: ResMut<Lugar>, j: Res<Jornada>, mapa: Res<Mapa>, povo: Res<Povo>, heroi: Single<(&Heroi, &Transform)>, inimigos: Query<&Inimigo>, bolsa: Res<crate::bolsa::Bolsa>, memoria: Res<Memoria>) {
     let (h, t) = *heroi;
     let p = t.translation;
     l.perto = None;
@@ -269,6 +283,8 @@ fn alcanca(mut l: ResMut<Lugar>, j: Res<Jornada>, mapa: Res<Mapa>, povo: Res<Pov
         l.perto = Some(Perto::Corpo(i));
     } else if j.na_nave() && memoria.0[VELAS].pontos.iter().any(|(q, r)| q.distance(p.xz()) < *r) {
         l.perto = Some(Perto::Altar);
+    } else if let Some(x) = gente.iter().filter(|x| x.1.ouve() && x.2.translation.distance(p) < 1.7).min_by(|a, b| a.2.translation.distance(p).total_cmp(&b.2.translation.distance(p))) {
+        l.perto = Some(Perto::Gente(x.0));
     }
 }
 
@@ -286,6 +302,7 @@ fn usa(
     mut fato: MessageWriter<Fato>,
     mut voz: MessageWriter<Voz>,
     mut faiscas: MessageWriter<Faiscas>,
+    mut conversa: MessageWriter<Conversa>,
 ) {
     let Some(perto) = l.perto.filter(|_| c.olha && *pedido == Pedido::Nada) else { return };
     match perto {
@@ -309,6 +326,7 @@ fn usa(
                 cria(&mut cmd, &cat, &regras, &Poe { tipo, conteudo: cat.cheio(&regras, tipo), onde: onde + lado, vel: Vec3::ZERO });
             }
         }
+        Perto::Gente(e) => drop(conversa.write(Conversa(e))),
         Perto::Altar => {
             let gasto = memoria.0[VELAS].gasto;
             fala.diz(j.quem().acende(gasto));

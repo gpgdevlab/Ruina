@@ -180,8 +180,17 @@ pub fn cria(cmd: &mut Commands, cat: &Catalogo, regras: &Regras, p: &Poe) -> Ent
 }
 
 #[allow(clippy::too_many_arguments)]
-fn veste(mut cmd: Commands, arquivos: Res<AssetServer>, q: Query<(Entity, &SemCorpo)>, modelos: Res<Modelos>, gltfs: Res<Assets<Gltf>>, nos: Res<Assets<bevy::gltf::GltfNode>>, malhas: Res<Assets<GltfMesh>>) {
+fn veste(mut cmd: Commands, arquivos: Res<AssetServer>, q: Query<(Entity, &SemCorpo)>, modelos: Res<Modelos>, gltfs: Res<Assets<Gltf>>, nos: Res<Assets<bevy::gltf::GltfNode>>, malhas: Res<Assets<GltfMesh>>, mut formas: ResMut<Assets<Mesh>>, mut mats: ResMut<Assets<StandardMaterial>>, mut verdes: Local<Option<Handle<StandardMaterial>>>) {
     for (e, SemCorpo(arma, id)) in &q {
+        // a planta não vem de arquivo: cada uma cresceu de um jeito
+        if id == "moita" {
+            let mat = MeshMaterial3d(verdes.get_or_insert_with(|| mats.add(StandardMaterial { perceptual_roughness: 1.0, reflectance: 0.0, ..default() })).clone());
+            for (malha, y) in [(crate::verde::vaso(), -0.13), (crate::verde::moita(e.index_u32() as f32), 0.10)] {
+                cmd.spawn((Mesh3d(formas.add(malha)), mat.clone(), Transform::from_xyz(0.0, y, 0.0), ChildOf(e)));
+            }
+            cmd.entity(e).remove::<SemCorpo>();
+            continue;
+        }
         let Some(g) = gltfs.get(if *arma { &modelos.armas } else { &modelos.coisas }) else { continue };
         let Some(malha) = g.named_nodes.get(id.as_str()).and_then(|n| nos.get(n)).and_then(|n| n.mesh.as_ref()).and_then(|m| malhas.get(m)) else { continue };
         for p in &malha.primitives {

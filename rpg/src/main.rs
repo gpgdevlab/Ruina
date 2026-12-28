@@ -8,6 +8,7 @@ mod andar;
 mod aparencia;
 mod aprende;
 mod arma;
+mod balao;
 mod bicho;
 mod bolsa;
 mod boneco;
@@ -20,6 +21,7 @@ mod cena;
 mod coisa;
 mod comando;
 mod couro;
+mod elfo;
 mod fatos;
 mod felugem;
 mod ficha;
@@ -50,6 +52,7 @@ mod pixel;
 mod postura;
 mod qualidade;
 mod raca;
+mod raiz;
 mod rastro;
 mod salva;
 mod ser;
@@ -57,6 +60,7 @@ mod som;
 mod tatico;
 mod tela;
 mod textura;
+mod verde;
 mod vida;
 
 use bevy::app::ScheduleRunnerPlugin;
@@ -108,6 +112,7 @@ fn main() {
         memoria::plugin,
     ))
     .add_plugins((mundo::plugin, fisica::plugin, vida::plugin, coisa::plugin, bolsa::plugin, fatos::plugin, particulas::plugin, manchas::plugin, aparencia::plugin, pano::plugin, bicho::plugin, felugem::plugin))
-    .add_plugins((arma::plugin, build::plugin, impacto::plugin, idolo::plugin, inimigo::plugin, matilha::plugin, brasenho::plugin, tatico::plugin, ficha::plugin, salva::plugin, menu::plugin, medidor::plugin, ser::plugin, postura::plugin));
+    .add_plugins((arma::plugin, build::plugin, impacto::plugin, idolo::plugin, inimigo::plugin, matilha::plugin, brasenho::plugin, tatico::plugin, ficha::plugin, salva::plugin, menu::plugin, medidor::plugin, ser::plugin, postura::plugin))
+    .add_plugins((balao::plugin, elfo::plugin, raiz::plugin));
     app.run();
 }

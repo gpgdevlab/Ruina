@@ -1,0 +1,196 @@
+//! O que cresce: malhas de planta, raiz e cabelo feitas de três peças só (cano, folha e bola), com cor por vértice.
+//! Tudo aqui é desenho: quem decide o que queima e o que bate são as regras de cada um.
+use std::f32::consts::{PI, TAU};
+
+use bevy::asset::RenderAssetUsages;
+use bevy::mesh::{Indices, PrimitiveTopology};
+use bevy::prelude::*;
+
+use crate::andar::Dado;
+
+#[derive(Default)]
+pub struct Verde {
+    pos: Vec<[f32; 3]>,
+    nor: Vec<[f32; 3]>,
+    cor: Vec<[f32; 4]>,
+    idx: Vec<u32>,
+}
+
+fn tinta(h: &str) -> [f32; 4] {
+    Color::from(Srgba::hex(h).unwrap_or_else(|_| panic!("cor torta: {h}"))).to_linear().to_f32_array()
+}
+
+impl Verde {
+    fn v(&mut self, p: Vec3, n: Vec3, c: [f32; 4]) -> u32 {
+        self.pos.push(p.to_array());
+        self.nor.push(n.normalize_or(Vec3::Y).to_array());
+        self.cor.push(c);
+        self.pos.len() as u32 - 1
+    }
+
+    /// Cano que passa pelos pontos (lugar, grossura). As pontas ficam abertas: ponta fina não precisa de tampa.
+    pub fn cano(mut self, por: &[(Vec3, f32)], lados: u32, cor: &str) -> Self {
+        let c = tinta(cor);
+        let ini = self.pos.len() as u32;
+        let ult = por.len() - 1;
+        // o lado gira o mínimo possível de um anel para o outro: assim o cano não se torce
+        let mut lado = (por[1].0 - por[0].0).normalize_or(Vec3::Y).any_orthonormal_vector();
+        for i in 0..=ult {
+            let eixo = (por[(i + 1).min(ult)].0 - por[i.saturating_sub(1)].0).normalize_or(Vec3::Y);
+            lado = (lado - eixo * lado.dot(eixo)).normalize_or(eixo.any_orthonormal_vector());
+            let outro = eixo.cross(lado);
+            for k in 0..lados {
+                let (s, co) = (k as f32 / lados as f32 * TAU).sin_cos();
+                let n = lado * co + outro * s;
+                self.v(por[i].0 + n * por[i].1, n, c);
+            }
+        }
+        for i in 0..ult as u32 {
+            for k in 0..lados {
+                let (a, b) = (ini + i * lados + k, ini + i * lados + (k + 1) % lados);
+                self.idx.extend([a, b, a + lados, b, b + lados, a + lados]);
+            }
+        }
+        self
+    }
+
+    /// Folha: um losango dobrado no meio, visto dos dois lados.
+    pub fn folha(mut self, base: Vec3, ponta: Vec3, larga: f32, cor: &str) -> Self {
+        let c = tinta(cor);
+        let eixo = (ponta - base).normalize_or(Vec3::Y);
+        let lado = eixo.cross(Vec3::Y).normalize_or(Vec3::X) * larga * 0.5;
+        let meio = base.lerp(ponta, 0.45);
+        let cima = lado.cross(eixo).normalize_or(Vec3::Y);
+        let cima = if cima.y < 0.0 { -cima } else { cima };
+        for (a, b, frente) in [(meio + lado, meio - lado, true), (meio - lado, meio + lado, false)] {
+            // a normal aponta sempre para o céu: folha fina iluminada por baixo viraria um buraco preto
+            let i = [base, a, ponta, b].map(|p| self.v(p, if frente { cima } else { cima * 0.8 + Vec3::Y * 0.2 }, c));
+            self.idx.extend([i[0], i[1], i[2], i[0], i[2], i[3]]);
+        }
+        self
+    }
+
+    /// Bola amassada: `t` são os três raios.
+    pub fn bola(mut self, c: Vec3, t: Vec3, cor: &str) -> Self {
+        let tom = tinta(cor);
+        let (a, b) = (8u32, 5u32);
+        let ini = self.pos.len() as u32;
+        for j in 0..=b {
+            let (s, co) = (j as f32 / b as f32 * PI).sin_cos();
+            for i in 0..a {
+                let (x, z) = (i as f32 / a as f32 * TAU).sin_cos();
+                let d = Vec3::new(x * s, co, z * s);
+                self.v(c + d * t, d / t, tom);
+            }
+        }
+        for j in 0..b {
+            for i in 0..a {
+                let (p, q) = (ini + j * a + i, ini + j * a + (i + 1) % a);
+                self.idx.extend([p, p + a, q, q, p + a, q + a]);
+            }
+        }
+        self
+    }
+
+    pub fn malha(self) -> Mesh {
+        Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::RENDER_WORLD)
+            .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, vec![[0.0f32; 2]; self.pos.len()])
+            .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, self.pos)
+            .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, self.nor)
+            .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, self.cor)
+            .with_inserted_indices(Indices::U32(self.idx))
+    }
+}
+
+pub const FOLHAS: [&str; 3] = ["4c7a44", "6a9a4c", "a8b85c"];
+pub const CASCA: &str = "5a4430";
+pub const MIOLO: &str = "8a6a44";
+
+/// Tufo de folhas em volta de um ponto.
+fn tufo(mut v: Verde, d: &mut Dado, c: Vec3, raio: f32, quantas: i32) -> Verde {
+    for i in 0..quantas {
+        let g = i as f32 * 2.4 + d.de(-0.3, 0.3);
+        let sobe = d.de(0.25, 1.1);
+        let fora = Vec3::new(g.cos(), sobe, g.sin()).normalize() * raio * d.de(0.75, 1.1);
+        let base = c + fora * 0.15;
+        v = v.folha(base, c + fora, raio * 0.55, d.um(&FOLHAS));
+    }
+    v
+}
+
+/// Tronco de um metro de raio 1 na base, com raízes por fora e folhas em cima. O pé fica na origem.
+pub fn tronco(semente: f32, raio: f32, alto: f32) -> Mesh {
+    let mut d = Dado::novo(semente, 31);
+    let torto = |d: &mut Dado, k: f32| Vec3::new(d.de(-k, k), 0.0, d.de(-k, k));
+    let (a, b) = (torto(&mut d, 0.06), torto(&mut d, 0.12));
+    let mut v = Verde::default().cano(&[(Vec3::ZERO, raio * 1.1), (Vec3::Y * 0.18, raio * 0.78), (a + Vec3::Y * alto * 0.6, raio * 0.62), (b + Vec3::Y * alto, raio * 0.5)], 9, CASCA);
+    v = v.bola(b + Vec3::Y * alto, Vec3::new(raio * 0.5, 0.05, raio * 0.5), MIOLO);
+    for i in 0..5 {
+        let g = i as f32 / 5.0 * TAU + d.de(-0.4, 0.4);
+        let r = Vec3::new(g.cos(), 0.0, g.sin());
+        let longe = raio * d.de(1.5, 2.3);
+        v = v.cano(&[(r * raio * 0.5 + Vec3::Y * 0.26, raio * 0.3), (r * raio * 1.15 + Vec3::Y * 0.08, raio * 0.22), (r * longe + Vec3::Y * 0.005, raio * 0.06)], 5, CASCA);
+    }
+    let topo = b + Vec3::Y * alto;
+    for i in 0..3 {
+        let g = i as f32 * 2.1 + d.de(0.0, 0.8);
+        let c = topo + Vec3::new(g.cos(), 0.35, g.sin()) * raio * 0.9;
+        v = v.cano(&[(topo - Vec3::Y * 0.08, raio * 0.22), (c, raio * 0.08)], 5, CASCA);
+        v = tufo(v, &mut d, c, raio * 1.05, 8);
+    }
+    v.malha()
+}
+
+/// Uma planta de bom tamanho, sem o vaso. O pé fica na origem.
+pub fn moita(semente: f32) -> Mesh {
+    let mut d = Dado::novo(semente, 32);
+    let mut v = Verde::default();
+    for i in 0..3 {
+        let g = i as f32 * 2.1 + d.de(0.0, 1.0);
+        let c = Vec3::new(g.cos() * 0.10, d.de(0.18, 0.30), g.sin() * 0.10);
+        v = v.cano(&[(Vec3::ZERO, 0.03), (c, 0.015)], 4, FOLHAS[0]);
+        v = tufo(v, &mut d, c, 0.26, 7);
+    }
+    // uma flor ou outra, da cor do ouro
+    for _ in 0..d.entre(0, 3) {
+        v = v.bola(Vec3::new(d.de(-0.2, 0.2), d.de(0.34, 0.46), d.de(-0.2, 0.2)), Vec3::splat(0.045), "f7bd6a");
+    }
+    v.malha()
+}
+
+/// O vaso dela, com a boca para cima e o pé na origem.
+pub fn vaso() -> Mesh {
+    Verde::default().cano(&[(Vec3::ZERO, 0.0), (Vec3::ZERO, 0.12), (Vec3::Y * 0.16, 0.17), (Vec3::Y * 0.22, 0.15), (Vec3::Y * 0.25, 0.18), (Vec3::Y * 0.24, 0.0)], 10, "a86a44").malha()
+}
+
+/// Haste curva com um bulbo pendurado: a luz de quem não quer fogo perto. Devolve a haste e o bulbo, que brilha.
+pub fn bulbo(semente: f32) -> (Mesh, Mesh, Vec3) {
+    let mut d = Dado::novo(semente, 33);
+    let g = d.de(0.0, TAU);
+    let r = Vec3::new(g.cos(), 0.0, g.sin());
+    let ponta = r * 0.26 + Vec3::Y * 1.12;
+    let mut v = Verde::default().cano(&[(Vec3::ZERO, 0.09), (Vec3::Y * 0.5 - r * 0.05, 0.05), (Vec3::Y * 1.2, 0.04), (r * 0.16 + Vec3::Y * 1.36, 0.035), (ponta + Vec3::Y * 0.14, 0.02)], 6, FOLHAS[0]);
+    for i in 0..6 {
+        let g = i as f32 / 6.0 * TAU + d.de(-0.2, 0.2);
+        let f = Vec3::new(g.cos(), 0.0, g.sin());
+        v = v.folha(f * 0.06, f * d.de(0.40, 0.58) + Vec3::Y * d.de(0.12, 0.34), 0.20, d.um(&FOLHAS));
+    }
+    (v.malha(), Verde::default().bola(ponta, Vec3::new(0.15, 0.19, 0.15), "ffffff").malha(), ponta)
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    /// Triângulo virado para dentro some na tela: a face e a normal têm que concordar.
+    #[test]
+    fn cano_e_bola_viram_para_fora() {
+        for (v, nome) in [(Verde::default().cano(&[(Vec3::ZERO, 0.2), (Vec3::Y, 0.2)], 6, "ffffff"), "cano"), (Verde::default().bola(Vec3::ZERO, Vec3::ONE, "ffffff"), "bola")] {
+            for t in v.idx.chunks_exact(3) {
+                let [a, b, c] = [t[0], t[1], t[2]].map(|i| Vec3::from(v.pos[i as usize]));
+                let n = (b - a).cross(c - a);
+                assert!(n.length() < 1e-5 || n.dot(Vec3::from(v.nor[t[0] as usize])) > 0.0, "{nome} do avesso");
+            }
+        }
+    }
+}

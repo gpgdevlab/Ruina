@@ -1,6 +1,6 @@
 // Chão e parede desenhados por conta, já no tamanho certo do ponto da tela: um ponto do desenho cai em um ponto do jogo.
 import bevy_pbr::{
-    render::{pbr_types, pbr_fragment::pbr_input_from_standard_material},
+    render::{pbr_types, pbr_fragment::pbr_input_from_standard_material, mesh_view_bindings::globals},
 };
 @if(PREPASS_PIPELINE)
 import bevy_pbr::{prepass::io::{VertexOutput, FragmentOutput}, deferred::functions::deferred_output};
@@ -9,7 +9,7 @@ import bevy_pbr::render::{forward_io::{VertexOutput, FragmentOutput}, pbr_functi
 import package::sombra::luz::{acaso2, degraus};
 
 struct Casca {
-    // cor do corpo, da junta e da lasca clara. No w da primeira, o desenho: 0 laje, 1 tijolo, 2 topo de parede, 3 tábua
+    // cor do corpo, da junta e da lasca clara. No w da primeira, o desenho: 0 laje, 1 tijolo, 2 topo de parede, 3 tábua, 4 terra, 5 tábua em pé, 6 água
     corpo: vec4<f32>,
     junta: vec4<f32>,
     lasca: vec4<f32>,
@@ -22,7 +22,66 @@ const PPM: f32 = 32.0;
 const FUNDO: f32 = 0.75;
 const ALTO: f32 = 0.661438;
 
+// terra batida: manchas de dois tons, raiz fina atravessando e um tufo de musgo aqui e ali
+fn terra(p: vec2<i32>) -> vec3<f32> {
+    let q = p + vec2(32000, 24000);
+    let mancha = acaso2(vec2<f32>(q / vec2(13, 9)) + floor(3.0 * sin(vec2<f32>(q.yx) * 0.11)));
+    var c = casca.corpo.rgb * (0.82 + 0.36 * floor(mancha * 3.0) / 2.0);
+    let grao = acaso2(vec2<f32>(q / vec2(2, 1)));
+    if grao > 0.965 { c = mix(c, casca.lasca.rgb, 0.7); }
+    if grao < 0.05 { c = mix(c, casca.junta.rgb, 0.6); }
+    // raízes: linhas tortas e compridas, com a quina de cima clara
+    let onda = f32(q.y) + 9.0 * sin(f32(q.x) * 0.047) + 4.0 * sin(f32(q.x) * 0.13 + 1.7);
+    let faixa = floor(onda / 46.0);
+    let d = onda - faixa * 46.0;
+    if acaso2(vec2(faixa, f32(q.x / 70))) > 0.42 {
+        if d < 1.0 { return casca.lasca.rgb * 1.15; }
+        if d < 2.6 { return mix(casca.corpo.rgb, casca.lasca.rgb, 0.45); }
+        if d < 3.6 { return casca.junta.rgb; }
+    }
+    let onde = vec2<f32>(q / vec2(34, 26));
+    let meio = vec2(acaso2(onde), acaso2(onde + 7.7)) * vec2(20.0, 14.0) + vec2(7.0, 6.0);
+    let perto = length((vec2<f32>(q % vec2(34, 26)) - meio) * vec2(1.0, 1.35)) + 2.5 * grao;
+    if acaso2(onde + 3.1) > 0.55 && perto < 6.5 {
+        return select(vec3(0.052, 0.105, 0.034), vec3(0.106, 0.200, 0.058), grao > 0.55);
+    }
+    return c;
+}
+
+// parede de tábuas em pé, com a hera descendo de cima. Na `lasca` vem a cor da hera
+fn tabua(p: vec2<i32>) -> vec3<f32> {
+    let x = p.x + 32000;
+    let k = x / 9;
+    let s = acaso2(vec2(f32(k), 3.0));
+    var c = casca.corpo.rgb * (0.78 + 0.44 * floor(s * 4.0) / 3.0);
+    if x % 9 == 8 || (p.y + 400 + i32(s * 40.0)) % 41 == 0 { c = casca.junta.rgb; }
+    // p.y cresce para baixo, e o alto da parede fica no negativo
+    let desce = 10.0 + 34.0 * acaso2(vec2(f32(x / 5), 9.0));
+    let topo = f32(p.y) + 47.0;
+    let falha = acaso2(vec2<f32>(vec2(x, p.y + 400) / 2));
+    if topo < desce && falha > 0.22 + 0.5 * topo / desce {
+        return casca.lasca.rgb * select(0.75, 1.7, falha > 0.80);
+    }
+    return c;
+}
+
+// água de vala: faixas que escorregam devagar e um brilho curto de vez em quando. Anda aos pulos, como tudo que é desenhado
+fn agua(p: vec2<i32>) -> vec3<f32> {
+    let t = floor(globals.time * 5.0);
+    let q = p + vec2(32000 + i32(t), 24000);
+    let onda = f32(q.y) + 2.5 * sin(f32(q.x) * 0.21) + 1.5 * sin(f32(q.x) * 0.083 + t * 0.2);
+    let fila = floor(onda / 9.0);
+    let d = onda - fila * 9.0;
+    let s = acaso2(vec2(fila, f32(q.x / 19)));
+    if d < 1.0 && s > 0.80 { return casca.lasca.rgb; }
+    if d < 1.0 && s > 0.45 { return mix(casca.corpo.rgb, casca.lasca.rgb, 0.22); }
+    return casca.corpo.rgb;
+}
+
 fn desenho(p: vec2<i32>, tipo: i32) -> vec3<f32> {
+    if tipo == 6 { return agua(p); }
+    if tipo == 4 { return terra(p); }
+    if tipo == 5 { return tabua(p); }
     // tamanho da pedra em pontos, e quanto cada fileira escorrega
     var tam = vec2(32, 24);
     var pulo = 0;
