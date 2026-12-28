@@ -1,6 +1,8 @@
 //! Os Enraizados: tocos que andam. Parado, um deles é igual a uma árvore baixa do viveiro, e nem a mira o denuncia.
 //!
-//! Não há regra especial de fogo ou água: o corpo é da matéria "planta", e daqui só sai o que ele FAZ com isso. Molhado, ele sara e
+//! Há dois tipos, e dá para ver qual é qual: o de copa lisa sara mais rápido; o de botões amarelos na copa solta brotos.
+//!
+//! Não há regra especial de fogo ou água: o corpo é da matéria "madeira_viva", e daqui só sai o que ele FAZ com isso. Molhado, ele sara e
 //! solta brotos; ferido, procura a vala; seco, pega fogo. Derrubado em chão molhado, rebrota — a não ser que tenha queimado.
 use std::f32::consts::TAU;
 
@@ -87,7 +89,8 @@ struct Pecas {
 struct Formas {
     mat: Handle<Ser>,
     tronco: Handle<Mesh>,
-    copa: Handle<Mesh>,
+    /// lisa, com botões
+    copa: [Handle<Mesh>; 2],
     olhos: Handle<Mesh>,
     perna: [Handle<Mesh>; 2],
     elo: Handle<Mesh>,
@@ -127,12 +130,19 @@ fn formas(mut cmd: Commands, mut malhas: ResMut<Assets<Mesh>>, mut mats: ResMut<
         let f = Vec3::new(g.cos(), sobe, g.sin()).normalize() * d.de(0.28, 0.44);
         copa = copa.folha(f * 0.12, f, 0.19, d.um(&FOLHAS));
     }
+    let com_botoes = (0..7).fold(copa.clone(), |v, i| {
+        let g = i as f32 * 0.9;
+        v.bola(Vec3::new(g.cos() * 0.24, 0.20 + 0.10 * (i % 3) as f32, g.sin() * 0.24), Vec3::splat(0.062), "f7bd6a")
+    });
     let olhos = Verde::default().bola(Vec3::new(-0.042, 0.63, 0.18), Vec3::splat(0.024), "fff0b8").bola(Vec3::new(0.042, 0.61, 0.18), Vec3::splat(0.024), "fff0b8");
     let perna = |a: f32, b: f32| Verde::default().cano(&[y(-0.02, a * 0.8), y(L * 0.4, a), y(L, b)], 5, CASCA);
+    let mat = mats.add(crate::ser::pano(StandardMaterial { perceptual_roughness: 1.0, reflectance: 0.0, ..default() }));
+    // uma lasca que ninguém vê, desde a abertura: sem ela, a placa só prepara este desenho no Viveiro, e tudo pisca preto na chegada
+    cmd.spawn((Mesh3d(malhas.add(Verde::default().bola(Vec3::ZERO, Vec3::splat(0.001), CASCA).malha())), MeshMaterial3d(mat.clone()), bevy::camera::visibility::NoFrustumCulling, Transform::from_xyz(0.0, -3.0, 0.0)));
     cmd.insert_resource(Formas {
-        mat: mats.add(crate::ser::pano(StandardMaterial { perceptual_roughness: 1.0, reflectance: 0.0, ..default() })),
+        mat,
         tronco: malhas.add(tronco.malha()),
-        copa: malhas.add(copa.malha()),
+        copa: [malhas.add(copa.malha()), malhas.add(com_botoes.malha())],
         olhos: malhas.add(olhos.malha()),
         perna: [malhas.add(perna(0.085, 0.060).malha()), malhas.add(perna(0.058, 0.012).malha())],
         elo: malhas.add(Verde::default().cano(&[y(-0.04, 0.045), y(0.5, 0.052), y(1.04, 0.040)], 5, MIOLO).folha(Vec3::Y * 0.5, Vec3::new(0.10, 0.62, 0.02), 0.06, FOLHAS[1]).malha()),
@@ -160,7 +170,7 @@ fn nasce(cmd: &mut Commands, r: &Regras, onde: Vec3, qual: Option<usize>, k: f32
     ini.manso = qual.is_some();
     let mut a = Andador::novo(0.30 * k.sqrt(), 1.0 * k, if k < 0.7 { Camada::Bicho } else { Camada::Corpo });
     a.fantasma = caiu;
-    let corpo = Materia::nova(r.material("planta"), 3.0 * k, 0.9 * k);
+    let corpo = Materia::nova(r.material("madeira_viva"), 3.0 * k, 0.9 * k);
     let onde = s.map_or(onde, |s| s.onde.into());
     let mut dado = Dado::novo(onde.x * 5.1 + onde.z, 900 + qual.unwrap_or(77) as u64);
     let g = dado.de(0.0, TAU);
@@ -170,7 +180,7 @@ fn nasce(cmd: &mut Commands, r: &Regras, onde: Vec3, qual: Option<usize>, k: f32
         _ => Estado::Levanta { t: 0.0 },
     };
     cmd.spawn((
-        Raiz { estado, frente: Vec3::new(g.sin(), 0.0, g.cos()), qual, tamanho: k, folga: [0.6, 4.0, 0.0], molhado: 0.0, fase: 0.0, funda: Mola { x: 1.0, v: 0.0 }, copa: Mola::default(), pernas: [Passada::em(onde); PERNAS], dado },
+        Raiz { estado, frente: Vec3::new(g.sin(), 0.0, g.cos()), qual, tamanho: k, folga: [0.6, 1.5, 0.0], molhado: 0.0, fase: 0.0, funda: Mola { x: 1.0, v: 0.0 }, copa: Mola::default(), pernas: [Passada::em(onde); PERNAS], dado },
         Transform::from_translation(onde).with_scale(Vec3::splat(k)),
         Visibility::default(),
         (ini, vida, s.map_or(corpo.clone(), |s| s.corpo.em(r, corpo)), Presenca { raio: 0.34 * k, meio: 0.55 * k, no_chao: true }, a),
@@ -186,6 +196,10 @@ impl Raiz {
     pub fn resume(&self) -> String {
         let e = format!("{:?}", self.estado);
         format!("{}{} molhado {:.0}", if self.broto() { "broto " } else { "" }, e.split([' ', '{']).next().unwrap_or(""), self.molhado)
+    }
+    /// Solta brotos? Os outros saram mais depressa.
+    fn cria(&self) -> bool {
+        self.qual.is_some_and(|q| q % 2 == 1)
     }
     fn broto(&self) -> bool {
         self.qual.is_none()
@@ -254,7 +268,7 @@ fn pensa(
         x.molhado = if banho > 0.35 && !m.arde { x.molhado + dt } else { (x.molhado - dt * 2.0).max(0.0) };
         let plantado = matches!(x.estado, Estado::Plantado { .. });
         if ini.vivo() && !m.arde {
-            let sara = 7.0 * banho * k + if plantado { 4.5 * k } else { 0.0 };
+            let sara = (7.0 * banho + if plantado { 4.5 } else { 0.0 }) * k * if x.cria() { 0.6 } else { 1.3 };
             v.atual = (v.atual + sara * dt).min(v.cheia);
         }
         let d = (ht.translation - p).with_y(0.0);
@@ -295,8 +309,9 @@ fn pensa(
                     let vala = mapa.todos(Piso::Rego).map(|c| mapa.centro(c)).filter(|c| c.distance(p) < 9.0).min_by(|a, b| a.distance(p).total_cmp(&b.distance(p)));
                     x.folga[2] = 14.0;
                     x.estado = Estado::Procura { onde: vala.unwrap_or(p - dir * 3.0), t: 0.0 };
-                } else if x.molhado > 3.0 && x.folga[1] <= 0.0 && !x.broto() {
-                    x.folga[1] = 9.0;
+                } else if x.cria() && x.folga[1] <= 0.0 && vejo {
+                    // na água, a ninhada seguinte vem antes
+                    x.folga[1] = if x.molhado > 1.0 { 6.0 } else { 10.0 };
                     x.estado = Estado::Brota { t: 0.0 };
                 } else if vejo && dist < x.alcance() - 0.3 * k && x.folga[0] <= 0.0 && (x.broto() || fichas.0 < armas.modo().fichas) {
                     fichas.0 += 1;
@@ -368,7 +383,7 @@ fn pensa(
                 // só rebrota quem morreu inteiro, em chão molhado. Fogo depois de morto também resolve
                 let umido = chao.em(p).is_some_and(|i| chao.cel[i].cobre[agua] > 0.10 * chao.lado * chao.lado);
                 let volta = umido && !x.broto() && v.causa == Causa::Golpe && m.resta > 0.6 && !m.arde;
-                x.estado = Estado::Cai { t: if volta { tc + dt } else { tc.min(REBROTA * 0.5) } };
+                x.estado = Estado::Cai { t: if volta { tc + dt } else { (tc + dt).min(REBROTA * 0.5) } };
                 if volta && tc > REBROTA {
                     v.atual = v.cheia * 0.45;
                     ini.refaz(false);
@@ -396,11 +411,11 @@ fn pensa(
     }
 }
 
-fn monta(mut cmd: Commands, novos: Query<Entity, Added<Raiz>>, f: Res<Formas>) {
-    for e in &novos {
+fn monta(mut cmd: Commands, novos: Query<(Entity, &Raiz), Added<Raiz>>, f: Res<Formas>) {
+    for (e, x) in &novos {
         let mut peca = |m: &Handle<Mesh>, pai: Entity| cmd.spawn((Mesh3d(m.clone()), MeshMaterial3d(f.mat.clone()), Transform::default(), Visibility::default(), ChildOf(pai))).id();
         let tronco = peca(&f.tronco, e);
-        let copa = peca(&f.copa, tronco);
+        let copa = peca(&f.copa[x.cria() as usize], tronco);
         let olhos = peca(&f.olhos, tronco);
         let pernas = std::array::from_fn(|_| [peca(&f.perna[0], e), peca(&f.perna[1], e)]);
         let chicote = std::array::from_fn(|_| peca(&f.elo, e));

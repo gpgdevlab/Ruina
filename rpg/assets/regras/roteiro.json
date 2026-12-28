@@ -26,5 +26,13 @@
   {"quando": {"caiu:brasenho": 3, "agora:calmo": 1}, "diz": "Lá em casa, cachorro de rua pelo menos não acendia."},
   {"quando": {"pegou:martelo": 1, "agora:calmo": 1}, "diz": "Martelo de forja. O cabo já tem a marca de outra mão."},
   {"quando": {"pegou:laminas": 1, "agora:calmo": 1}, "diz": "Duas facas iguais. Alguém fez uma para cada mão."},
-  {"quando": {"forjou": 1, "agora:calmo": 1}, "diz": "Dura pouco. Então é bater logo."}
+  {"quando": {"forjou": 1, "agora:calmo": 1}, "diz": "Dura pouco. Então é bater logo."},
+  {"quando": {"ouviu:elfo": 1, "agora:calmo": 1}, "diz": "Falam da nave como se ela ainda fosse chegar."},
+  {"quando": {"caiu:raiz": 1, "agora:calmo": 1}, "diz": "Era uma árvore. Eu quase encostei nela para descansar."},
+  {"quando": {"caiu:raiz_pela_lamina": 3, "agora:calmo": 1}, "diz": "Cortar é poda. Se cair no molhado, volta."},
+  {"quando": {"incendiou:raiz": 1, "agora:calmo": 1}, "diz": "Seca, pega fogo. Molhada, nem fumaça."},
+  {"quando": {"caiu:elfo": 1, "agora:calmo": 1}, "diz": "Tinha nome. Eu não perguntei."},
+  {"quando": {"incendiou:elfo": 1, "agora:calmo": 1}, "diz": "Não era para pegar em gente."},
+  {"quando": {"caiu:elyndra_pela_lamina": 1, "agora:calmo": 1}, "diz": "Madeira boa. Alguém regava isso todo dia."},
+  {"quando": {"caiu:elyndra_pelo_calor": 1, "agora:calmo": 1}, "diz": "Cheira a casa queimada."}
 ]

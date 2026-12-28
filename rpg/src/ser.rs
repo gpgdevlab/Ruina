@@ -55,7 +55,7 @@ impl Dados {
 
 /// A cor de uma parte do corpo de quem veste isto.
 fn tinta(v: Veste, material: &str) -> Option<Color> {
-    if v.0 >= crate::elfo::ELFO { crate::elfo::cor(v.0, material) } else { Pessoa::de(v.0).cor(material) }
+    if v.0 == crate::idolo::ELYNDRA { crate::idolo::cor(material) } else if v.0 >= crate::elfo::ELFO { crate::elfo::cor(v.0, material) } else { Pessoa::de(v.0).cor(material) }
 }
 
 pub fn pano(base: StandardMaterial) -> Ser {

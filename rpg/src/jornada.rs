@@ -67,7 +67,16 @@ const GUARDA: usize = 12;
 impl Jornada {
     /// A primeira pessoa de uma partida nova.
     pub fn nova(semente: f32) -> Self {
-        Self { semente, pessoa: Pessoa::nova(|_| false), ..default() }
+        let mut j = Self { semente, pessoa: Pessoa::nova(|_| false), ..default() };
+        // `--velas N`: como se N pessoas já tivessem chegado. `--direto`: começa no primeiro andar que elas abriram
+        if let Some(n) = crate::foto::Teste::numero("--velas") {
+            j.acesas = n as u32;
+            j.rota = Rota::nova(semente, j.acesas);
+            if std::env::args().any(|a| a == "--direto") {
+                j.andar = (0..SORTEADOS).find(|n| POVOS.iter().any(|p| p.1 == j.rota.lugar(*n))).unwrap_or(0);
+            }
+        }
+        j
     }
     pub fn quem(&self) -> Pessoa {
         Pessoa::de(self.pessoa)
@@ -182,9 +191,6 @@ pub fn plugin(app: &mut App) {
     let mut j = Jornada::nova(teste.map_or_else(|| crate::bicho::Semente::nova().0, |t| t.1));
     if let Some((andar, _)) = teste {
         (j.andar, j.pessoa) = (andar, 7);
-        // `--velas N`: como se N pessoas já tivessem chegado
-        j.acesas = crate::foto::Teste::numero("--velas").unwrap_or(0.0) as u32;
-        j.rota = Rota::nova(j.semente, j.acesas);
         // para fotografar quem ficou sem ter que morrer antes
         if j.andar > 0 {
             j.antes.push(Rastro { pessoa: 3, andar, arma: "martelo".into(), ..default() });

@@ -181,7 +181,7 @@ pub fn conhecidos() -> Vec<String> {
     ]
     .map(String::from)
     .into();
-    for i in ["idolo", "brasenho", "elfo", "raiz"] {
+    for i in ["idolo", "elyndra", "brasenho", "elfo", "raiz"] {
         existe.extend([format!("incendiou:{i}"), format!("abriu:{i}"), format!("caiu:{i}"), format!("caiu:{i}_pelo_calor"), format!("caiu:{i}_pela_lamina")]);
     }
     existe.extend(crate::luta::Armas::carrega().armas.iter().map(|a| format!("bateu:{}", a.id)));

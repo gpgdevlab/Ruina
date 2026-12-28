@@ -39,7 +39,7 @@
     {"id": "teimoso", "ramo": 2, "nome": "Teimoso", "diz": "Com pouca vida, apanha 35% menos.", "custo": 2, "pede_um": ["firme", "folego"], "ganho": [{"x": {"vida": 1.1}}, {"se": "pouca_vida", "x": {"recebe": 0.65}}]}
   ],
   "gostos": {
-    "fogo": ["incendiou:idolo", "incendiou:brasenho", "queimou:bandeira", "queimou:caixote", "forjou"],
+    "fogo": ["incendiou:idolo", "incendiou:elyndra", "incendiou:raiz", "incendiou:brasenho", "queimou:bandeira", "queimou:caixote", "forjou"],
     "agua": ["jogou:moringa", "bebeu:agua", "apagou:brasenho"],
     "bebida": ["bebeu:aguardente", "jogou:garrafa"],
     "bicho": ["carinho:felugem", "apegou:felugem"],

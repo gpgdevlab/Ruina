@@ -223,7 +223,11 @@ fn atende(w: &mut World) {
             Pedido::Desce => jornada::desce(&mut p),
             Pedido::Chega => {
                 if let Some(j) = &mut p.jornada {
+                    let antes = j.acesas;
                     j.acesas += 1 + j.velas;
+                    if crate::andar::POVOS.iter().any(|x| antes < x.0 && j.acesas >= x.0) {
+                        w.write_message(Aviso("Lá embaixo, uma porta destrancou.".into()));
+                    }
                 }
                 jornada::passa(&mut p, false, Semente::nova().0);
             }
@@ -422,7 +426,7 @@ fn refaz(
     (mut a, mut b, mut c, mut d, mut e): (ResMut<Messages<Poe>>, ResMut<Messages<Fato>>, ResMut<Messages<Quebrou>>, ResMut<Messages<Pancada>>, ResMut<Messages<Espirro>>),
     mut cam: Single<&mut CameraJogo>,
     heroi: Single<(&mut Heroi, &mut Transform, &mut Vida, &mut Materia, &mut Vivo, &mut Andador, &mut Veste), Without<Inimigo>>,
-    soltos: Query<Entity, Or<(With<Bicho>, With<Brasenho>, With<Elfo>, With<Raiz>, With<Idolo>, With<Coisa>, With<Fio>)>>,
+    soltos: Query<Entity, Or<(With<Bicho>, With<Brasenho>, With<Elfo>, With<Raiz>, With<crate::idolo::Broca>, With<Idolo>, With<Coisa>, With<Fio>)>>,
     panos: Query<(Entity, &Pano)>,
 ) {
     let r = &*x.regras;

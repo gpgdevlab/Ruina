@@ -8,7 +8,7 @@ use bevy::prelude::*;
 
 use crate::andar::Dado;
 
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub struct Verde {
     pos: Vec<[f32; 3]>,
     nor: Vec<[f32; 3]>,

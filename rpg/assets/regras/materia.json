@@ -8,6 +8,7 @@
     {"nome": "fundido",  "cp": 0.80, "fixo": 1150},
     {"nome": "pano",     "cp": 1.3,  "resiste": 200, "sofre": 0.5, "inflama": 0.5, "arde_em": 300, "dura": 5,  "potencia": 90, "fuma": 0.008},
     {"nome": "madeira",  "cp": 1.7,  "resiste": 230, "sofre": 0.3, "inflama": 2.5, "arde_em": 320, "dura": 45, "potencia": 110, "fuma": 0.004},
+    {"nome": "madeira_viva", "cp": 2.6, "resiste": 250, "sofre": 0.055, "inflama": 3.0, "arde_em": 320, "dura": 90, "potencia": 90, "fuma": 0.008},
     {"nome": "planta",   "cp": 3.0,  "resiste": 90,  "sofre": 0.8, "inflama": 1.6, "arde_em": 260, "dura": 12, "potencia": 90, "fuma": 0.010},
     {"nome": "vidro",    "cp": 0.8,  "resiste": 500, "sofre": 0.1, "choque": 0.5},
     {"nome": "barro",    "cp": 0.9},

@@ -6,6 +6,9 @@ Feito em Rust com [Bevy](https://bevy.org) 0.20.
 Karvan guarda um templo de VULKAR dentro do casco de uma nave caída. Você é uma pessoa comum e desce para acender uma vela por alguém. São seis
 andares sorteados (dormitórios, cisternas, fornalhas) e, no fundo, a nave com o altar.
 
+**A nave trazia mais gente.** Cada vela acesa no fundo pode destrancar a casa de outro povo que ficou preso ali, e a descida passa a sortear entre os
+lugares abertos. O primeiro é **o Viveiro, da gente de Selvara**. O plano dos outros está em `CONCEITO.md`.
+
 **Quem cai não volta.** Começa outra pessoa, com outro nome, outro ofício e outra vela. Quem caiu fica no andar em que caiu, com a arma que usava e a
 vela que não acendeu; o felugem que andava junto continua por perto e ainda sabe o que aprendeu. Quem chega ao altar acende a própria vela e as que recolheu.
 
@@ -87,6 +90,19 @@ A **build** tem quatro fontes, cada uma com um papel, para não virarem quatro �
 Água apaga, e apagado ele morde fraco e foge para se acender num fogareiro. Antes ele se sacode, porque reacender molhado trinca a crina:
 com poça em volta do fogareiro ele não consegue. Onde ele pousa cai brasa, e em cima de óleo isso é incêndio.
 
+## O Viveiro
+
+Abre com a primeira vela. Para ver sem ter que chegar ao fundo antes: `ruina-rpg --velas 1 --direto` e uma partida nova (no pacote de Windows, é o `comecar_no_viveiro.bat`).
+
+- **Os elfos moram ali, e você é a visita.** Nenhum começa hostil. Cada um tem um humor com você, que só muda pelo que **ele** viu, e passa de um para o
+  outro de perto. Quebrar planta, pôr fogo, pegar comida e bater em alguém pesa contra; regar planta, apagar fogo e fazer carinho em felugem pesa a favor.
+  Quem se irrita briga (vigia, jardineiro) ou foge (quem reza, criança). Criança não entra na luta: nenhum golpe chega nela.
+- **Quem é de confiança não entra na briga** quando a imagem acorda. Quando ela cai, a briga acaba.
+- **Os Enraizados** fingem que são árvore. Os de copa lisa saram depressa, os de botões amarelos soltam brotos; os dois saram na água e, derrubados em chão molhado, rebrotam. Fogo resolve, mas ardem alguns
+  segundos antes de cair, andando, e fogo no Viveiro tem dono.
+- **A imagem de ELYNDRA** é de madeira viva: sara na água da vala, pede ajuda na metade da vida e, de longe, bate no chão para uma fila de raízes
+  sair até onde você está. A terra racha antes.
+
 ## Partidas
 
 O jogo salva sozinho em um de três espaços: a cada minuto, logo depois de algo marcante (um inimigo caiu, você prometeu, um felugem se apegou,
@@ -95,7 +111,7 @@ o Caminho escapou, a ficha fechou), ao abrir o menu e ao sair, mesmo pelo X da j
 **Não existe carregar um save anterior, e é de propósito.** O preço do Caminho é perder memórias; se desse para recarregar, não custaria nada.
 
 Volta tudo: o andar, quem já ficou pelo caminho, o herói, a build e as armas (a que estava em brasa continua em brasa), a bolsa, as lembranças, o que já aconteceu e já foi dito, cada
-felugem com raça, natureza e o que aprendeu, a matilha, os ídolos, cada objeto onde caiu, as poças, o fogo e as bandeiras rasgadas. Só uma
+felugem com raça, natureza e o que aprendeu, a matilha, os ídolos, os elfos (com o humor de cada um), os Enraizados, cada objeto onde caiu, as poças, o fogo e as bandeiras rasgadas. Só uma
 coisa muda: quem estava caçando você volta para casa, com a vida que tinha, para ninguém abrir o jogo já apanhando.
 
 Os arquivos são JSON e dão para ler e editar:
@@ -198,6 +214,10 @@ Os modelos estão no Git LFS: rode `git lfs pull` depois de clonar.
 | `src/impacto.rs` | o que faz um golpe pesar: parada, coice da câmera, clarão, número |
 | `src/inimigo.rs` | o que todo inimigo tem em comum |
 | `src/idolo.rs` | o ídolo. A tabela `BATIDAS` define os golpes dele |
+| `src/elfo.rs` | a gente de Selvara: humor, rotina, luta, corpo e o que cada um conta |
+| `src/raiz.rs` | os Enraizados e os brotos |
+| `src/verde.rs` | planta, raiz e cabelo desenhados em código |
+| `src/balao.rs` | a fala em cima da cabeça de quem fala |
 | `src/matilha.rs`, `src/brasenho.rs` | a cabeça dos brasenhos e o corpo deles |
 | `src/couro.rs` | pele contínua: as partes do corpo se fundem numa malha só |
 | `src/molde.rs` | peças para montar bicho em código: pelo, osso, mola, joelho |
@@ -229,7 +249,7 @@ DIARIO=1 cargo run -- --sem-tela --roteiro joga --fotos 40
 Roteiros: **`jornada`** joga uma partida inteira (acha a guardiã, briga, desce, morre e recomeça); `corre`, `golpes`, `pesado`, `rola`, `luta`, `caminho`,
 `apanha`, `joga`; da base, `pega`, `gestos`, `poca`, `pavio`, `bandeira`, `brasa`, `tocha`, `bebado`; do bando, `bando`, `epidemia`, `vela`, `carinho`,
 `pancada`; do combate, `matilha`, `matilha_esquiva`, `matilha_bruta`, `tatico`, `forja`, `armas`, `ficha`, `promessa`; e, só para fotos, `retrato`, `corpo`,
-`nave`, `altar`, `idolo`, `felugem`, `brasenho`. `--andar N` escolhe o andar (0 a 5; sem isso é a nave), `--arma martelo` (ou `laminas`) começa com outra
+`nave`, `altar`, `idolo`, `felugem`, `brasenho`; do Viveiro, `visita` (com `--velas 1 --andar 2` e `--quem vaso`, `elfo`, `raiz` ou `imagem`). `--andar N` escolhe o andar (0 a 5; sem isso é a nave), `--arma martelo` (ou `laminas`) começa com outra
 arma e `--semente N` troca os andares e o temperamento do bando.
 
 Para medir: `--medir` imprime o custo de cada etapa e as malhas mais pesadas.
@@ -244,6 +264,8 @@ natureza e o que pensa do fogo e da pinga, de −1 (pavor) a 1 (adora).
 
 ## Regras da história que o código respeita
 
+- Ninguém sabe o que a nave ia fazer com as imagens. Quem mora nela conta versões que não batem, e nenhuma é a certa.
+- O Eco de Ossara tem dois nomes de propósito: DURAM é o antigo, o de Ruina; AURETH é como chegou até aqui.
 - Os Ecos não aparecem. O que existe são as imagens que cada povo inventou para eles. O ídolo **não** é VULKAR.
 - O protagonista usa o Caminho (o domínio de ORYND, sinal dos três arcos) sem saber. Nada na tela explica nem dá nome a isso.
 - O preço do Caminho é memória: cada uso gasta uma lembrança dele. Ele não percebe, então nenhuma frase gasta pode dizer "esqueci" (há um teste para isso).

@@ -169,7 +169,8 @@ impl Elfo {
     pub fn guarda(&self, r: &Regras, t: &Transform, v: Option<&Vida>, m: Option<&Materia>) -> partida::Morador {
         partida::Morador {
             qual: self.qual,
-            onde: v3(t.translation),
+            // no meio da briga, volta para o lugar dele: ninguém abre a partida já apanhando
+            onde: v3(if matches!(self.estado, Estado::Vive { .. } | Estado::Avisa { .. } | Estado::Foge { .. } | Estado::Cai { .. }) { t.translation } else { self.casa }),
             animo: curto(self.animo),
             vida: curto(v.map_or(1.0, |v| v.fracao())),
             caiu: matches!(self.estado, Estado::Cai { .. }),
@@ -240,7 +241,6 @@ fn repara(
     heroi: Single<&Transform, With<Heroi>>,
     (mut golpes, mut quebras, mut mundo, mut fatos): (MessageReader<Impacto>, MessageReader<Quebrou>, MessageReader<Aconteceu>, MessageReader<Fato>),
     vasos: Query<(Entity, &Coisa, &Transform, &Materia)>,
-    imagens: Query<&Idolo>,
     mut q: Query<(Entity, &mut Elfo, &Transform)>,
     mut diz: MessageWriter<Diz>,
     mut regados: Local<Vec<Entity>>,
@@ -256,7 +256,7 @@ fn repara(
     for g in golpes.read().filter(|g| matches!(g.tipo, Tipo::Acerta | Tipo::Contra | Tipo::Aberto)) {
         match g.id {
             "elfo" => casos.push((g.onde, -0.35, g.quem, &["Aqui! Aqui!", "Para com isso!", "Veio para machucar!"])),
-            "idolo" if g.quem.is_some_and(|e| imagens.get(e).is_ok_and(|i| i.deusa == 1)) => casos.push((g.onde, -0.14, None, &["Larga ela!", "Ela não fez nada para você!", "Não encosta nela!"])),
+            "elyndra" => casos.push((g.onde, -0.14, None, &["Larga ela!", "Ela não fez nada para você!", "Não encosta nela!"])),
             _ => {}
         }
     }
@@ -361,14 +361,14 @@ fn pensa(
     mut fichas: ResMut<Fichas>,
     heroi: Single<(&mut Heroi, &Transform, &mut Vida), Without<Elfo>>,
     mut q: Query<Corpos, (With<Elfo>, Without<Heroi>, Without<Idolo>)>,
-    imagens: Query<(&Idolo, &Inimigo, &Transform), Without<Elfo>>,
+    imagens: Query<(&Idolo, &Inimigo, &Transform, Entity), Without<Elfo>>,
     vasos: Query<(&Coisa, &Transform), (Without<Elfo>, Without<Heroi>)>,
     mut mundo: MessageReader<Aconteceu>,
     mut espirros: MessageWriter<Espirro>,
     mut impactos: MessageWriter<Impacto>,
     mut diz: MessageWriter<Diz>,
     mut voz: MessageWriter<Voz>,
-    mut fogos: Local<Vec<(Vec3, f32)>>,
+    (mut fogos, mut de_pe): (Local<Vec<(Vec3, f32)>>, Local<Option<Entity>>),
 ) {
     let dt = tempo.delta_secs();
     let (mut h, ht, mut hv) = heroi.into_inner();
@@ -386,6 +386,10 @@ fn pensa(
     }
     let moita = cat.acha("moita");
     let dela = imagens.iter().find(|i| i.0.deusa == 1 && i.0.guarda);
+    // ela caiu agora, na frente deles: acabou o motivo da briga
+    let caiu = dela.filter(|i| !i.1.vivo() && *de_pe == Some(i.3));
+    *de_pe = dela.filter(|i| i.1.vivo()).map(|i| i.3);
+    let mut falou = false;
     let quem_apaga: Vec<Vec3> = q.iter().filter_map(|x| if let Estado::Vive { onde, faz: Tarefa::Apaga, .. } = x.1.estado { Some(onde) } else { None }).collect();
     for (eu, mut e, mut t, mut a, mut ini, mut vida, mut corpo) in &mut q {
         let e = &mut *e;
@@ -429,6 +433,14 @@ fn pensa(
             } else {
                 e.estado = Estado::Foge { t: 0.0 };
                 e.diz(eu, &["Não, não, não.", "Me deixa!", "Socorro!"], &mut diz);
+            }
+        }
+        if caiu.is_some_and(|i| i.2.translation.distance(p) < 13.0) && !matches!(e.estado, Estado::Cai { .. }) && !em_chamas {
+            e.animo = e.animo.max(BASTA + 0.15);
+            e.estado = Estado::Vive { onde: p, faz: Tarefa::Reza, t: e.dado.de(9.0, 16.0) };
+            if !falou {
+                falou = true;
+                e.diz(eu, &["Cresce de novo. Sempre cresceu.", "Deixa. Ela sabe voltar.", "Pode descer. Ninguém mais segura a porta."], &mut diz);
             }
         }
         let mut anda = Vec3::ZERO;
@@ -480,7 +492,7 @@ fn pensa(
                     }
                 }
                 // a imagem acordou por causa de você: quem jurou ficar ao lado dela escolhe um lado
-                if let Some((_, i, it)) = dela {
+                if let Some((_, i, it, _)) = dela {
                     if i.cacando() && e.papel == Papel::Vigia && vejo && it.translation.distance(p) < 9.0 && e.animo < AMIGO {
                         e.estado = Estado::Avisa { t: 0.0 };
                         e.diz(eu, &["Sai de perto dela.", "Volta. Ainda dá.", "Última vez que eu falo."], &mut diz);
