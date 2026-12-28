@@ -7,7 +7,20 @@
 > - **DURAM e AURETH:** os dois nomes do Eco de Ossara valem, de propósito. DURAM é o nome antigo, o de Ruina; AURETH é como ele chegou até aqui, depois de tanto tempo.
 > - **Primeiro povo novo:** Selvara, com a imagem de ELYNDRA, os Enraizados e os elfos. **Já está no jogo.**
 >
-> Faltam Ossara, Nocthera, A Ruína, os Forjados de Karvan, os Desviantes de Aureon e, por último, o pedestal vazio de ORYND, que ninguém explica.
+> - **Segundo povo novo:** Ossara, com a imagem de AURETH e os Guardiões de Sal. **Já está no jogo.**
+>
+> **Para revisar** (decidido no código, sem perguntar; tudo fácil de mudar)
+>
+> - A primeira vela abre sempre Selvara e a segunda, Ossara. O sorteio é só da ordem delas na descida.
+> - Os elfos têm humor próprio, e criança nunca leva golpe, em nenhum povo.
+> - Os Enraizados são de dois tipos: um sara depressa, o outro solta brotos.
+> - Os Guardiões só acordam com pressa, golpe ou água. Quem atravessa andando não luta com eles.
+> - A fraqueza deles é água, e gastar água ali custa a confiança do povo.
+> - Em Ossara a confiança vem de ouvir histórias; em Selvara, de cuidar das plantas.
+> - A imagem de AURETH se recusa a cair uma vez. É o "Eco da Permanência" virando regra de luta.
+> - Todas as falas dos dois povos (`src/falas.rs`).
+>
+> Faltam Nocthera, A Ruína, os Forjados de Karvan, os Desviantes de Aureon e, por último, o pedestal vazio de ORYND, que ninguém explica.
 
 ---
 

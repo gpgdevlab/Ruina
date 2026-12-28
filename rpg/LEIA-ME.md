@@ -7,7 +7,7 @@ Karvan guarda um templo de VULKAR dentro do casco de uma nave caída. Você é u
 andares sorteados (dormitórios, cisternas, fornalhas) e, no fundo, a nave com o altar.
 
 **A nave trazia mais gente.** Cada vela acesa no fundo pode destrancar a casa de outro povo que ficou preso ali, e a descida passa a sortear entre os
-lugares abertos. O primeiro é **o Viveiro, da gente de Selvara**. O plano dos outros está em `CONCEITO.md`.
+lugares abertos: com uma vela, **o Viveiro, da gente de Selvara**; com duas, **as Salinas, da gente de Ossara**. O plano dos outros está em `CONCEITO.md`.
 
 **Quem cai não volta.** Começa outra pessoa, com outro nome, outro ofício e outra vela. Quem caiu fica no andar em que caiu, com a arma que usava e a
 vela que não acendeu; o felugem que andava junto continua por perto e ainda sabe o que aprendeu. Quem chega ao altar acende a própria vela e as que recolheu.
@@ -102,6 +102,17 @@ Abre com a primeira vela. Para ver sem ter que chegar ao fundo antes: `ruina-rpg
   segundos antes de cair, andando, e fogo no Viveiro tem dono.
 - **A imagem de ELYNDRA** é de madeira viva: sara na água da vala, pede ajuda na metade da vida e, de longe, bate no chão para uma fila de raízes
   sair até onde você está. A terra racha antes.
+
+## As Salinas
+
+Abre com a segunda vela. Para ver antes: `ruina-rpg --velas 2 --povo 2` e uma partida nova (no Windows, `comecar_nas_salinas.bat`).
+
+- **Os Guardiões de Sal** são estátuas de gente antiga. Quem anda ou trota passa. Quem corre, rola ou bate perto deles acorda os que estiverem ali.
+  O escudo cobre a frente: golpe leve quase não entra, e dois seguidos levam um revide. Golpe pesado abre a guarda; dar a volta também resolve.
+- **O sal fica no chão.** O golpe pesado deles deixa cristais que cortam quem pisa. Um golpe seu limpa, água também.
+- **Água desfaz sal**: machuca o guardião e amolece o escudo. Mas ali água é contada, e o povo vê.
+- **A gente de Ossara confia em quem escuta.** Cada história ouvida até o fim conta a favor. Bater num avô que estava quieto pesa muito contra.
+- **A imagem de AURETH** cerca você com um anel de sal que tem duas saídas e, na primeira vez que cairia, fica.
 
 ## Partidas
 
@@ -214,7 +225,9 @@ Os modelos estão no Git LFS: rode `git lfs pull` depois de clonar.
 | `src/impacto.rs` | o que faz um golpe pesar: parada, coice da câmera, clarão, número |
 | `src/inimigo.rs` | o que todo inimigo tem em comum |
 | `src/idolo.rs` | o ídolo. A tabela `BATIDAS` define os golpes dele |
-| `src/elfo.rs` | a gente de Selvara: humor, rotina, luta, corpo e o que cada um conta |
+| `src/elfo.rs` | os moradores de Selvara e de Ossara: humor, rotina, luta e corpo |
+| `src/guardiao.rs` | os Guardiões de Sal e os cristais que ficam no chão |
+| `src/falas.rs` | o que cada povo diz e conta, com o teste que não deixa entregar segredo |
 | `src/raiz.rs` | os Enraizados e os brotos |
 | `src/verde.rs` | planta, raiz e cabelo desenhados em código |
 | `src/balao.rs` | a fala em cima da cabeça de quem fala |
@@ -249,7 +262,7 @@ DIARIO=1 cargo run -- --sem-tela --roteiro joga --fotos 40
 Roteiros: **`jornada`** joga uma partida inteira (acha a guardiã, briga, desce, morre e recomeça); `corre`, `golpes`, `pesado`, `rola`, `luta`, `caminho`,
 `apanha`, `joga`; da base, `pega`, `gestos`, `poca`, `pavio`, `bandeira`, `brasa`, `tocha`, `bebado`; do bando, `bando`, `epidemia`, `vela`, `carinho`,
 `pancada`; do combate, `matilha`, `matilha_esquiva`, `matilha_bruta`, `tatico`, `forja`, `armas`, `ficha`, `promessa`; e, só para fotos, `retrato`, `corpo`,
-`nave`, `altar`, `idolo`, `felugem`, `brasenho`; do Viveiro, `visita` (com `--velas 1 --andar 2` e `--quem vaso`, `elfo`, `raiz` ou `imagem`). `--andar N` escolhe o andar (0 a 5; sem isso é a nave), `--arma martelo` (ou `laminas`) começa com outra
+`nave`, `altar`, `idolo`, `felugem`, `brasenho`; do Viveiro, `visita` (com `--velas 1 --andar 2` e `--quem vaso`, `elfo`, `raiz` ou `imagem`; nas Salinas, `--velas 2 --povo 2 --andar 2 --quem guardiao`). `--andar N` escolhe o andar (0 a 5; sem isso é a nave), `--arma martelo` (ou `laminas`) começa com outra
 arma e `--semente N` troca os andares e o temperamento do bando.
 
 Para medir: `--medir` imprime o custo de cada etapa e as malhas mais pesadas.

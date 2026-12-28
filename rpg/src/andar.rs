@@ -57,6 +57,16 @@ impl Rota {
         }
         r
     }
+    /// A mesma descida, com o povo `k` (a contar de 1) no terceiro andar.
+    pub fn com(mut self, k: usize) -> Self {
+        if let Some(p) = POVOS.get(k.wrapping_sub(1)) {
+            let onde = self.0.iter().position(|l| *l == p.1);
+            let antes = std::mem::replace(&mut self.0[1], p.1);
+            // um povo não mora em dois lugares
+            onde.filter(|i| *i != 1).into_iter().for_each(|i| self.0[i] = antes);
+        }
+        self
+    }
     /// Que lugar é o andar `n`.
     pub fn lugar(&self, n: usize) -> usize {
         if n >= SORTEADOS { NAVE } else { self.0[n * 3 / SORTEADOS].min(LUGARES.len() - 1) }

@@ -68,12 +68,15 @@ impl Jornada {
     /// A primeira pessoa de uma partida nova.
     pub fn nova(semente: f32) -> Self {
         let mut j = Self { semente, pessoa: Pessoa::nova(|_| false), ..default() };
-        // `--velas N`: como se N pessoas já tivessem chegado. `--direto`: começa no primeiro andar que elas abriram
+        // `--velas N`: como se N pessoas já tivessem chegado. `--direto`: começa no primeiro andar que elas abriram. `--povo K`: começa na casa do povo K
         if let Some(n) = crate::foto::Teste::numero("--velas") {
             j.acesas = n as u32;
             j.rota = Rota::nova(semente, j.acesas);
             if std::env::args().any(|a| a == "--direto") {
                 j.andar = (0..SORTEADOS).find(|n| POVOS.iter().any(|p| p.1 == j.rota.lugar(*n))).unwrap_or(0);
+            }
+            if let Some(k) = crate::foto::Teste::numero("--povo") {
+                (j.rota, j.andar) = (j.rota.com(k as usize), 2);
             }
         }
         j
