@@ -61,17 +61,19 @@ pub struct Inimigo {
     pub cacava: bool,
     pub recuou: bool,
     pub vai: Option<crate::manha::Vai>,
+    /// foi arremessado e ainda está no ar (`arremesso.rs`)
+    pub voa: Option<crate::arremesso::Voa>,
 }
 
 impl Inimigo {
     pub fn novo(id: &'static str, nome: &str, raio: f32, alto: f32, postura: Postura) -> Self {
-        Self { id, nome: nome.into(), modo: String::new(), raio, alto, postura, levou: None, aviso: None, atacando: false, caiu: false, contado: false, caca: false, manso: false, sumido: false, fundo: false, chamado: false, avisado: false, cacava: false, recuou: false, vai: None, escudo: None, empurra: Vec3::ZERO, sacode: Vec3::ZERO, seguidos: 0.0 }
+        Self { id, nome: nome.into(), modo: String::new(), raio, alto, postura, levou: None, aviso: None, atacando: false, caiu: false, contado: false, caca: false, manso: false, sumido: false, fundo: false, chamado: false, avisado: false, cacava: false, recuou: false, vai: None, voa: None, escudo: None, empurra: Vec3::ZERO, sacode: Vec3::ZERO, seguidos: 0.0 }
     }
     /// Inteiro de novo, ou no chão desde antes: a queda de quem já estava caído não conta outra vez.
     pub fn refaz(&mut self, caiu: bool) {
         self.postura = Postura::nova(self.postura.cheia, self.postura.dura);
         (self.caiu, self.contado, self.levou, self.aviso, self.atacando, self.caca) = (caiu, caiu, None, None, false, false);
-        (self.chamado, self.avisado, self.cacava, self.recuou, self.vai) = (false, false, false, false, None);
+        (self.chamado, self.avisado, self.cacava, self.recuou, self.vai, self.voa) = (false, false, false, false, None, None);
         (self.empurra, self.sacode, self.seguidos, self.escudo) = (Vec3::ZERO, Vec3::ZERO, 0.0, None);
     }
     pub fn vivo(&self) -> bool {

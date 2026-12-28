@@ -847,8 +847,10 @@ fn povoa(d: &mut Dado, m: &mut Mapa, salas: &[Sala], n: usize) -> Povo {
                 }
                 deixa(&mut l, d, ["garrafa", "moringa", "botija", "garrafa", "botija", "moringa", "botija", "moringa", "garrafa"][lugar], true);
                 deixa(&mut l, d, "marmita", true);
-                let premio = ["martelo", "laminas", "prego", "guizo", "fita", "dente"];
-                let qual = (n + d.entre(0, 1) as usize * 2) % 6;
+                let premio = ["martelo", "arpao", "prego", "sabre", "guizo", "punhos", "fita", "laminas", "dente"];
+                let qual = (n + d.entre(0, 4) as usize * 2) % premio.len();
+                // e sempre uma peça: é a promessa de que valeu a pena passar aqui
+                deixa(&mut l, d, "peca", false);
                 deixa(&mut l, d, premio[qual], false);
             }
             Uso::Bando if casa > 0 => {
@@ -974,7 +976,7 @@ fn povoa(d: &mut Dado, m: &mut Mapa, salas: &[Sala], n: usize) -> Povo {
                     p.moradores.extend([-1.0, 1.0].map(|x| Morador { onde: meio + Vec3::new(x * 2.6, 0.0, -0.4), papel: Papel::Vigia }));
                 }
                 m.boca = Some(meio - Vec3::Z * (s.tam.y as f32 * 0.5 - 2.6));
-                let mut v = vec!["martelo", "laminas", "prego", "guizo", "fita", "dente", "marmita", remedio(casa)];
+                let mut v = vec!["martelo", "laminas", "arpao", "sabre", "punhos", "peca", "peca", "prego", "guizo", "fita", "dente", "marmita", remedio(casa)];
                 for k in 0..3 {
                     let id = v.swap_remove(d.entre(0, v.len() as i32 - 1) as usize);
                     p.oferendas.push((id.into(), meio + Vec3::new((k as f32 - 1.0) * 1.7, 0.0, s.tam.y as f32 * 0.5 - 2.4)));

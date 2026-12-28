@@ -120,7 +120,7 @@ impl Plugin for Teste {
             .add_systems(Update, (limpa_estudio, segue_quem).chain().after(enquadra))
             .add_systems(Update, dirige.in_set(Fase::Ler).after(Leitura).before(Menus))
             .add_systems(Update, joga.in_set(Fase::Ler).after(dirige).before(Menus))
-            .add_systems(Update, (dirige_base, visita, cais, pista, talho, bolo, gente, casas, mudado).in_set(Fase::Ler).after(dirige).before(Menus))
+            .add_systems(Update, (dirige_base, visita, cais, pista, talho, bolo, gente, casas, mudado, melhora).in_set(Fase::Ler).after(dirige).before(Menus))
             .add_systems(Update, (anota, anota_mundo, anota_bando).after(Fase::Mostrar))
             .add_systems(Update, enquadra.after(Fase::Mostrar))
             .add_systems(Update, esteira.after(Fase::Agir).after(crate::fisica::Movimento).before(Fase::Mostrar))
@@ -361,9 +361,39 @@ fn joga(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c: ResMu
     }
 }
 
+/// `--roteiro melhora`: com três peças no bolso, ao lado do fogareiro, melhora a arma três vezes. As sobras ficam no chão, em volta.
+fn melhora(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time>, fornos: Res<crate::mundo::Fornos>, cat: Res<crate::coisa::Catalogo>, mapa: Res<Mapa>, mut b: ResMut<crate::build::Build>, mut c: ResMut<Comando>, heroi: Single<(&mut Transform, &mut Heroi)>, mut poe: MessageWriter<crate::coisa::Poe>, mut aberta: Local<u32>) {
+    if teste.roteiro != "melhora" || r.t <= 0.0 {
+        return;
+    }
+    let (mut t, mut h) = heroi.into_inner();
+    let antes = r.t - tempo.delta_secs();
+    let em = |x: f32| antes < x && r.t >= x;
+    let Some(f) = fornos.0.iter().map(|f| f.pos.with_y(0.0)).min_by(|a, b| a.distance(t.translation).total_cmp(&b.distance(t.translation))) else { return };
+    if em(0.1) || (antes <= 0.0 && r.t < 0.1) {
+        b.pecas = 3;
+        t.translation = mapa.resolve(f + Vec3::Z * 1.2, 0.35);
+        h.frente = Vec3::NEG_Z;
+        for (k, id) in ["arpao", "sabre", "punhos", "peca", "martelo", "laminas"].iter().enumerate() {
+            let onde = mapa.resolve(t.translation + Vec3::new(k as f32 * 1.1 - 2.75, 0.0, 1.7), 0.3) + Vec3::Y * 0.3;
+            poe.write(crate::coisa::Poe { tipo: cat.acha(id), conteudo: [0.0; crate::materia::N], onde, vel: Vec3::ZERO });
+        }
+    }
+    for k in 0..3 {
+        let x = 2.0 + k as f32 * 3.0;
+        c.olha |= em(x);
+    }
+    // com a folha aberta o relógio do jogo para: aqui se contam quadros
+    *aberta = if tempo.delta_secs() == 0.0 { *aberta + 1 } else { 0 };
+    if *aberta == 12 {
+        c.nav = IVec2::X;
+    }
+    c.confirma |= *aberta == 24;
+}
+
 /// `--roteiro mudado --quem ID`: um dos bichos de `mudados.rs` na frente de quem joga, que não morre. `--faz luta`: bate nele; `defende`:
 /// só segura; `costas`: vira as costas; `ofende`: quebra a casa; `fogo` e `agua`: aos 3 segundos.
-fn mudado(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time>, mapa: Res<Mapa>, mut c: ResMut<Comando>, heroi: Single<(&Transform, &mut Heroi, &mut Vida)>, mut q: Query<(AnyOf<(&crate::mudados::Mudado, &crate::fauna::Fauna)>, &Transform, &Vida, &mut Materia), Without<Heroi>>, mut fato: MessageWriter<crate::fatos::Fato>) {
+fn mudado(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time>, mapa: Res<Mapa>, mut c: ResMut<Comando>, heroi: Single<(&Transform, &mut Heroi, &mut Vida)>, armas: Res<crate::luta::Armas>, mut q: Query<((Option<&crate::mudados::Mudado>, Option<&crate::fauna::Fauna>, &Inimigo), &Transform, &Vida, &mut Materia), Without<Heroi>>, mut fato: MessageWriter<crate::fatos::Fato>) {
     if teste.roteiro != "mudado" || r.t <= 0.0 {
         return;
     }
@@ -390,11 +420,21 @@ fn mudado(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time>, mapa: Res<Mapa>,
             olha(&mut c, d);
             c.defesa = true;
         }
-        "luta" if r.t > 2.0 && gv.viva() => {
+        // `pesado`: só o golpe pesado; `apara`: guarda na hora certa e responde
+        "luta" | "pesado" | "apara" if r.t > 2.0 && gv.viva() => {
             olha(&mut c, d);
             let rumo = mapa.rumo(t.translation, gt.translation);
-            c.mover = if d.length() > 1.5 { Vec2::new(rumo.x, -rumo.z).normalize_or_zero() } else { Vec2::ZERO };
-            c.golpe = d.length() < 2.2 && h.estado == crate::heroi::Estado::Livre;
+            let perto = if armas.armas[h.arma].id == "arpao" { 2.4 } else { 1.5 };
+            c.mover = if d.length() > perto { Vec2::new(rumo.x, -rumo.z).normalize_or_zero() } else { Vec2::ZERO };
+            let pode = d.length() < perto + 0.7 && h.estado == crate::heroi::Estado::Livre;
+            match teste.faz.as_str() {
+                "luta" => c.golpe = pode,
+                "pesado" => c.pesado = pode,
+                _ => {
+                    c.defesa = g.2.aviso.is_some_and(|a| a < 0.12);
+                    c.golpe = h.resposta > 0.0;
+                }
+            }
         }
         _ => {}
     }

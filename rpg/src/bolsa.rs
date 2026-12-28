@@ -147,6 +147,9 @@ fn faz(
                     build.usa.push(i);
                 }
                 avisa.write(Aviso(format!("{} · I abre a folha", tipo.nome)));
+            } else if tipo.melhora {
+                build.pecas += 1;
+                avisa.write(Aviso("Peça trabalhada · use num fogareiro".into()));
             } else if tipo.coleciona {
                 match b.colecao.iter_mut().find(|x| x.0 == c.tipo) {
                     Some(x) => x.1 += 1,

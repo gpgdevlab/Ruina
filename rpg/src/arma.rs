@@ -108,12 +108,14 @@ pub struct Brasa(pub Option<Vec3>);
 
 /// Pôr a arma na brasa. É o mesmo botão de pegar e olhar: se houver outra coisa ao alcance, ela vem primeiro.
 #[allow(clippy::too_many_arguments)]
-fn forja(c: Res<Comando>, regras: Res<Regras>, fornos: Res<Fornos>, bolsa: Res<Bolsa>, fala: Res<Fala>, afago: Res<Afago>, mut b: ResMut<Brasa>, heroi: Single<(&mut Heroi, &Transform)>, mut fios: Query<(&Fio, &mut Materia)>, mut fato: MessageWriter<Fato>, mut treino: MessageWriter<Treino>, mut faiscas: MessageWriter<Faiscas>, mut voz: MessageWriter<Voz>) {
+fn forja(c: Res<Comando>, (regras, build, armas): (Res<Regras>, Res<Build>, Res<Armas>), fornos: Res<Fornos>, bolsa: Res<Bolsa>, fala: Res<Fala>, afago: Res<Afago>, mut b: ResMut<Brasa>, heroi: Single<(&mut Heroi, &Transform)>, mut fios: Query<(&Fio, &mut Materia)>, mut fato: MessageWriter<Fato>, mut treino: MessageWriter<Treino>, mut faiscas: MessageWriter<Faiscas>, mut voz: MessageWriter<Voz>) {
     let (mut h, t) = heroi.into_inner();
     let perto = fornos.0.iter().map(|f| f.pos).find(|p| p.xz().distance(t.translation.xz()) < 1.5);
     let fria = fios.iter().any(|(f, m)| f.arma == h.arma && m.temp < 480.0);
-    let mao_livre = h.estado == Estado::Livre && bolsa.perto.is_none() && fala.perto.is_none() && afago.perto.is_none();
-    let vale = perto.filter(|_| mao_livre && fria);
+    // com uma peça no bolso, a forja vem antes de olhar para o fogo e lembrar de alguma coisa
+    let melhora = build.pode_melhorar(&armas.armas[h.arma].id);
+    let mao_livre = h.estado == Estado::Livre && bolsa.perto.is_none() && (melhora || fala.perto.is_none()) && afago.perto.is_none();
+    let vale = perto.filter(|_| mao_livre && (fria || melhora));
     if b.0 != vale {
         b.0 = vale;
     }

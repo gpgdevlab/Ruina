@@ -37,8 +37,13 @@ pub enum G {
     /// janelas de aparar e de esquivar em cima da hora
     Aparo,
     Triz,
+    /// velocidade dos golpes
+    Rapido,
+    Alcance,
+    /// quanto o golpe empurra e arremessa
+    Empurra,
 }
-const QUANTOS: usize = G::Triz as usize + 1;
+const QUANTOS: usize = G::Empurra as usize + 1;
 
 #[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -65,7 +70,7 @@ pub struct Pratica {
     pub id: String,
     pub nome: String,
     /// só vale com esta arma na mão
-    arma: Option<String>,
+    pub arma: Option<String>,
     /// o que cada nível multiplica
     ganho: Vec<Ganho>,
 }
@@ -121,6 +126,39 @@ pub struct Amuleto {
     ganho: Vec<Ganho>,
 }
 
+/// O que uma melhoria faz e número nenhum faz.
+#[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Dom {
+    Brasa,
+    Bebe,
+    Espinho,
+    Badalo,
+    Broto,
+}
+
+/// O que se põe numa arma na brasa de um fogareiro. Vale para aquela arma e só naquela descida: vai embora com quem a fez.
+#[derive(Deserialize, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Melhoria {
+    pub id: String,
+    pub nome: String,
+    pub da: String,
+    #[serde(default)]
+    pub cobra: String,
+    /// a cor do anel que aparece na arma
+    pub cor: String,
+    #[serde(default)]
+    ganho: Vec<Ganho>,
+    pub dom: Option<Dom>,
+    /// só em arma que corta
+    #[serde(default)]
+    fio: bool,
+}
+
+/// quantas cabem em cada arma
+pub const CABEM: usize = 3;
+
 /// Tudo que existe para escolher.
 #[derive(Resource, Deserialize, Debug)]
 #[serde(deny_unknown_fields)]
@@ -134,6 +172,7 @@ pub struct Livro {
     pub promessas: Vec<Promessa>,
     pub espacos: usize,
     pub amuletos: Vec<Amuleto>,
+    pub melhorias: Vec<Melhoria>,
 }
 
 impl Livro {
@@ -168,6 +207,10 @@ pub struct Build {
     pub usa: Vec<usize>,
     /// as armas que ele carrega, em `Armas::armas`
     pub armas: Vec<usize>,
+    /// peças que ele achou e ainda não usou
+    pub pecas: u32,
+    /// o que cada arma já ganhou: id da arma, posições em `Livro::melhorias`
+    pub melhorias: BTreeMap<String, Vec<usize>>,
 }
 
 /// Como as coisas estão agora, para os ganhos que dependem disso.
@@ -258,6 +301,27 @@ impl Build {
         }
         sai
     }
+    pub fn melhorias(&self, arma: &str) -> &[usize] {
+        self.melhorias.get(arma).map_or(&[], |v| v)
+    }
+    pub fn tem(&self, l: &Livro, arma: &str, dom: Dom) -> bool {
+        self.melhorias(arma).iter().any(|i| l.melhorias[*i].dom == Some(dom))
+    }
+    /// Há peça, e a arma ainda aceita?
+    pub fn pode_melhorar(&self, arma: &str) -> bool {
+        self.pecas > 0 && self.melhorias(arma).len() < CABEM
+    }
+    /// As três que a peça permite nesta arma. Sai da semente e do que ela já tem: fechar e abrir de novo não sorteia outra vez.
+    pub fn pecas_para(&self, l: &Livro, arma: &crate::luta::Arma, semente: f32) -> [usize; 3] {
+        let tem = self.melhorias(&arma.id);
+        let mut v: Vec<usize> = (0..l.melhorias.len()).filter(|i| !tem.contains(i) && (arma.fio || !l.melhorias[*i].fio)).collect();
+        let mut d = crate::andar::Dado::novo(semente + tem.len() as f32 * 3.7, 131 + arma.id.len() as u64);
+        std::array::from_fn(|_| v.swap_remove(d.entre(0, v.len() as i32 - 1) as usize))
+    }
+    pub fn melhora(&mut self, arma: &str, qual: usize) {
+        self.pecas -= 1;
+        self.melhorias.entry(arma.into()).or_default().push(qual);
+    }
     pub fn ganhos(&self, l: &Livro, a: &Agora) -> Ganhos {
         let mut g = Ganhos::default();
         for (p, xp) in l.praticas.iter().zip(&self.xp) {
@@ -267,6 +331,7 @@ impl Build {
         }
         self.sabe.iter().for_each(|i| g.soma(&l.nos[*i].ganho, a, 1));
         self.usa.iter().for_each(|i| g.soma(&l.amuletos[*i].ganho, a, 1));
+        self.melhorias(&a.arma).iter().for_each(|i| g.soma(&l.melhorias[*i].ganho, a, 1));
         if let Some(p) = self.promessa {
             g.soma(&l.promessas[p].ganho, a, 1);
         }
@@ -370,6 +435,35 @@ mod testes {
         let cat = crate::coisa::Catalogo::carrega();
         l.amuletos.iter().for_each(|a| { cat.acha(&a.id); });
         assert!(l.promessas.iter().all(|p| l.gostos.contains_key(&p.gosto)));
+    }
+
+    #[test]
+    fn a_peca_oferece_tres_coisas_diferentes_e_nao_sorteia_de_novo() {
+        let (l, armas) = (Livro::carrega(), crate::luta::Armas::carrega());
+        for a in &armas.armas {
+            let mut b = Build::nova(&l, 0);
+            b.pecas = 9;
+            for vez in 0..CABEM {
+                assert!(b.pode_melhorar(&a.id));
+                let v = b.pecas_para(&l, a, 7.0);
+                assert_eq!(v, b.pecas_para(&l, a, 7.0), "abrir de novo é a mesma oferta");
+                assert!(v[0] != v[1] && v[1] != v[2] && v[0] != v[2], "{v:?}");
+                assert!(v.iter().all(|i| !b.melhorias(&a.id).contains(i) && (a.fio || !l.melhorias[*i].fio)));
+                b.melhora(&a.id, v[vez]);
+            }
+            assert!(!b.pode_melhorar(&a.id), "cheia é cheia");
+        }
+    }
+
+    #[test]
+    fn melhoria_so_vale_na_arma_dela() {
+        let l = Livro::carrega();
+        let mut b = Build::nova(&l, 0);
+        b.pecas = 1;
+        let cabo = l.melhorias.iter().position(|m| m.id == "cabo").unwrap();
+        b.melhora("arpao", cabo);
+        let g = |arma: &str| b.ganhos(&l, &Agora { arma: arma.into(), ..default() }).de(G::Alcance);
+        assert!(g("arpao") > 1.2 && g("facao") == 1.0);
     }
 
     /// Se desse para pegar tudo, não seria escolha.

@@ -286,7 +286,7 @@ fn mapinha(tempo: Res<Time<Real>>, mapa: Res<Mapa>, j: Res<Jornada>, lugar: Res<
 
 /// A fala do herói e, quando ele está calado, o convite para olhar o que está perto.
 #[allow(clippy::too_many_arguments)]
-fn legenda(ritmo: Res<Ritmo>, lugar: Res<Lugar>, fala: Res<Fala>, memoria: Res<Memoria>, bolsa: Res<Bolsa>, cat: Res<Catalogo>, (afago, naturezas): (Res<Afago>, Res<crate::natureza::Naturezas>), bichos: Res<Bichos>, bando: Query<&Bicho>, brasa: Res<Brasa>, build: Res<Build>, controles: Query<&Gamepad>, l: Single<(&mut Text, &mut TextColor), With<Legenda>>) {
+fn legenda(ritmo: Res<Ritmo>, lugar: Res<Lugar>, fala: Res<Fala>, memoria: Res<Memoria>, bolsa: Res<Bolsa>, cat: Res<Catalogo>, (afago, naturezas, armas, h): (Res<Afago>, Res<crate::natureza::Naturezas>, Res<Armas>, Single<&Heroi>), bichos: Res<Bichos>, bando: Query<&Bicho>, brasa: Res<Brasa>, build: Res<Build>, controles: Query<&Gamepad>, l: Single<(&mut Text, &mut TextColor), With<Legenda>>) {
     let (mut texto, mut cor) = l.into_inner();
     let tecla = if controles.is_empty() { "E" } else { "A" };
     let (frase, alfa) = if ritmo.pausa {
@@ -305,6 +305,8 @@ fn legenda(ritmo: Res<Ritmo>, lugar: Res<Lugar>, fala: Res<Fala>, memoria: Res<M
             Perto::Luz(_, false) => "acender a luz",
         };
         (format!("{tecla} · {faz}"), 0.8)
+    } else if brasa.0.is_some() && build.pode_melhorar(&armas.armas[h.arma].id) {
+        (format!("{tecla} · melhorar: {}", armas.armas[h.arma].nome), 0.8)
     } else if let Some(i) = fala.perto {
         // diante da imagem, depois de olhar uma vez, dá para prometer
         let promete = i == IMAGEM && memoria.0[i].ouvida && build.promessa.is_none();
@@ -382,7 +384,7 @@ fn estados(f: Res<Fatos>, t: Single<(&mut Text, &mut TextColor), With<Estados>>)
 
 type SoVida = (With<BarraHeroi>, Without<Parte>);
 
-fn vida(heroi: Single<(&Vida, &Heroi)>, armas: Res<Armas>, regras: Res<Regras>, fios: Query<(&Fio, &Materia)>, mut barra: Single<&mut Node, SoVida>, mut partes: Query<(&Parte, &mut Node, &mut BackgroundColor)>, nome: Single<(&mut Text, &mut TextColor), With<NomeArma>>) {
+fn vida(heroi: Single<(&Vida, &Heroi)>, build: Res<Build>, armas: Res<Armas>, regras: Res<Regras>, fios: Query<(&Fio, &Materia)>, mut barra: Single<&mut Node, SoVida>, mut partes: Query<(&Parte, &mut Node, &mut BackgroundColor)>, nome: Single<(&mut Text, &mut TextColor), With<NomeArma>>) {
     let (v, h) = *heroi;
     let quer = percent(v.fracao() * 100.0);
     if barra.width != quer {
@@ -396,7 +398,12 @@ fn vida(heroi: Single<(&Vida, &Heroi)>, armas: Res<Armas>, regras: Res<Regras>, 
     }
     // a arma e o que há nela: é isso que vai passar para quem apanhar
     let (mut t, mut cor) = nome.into_inner();
-    let mut texto = armas.armas[h.arma].nome.clone();
+    let arma = &armas.armas[h.arma];
+    let mut texto = arma.nome.clone();
+    let mais = build.melhorias(&arma.id).len();
+    if mais > 0 {
+        texto += &format!(" +{mais}");
+    }
     let mut tinta = TINTA.with_alpha(0.9);
     if let Some((_, m)) = fios.iter().find(|f| f.0.arma == h.arma) {
         let cobre = regras.substancias.iter().zip(m.cobre).max_by(|a, b| a.1.total_cmp(&b.1)).filter(|x| x.1 > 0.004);
@@ -407,6 +414,9 @@ fn vida(heroi: Single<(&Vida, &Heroi)>, armas: Res<Armas>, regras: Res<Regras>, 
         } else if let Some((s, _)) = cobre {
             texto += &format!(" · com {}", s.nome);
         }
+    }
+    if h.resposta > 0.0 && arma.jeito == crate::luta::Jeito::Resposta {
+        (texto, tinta) = ("responda!".into(), OURO);
     }
     if t.0 != texto {
         t.0 = texto;

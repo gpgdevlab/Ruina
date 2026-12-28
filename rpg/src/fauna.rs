@@ -71,7 +71,7 @@ impl Especie {
             Casqueiro => f("casqueiro", "Casqueiro", "manso; junta o que acha", 34.0, 26.0, (0.30, 0.5), "barro", (2.0, 0.5), 2),
             Sineiro => f("sineiro", "Sineiro", "manso; toca se levar susto", 16.0, 20.0, (0.26, 0.9), "ferro", (3.0, 0.4), 1),
             Musgueiro => f("musgueiro", "Musgueiro", "manso, até mexerem com ele", 150.0, 80.0, (0.72, 1.1), "madeira_viva", (9.0, 2.4), 2),
-            Breu => f("breu", "Breu", "caça no escuro; a luz desmancha", 30.0, 18.0, (0.32, 0.7), "poeira", (1.0, 0.7), 2),
+            Breu => f("breu", "Breu", "caça no escuro; a luz desmancha", 38.0, 18.0, (0.32, 0.7), "poeira", (1.0, 0.7), 2),
             Agulheiro => f("agulheiro", "Agulheiro", "cego: atira no barulho", 44.0, 30.0, (0.42, 0.7), "couro", (2.0, 0.8), 1),
         }
     }
@@ -154,7 +154,7 @@ pub fn refaz(cmd: &mut Commands, r: &Regras, povo: &Povo, de: &[partida::Raiz]) 
         let s = de.iter().find(|s| s.qual == qual);
         let caiu = s.is_some_and(|s| s.caiu);
         let vida = Vida { atual: f.vida * if caiu { 0.0 } else { s.map_or(1.0, |s| s.vida.clamp(0.01, 1.0)) }, ..Vida::nova(f.vida) };
-        let mut ini = Inimigo::novo(f.id, f.nome, f.corpo.0 + 0.05, f.corpo.1, Postura::nova(f.postura, 3.0));
+        let mut ini = Inimigo::novo(f.id, f.nome, f.corpo.0 + 0.05, f.corpo.1, Postura::nova(f.postura, if especie == Musgueiro { 2.0 } else { 3.0 }));
         ini.modo = f.modo.into();
         ini.refaz(caiu);
         ini.manso = true;
@@ -763,7 +763,7 @@ fn mexe(tempo: Res<Time>, q: Query<(&Fauna, &Pecas, &Inimigo, Option<&Andador>)>
             }
             Sineiro => {
                 let bate = if let Estado::Toca { t } = g.estado { 0.55 * (t * 14.0).sin() } else { 0.07 * (g.fase * 9.0).sin() };
-                poe(0, Transform::from_translation(em(0.0, 0.03 * (g.fase * 9.0).sin().abs() - 0.36 * caido.max(virado as i32 as f32), 0.0) + ini.sacode).with_rotation(Quat::from_rotation_z(bate + 1.35 * caido)));
+                poe(0, Transform::from_translation(em(0.0, 0.03 * (g.fase * 9.0).sin().abs() - 0.36 * caido.max(virado as i32 as f32), 0.0) + ini.sacode).with_rotation(Quat::from_rotation_z(bate + 1.35 * caido)).with_scale(em(1.25, 1.12, 1.25)));
                 poe(1, Transform::from_xyz(0.0, 0.66, 0.0).with_rotation(Quat::from_rotation_z(-bate * 1.9)));
                 for i in 0..3 {
                     let g0 = i as f32 / 3.0 * TAU;

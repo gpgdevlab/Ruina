@@ -8,6 +8,7 @@ mod andar;
 mod aparencia;
 mod aprende;
 mod arma;
+mod arremesso;
 mod balao;
 mod bicho;
 mod bolsa;
@@ -32,6 +33,7 @@ mod guardiao;
 mod deslembrado;
 mod desviante;
 mod fauna;
+mod ferro;
 mod manha;
 mod mudados;
 mod forjado;
@@ -127,6 +129,7 @@ fn main() {
     ))
     .add_plugins((mundo::plugin, fisica::plugin, vida::plugin, coisa::plugin, bolsa::plugin, fatos::plugin, particulas::plugin, manchas::plugin, aparencia::plugin, (pano::plugin, traje::plugin, mobilia::plugin), bicho::plugin, felugem::plugin))
     .add_plugins((arma::plugin, build::plugin, impacto::plugin, idolo::plugin, inimigo::plugin, matilha::plugin, brasenho::plugin, tatico::plugin, ficha::plugin, salva::plugin, menu::plugin, medidor::plugin, ser::plugin, postura::plugin))
-    .add_plugins((balao::plugin, elfo::plugin, raiz::plugin, guardiao::plugin, lume::plugin, repetido::plugin, deslembrado::plugin, forjado::plugin, desviante::plugin, mudados::plugin, fauna::plugin, manha::plugin, passagem::plugin, pista::plugin));
+    .add_plugins((balao::plugin, elfo::plugin, raiz::plugin, guardiao::plugin, lume::plugin, repetido::plugin, deslembrado::plugin, forjado::plugin, desviante::plugin, mudados::plugin, fauna::plugin, manha::plugin, passagem::plugin, pista::plugin))
+    .add_plugins((arremesso::plugin, ferro::plugin));
     app.run();
 }

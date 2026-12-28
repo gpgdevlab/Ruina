@@ -83,13 +83,15 @@ pub enum Porte {
 const DELES: [&str; 14] = ["Ruvo", "Orvek", "Vesko", "Brann", "Nilo", "Tibor", "Goro", "Lutz", "Fenko", "Osmar", "Kasimo", "Teodo", "Hedo", "Damo"];
 
 /// O que cada ofício costuma vestir e pôr na cabeça. Quem vem da fundição quase sempre chega de avental.
-const COSTUME: [(&str, [Roupa; 3], [Cabeca; 3]); 6] = [
+const COSTUME: [(&str, [Roupa; 3], [Cabeca; 3]); 8] = [
     ("da fundição", [Roupa::Avental, Roupa::Avental, Roupa::Andarilho], [Cabeca::Oculos, Cabeca::Lenco, Cabeca::Nada]),
     ("da cozinha", [Roupa::Avental, Roupa::Vestido, Roupa::Saiote], [Cabeca::Lenco, Cabeca::Lenco, Cabeca::Nada]),
     ("do cais", [Roupa::Casaco, Roupa::Andarilho, Roupa::Capa], [Cabeca::Gorro, Cabeca::Aba, Cabeca::Nada]),
     ("das cisternas", [Roupa::Poncho, Roupa::Capa, Roupa::Saiote], [Cabeca::Capuz, Cabeca::Aba, Cabeca::Nada]),
     ("da costura", [Roupa::Saia, Roupa::Vestido, Roupa::Casaco], [Cabeca::Faixa, Cabeca::Flor, Cabeca::Nada]),
     ("do sino", [Roupa::Casaco, Roupa::Poncho, Roupa::Capa], [Cabeca::Gorro, Cabeca::Faixa, Cabeca::Nada]),
+    ("da guarda do porto", [Roupa::Casaco, Roupa::Casaco, Roupa::Capa], [Cabeca::Aba, Cabeca::Faixa, Cabeca::Nada]),
+    ("do ferro-velho", [Roupa::Andarilho, Roupa::Avental, Roupa::Saiote], [Cabeca::Oculos, Cabeca::Gorro, Cabeca::Nada]),
 ];
 const ROUPAS: [Roupa; 8] = [Roupa::Andarilho, Roupa::Saia, Roupa::Saiote, Roupa::Vestido, Roupa::Avental, Roupa::Casaco, Roupa::Poncho, Roupa::Capa];
 const DELAS: [Corte; 12] = [Corte::Franja, Corte::Chanel, Corte::Solto, Corte::Solto, Corte::Rabo, Corte::Coque, Corte::Trancas, Corte::Tranca, Corte::Crespo, Corte::Dreads, Corte::Curto, Corte::Raspado];

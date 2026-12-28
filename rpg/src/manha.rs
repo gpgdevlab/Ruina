@@ -104,7 +104,7 @@ fn refugio(id: &str, p: Vec3, hp: Vec3, fornos: &Fornos, chao: &Chao, regras: &R
 }
 
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-fn leva(tempo: Res<Time>, (mapa, fornos, chao, regras): (Res<Mapa>, Res<Fornos>, Res<Chao>, Res<Regras>), heroi: Single<(&Transform, &Vida), (With<Heroi>, Without<Inimigo>)>, mut q: Query<(Entity, &mut Inimigo, &Transform, &mut Andador, &mut Vida), Without<Heroi>>, mut gritos: MessageWriter<Grito>, mut voz: MessageWriter<Voz>, mut fato: MessageWriter<Fato>) {
+pub fn leva(tempo: Res<Time>, (mapa, fornos, chao, regras): (Res<Mapa>, Res<Fornos>, Res<Chao>, Res<Regras>), heroi: Single<(&Transform, &Vida), (With<Heroi>, Without<Inimigo>)>, mut q: Query<(Entity, &mut Inimigo, &Transform, &mut Andador, &mut Vida), Without<Heroi>>, mut gritos: MessageWriter<Grito>, mut voz: MessageWriter<Voz>, mut fato: MessageWriter<Fato>) {
     let dt = tempo.delta_secs();
     if dt == 0.0 {
         return;
@@ -136,6 +136,9 @@ fn leva(tempo: Res<Time>, (mapa, fornos, chao, regras): (Res<Mapa>, Res<Fornos>,
                 i.vai = Some(Vai { onde: mapa.resolve(onde, a.raio), resta: 3.0 + p.distance(onde) / passo, recuo: true });
                 fato.write(Fato(format!("recuou:{}", i.id)));
             }
+        }
+        if i.voa.is_some() {
+            continue;
         }
         if let Some(mut g) = i.vai {
             g.resta -= dt;

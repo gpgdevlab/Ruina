@@ -39,6 +39,9 @@ pub struct Tipo {
     /// é um amuleto, com o mesmo id em `build.json`
     #[serde(default)]
     pub amuleto: bool,
+    /// serve para melhorar uma arma num fogareiro
+    #[serde(default)]
+    pub melhora: bool,
 }
 
 #[derive(Resource, Deserialize)]
@@ -224,6 +227,13 @@ fn veste(mut cmd: Commands, (cat, povo): (Res<Catalogo>, Res<Povo>), arquivos: R
             for (malha, y) in [(crate::verde::vaso(), -0.13), (crate::verde::moita(e.index_u32() as f32), 0.10)] {
                 cmd.spawn((Mesh3d(formas.add(malha)), mat.clone(), Transform::from_xyz(0.0, y, 0.0), ChildOf(e)));
             }
+            cmd.entity(e).remove::<SemCorpo>();
+            continue;
+        }
+        // as armas novas e a peça também são feitas aqui
+        if let Some(v) = crate::ferro::forma(id, !arma) {
+            let mat = verdes.get_or_insert_with(|| mats.add(StandardMaterial { perceptual_roughness: 1.0, reflectance: 0.0, ..default() })).clone();
+            cmd.spawn((Mesh3d(formas.add(v.malha())), MeshMaterial3d(mat), ChildOf(e)));
             cmd.entity(e).remove::<SemCorpo>();
             continue;
         }

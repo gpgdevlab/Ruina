@@ -10,6 +10,9 @@ fn um() -> f32 {
 fn cone() -> f32 {
     0.25
 }
+fn fica() -> f32 {
+    0.6
+}
 fn empurra() -> f32 {
     1.6
 }
@@ -54,6 +57,9 @@ pub struct Golpe {
     /// sacode para a volta o que estiver cobrindo o alvo
     #[serde(default)]
     pub espirra: bool,
+    /// agarra e atira: velocidade com que o inimigo sai voando
+    #[serde(default)]
+    pub joga: f32,
 }
 
 /// Direções vistas do corpo: x = para fora, y = para cima, z = para a frente.
@@ -106,6 +112,31 @@ pub struct Mao {
     pub ponta: Vec3,
 }
 
+/// O estilo de luta que a arma pede. Não é postura que se troca num botão: vem com ela.
+#[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum Jeito {
+    #[default]
+    Nenhum,
+    /// vale na ponta: longe dói mais, colado quase não dói
+    Ponta,
+    /// aparou, o golpe seguinte é uma resposta
+    Resposta,
+    /// o golpe pesado agarra e arremessa
+    Agarra,
+}
+
+impl Jeito {
+    /// Quanto vale um golpe em quem está a esta distância (já sem o raio dele), para uma arma deste alcance.
+    pub fn vale(self, dist: f32, alcance: f32) -> f32 {
+        match self {
+            Jeito::Ponta if dist > alcance * 0.50 => 1.35,
+            Jeito::Ponta if dist < alcance * 0.30 => 0.55,
+            _ => 1.0,
+        }
+    }
+}
+
 #[derive(Deserialize, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct Arma {
@@ -128,6 +159,18 @@ pub struct Arma {
     pub combo: Vec<Golpe>,
     pub pesado: Golpe,
     pub habilidades: Vec<String>,
+    #[serde(default)]
+    pub jeito: Jeito,
+    /// o golpe que vem depois de aparar, para quem responde
+    pub resposta: Option<Golpe>,
+    /// a que distância do inimigo a ajuda do jogo para de andar
+    #[serde(default = "fica")]
+    pub fica: f32,
+    /// quanto ela facilita aparar
+    #[serde(default = "um")]
+    pub aparo: f32,
+    /// o jeito dela, dito em uma linha
+    pub diz: String,
 }
 
 #[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -186,6 +229,7 @@ pub enum De {
     Combo,
     Pesado,
     Chute,
+    Resposta,
     /// posição em `Armas::habilidades`
     Habilidade(u8),
 }
@@ -209,6 +253,7 @@ impl Armas {
             De::Combo => &a.combo[q.n as usize % a.combo.len()],
             De::Pesado => &a.pesado,
             De::Chute => &self.chute,
+            De::Resposta => a.resposta.as_ref().unwrap_or(&a.pesado),
             De::Habilidade(h) => &self.habilidades[h as usize].golpes[q.n as usize],
         }
     }
@@ -420,7 +465,7 @@ mod testes {
     #[test]
     fn a_curva_do_golpe_nao_mexe_na_hora_do_corte() {
         let a = Armas::carrega();
-        let todos = a.armas.iter().flat_map(|x| x.combo.iter().chain([&x.pesado])).chain([&a.chute]).chain(a.habilidades.iter().flat_map(|h| &h.golpes));
+        let todos = a.armas.iter().flat_map(|x| x.combo.iter().chain([&x.pesado]).chain(&x.resposta)).chain([&a.chute]).chain(a.habilidades.iter().flat_map(|h| &h.golpes));
         for g in todos.filter(|g| !g.bate.is_empty()) {
             let (a, b) = (g.bate.iter().fold(9.0f32, |x, j| x.min(j.0)), g.bate.iter().fold(0.0f32, |x, j| x.max(j.1)));
             for t in [a, b, g.fim] {
@@ -438,7 +483,7 @@ mod testes {
     #[test]
     fn as_janelas_de_cada_golpe_fazem_sentido() {
         let a = Armas::carrega();
-        let todos = a.armas.iter().flat_map(|x| x.combo.iter().chain([&x.pesado])).chain(a.habilidades.iter().flat_map(|h| &h.golpes)).chain([&a.chute]);
+        let todos = a.armas.iter().flat_map(|x| x.combo.iter().chain([&x.pesado]).chain(&x.resposta)).chain(a.habilidades.iter().flat_map(|h| &h.golpes)).chain([&a.chute]);
         for g in todos {
             assert!(g.solta <= g.fim, "{}: solta depois do fim", g.anim);
             for (i, b) in g.bate.iter().enumerate() {
@@ -450,6 +495,22 @@ mod testes {
             x.habilidades.iter().for_each(|h| { a.habilidade(h); });
             assert!(x.habilidades.iter().any(|h| !a.habilidades[a.habilidade(h)].ramo), "{} começa sem habilidade nenhuma", x.id);
         }
+    }
+
+    /// O estilo é da arma: longe com o arpão, na hora certa com o sabre, de perto com os punhos.
+    #[test]
+    fn cada_estilo_paga_o_que_promete() {
+        let a = Armas::carrega();
+        let ar = &a.armas[a.acha("arpao")];
+        for g in ar.combo.iter().chain([&ar.pesado]) {
+            assert!(ar.jeito.vale(ar.fica, g.alcance) > 1.0, "{}: a ajuda do jogo para onde o arpão vale", g.anim);
+            assert!(ar.jeito.vale(0.5, g.alcance) < 1.0 && ar.fica < g.alcance);
+        }
+        let sa = &a.armas[a.acha("sabre")];
+        let r = sa.resposta.as_ref().unwrap();
+        assert!(sa.combo.iter().all(|g| r.dano > g.dano * 2.0) && r.bate[0].0 < 0.2, "a resposta é forte e sai na hora");
+        assert!(a.armas.iter().all(|x| (x.jeito == Jeito::Resposta) == x.resposta.is_some()));
+        assert!(a.armas.iter().all(|x| (x.jeito == Jeito::Agarra) == (x.pesado.joga > 0.0)));
     }
 
     /// Cada arma tem que ser a melhor em alguma coisa; senão é a mesma arma com outro desenho.

@@ -13,13 +13,15 @@ pub struct Oficio {
     pub sabe: &'static str,
 }
 
-const OFICIOS: [Oficio; 6] = [
+const OFICIOS: [Oficio; 8] = [
     Oficio { nome: "da fundição", arma: "martelo", traz: &["botija"], sabe: "fogo" },
     Oficio { nome: "da cozinha", arma: "laminas", traz: &["marmita", "garrafa"], sabe: "laminas" },
-    Oficio { nome: "do cais", arma: "facao", traz: &["garrafa", "moringa"], sabe: "facao" },
+    Oficio { nome: "do cais", arma: "arpao", traz: &["garrafa", "moringa"], sabe: "arpao" },
     Oficio { nome: "das cisternas", arma: "facao", traz: &["moringa", "moringa"], sabe: "esquiva" },
     Oficio { nome: "da costura", arma: "laminas", traz: &["fita"], sabe: "esquiva" },
     Oficio { nome: "do sino", arma: "martelo", traz: &["guizo"], sabe: "guarda" },
+    Oficio { nome: "da guarda do porto", arma: "sabre", traz: &["marmita"], sabe: "sabre" },
+    Oficio { nome: "do ferro-velho", arma: "punhos", traz: &["botija", "prego"], sabe: "punhos" },
 ];
 
 const NOMES: [&str; 32] = [

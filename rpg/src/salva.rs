@@ -623,6 +623,8 @@ fn guarda_build(b: &Build, l: &Livro, armas: &Armas) -> partida::Build {
         achados: b.achados.iter().map(amuleto).collect(),
         usa: b.usa.iter().map(amuleto).collect(),
         armas: b.armas.iter().map(|i| armas.armas[*i].id.clone()).collect(),
+        pecas: b.pecas,
+        melhorias: b.melhorias.iter().map(|(a, v)| (a.clone(), v.iter().map(|i| l.melhorias[*i].id.clone()).collect())).collect(),
     }
 }
 
@@ -645,6 +647,8 @@ fn abre_build(s: &partida::Build, l: &Livro, armas: &Armas) -> Build {
     if !tem.is_empty() {
         b.armas = tem;
     }
+    b.pecas = s.pecas;
+    b.melhorias = s.melhorias.iter().map(|(a, v)| (a.clone(), acha(v, &|n| l.melhorias.iter().position(|x| x.id == n)))).collect();
     b
 }
 
@@ -709,6 +713,8 @@ mod testes {
         }
         b.xp.iter_mut().enumerate().for_each(|(i, x)| *x = i as f32 * 7.5);
         (b.promessa, b.quebradas, b.achados, b.usa, b.armas) = (Some(1), vec![0], vec![2, 0], vec![0], vec![0, 2]);
+        b.pecas = 2;
+        b.melhorias.insert("laminas".into(), vec![4, 1]);
         assert!(b.sabe.len() > 3);
         let volta = abre_build(&guarda_build(&b, &l, &a), &l, &a);
         assert_eq!(format!("{b:?}"), format!("{volta:?}"));
@@ -718,7 +724,7 @@ mod testes {
     #[test]
     fn build_de_um_jogo_diferente_ainda_fecha_a_conta() {
         let (l, a, _) = tabelas();
-        let s = partida::Build { sabe: l.nos.iter().map(|n| n.id.clone()).chain(["voar".into()]).collect(), feitos: vec![l.feitos[0].nome.clone(), "domou um peixe".into()], usa: vec![l.amuletos[0].id.clone()], armas: vec!["arpao".into()], ..default() };
+        let s = partida::Build { sabe: l.nos.iter().map(|n| n.id.clone()).chain(["voar".into()]).collect(), feitos: vec![l.feitos[0].nome.clone(), "domou um peixe".into()], usa: vec![l.amuletos[0].id.clone()], armas: vec!["estilingue".into()], ..default() };
         let b = abre_build(&s, &l, &a);
         assert!(b.pontos(&l) <= 1 && b.sabe.len() <= 1);
         assert!(b.usa.is_empty(), "não usa o que não achou");

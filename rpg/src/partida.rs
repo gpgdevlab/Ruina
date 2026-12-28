@@ -94,6 +94,8 @@ pub struct Build {
     pub achados: Vec<String>,
     pub usa: Vec<String>,
     pub armas: Vec<String>,
+    pub pecas: u32,
+    pub melhorias: BTreeMap<String, Vec<String>>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]

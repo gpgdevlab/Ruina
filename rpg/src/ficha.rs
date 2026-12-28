@@ -24,6 +24,8 @@ pub enum Folha {
     Ficha(IVec2),
     /// as três ofertas, a escolhida e se já perguntou "tem certeza?"
     Promessa { ofertas: [usize; 3], i: usize, certeza: bool },
+    /// a peça na mão e a arma no fogo: o que fazer dela
+    Melhoria { ofertas: [usize; 3], i: usize },
 }
 
 #[derive(Resource, Default)]
@@ -48,8 +50,13 @@ enum Item {
 const COLUNAS: i32 = 4;
 
 /// Os ramos ocupam as três primeiras colunas; amuletos e ajustes, a última.
-fn colunas(l: &Livro, b: &Build) -> [Vec<Item>; COLUNAS as usize] {
-    let ramo = |r: usize| l.nos.iter().enumerate().filter(|(_, n)| n.ramo == r).map(|(i, _)| Item::No(i)).collect::<Vec<_>>();
+fn colunas(l: &Livro, armas: &Armas, b: &Build) -> [Vec<Item>; COLUNAS as usize] {
+    // golpe de arma que ele não tem não ocupa lugar na folha
+    let serve = |n: &crate::build::No| n.habilidade.as_ref().is_none_or(|h| {
+        let mut donas = armas.armas.iter().enumerate().filter(|a| a.1.habilidades.contains(h)).peekable();
+        donas.peek().is_none() || donas.any(|a| b.armas.contains(&a.0))
+    });
+    let ramo = |r: usize| l.nos.iter().enumerate().filter(|(_, n)| n.ramo == r && serve(n)).map(|(i, _)| Item::No(i)).collect::<Vec<_>>();
     let ultima = b.achados.iter().map(|a| Item::Amuleto(*a)).chain([Item::Modo, Item::Numeros]).collect();
     [ramo(0), ramo(1), ramo(2), ultima]
 }
@@ -77,14 +84,18 @@ pub fn escolhe(
     fatos: Res<Fatos>,
     mut memoria: ResMut<Memoria>,
     mut fala: ResMut<Fala>,
-    heroi: Single<(&Heroi, &Transform)>,
+    heroi: Single<(&mut Heroi, &Transform)>,
+    (brasa, jornada): (Res<crate::arma::Brasa>, Res<crate::jornada::Jornada>),
     (mut voz, mut fato, mut avisa): (MessageWriter<Voz>, MessageWriter<Fato>, MessageWriter<Aviso>),
 ) {
-    let (h, ht) = *heroi;
+    let (mut h, ht) = heroi.into_inner();
     let mut toca = |qual, volume| {
         voz.write(Voz { qual, onde: ht.translation, volume });
     };
+    let abriu = a.folha == Folha::Fechada;
     match a.folha {
+        // tratada logo abaixo
+        Folha::Melhoria { .. } => {}
         Folha::Fechada => {
             // prometer só depois de ter olhado para a imagem uma vez, e uma promessa de cada vez
             let imagem = fala.perto.filter(|i| *i == IMAGEM && memoria.0[*i].ouvida && build.promessa.is_none());
@@ -94,6 +105,10 @@ pub fn escolhe(
                     a.folha = Folha::Promessa { ofertas, i: 0, certeza: false };
                     toca("menu", 0.8);
                 }
+            } else if c.olha && brasa.0.is_some() && build.pode_melhorar(&armas.armas[h.arma].id) {
+                let ofertas = build.pecas_para(&livro, &armas.armas[h.arma], jornada.semente_do_andar());
+                a.folha = Folha::Melhoria { ofertas, i: 0 };
+                toca("menu", 0.8);
             } else if c.ficha && !ritmo.tatico && !matches!(h.estado, Estado::Caido { .. }) {
                 a.folha = Folha::Ficha(IVec2::ZERO);
                 toca("menu", 0.8);
@@ -103,7 +118,7 @@ pub fn escolhe(
             }
         }
         Folha::Ficha(p) => {
-            let colunas = colunas(&livro, &build);
+            let colunas = colunas(&livro, &armas, &build);
             let novo = if c.nav != IVec2::ZERO { anda(p, c.nav, &colunas) } else { p };
             if novo != p {
                 a.folha = Folha::Ficha(novo);
@@ -156,6 +171,25 @@ pub fn escolhe(
             }
         }
     }
+    if let (Folha::Melhoria { ofertas, i }, false) = (a.folha, abriu) {
+        if c.nav.x != 0 {
+            a.folha = Folha::Melhoria { ofertas, i: (i as i32 + c.nav.x).rem_euclid(3) as usize };
+            toca("menu", 0.8);
+        } else if c.confirma {
+            let (arma, m) = (&armas.armas[h.arma], &livro.melhorias[ofertas[i]]);
+            build.melhora(&arma.id, ofertas[i]);
+            avisa.write(Aviso(format!("{} · {}", arma.nome, m.nome)));
+            fato.write(Fato("melhorou".into()));
+            fato.write(Fato(format!("melhorou:{}", m.id)));
+            toca("escolhe", 1.0);
+            // e ele bate o ferro na hora: a arma sai quente
+            h.gesto(crate::heroi::Gesto::Forja);
+            a.folha = Folha::Fechada;
+        } else if c.volta || c.ficha {
+            a.folha = Folha::Fechada;
+            toca("menu", 0.6);
+        }
+    }
     let pausa = a.folha != Folha::Fechada;
     if ritmo.pausa != pausa {
         ritmo.pausa = pausa;
@@ -163,7 +197,7 @@ pub fn escolhe(
     c.cala();
 }
 
-fn desenha(mut cmd: Commands, a: Res<Aberta>, livro: Res<Livro>, build: Res<Build>, armas: Res<Armas>, numeros: Res<Numeros>, cat: Res<Catalogo>, arquivos: Res<AssetServer>, velho: Query<Entity, With<Raiz>>) {
+fn desenha(mut cmd: Commands, a: Res<Aberta>, livro: Res<Livro>, build: Res<Build>, armas: Res<Armas>, numeros: Res<Numeros>, cat: Res<Catalogo>, arquivos: Res<AssetServer>, heroi: Single<&Heroi>, velho: Query<Entity, With<Raiz>>) {
     if !a.is_changed() {
         return;
     }
@@ -180,7 +214,7 @@ fn desenha(mut cmd: Commands, a: Res<Aberta>, livro: Res<Livro>, build: Res<Buil
     match a.folha {
         Folha::Fechada => {}
         Folha::Ficha(p) => {
-            let colunas = colunas(&livro, &build);
+            let colunas = colunas(&livro, &armas, &build);
             let agora = colunas[p.x as usize][(p.y as usize).min(colunas[p.x as usize].len() - 1)];
             let pontos = build.pontos(&livro);
             cmd.spawn(raiz).with_children(|c| {
@@ -249,7 +283,7 @@ fn desenha(mut cmd: Commands, a: Res<Aberta>, livro: Res<Livro>, build: Res<Buil
                 };
                 // o que ele pratica: sobe sozinho, não se escolhe
                 c.spawn(Node { width: px(410), column_gap: px(8), ..default() }).with_children(|c| {
-                    for (x, xp) in livro.praticas.iter().zip(&build.xp) {
+                    for (x, xp) in livro.praticas.iter().zip(&build.xp).filter(|(p, xp)| **xp > 0.0 || p.arma.as_ref().is_none_or(|a| build.armas.iter().any(|i| armas.armas[*i].id == *a))) {
                         let n = livro.nivel(*xp);
                         c.spawn(Node { flex_grow: 1.0, flex_basis: px(0), ..coluna(0) }).with_children(|c| {
                             c.spawn(Node { justify_content: JustifyContent::SpaceBetween, ..default() }).with_children(|c| {
@@ -274,6 +308,36 @@ fn desenha(mut cmd: Commands, a: Res<Aberta>, livro: Res<Livro>, build: Res<Buil
                         }
                     });
                 });
+            });
+        }
+        Folha::Melhoria { ofertas, i } => {
+            let arma = &armas.armas[heroi.arma];
+            cmd.spawn(raiz).with_children(|c| {
+                let tem = build.melhorias(&arma.id).iter().map(|m| livro.melhorias[*m].nome.as_str()).collect::<Vec<_>>().join(", ");
+                c.spawn(texto(format!("{} no fogo", maiuscula(&arma.nome)), TINTA));
+                c.spawn(texto(if tem.is_empty() { arma.diz.clone() } else { format!("Já tem: {tem}.") }, fraca));
+                c.spawn(Node { column_gap: px(6), margin: UiRect::vertical(px(3)), ..default() }).with_children(|c| {
+                    for (k, o) in ofertas.iter().enumerate() {
+                        let (x, eu) = (&livro.melhorias[*o], k == i);
+                        c.spawn((
+                            Node { width: px(132), min_height: px(100), padding: UiRect::all(px(7)), border: UiRect::all(px(1)), flex_direction: FlexDirection::Column, row_gap: px(4), ..default() },
+                            BackgroundColor(if eu { FUNDO } else { FUNDO.with_alpha(0.55) }),
+                            BorderColor::all(if eu { OURO } else { TINTA.with_alpha(0.14) }),
+                        ))
+                        .with_children(|c| {
+                            let forte = if eu { 1.0 } else { 0.55 };
+                            c.spawn(Node { column_gap: px(5), align_items: AlignItems::Center, ..default() }).with_children(|c| {
+                                c.spawn((Node { width: px(5), height: px(5), ..default() }, BackgroundColor(Color::from(Srgba::hex(&x.cor).unwrap()).with_alpha(forte))));
+                                c.spawn(texto(x.nome.clone(), TINTA.with_alpha(forte)));
+                            });
+                            c.spawn(texto(x.da.clone(), OURO.with_alpha(forte)));
+                            if !x.cobra.is_empty() {
+                                c.spawn(texto(x.cobra.clone(), Color::srgb(0.94, 0.50, 0.36).with_alpha(forte)));
+                            }
+                        });
+                    }
+                });
+                c.spawn(texto(format!("E põe na arma. Cabem {}, e vão embora com você.", crate::build::CABEM), fraca));
             });
         }
         Folha::Promessa { ofertas, i, certeza } => {
@@ -304,6 +368,11 @@ fn desenha(mut cmd: Commands, a: Res<Aberta>, livro: Res<Livro>, build: Res<Buil
     }
 }
 
+fn maiuscula(s: &str) -> String {
+    let mut c = s.chars();
+    c.next().map_or(String::new(), |p| p.to_uppercase().chain(c).collect())
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -311,10 +380,11 @@ mod testes {
     #[test]
     fn o_cursor_nunca_sai_da_folha() {
         let l = Livro::carrega();
+        let armas = Armas::carrega();
         let mut b = Build::nova(&l, 0);
         for achados in [vec![], vec![0, 1, 2, 3]] {
             b.achados = achados;
-            let c = colunas(&l, &b);
+            let c = colunas(&l, &armas, &b);
             let mut p = IVec2::ZERO;
             for k in 0..400 {
                 p = anda(p, [IVec2::X, IVec2::Y, -IVec2::X, -IVec2::Y, IVec2::X][(k * 7 + k / 5) % 5], &c);
@@ -326,7 +396,12 @@ mod testes {
     #[test]
     fn todo_no_aparece_na_folha() {
         let l = Livro::carrega();
-        let c = colunas(&l, &Build::nova(&l, 0));
+        let armas = Armas::carrega();
+        let mut b = Build::nova(&l, 0);
+        let poucas = colunas(&l, &armas, &b).iter().flatten().count();
+        b.armas = (0..armas.armas.len()).collect();
+        let c = colunas(&l, &armas, &b);
+        assert!(c.iter().flatten().count() > poucas, "sem a arma, o golpe dela não aparece");
         assert_eq!(c.iter().flatten().filter(|i| matches!(i, Item::No(_))).count(), l.nos.len());
     }
 }

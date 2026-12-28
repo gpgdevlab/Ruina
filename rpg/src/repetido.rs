@@ -230,7 +230,7 @@ fn lembra(tempo: Res<Time>, mut tr: ResMut<Trilha>, q: Single<(&Heroi, &Transfor
     // golpe novo: outro da sequência, ou o mesmo que voltou ao começo
     tr.golpe = agora.filter(|a| tr.antes.is_none_or(|b| (a.0, a.1) != (b.0, b.1) || a.2 < b.2)).map(|a| match a.0 {
         De::Combo | De::Chute => 0,
-        De::Pesado => 1,
+        De::Pesado | De::Resposta => 1,
         De::Habilidade(_) => 2,
     });
     tr.antes = agora;
