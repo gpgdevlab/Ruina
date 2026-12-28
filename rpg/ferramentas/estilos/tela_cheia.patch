@@ -1,0 +1,44 @@
+--- src/qualidade.rs	2026-12-28 02:49:07.981933002 +0000
++++ /tmp/claude-0/s/045947030838/scratchpad/amostra/src/qualidade.rs	2026-12-28 03:16:59.282902080 +0000
+@@ -36,10 +36,10 @@
+ 
+ pub fn plugin(app: &mut App) {
+     app.insert_resource(ponto(UVec2::new(1280, 720)))
+-        .insert_resource(DirectionalLightShadowMap { size: 1024 })
++        .insert_resource(DirectionalLightShadowMap { size: 4096 })
+         .add_systems(PreStartup, tela)
+         .add_systems(PostStartup, arruma)
+-        .add_systems(Update, sombra)
++        .add_systems(Update, (sombra, limpa))
+         .add_systems(PostUpdate, ajusta.before(bevy::camera::CameraUpdateSystems).before(bevy::ui::UiSystems::Prepare));
+ }
+ 
+@@ -56,6 +56,9 @@
+     cmd.entity(*cam).insert((DepthPrepass, NormalPrepass, ShadowFilteringMethod::Hardware2x2));
+ }
+ 
++fn limpa(mut q: Query<&mut Node, (Without<ChildOf>, Without<Quadro>)>) {
++    q.iter_mut().filter(|n| n.display != Display::None).for_each(|mut n| n.display = Display::None);
++}
+ /// A lua nasce de novo a cada andar.
+ fn sombra(mut lua: Query<&mut CascadeShadowConfig, Added<Lua>>) {
+     for mut s in &mut lua {
+@@ -87,15 +90,16 @@
+     let tam = atual.tela;
+     escala.0 = atual.lado as f32 / j.scale_factor();
+     (quadro.width, quadro.height) = (px(tam.x as f32), px(tam.y as f32));
++    let vezes = if std::env::var("NITIDO").is_ok() { atual.lado } else { 1 };
+     if let Some(mut img) = imagens.get_mut(&t.0) {
+-        img.resize(Extent3d { width: tam.x, height: tam.y, depth_or_array_layers: 1 });
++        img.resize(Extent3d { width: tam.x * vezes, height: tam.y * vezes, depth_or_array_layers: 1 });
+     }
+     let (e, mut p) = cam.into_inner();
+     if let Projection::Orthographic(o) = &mut *p {
+         o.scaling_mode = ScalingMode::Fixed { width: tam.x as f32 / PPM, height: tam.y as f32 / PPM };
+     }
+     // com escala 1, quem pergunta à câmera onde algo aparece recebe a resposta em pontos do jogo, que é a régua da interface
+-    cmd.entity(e).insert(RenderTarget::Image(ImageRenderTarget { handle: t.0.clone(), scale_factor: 1.0 }));
++    cmd.entity(e).insert(RenderTarget::Image(ImageRenderTarget { handle: t.0.clone(), scale_factor: vezes as f32 }));
+ }
+ 
+ #[cfg(test)]

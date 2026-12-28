@@ -75,6 +75,10 @@ impl Jornada {
     pub fn na_nave(&self) -> bool {
         self.andar >= SORTEADOS
     }
+    /// Quanto mais fundo, mais dói. Só o golpe muda: inimigo com mais vida é a mesma briga, só que mais comprida.
+    pub fn fundo(&self) -> f32 {
+        1.0 + 0.15 * self.andar as f32
+    }
     /// Cada andar tem o bando dele, mas sempre o mesmo para a mesma semente.
     pub fn semente_do_andar(&self) -> f32 {
         self.semente + self.andar as f32 * 13.7
@@ -167,6 +171,10 @@ pub fn plugin(app: &mut App) {
     let mut j = Jornada::nova(teste.map_or_else(|| crate::bicho::Semente::nova().0, |t| t.1));
     if let Some((andar, _)) = teste {
         (j.andar, j.pessoa) = (andar, 7);
+        // para fotografar quem ficou sem ter que morrer antes
+        if j.andar > 0 {
+            j.antes.push(Rastro { pessoa: 3, andar, arma: "martelo".into(), ..default() });
+        }
     }
     // no teste, o bando sai da semente pura: os roteiros antigos contam com isso
     let bando = if teste.is_some() { j.semente } else { j.semente_do_andar() };
@@ -202,12 +210,16 @@ pub fn monta(mut cmd: Commands, j: Res<Jornada>, mapa: Res<Mapa>, povo: Res<Povo
             bloco(&mut cmd, b + d * 0.98 + Vec3::Y * 0.11, t, &pedra);
         }
         cmd.spawn((PointLight { color: FOGO, intensity: 0.0, range: 5.0, ..default() }, Transform::from_translation(b + Vec3::Y * 1.0), LuzDaBoca, DoAndar));
-        let e = bloco(&mut cmd, b + Vec3::Y * 0.10, Vec3::new(1.75, 0.10, 1.75), &ferro);
-        cmd.entity(e).insert(Tampa);
-        // o martelo na chama, em relevo
-        for (p, t) in [(Vec3::new(0.0, 0.17, 0.15), Vec3::new(0.16, 0.05, 0.95)), (Vec3::new(0.0, 0.17, -0.38), Vec3::new(0.75, 0.06, 0.30))] {
-            let e = bloco(&mut cmd, b + p, t, &brasa);
-            cmd.entity(e).insert((Tampa, NotShadowCaster));
+        // duas folhas de ferro com brasa na fresta, e duas trancas por cima
+        for (p, t, m) in [
+            (Vec3::new(-0.45, 0.10, 0.0), Vec3::new(0.82, 0.10, 1.75), &ferro),
+            (Vec3::new(0.45, 0.10, 0.0), Vec3::new(0.82, 0.10, 1.75), &ferro),
+            (Vec3::new(0.0, 0.06, 0.0), Vec3::new(0.10, 0.06, 1.75), &brasa),
+            (Vec3::new(0.0, 0.20, -0.45), Vec3::new(1.80, 0.12, 0.17), &pedra),
+            (Vec3::new(0.0, 0.20, 0.45), Vec3::new(1.80, 0.12, 0.17), &pedra),
+        ] {
+            let e = bloco(&mut cmd, b + p, t, m);
+            cmd.entity(e).insert(Tampa);
         }
     }
     for (_, p) in &povo.oferendas {
@@ -325,9 +337,14 @@ fn termina(tempo: Res<Time>, mut l: ResMut<Lugar>, j: Res<Jornada>, mut pedido: 
 }
 
 /// Quem caiu dá lugar a outra pessoa. O tempo de queda fica para se ver o que aconteceu.
-fn tomba(heroi: Single<&Heroi>, mut pedido: ResMut<Pedido>, teste: Option<Res<crate::foto::Teste>>) {
+/// Quem cai ainda fica um tempo na tela, com o nome. Depois começa outra pessoa.
+fn tomba(heroi: Single<&Heroi>, j: Res<Jornada>, mut l: ResMut<Lugar>, mut pedido: ResMut<Pedido>, teste: Option<Res<crate::foto::Teste>>) {
     if let Estado::Caido { t } = heroi.estado {
-        if t > 4.0 && *pedido == Pedido::Nada && teste.is_none_or(|t| t.jornada()) {
+        let ficou = format!("{} ficou aqui", j.quem().nome);
+        if t > 0.9 && l.titulo.0 != ficou {
+            l.titulo = (ficou, j.lugar().into(), 4.0);
+        }
+        if t > 5.0 && *pedido == Pedido::Nada && teste.is_none_or(|t| t.jornada()) {
             *pedido = Pedido::Morre;
         }
     }

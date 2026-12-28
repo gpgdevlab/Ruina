@@ -200,9 +200,11 @@ fn mirinha(comando: Res<Comando>, ponto: Res<Ponto>, ritmo: Res<Ritmo>, q: Singl
     (n.left, n.top) = (px(p.x - 5.0), px(p.y - 5.0));
 }
 
-fn titulo(l: Res<Lugar>, j: Res<Jornada>, mut q: Query<(&Titulo, &mut Text, &mut TextColor)>, velas: Single<&mut Visibility, With<Velas>>, mut n: Single<&mut Text, (With<NumeroVelas>, Without<Titulo>)>) {
+fn titulo(l: Res<Lugar>, j: Res<Jornada>, mut q: Query<(&Titulo, &mut Text, &mut TextColor, &mut Visibility), Without<Velas>>, velas: Single<&mut Visibility, With<Velas>>, mut n: Single<&mut Text, (With<NumeroVelas>, Without<Titulo>)>) {
     let k = (l.titulo.2.min(1.0) * (4.0 - l.titulo.2).max(0.0)).clamp(0.0, 1.0);
-    for (t, mut texto, mut cor) in &mut q {
+    for (t, mut texto, mut cor, mut v) in &mut q {
+        // a sombra da letra não acompanha a cor: some junto com o texto
+        v.set_if_neq(if k > 0.0 { Visibility::Inherited } else { Visibility::Hidden });
         let quer = if t.0 == 0 { &l.titulo.0 } else { &l.titulo.1 };
         if texto.0 != *quer {
             texto.0.clone_from(quer);

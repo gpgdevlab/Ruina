@@ -53,11 +53,11 @@ macro_rules! paleta {
 }
 
 const ESTILOS: [Estilo; 4] = [
-    // dormitórios: tábua e roxo de fim de tarde
+    // dormitórios: tábua velha, roxo apagado. O chão nunca é da cor de fogo: quem se mexe é que tem que chamar o olho
     Estilo {
-        paleta: paleta!("0d0814 1c1024 2e1a34 47263f 6b3346 2a2a4a 3c4a72 1f4a4a 2f7a6c 6a5a68 93808a 3a2c3e 4e6a3a"),
-        laje: ["5a4248", "2c1a28", "80605a"],
-        tijolo: ["7a4a4a", "2c1a28", "b9806a"],
+        paleta: paleta!("0d0814 1a1226 2a1e3a 3e2c4e 5a4462 2a2a4a 3c4a72 1f4a4a 2f7a6c 6e5e74 93808a 33283e 4e6a3a"),
+        laje: ["4a3f58", "241a32", "6a5a72"],
+        tijolo: ["584462", "241a32", "86708e"],
         topo: ["2a1f30", "0d0814", "3a2c3e"],
         lua: ([0.88, 0.84, 1.0], 2500.0),
         ambiente: ([0.76, 0.70, 0.95], 130.0),
@@ -75,8 +75,8 @@ const ESTILOS: [Estilo; 4] = [
     },
     // fornalhas: ferro e vermelho
     Estilo {
-        paleta: paleta!("100606 220a0c 3a1012 58181a 84261e 2a1a2c 48304a 3a2a2a 6a4a3a 5e4846 8a6c62 341c1e 6a5a2a"),
-        laje: ["4e3638", "220a0c", "7a5850"],
+        paleta: paleta!("100608 1e0e12 381216 58181a 84261e 2a1e2c 48384e 3a3036 5a4c50 6a5a5c 8a7674 2c2228 6a5a2a"),
+        laje: ["403840", "1c1014", "66585c"],
         tijolo: ["6a2c28", "220a0c", "a8543c"],
         topo: ["220f12", "100606", "341c1e"],
         lua: ([1.0, 0.80, 0.74], 2100.0),
@@ -209,7 +209,7 @@ pub fn monta(
     }
     let ferro = mats.add(StandardMaterial { base_color: Color::srgb(0.24, 0.21, 0.28), perceptual_roughness: 0.8, ..default() });
     if !metal.pos.is_empty() {
-        let quente = mats.add(StandardMaterial { base_color: Color::BLACK, emissive: LinearRgba::rgb(3.2, 0.60, 0.05), ..default() });
+        let quente = mats.add(StandardMaterial { base_color: Color::BLACK, emissive: LinearRgba::rgb(1.5, 0.20, 0.03), ..default() });
         cmd.spawn((Mesh3d(malhas.add(metal.malha())), MeshMaterial3d(quente), Transform::default(), NotShadowCaster, DoAndar, crate::foto::Cenario));
         cmd.spawn((Mesh3d(malhas.add(grade.malha())), MeshMaterial3d(ferro.clone()), Transform::default(), DoAndar, crate::foto::Cenario));
     }

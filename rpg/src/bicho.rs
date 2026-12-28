@@ -17,6 +17,7 @@ use crate::fatos::{Fato, Fatos};
 use crate::fisica::{Andador, Camada, Movimento};
 use crate::heroi::{AcaoHeroi, Estado, Gesto, Heroi};
 use crate::inimigo::Inimigo;
+use crate::mapa::Mapa;
 use crate::materia::{tira, Chao, Materia, Mistura, Regras, Vivo, N};
 use crate::mundo::{Fornos, Presenca};
 use crate::natureza::{Jeito, Naturezas};
@@ -598,7 +599,7 @@ fn afaga(c: Res<Comando>, bolsa: Res<crate::bolsa::Bolsa>, fala: Res<crate::memo
 }
 
 #[allow(clippy::too_many_arguments)]
-fn pensa(tempo: Res<Time>, cat: Res<Bichos>, regras: Res<Regras>, arredores: Res<Arredores>, fornos: Res<Fornos>, afago: Res<Afago>, heroi: Single<(&Heroi, &Transform, &Andador), Without<Bicho>>, mut linguas: ResMut<Linguas>, mut q: Query<(Entity, &mut Bicho, &mut Transform, &mut Andador, &mut Vivo, &Materia)>, mut voz: MessageWriter<Voz>) {
+fn pensa(tempo: Res<Time>, mapa: Res<Mapa>, cat: Res<Bichos>, regras: Res<Regras>, arredores: Res<Arredores>, fornos: Res<Fornos>, afago: Res<Afago>, heroi: Single<(&Heroi, &Transform, &Andador), Without<Bicho>>, mut linguas: ResMut<Linguas>, mut q: Query<(Entity, &mut Bicho, &mut Transform, &mut Andador, &mut Vivo, &Materia)>, mut voz: MessageWriter<Voz>) {
     let dt = tempo.delta_secs();
     if dt == 0.0 {
         return;
@@ -822,7 +823,8 @@ fn pensa(tempo: Res<Time>, cat: Res<Bichos>, regras: Res<Regras>, arredores: Res
         let mut quer = Vec3::ZERO;
         if let Some(x) = alvo.filter(|_| vel > 0.0) {
             let sobrio = 1.0 - 0.75 * b.bebado.min(1.0);
-            let mut dir = (x - p).with_y(0.0).normalize_or(b.frente);
+            // pela porta, e não contra a parede
+            let mut dir = mapa.rumo(p, x).normalize_or(b.frente);
             for (f, r, _) in &arredores.perigos {
                 let d = (p - *f).with_y(0.0);
                 let falta = 1.0 - d.length() / (r + 0.35 + 0.8 * b.receio);

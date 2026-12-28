@@ -377,6 +377,7 @@ fn age(
     cam: Single<&CameraJogo>,
     q: Single<(&mut Heroi, &mut Transform, &mut Andador, &mut Vida, &mut Materia, &Vivo), Without<Inimigo>>,
     inimigos: Query<(Entity, &Transform, &Inimigo)>,
+    j: Res<crate::jornada::Jornada>,
 ) {
     let (mut h, mut t, mut anda, mut vida, mut corpo, vivo) = q.into_inner();
     let h = &mut *h;
@@ -384,7 +385,7 @@ fn age(
     let Efeitos { embriaguez, .. } = vivo.efeitos(&regras);
     // quem está bêbado sente menos
     let modo = armas.modo();
-    h.ajuste = Ajuste { aparo: modo.janela * ganhos.de(G::Aparo), triz: modo.janela * ganhos.de(G::Triz), recebe: modo.recebe * ganhos.de(G::Recebe) * (1.0 - 0.25 * embriaguez.min(1.0)), defesa: ganhos.de(G::Defesa) };
+    h.ajuste = Ajuste { aparo: modo.janela * ganhos.de(G::Aparo), triz: modo.janela * ganhos.de(G::Triz), recebe: j.fundo() * modo.recebe * ganhos.de(G::Recebe) * (1.0 - 0.25 * embriaguez.min(1.0)), defesa: ganhos.de(G::Defesa) };
     let cheia = VIDA * ganhos.de(G::Vida);
     if (vida.cheia - cheia).abs() > 0.01 {
         vida.atual *= cheia / vida.cheia;
