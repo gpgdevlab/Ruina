@@ -37,6 +37,8 @@ use crate::elfo::Elfo;
 use crate::guardiao::{Guardiao, Sal};
 use crate::deslembrado::Deslembrado;
 use crate::desviante::Desviante;
+use crate::fauna::Fauna;
+use crate::mudados::Mudado;
 use crate::forjado::Forjado;
 use crate::lume::Lamparina;
 use crate::repetido::Repetido;
@@ -359,7 +361,7 @@ fn tira(
     lobos: Query<(&Brasenho, &Inimigo, Ser)>,
     idolos: Query<(&Idolo, &Inimigo, Ser)>,
     (elfos, raizes, guardioes): (Query<(&Elfo, &Transform, Option<&Vida>, Option<&Materia>)>, Query<(&Raiz, Ser)>, Query<(&Guardiao, Ser)>),
-    (repetidos, luzes, sumidos, caldeiras, estatuas): (Query<(&Repetido, Ser)>, Query<&Lamparina>, Query<(&Deslembrado, Ser)>, Query<(&Forjado, Ser)>, Query<(&Desviante, Ser)>),
+    (repetidos, luzes, sumidos, caldeiras, estatuas, mudados, fauna): (Query<(&Repetido, Ser)>, Query<&Lamparina>, Query<(&Deslembrado, Ser)>, Query<(&Forjado, Ser)>, Query<(&Desviante, Ser)>, Query<(&Mudado, Ser)>, Query<(&Fauna, Ser)>),
     coisas: Query<(&Coisa, &Transform, &Materia, Has<Oferenda>)>,
     panos: Query<&Pano>,
     materias: Query<&Materia>,
@@ -388,6 +390,12 @@ fn tira(
     forjados.sort_by_key(|x| x.qual);
     let mut desviantes: Vec<_> = estatuas.iter().map(|(x, (t, v, m))| x.guarda(r, t, v, m)).collect();
     desviantes.sort_by_key(|x| x.qual);
+    let mut mudados: Vec<_> = mudados.iter().map(|(x, (t, v, m))| x.guarda(r, t, v, m)).collect();
+    mudados.sort_by_key(|x| x.qual);
+    // o que um casqueiro carrega é guardado como se estivesse no chão, ao lado dele
+    let mut levado: Vec<_> = fauna.iter().flat_map(|(f, (t, _, _))| f.juntou().iter().map(|(tipo, c)| partida::Coisa { oferenda: false, id: x.cat.tipos[*tipo].id.clone(), onde: v3(t.translation + Vec3::Y * 0.4), giro: Quat::IDENTITY.to_array(), conteudo: rotula(r, c), corpo: Corpo::default() })).collect();
+    let mut fauna: Vec<_> = fauna.iter().map(|(x, (t, v, m))| x.guarda(r, t, v, m)).collect();
+    fauna.sort_by_key(|x| x.qual);
     let mut apagadas: Vec<_> = luzes.iter().filter_map(|l| l.apagada()).collect();
     apagadas.sort();
     let mut na_mao: Vec<_> = fios.iter().map(|(f, m)| partida::Fio { arma: armas.armas[f.arma].id.clone(), mao: f.mao, corpo: Corpo::de(r, m) }).collect();
@@ -432,8 +440,10 @@ fn tira(
         deslembrados,
         forjados,
         desviantes,
+        mudados,
+        fauna,
         apagadas,
-        coisas: Some(soltas.into_iter().map(|(c, t, m, oferenda)| partida::Coisa { oferenda, id: x.cat.tipos[c.tipo].id.clone(), onde: v3(t.translation), giro: t.rotation.to_array().map(curto), conteudo: rotula(r, &c.conteudo), corpo: Corpo::de(r, m) }).collect()),
+        coisas: Some(soltas.into_iter().map(|(c, t, m, oferenda)| partida::Coisa { oferenda, id: x.cat.tipos[c.tipo].id.clone(), onde: v3(t.translation), giro: t.rotation.to_array().map(curto), conteudo: rotula(r, &c.conteudo), corpo: Corpo::de(r, m) }).chain(levado.drain(..)).collect()),
         chao: Some(guarda_chao(r, &chao)),
         bandeiras: panos
             .iter()
@@ -455,7 +465,7 @@ fn refaz(
     (mut a, mut b, mut c, mut d, mut e): (ResMut<Messages<Poe>>, ResMut<Messages<Fato>>, ResMut<Messages<Quebrou>>, ResMut<Messages<Pancada>>, ResMut<Messages<Espirro>>),
     mut cam: Single<&mut CameraJogo>,
     heroi: Single<(&mut Heroi, &mut Transform, &mut Vida, &mut Materia, &mut Vivo, &mut Andador, &mut Veste), Without<Inimigo>>,
-    soltos: Query<Entity, Or<(With<Bicho>, With<Brasenho>, With<Elfo>, With<Raiz>, With<Guardiao>, With<Repetido>, With<Deslembrado>, With<Forjado>, With<Desviante>, With<Sal>, With<crate::idolo::Broca>, With<Idolo>, With<Coisa>, With<Fio>)>>,
+    soltos: Query<Entity, Or<(With<Bicho>, With<Brasenho>, With<Elfo>, With<Raiz>, With<Guardiao>, With<Repetido>, With<Deslembrado>, With<Forjado>, With<Desviante>, Or<(With<Mudado>, With<Fauna>)>, With<Sal>, With<crate::idolo::Broca>, With<Idolo>, With<Coisa>, With<Fio>)>>,
     panos: Query<(Entity, &Pano)>,
 ) {
     let r = &*x.regras;
@@ -536,6 +546,8 @@ fn refaz(
     crate::deslembrado::refaz(&mut cmd, r, &x.povo, &p.deslembrados);
     crate::forjado::refaz(&mut cmd, r, &x.povo, &p.forjados);
     crate::desviante::refaz(&mut cmd, r, &x.povo, &p.desviantes);
+    crate::mudados::refaz(&mut cmd, r, &x.povo, &p.mudados);
+    crate::fauna::refaz(&mut cmd, r, &x.povo, &p.fauna);
     let apagadas = p.apagadas;
     cmd.queue(move |w: &mut World| crate::lume::volta(w, apagadas));
     *afago = Afago::default();

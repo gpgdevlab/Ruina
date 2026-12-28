@@ -548,18 +548,24 @@ fn roupa(m: &mut Montagem, t: &Traje, d: &mut Dado) {
 }
 
 /// Tudo o que esta pessoa tem por cima do modelo, já no corpo dela.
-fn monta(n: u32) -> (Mesh, Vec<Presa>) {
+fn monta(n: u32, vazio: bool) -> (Mesh, Vec<Presa>) {
     let (p, t) = (Pessoa::de(n), Traje::de(n));
     let mut d = Dado::novo(n as f32 + 0.5, 84);
     let cabelo = if t.grisalho { mescla(p.cor_cabelo(), "d6d0d4", 0.25) } else { p.cor_cabelo().into() };
     let mut m = Montagem::default();
-    penteado(&mut m, &t, &cabelo, p.cor_pele(), &mut d);
-    barba(&mut m, &t, &cabelo);
-    chapeu(&mut m, &t);
+    if !vazio {
+        penteado(&mut m, &t, &cabelo, p.cor_pele(), &mut d);
+        barba(&mut m, &t, &cabelo);
+        chapeu(&mut m, &t);
+    }
     roupa(&mut m, &t, &mut d);
     m.v.move_pontos(|q| molda(q, t.mulher, t.porte));
     (m.v.malha(), m.presas)
 }
+
+/// Só a roupa: ninguém dentro (`mudados.rs`).
+#[derive(Component)]
+pub struct Vazio;
 
 /// A peça de cabelo e roupa de alguém.
 #[derive(Component)]
@@ -577,7 +583,7 @@ pub fn plugin(app: &mut App) {
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]
 fn veste(
     mut cmd: Commands,
-    donos: Query<(Entity, &Veste, &Animador, &Corpo, Has<Heroi>), Or<(Added<Animador>, Changed<Veste>)>>,
+    donos: Query<(Entity, &Veste, &Animador, &Corpo, Has<Heroi>, Has<Vazio>), Or<(Added<Animador>, Changed<Veste>)>>,
     partes: Query<(Entity, &GltfMaterialName, &Mesh3d, &SkinnedMesh, &ChildOf, Option<&Crua>)>,
     velhas: Query<(Entity, &Peca)>,
     pais: Query<&ChildOf>,
@@ -587,7 +593,7 @@ fn veste(
     mut feitas: Local<HashMap<(AssetId<Mesh>, bool, Porte), Handle<Mesh>>>,
     mut tecido: Local<[Option<Handle<Ser>>; 2]>,
 ) {
-    for (dono, v, a, corpo, eu) in &donos {
+    for (dono, v, a, corpo, eu, vazio) in &donos {
         if v.0 >= crate::elfo::ELFO || corpo.arquivo != "heroi.glb" {
             continue;
         }
@@ -601,6 +607,7 @@ fn veste(
             let nome = nome.0.as_str();
             let some = match nome {
                 "cabelo" => true,
+                "cabeca" | "maos" | "olho" | "pelo" => vazio,
                 "casco" => !t.ombreira,
                 "lenco" => !t.lenco,
                 _ => false,
@@ -617,7 +624,7 @@ fn veste(
             cmd.entity(e).insert((Mesh3d(h), Crua(original)));
         }
         let Some((s, pai)) = pele else { continue };
-        let (malha, presas) = monta(v.0);
+        let (malha, presas) = monta(v.0, vazio);
         // o número de cada osso é o da lista do próprio modelo
         let osso = OSSOS.map(|n| a.osso(n).and_then(|o| s.joints.iter().position(|j| *j == o)).unwrap_or(0) as u16);
         let malha = malha
@@ -673,7 +680,7 @@ mod testes {
     #[test]
     fn todo_ponto_tem_dono() {
         for n in 0..300 {
-            let (m, presas) = monta(n);
+            let (m, presas) = monta(n, false);
             assert_eq!(m.count_vertices(), presas.len());
             for p in presas {
                 let soma: f32 = p.iter().map(|x| x.1).sum();

@@ -278,7 +278,7 @@ fn pensa(
         match g.estado {
             Estado::Dorme => {
                 let perto = vejo && (dist < 3.4 || dist < 6.0 && ha.real.with_y(0.0).length() > 6.0);
-                if perto || m.temp > FRIO || v.ferido < 0.1 {
+                if std::mem::take(&mut ini.chamado) || perto || m.temp > FRIO || v.ferido < 0.1 {
                     g.estado = Estado::Acorda { t: 0.0 };
                 }
             }

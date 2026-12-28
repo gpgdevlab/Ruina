@@ -6,6 +6,8 @@ use std::collections::HashSet;
 
 use bevy::prelude::*;
 
+use crate::fauna::Especie;
+use crate::mudados::Tipo as Mudado;
 use crate::coisa::Catalogo;
 use crate::mapa::{Mapa, Piso};
 use crate::mobilia::{remedio, Enfeite};
@@ -184,6 +186,10 @@ pub struct Povo {
     pub deslembrados: Vec<Vec3>,
     /// onde há um Desviante, e se ele é dos que guardam a descida
     pub desviantes: Vec<(Vec3, bool)>,
+    /// seres antigos que viraram outra coisa (`mudados.rs`)
+    pub mudados: Vec<(Vec3, Mudado)>,
+    /// bichos que não são de ninguém (`fauna.rs`)
+    pub fauna: Vec<(Vec3, Especie)>,
     /// arcos que não fecham: quem entra por um sai pelo outro
     pub passagens: Vec<[Vec3; 2]>,
     /// o pedestal sem nada em cima
@@ -860,6 +866,10 @@ fn povoa(d: &mut Dado, m: &mut Mapa, salas: &[Sala], n: usize) -> Povo {
                 if d.chance(0.5) {
                     deixa(&mut l, d, remedio(casa), true);
                 }
+                // quem ainda cuida dela
+                for _ in 0..1 + d.chance(0.4) as usize {
+                    p.mudados.extend(l.acha(d, false).map(|q| (Vec3::new(q.x, 0.0, q.y), Mudado::Oco)));
+                }
             }
             Uso::Rua => {
                 // na rua sempre tem alguém, ou algum bicho
@@ -1004,6 +1014,26 @@ fn povoa(d: &mut Dado, m: &mut Mapa, salas: &[Sala], n: usize) -> Povo {
         let passos = distancias(salas);
         let par = arcos.iter().flat_map(|a| arcos.iter().map(move |b| (a, b))).filter(|(a, b)| a.0 < b.0).max_by_key(|(a, b)| passos[a.0].abs_diff(passos[b.0]));
         p.passagens.extend(par.map(|(a, b)| [a.1, b.1]));
+    }
+    // quem chegou depois: no primeiro andar ainda não, e nunca onde já há briga certa
+    if n >= 1 {
+        let onde: Vec<&Sala> = salas.iter().filter(|s| matches!(s.uso, Uso::Deposito | Uso::Rua | Uso::Imagens | Uso::Morada)).collect();
+        for _ in 0..1 + n / 3 {
+            let Some(s) = (!onde.is_empty()).then(|| *d.um(&onde)) else { break };
+            let q = (Lugares { m: &mapa, s, ja: &mut ja, fogo: vec![] }).acha(d, false);
+            p.mudados.extend(q.map(|q| (Vec3::new(q.x, 0.0, q.y), Mudado::de_onde(lugar))));
+        }
+    }
+    // os bichos do lugar: duas espécies por andar, três lá embaixo, cada uma na sua sala
+    let mut moram = Especie::de_onde(lugar).to_vec();
+    let onde: Vec<&Sala> = salas.iter().filter(|s| !matches!(s.uso, Uso::Entrada | Uso::Guarda)).collect();
+    for _ in 0..(2 + n / 4).min(moram.len()) {
+        let e = moram.swap_remove(d.entre(0, moram.len() as i32 - 1) as usize);
+        let Some(s) = (!onde.is_empty()).then(|| *d.um(&onde)) else { break };
+        let mut l = Lugares { m: &mapa, s, ja: &mut ja, fogo: vec![] };
+        for _ in 0..e.quantos(d) {
+            p.fauna.extend(l.acha(d, false).map(|q| (Vec3::new(q.x, 0.0, q.y), e)));
+        }
     }
     // toda descida tem um prato de comida por andar, nem que o sorteio não tenha dado cozinha
     if !p.coisas.iter().any(|c| c.0 == "marmita") {

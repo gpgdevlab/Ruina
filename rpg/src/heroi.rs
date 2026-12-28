@@ -678,7 +678,7 @@ fn corta(
         }
         for (e, x, mut i, mut v, mut m) in &mut inimigos {
             let d = (x.translation - t.translation).with_y(0.0);
-            if !i.vivo() || !v.viva() || h.acertou.contains(&(e, j)) || !alcanca(g, frente, d, i.raio) {
+            if !i.vivo() || i.fundo || !v.viva() || h.acertou.contains(&(e, j)) || !alcanca(g, frente, d, i.raio) {
                 continue;
             }
             h.acertou.push((e, j));

@@ -285,7 +285,7 @@ fn pensa(
                 let inteiro = v.fracao() > 0.95;
                 // de susto, de perto: ou então quando já sarou e ainda tem quem pegar
                 let acorda = vejo && (dist < 2.7 || !ini.manso && inteiro && dist < 8.0);
-                if acorda && (inteiro || tp > 1.2) || m.arde || v.ferido < 0.1 {
+                if acorda && (inteiro || tp > 1.2) || m.arde || v.ferido < 0.1 || std::mem::take(&mut ini.chamado) {
                     x.estado = Estado::Levanta { t: 0.0 };
                     voz.write(Voz { qual: "madeira", onde: p, volume: 0.8 * k });
                 }

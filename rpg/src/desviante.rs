@@ -266,7 +266,7 @@ fn pensa(
                     g.estado = Estado::Vaga { onde: mapa.resolve(g.casa + Vec3::new(r.sin(), 0.0, r.cos()) * raio, 0.4), t: g.dado.de(2.0, 5.0) };
                 }
                 let repara = if g.guarda { 5.0 } else { 8.0 };
-                if vejo && dist < repara || g.guarda && alarme && hv.viva() && dist < 12.0 {
+                if std::mem::take(&mut ini.chamado) || vejo && dist < repara || g.guarda && alarme && hv.viva() && dist < 12.0 {
                     g.estado = Estado::Caca;
                     g.folga = g.dado.de(0.5, 1.0) + 0.7 * (g.qual % 3) as f32;
                     voz.write(Voz { qual: "fino", onde: p, volume: 0.5 });

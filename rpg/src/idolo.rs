@@ -91,6 +91,9 @@ pub const NHEVAR: u32 = ELYNDRA + 5;
 pub const DE_MARMORE: u32 = ELYNDRA + 8;
 /// Um Forjado (`forjado.rs`).
 pub const DE_FERRO: u32 = ELYNDRA + 7;
+/// Duelista de corda e Peregrino (`mudados.rs`).
+pub const DE_CORDA: u32 = ELYNDRA + 9;
+pub const PEREGRINO: u32 = ELYNDRA + 10;
 /// Um Deslembrado (`deslembrado.rs`): o que sobrou de alguém, em pó.
 pub const DE_PO: u32 = ELYNDRA + 6;
 
@@ -132,6 +135,12 @@ pub fn cor(veste: u32, material: &str) -> Option<Color> {
         (DE_MARMORE, _) => "f0ecd8",
         (DE_FERRO, "maos" | "borracha" | "malha") => "3e2c4e",
         (DE_FERRO, _) => "5a4462",
+        (DE_CORDA, "maos" | "borracha" | "cabeca") => "8fb4c4",
+        (DE_CORDA, "couro" | "couro_escuro") => "5a7a9e",
+        (DE_CORDA, "malha") => "5a7a9e",
+        (DE_CORDA, _) => "d6e6da",
+        (PEREGRINO, "maos") => "8fb4c4",
+        (PEREGRINO, _) => "2c3c54",
         (DE_PO, "maos") => "90908f",
         (DE_PO, "sarja" | "couro" | "couro_escuro") => "424248",
         (DE_PO, _) => "74747a",

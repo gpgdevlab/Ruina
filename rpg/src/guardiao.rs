@@ -239,7 +239,7 @@ fn pensa(
         match g.estado {
             Estado::Estatua => {
                 let correu = vejo && dist < OUVE && ha.real.with_y(0.0).length() > PRESSA;
-                if correu || mole || v.ferido < 0.1 {
+                if std::mem::take(&mut ini.chamado) || correu || mole || v.ferido < 0.1 {
                     g.estado = Estado::Acorda { t: 0.0 };
                 }
             }

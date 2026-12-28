@@ -48,6 +48,9 @@ pub struct Mexe {
 pub struct Claro(Vec<Vec3>);
 
 impl Claro {
+    pub fn luzes(&self) -> &[Vec3] {
+        &self.0
+    }
     pub fn em(&self, p: Vec3, mapa: &Mapa) -> bool {
         self.0.iter().any(|l| l.distance(p.with_y(0.0)) < ALCANCE && mapa.passa(p, *l, 0.0))
     }

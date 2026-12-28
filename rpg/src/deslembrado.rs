@@ -317,7 +317,7 @@ fn pensa(
                     let r = g.dado.de(0.0, std::f32::consts::TAU);
                     g.estado = Estado::Vaga { onde: mapa.resolve(g.casa + Vec3::new(r.sin(), 0.0, r.cos()) * g.dado.de(0.5, 3.0), 0.4), t: g.dado.de(2.0, 5.0) };
                 }
-                if hv.viva() && livre && dist < 7.5 {
+                if std::mem::take(&mut ini.chamado) || hv.viva() && livre && dist < 7.5 {
                     g.estado = Estado::Caca;
                     g.folga = g.dado.de(0.8, 2.0);
                 }

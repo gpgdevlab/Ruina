@@ -13,8 +13,12 @@ use crate::materia::Regras;
 use crate::verde::Verde;
 
 /// Os móveis, pelo id em `coisas.json`.
-#[cfg(test)]
 pub const MOVEIS: [&str; 7] = ["cama", "mesa", "banco", "fogao", "estante", "bau", "jarro"];
+
+/// Quem cuida desta casa se importa com isto?
+pub fn e_da_casa(id: &str) -> bool {
+    MOVEIS.contains(&id)
+}
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Enfeite {

@@ -67,6 +67,10 @@ pub struct Relogio {
 }
 
 impl Teste {
+    /// Está testando este bicho?
+    pub fn mudado(&self, id: &str) -> bool {
+        self.roteiro == "mudado" && self.quem == id
+    }
     /// O roteiro começa na escolha de partida, como o jogo de verdade.
     pub fn abertura(&self) -> bool {
         self.roteiro == "abertura"
@@ -116,7 +120,7 @@ impl Plugin for Teste {
             .add_systems(Update, (limpa_estudio, segue_quem).chain().after(enquadra))
             .add_systems(Update, dirige.in_set(Fase::Ler).after(Leitura).before(Menus))
             .add_systems(Update, joga.in_set(Fase::Ler).after(dirige).before(Menus))
-            .add_systems(Update, (dirige_base, visita, cais, pista, talho, bolo, gente, casas).in_set(Fase::Ler).after(dirige).before(Menus))
+            .add_systems(Update, (dirige_base, visita, cais, pista, talho, bolo, gente, casas, mudado).in_set(Fase::Ler).after(dirige).before(Menus))
             .add_systems(Update, (anota, anota_mundo, anota_bando).after(Fase::Mostrar))
             .add_systems(Update, enquadra.after(Fase::Mostrar))
             .add_systems(Update, esteira.after(Fase::Agir).after(crate::fisica::Movimento).before(Fase::Mostrar))
@@ -354,6 +358,45 @@ fn joga(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c: ResMu
     if agora != *diario && std::env::var("DIARIO").is_ok() {
         println!("jornada t={:.0} {} em {} ({}) vida {:.0} em ({:.1} {:.1}) inimigos {} velas {} antes {} acesas {} semente {} | {}", r.t, j.quem().nome, j.lugar(), j.andar, v.atual, p.x, p.z, inimigos.iter().filter(|x| x.1.vivo()).count(), j.velas, j.antes.len(), j.acesas, j.semente, if fala.resta > 0.0 { &fala.texto } else { "" });
         *diario = agora;
+    }
+}
+
+/// `--roteiro mudado --quem ID`: um dos bichos de `mudados.rs` na frente de quem joga, que não morre. `--faz luta`: bate nele; `defende`:
+/// só segura; `costas`: vira as costas; `ofende`: quebra a casa; `fogo` e `agua`: aos 3 segundos.
+fn mudado(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time>, mapa: Res<Mapa>, mut c: ResMut<Comando>, heroi: Single<(&Transform, &mut Heroi, &mut Vida)>, mut q: Query<(AnyOf<(&crate::mudados::Mudado, &crate::fauna::Fauna)>, &Transform, &Vida, &mut Materia), Without<Heroi>>, mut fato: MessageWriter<crate::fatos::Fato>) {
+    if teste.roteiro != "mudado" || r.t <= 0.0 {
+        return;
+    }
+    let (t, mut h, mut v) = heroi.into_inner();
+    v.atual = v.atual.max(v.cheia * 0.3);
+    let antes = r.t - tempo.delta_secs();
+    let em = |x: f32| antes < x && r.t >= x;
+    let Some((g, gt, gv, mut m)) = q.iter_mut().filter(|x| teste.mudado(x.0.0.map_or_else(|| x.0.1.map_or("", |f| f.id()), |m| m.id()))).min_by(|a, b| a.1.translation.distance(t.translation).total_cmp(&b.1.translation.distance(t.translation))) else { return };
+    let d = (gt.translation - t.translation).with_y(0.0);
+    if (r.t * 2.0) as u32 != (antes * 2.0) as u32 {
+        println!("mudado t={:.1} eu {:.0} | {:.1}m vida {:.0} | {} | temp {:.0}", r.t, v.atual, d.length(), gv.atual, g.0.map_or_else(|| g.1.map_or(String::new(), |f| f.resume()), |m| m.resume()), m.temp);
+    }
+    let olha = |c: &mut Comando, d: Vec3| c.mira = crate::comando::Mira::Lado(Vec2::new(d.x, -d.z).normalize_or(Vec2::Y));
+    match teste.faz.as_str() {
+        "costas" => {
+            let para = if (r.t * 0.4) as u32 % 2 == 1 { -d } else { d };
+            h.frente = para.normalize_or(h.frente);
+            olha(&mut c, para);
+        }
+        "ofende" if em(3.0) => _ = fato.write(crate::fatos::Fato("pegou:marmita".into())),
+        "fogo" if em(3.0) => m.temp = 700.0,
+        "agua" if em(3.0) => m.cobre[0] = m.cabe(),
+        "defende" => {
+            olha(&mut c, d);
+            c.defesa = true;
+        }
+        "luta" if r.t > 2.0 && gv.viva() => {
+            olha(&mut c, d);
+            let rumo = mapa.rumo(t.translation, gt.translation);
+            c.mover = if d.length() > 1.5 { Vec2::new(rumo.x, -rumo.z).normalize_or_zero() } else { Vec2::ZERO };
+            c.golpe = d.length() < 2.2 && h.estado == crate::heroi::Estado::Livre;
+        }
+        _ => {}
     }
 }
 

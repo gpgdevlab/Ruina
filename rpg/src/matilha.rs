@@ -268,8 +268,10 @@ fn junta(tempo: Res<Time>, cat: Res<Catalogo>, mapa: Res<Mapa>, heroi: Single<(&
         // quem não o vê não sabe dele: parede esconde
         let viu = vivos().any(|x| dist(x.2.translation) < 7.0 && mapa.passa(x.2.translation, h.translation, 0.0));
         let apanhou = vivos().any(|x| x.3.ferido < 0.2);
+        // ouviram alguém chamar
+        let ouviu = vivos().any(|x| x.1.chamado);
         let era = m.caca;
-        m.caca = hv.viva() && (if era { perto < 15.0 } else { viu } || apanhou);
+        m.caca = hv.viva() && (if era { perto < 15.0 } else { viu } || apanhou || ouviu && perto < 15.0);
         if m.caca && !era {
             voz.write(Voz { qual: "uiva", onde: m.toca, volume: 1.3 });
             m.lado = if acaso(agora + g as f32) > 0.5 { 1.0 } else { -1.0 };
