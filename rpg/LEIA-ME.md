@@ -39,7 +39,7 @@ vela que não acendeu; o felugem que andava junto continua por perto e ainda sab
 ## Pixel art feita de 3D
 
 Ninguém desenhou quadro a quadro. O jogo monta a cena em 3D, desenha numa tela de uns 480 por 270 pontos e amplia cada ponto por um número inteiro
-(`src/qualidade.rs`). Depois `src/pixel.rs` troca cada ponto por uma das 32 cores da paleta do lugar, põe contorno escuro e faz a sombra em riscos.
+(`src/qualidade.rs`). Depois `src/pixel.rs` troca cada ponto por uma das 32 cores da paleta do lugar, põe contorno escuro e faz a sombra em riscos. Quando dois ou mais bichos encostam, a pessoa de quem joga ganha um contorno claro, e quando ela cai o resto da cena escurece.
 
 Foi escolhido assim porque os golpes, os panos e os bichos já se mexiam em 3D: desenhar cada raça, arma e direção à mão seriam milhares de quadros. O
 preço é que o desenho não tem o capricho de um sprite feito à mão. De quebra, a tela pequena custa bem menos para a placa de vídeo.
@@ -259,7 +259,7 @@ Os modelos estão no Git LFS: rode `git lfs pull` depois de clonar.
 | `src/raca.rs` | o que varia no corpo de cada raça |
 | `src/felugem.rs` | o corpo do felugem: malha feita em código e animação sem gravação, com cada pata plantada no chão. Não decide nada |
 | `src/fatos.rs` | o que já aconteceu nesta partida e o roteiro que reage a isso |
-| `src/pano.rs` | bandeiras e o pano da cintura: tecido simulado, que queima, rasga e desvia de gente |
+| `src/pano.rs` | bandeiras e o pano da cintura: tecido simulado, que queima, é cortado pela lâmina, não atravessa parede e desvia de gente |
 | `src/particulas.rs`, `src/manchas.rs`, `src/aparencia.rs` | mostram o que as regras fizeram: chama, vapor, poça, brasa, roupa molhada. Não decidem nada |
 | `src/vida.rs` | vida e do que se morre (golpe ou calor) |
 | `src/luta.rs` | as regras de luta: golpes, postura, ímpeto, guarda, escolha de alvo. Conta pura, com testes |
@@ -312,8 +312,8 @@ DIARIO=1 cargo run -- --sem-tela --roteiro joga --fotos 40
 ```
 
 Roteiros: **`jornada`** joga uma partida inteira (acha a guardiã, briga, desce, morre e recomeça); `corre`, `golpes`, `pesado`, `rola`, `luta`, `caminho`,
-`apanha`, `joga`; da base, `pega`, `gestos`, `poca`, `pavio`, `bandeira`, `brasa`, `tocha`, `bebado`; do bando, `bando`, `epidemia`, `vela`, `carinho`,
-`pancada`; do combate, `matilha`, `matilha_esquiva`, `matilha_bruta`, `tatico`, `forja`, `armas`, `ficha`, `promessa`; e, só para fotos, `retrato`, `corpo`,
+`apanha`, `joga`; da base, `pega`, `gestos`, `poca`, `pavio`, `bandeira`, `talho` (corta uma), `brasa`, `tocha`, `bebado`; do bando, `bando`, `epidemia`, `vela`, `carinho`,
+`pancada`; do combate, `matilha`, `matilha_esquiva`, `matilha_bruta`, `bolo` (quatro em volta e uma morte), `tatico`, `forja`, `armas`, `ficha`, `promessa`; e, só para fotos, `retrato`, `corpo`,
 `nave`, `altar`, `idolo`, `felugem`, `brasenho`; do Viveiro, `visita` (com `--velas 1 --andar 2` e `--quem vaso`, `elfo`, `raiz` ou `imagem`; em Karvan, `--andar 2 --quem forjado --faz assiste`; nas Salinas, `--velas 2 --povo 2 --andar 2 --quem guardiao`; na Vigília, `--velas 3 --povo 3 --andar 2 --quem repetido --faz luz`; no Vão, `--velas 4 --povo 4 --andar 2 --quem deslembrado`, ou `--andar 3 --quem guarda --faz duro` para ver a luta da imagem inteira; no Cais, `--velas 5 --povo 5 --andar 2 --quem desviante --faz foge`, ou `--quem pedestal`), `cais` (`--quem arco` ou `--quem vazio`), `pista` (`--velas N` escolhe de que povo). `--andar N` escolhe o andar (0 a 5; sem isso é a nave), `--arma martelo` (ou `laminas`) começa com outra
 arma e `--semente N` troca os andares e o temperamento do bando.
 

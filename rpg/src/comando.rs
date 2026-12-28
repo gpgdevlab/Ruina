@@ -1,7 +1,8 @@
 //! Junta teclado, mouse e controle num lugar só. O resto do jogo nunca pergunta "que tecla?", só "o que ele quer fazer?".
-use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll};
+use bevy::input::mouse::AccumulatedMouseScroll;
 use bevy::prelude::*;
-use bevy::window::{CursorGrabMode, CursorOptions, PrimaryWindow};
+use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
+use bevy::window::{CursorGrabMode, CursorIcon, CursorOptions, CustomCursor, CustomCursorImage, PrimaryWindow};
 
 use crate::caminho::Ritmo;
 
@@ -81,20 +82,46 @@ pub fn plugin(app: &mut App) {
     app.init_resource::<Comando>()
         .configure_sets(Update, (Fase::Ler, Fase::Agir, Fase::Mostrar).chain())
         .configure_sets(Update, Menus.in_set(Fase::Ler).after(Leitura))
-        .add_systems(Update, (prende_mouse, le).chain().in_set(Fase::Ler).in_set(Leitura));
+        .add_systems(Update, (prende_mouse, le).chain().in_set(Fase::Ler).in_set(Leitura))
+        .add_systems(Last, veste_mouse.before(bevy::window::CursorSystems::Update));
 }
 
-fn prende_mouse(ritmo: Res<Ritmo>, botoes: Res<ButtonInput<MouseButton>>, mut cursor: Single<&mut CursorOptions, With<PrimaryWindow>>) {
+fn prende_mouse(ritmo: Res<Ritmo>, botoes: Res<ButtonInput<MouseButton>>, q: Single<(&mut CursorOptions, &Window), With<PrimaryWindow>>, mut volta: Local<bool>) {
+    let (mut cursor, janela) = q.into_inner();
+    // quem troca de janela quer o mouse de volta, e ao voltar para o jogo quer jogar sem ter que clicar antes
+    if !janela.focused {
+        if cursor.grab_mode != CursorGrabMode::None {
+            *volta = true;
+            solta_mouse(&mut cursor, true);
+        }
+        return;
+    }
+    if std::mem::take(&mut *volta) && !ritmo.pausa {
+        solta_mouse(&mut cursor, false);
+    }
     // num menu com o mouse solto, o clique é para escolher
     if botoes.just_pressed(MouseButton::Left) && cursor.grab_mode == CursorGrabMode::None && !ritmo.pausa {
         solta_mouse(&mut cursor, false);
     }
 }
 
-/// Solta o mouse para um menu, ou o prende na janela: escondido, porque a mira é desenhada pelo jogo (`tela.rs`).
+/// Solta o mouse para um menu, ou o prende na janela.
+///
+/// Nunca usar `visible = false` com ele preso: no Windows, a biblioteca de janelas tranca um cursor preso e escondido num
+/// quadradinho de um ponto no meio da tela, e a mira não sai do lugar. Quem o faz sumir é `veste_mouse`.
 pub fn solta_mouse(cursor: &mut CursorOptions, solta: bool) {
     cursor.grab_mode = if solta { CursorGrabMode::None } else { CursorGrabMode::Confined };
-    cursor.visible = solta;
+    cursor.visible = true;
+}
+
+/// A mira é desenhada pelo jogo (`tela.rs`), então o cursor preso ganha um desenho que não se vê.
+fn veste_mouse(mut cmd: Commands, janela: Single<(Entity, &CursorOptions), (With<PrimaryWindow>, Changed<CursorOptions>)>, mut imagens: ResMut<Assets<Image>>, mut some: Local<Option<Handle<Image>>>) {
+    let (e, cursor) = *janela;
+    let handle = some.get_or_insert_with(|| {
+        // quase transparente, e não de todo: com tudo zerado o Windows ignora a transparência e pinta um quadrado preto
+        imagens.add(Image::new_fill(Extent3d { width: 16, height: 16, depth_or_array_layers: 1 }, TextureDimension::D2, &[0, 0, 0, 1], TextureFormat::Rgba8UnormSrgb, bevy::asset::RenderAssetUsages::MAIN_WORLD))
+    });
+    cmd.entity(e).insert(if cursor.grab_mode == CursorGrabMode::None { CursorIcon::default() } else { CursorIcon::Custom(CustomCursor::Image(CustomCursorImage { handle: handle.clone(), ..default() })) });
 }
 
 /// Um botão, duas ações: soltar logo é um toque, passar disso é segurar. O toque só vale ao soltar, porque antes disso
@@ -110,32 +137,36 @@ fn le(
     mut c: ResMut<Comando>,
     teclas: Res<ButtonInput<KeyCode>>,
     botoes: Res<ButtonInput<MouseButton>>,
-    mouse: Res<AccumulatedMouseMotion>,
     rodinha: Res<AccumulatedMouseScroll>,
     controles: Query<&Gamepad>,
     janela: Single<(&CursorOptions, &Window), With<PrimaryWindow>>,
-    tempo: Res<Time<Real>>,
+    (tempo, ritmo): (Res<Time<Real>>, Res<Ritmo>),
     mut com_mouse: Local<bool>,
     mut antes: Local<bool>,
+    mut estava: Local<Option<Vec2>>,
     mut segurou: Local<f32>,
     mut analogico: Local<IVec2>,
 ) {
     let (cursor, janela) = *janela;
-    let preso = cursor.grab_mode != CursorGrabMode::None;
+    // sem menu na frente o mouse vale mesmo solto: prender é conforto, e há sistema que não deixa
+    let preso = cursor.grab_mode != CursorGrabMode::None || !ritmo.pausa;
+    let agora = janela.cursor_position();
+    let andou = agora.is_some() && *estava != agora;
+    *estava = agora;
     // quem mexeu no mouse por último mira com ele; quem bate pelo teclado ou pelo controle mira andando
-    if preso && (mouse.delta.length() > 2.0 || botoes.get_just_pressed().next().is_some()) {
+    if preso && (andou || botoes.get_just_pressed().next().is_some()) {
         *com_mouse = true;
     } else if teclas.any_just_pressed([KeyCode::KeyJ, KeyCode::KeyK]) || controles.iter().any(|g| g.get_just_pressed().next().is_some() || g.right_stick().length() > 0.3) {
         *com_mouse = false;
     }
-    // o clique que prende o mouse não pode virar golpe: só valem os cliques de quando ele já estava preso
-    let vale = preso && *antes;
-    *antes = preso;
+    // o clique que traz a janela para a frente não pode virar golpe: só valem os de quando ela já estava
+    let vale = preso && (*antes || !janela.focused);
+    *antes = janela.focused;
     let eixo = |mais: [KeyCode; 2], menos: [KeyCode; 2]| teclas.any_pressed(mais) as i32 as f32 - teclas.any_pressed(menos) as i32 as f32;
     let toque = |v: [KeyCode; 2]| teclas.any_just_pressed(v) as i32;
     let mut n = Comando {
         mover: Vec2::new(eixo([KeyCode::KeyD, KeyCode::ArrowRight], [KeyCode::KeyA, KeyCode::ArrowLeft]), eixo([KeyCode::KeyW, KeyCode::ArrowUp], [KeyCode::KeyS, KeyCode::ArrowDown])),
-        mira: janela.cursor_position().filter(|_| *com_mouse && preso).map_or(Mira::Nenhuma, |p| Mira::Ponto(p / janela.size())),
+        mira: agora.filter(|_| *com_mouse && preso).map_or(Mira::Nenhuma, |p| Mira::Ponto(p / janela.size())),
         correr: teclas.pressed(KeyCode::ShiftLeft),
         golpe: vale && botoes.just_pressed(MouseButton::Left) || teclas.just_pressed(KeyCode::KeyJ),
         pesado: vale && botoes.just_pressed(MouseButton::Right) || teclas.just_pressed(KeyCode::KeyK),
@@ -196,7 +227,64 @@ fn le(
 
 #[cfg(test)]
 mod testes {
-    use super::toque_ou_segura;
+    use super::*;
+
+    fn mesa() -> (App, Entity) {
+        let mut app = App::new();
+        app.init_resource::<Ritmo>().init_resource::<ButtonInput<KeyCode>>().init_resource::<ButtonInput<MouseButton>>().init_resource::<AccumulatedMouseScroll>().init_resource::<Time<Real>>().init_resource::<Assets<Image>>();
+        plugin(&mut app);
+        let j = app.world_mut().spawn((Window { focused: true, ..default() }, CursorOptions::default(), PrimaryWindow)).id();
+        app.update();
+        (app, j)
+    }
+    fn aponta(app: &mut App, j: Entity, onde: Vec2) -> Mira {
+        app.world_mut().get_mut::<Window>(j).unwrap().set_cursor_position(Some(onde));
+        app.update();
+        app.world().resource::<Comando>().mira
+    }
+    fn clica(app: &mut App) -> bool {
+        app.world_mut().resource_mut::<ButtonInput<MouseButton>>().press(MouseButton::Left);
+        app.update();
+        let golpe = app.world().resource::<Comando>().golpe;
+        let mut b = app.world_mut().resource_mut::<ButtonInput<MouseButton>>();
+        b.release(MouseButton::Left);
+        b.clear();
+        golpe
+    }
+
+    #[test]
+    fn a_mira_vai_aonde_o_mouse_vai() {
+        let (mut app, j) = mesa();
+        let tam = app.world().get::<Window>(j).unwrap().size();
+        // sem ter clicado em nada, e andando bem devagar
+        for x in [300.0, 300.5, 301.0] {
+            assert_eq!(aponta(&mut app, j, Vec2::new(x, 200.0)), Mira::Ponto(Vec2::new(x, 200.0) / tam));
+        }
+        assert!(clica(&mut app), "o primeiro clique já é golpe");
+        assert_eq!(aponta(&mut app, j, Vec2::new(900.0, 100.0)), Mira::Ponto(Vec2::new(900.0, 100.0) / tam));
+    }
+
+    #[test]
+    fn preso_nunca_fica_escondido() {
+        // é a mistura que tranca o cursor no meio da tela no Windows
+        let (mut app, j) = mesa();
+        clica(&mut app);
+        let c = app.world().get::<CursorOptions>(j).unwrap();
+        assert!(c.grab_mode == CursorGrabMode::Confined && c.visible);
+        assert!(matches!(app.world().get::<CursorIcon>(j), Some(CursorIcon::Custom(_))), "quem some é o desenho dele");
+    }
+
+    #[test]
+    fn trocar_de_janela_devolve_o_mouse_e_voltar_o_prende() {
+        let (mut app, j) = mesa();
+        clica(&mut app);
+        app.world_mut().get_mut::<Window>(j).unwrap().focused = false;
+        app.update();
+        assert_eq!(app.world().get::<CursorOptions>(j).unwrap().grab_mode, CursorGrabMode::None);
+        app.world_mut().get_mut::<Window>(j).unwrap().focused = true;
+        assert!(!clica(&mut app), "o clique que traz a janela de volta não bate em ninguém");
+        assert_eq!(app.world().get::<CursorOptions>(j).unwrap().grab_mode, CursorGrabMode::Confined);
+    }
 
     /// Aperta por `quadros` quadros, solta, e conta quantos toques e quantos quadros segurando saíram.
     fn aperta(quadros: usize) -> (usize, usize) {

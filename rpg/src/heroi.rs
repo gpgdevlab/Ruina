@@ -12,6 +12,7 @@ use crate::build::{Build, Ganhos, Treino, G};
 use crate::caminho::{Dobra, Ritmo};
 use crate::camera::{suave, CameraJogo};
 use crate::coisa::Pancada;
+use crate::pano::Talho;
 use crate::comando::{Comando, Fase};
 use crate::fisica::{ate_onde, Andador, Camada};
 use crate::impacto::{Impacto, Tipo};
@@ -576,6 +577,9 @@ fn age(
         }
         Estado::Caido { t: tc } => {
             h.vel *= 1.0 - suave(6.0, dt);
+            // cai atravessado na tela: de comprido, visto de cima, um corpo deitado parece alguém em pé
+            let lado = Vec3::X * if h.frente.x < 0.0 { -1.0 } else { 1.0 };
+            h.frente = vira(h.frente, lado, suave(7.0, dt));
             // quem cai não levanta: `jornada.rs` traz outra pessoa
             h.estado = Estado::Caido { t: tc + dt };
         }
@@ -617,7 +621,7 @@ fn corta(
     mut pancadas: MessageWriter<Pancada>,
     mut impactos: MessageWriter<Impacto>,
     mut espirros: MessageWriter<Espirro>,
-    mut treino: MessageWriter<Treino>,
+    (mut treino, mut talhos): (MessageWriter<Treino>, MessageWriter<Talho>),
     q: Single<(Entity, &mut Heroi, &Transform)>,
     mut fios: Query<(&Fio, &mut Materia), Without<Inimigo>>,
     mut inimigos: Query<(Entity, &Transform, &mut Inimigo, &mut Vida, &mut Materia), Without<Fio>>,
@@ -662,6 +666,12 @@ fn corta(
     };
     let mut ganho = 0.0;
     for (j, &(a, b, mao)) in g.bate.iter().enumerate() {
+        // chute não corta
+        if mao < 9 && armas.armas[h.arma].fio && passou(a) {
+            // duas lâminas juntas cruzam
+            let rumos = if mao == 2 { vec![Vec2::new(0.8, -0.6), Vec2::new(-0.8, -0.6)] } else { vec![Vec2::new(g.lado.0, g.lado.1)] };
+            talhos.write_batch(rumos.into_iter().map(|rumo| Talho { de: t.translation, frente, alcance: g.alcance * 0.75, cone: g.cone, rumo }));
+        }
         // a janela conta mesmo que caia inteira entre dois quadros
         if tg < a || tg - dt > b {
             continue;

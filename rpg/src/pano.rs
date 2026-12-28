@@ -10,7 +10,6 @@ use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 use bevy::transform::TransformSystems;
 
-use crate::camera::CameraJogo;
 use crate::cena::acaso;
 use crate::coisa::Pancada;
 use crate::comando::Fase;
@@ -21,6 +20,7 @@ use crate::mapa::Mapa;
 use crate::materia::{Materia, Regras};
 use crate::mundo::Presenca;
 use crate::partida::Bandeira;
+use crate::ser::Ser;
 
 struct Fio {
     a: usize,
@@ -46,6 +46,12 @@ pub struct Pano {
     corpo: Vec<(Entity, Entity, f32)>,
     /// corte de baixo até esta linha, entre esta coluna e a seguinte
     fenda: Option<(usize, usize)>,
+    /// por onde a lâmina passou, visto no pano esticado: (u, v) de uma ponta à outra
+    pub cortes: Vec<[f32; 4]>,
+    /// quadradinhos do tecido que um corte abriu
+    aberto: Vec<bool>,
+    /// a parede de trás, que o pano não atravessa (só bandeira tem)
+    parede: Option<f32>,
     vento: f32,
     mudou: bool,
     /// tempo que passou sem ele se mexer
@@ -86,7 +92,7 @@ impl Pano {
                 }
             }
         }
-        Self { nx, ny, antes: p.clone(), presos: vec![], osso: None, fios, retalhos: (0, 0, vec![]), cinza: vec![false; p.len()], corpo: vec![], fenda: None, vento: 1.0, mudou: true, deve: 0.0, lugar: [0.0; 2], p }
+        Self { nx, ny, antes: p.clone(), presos: vec![], osso: None, fios, retalhos: (0, 0, vec![]), cinza: vec![false; p.len()], corpo: vec![], fenda: None, cortes: vec![], aberto: vec![false; nx * ny], parede: None, vento: 1.0, mudou: true, deve: 0.0, lugar: [0.0; 2], p }
     }
 
     /// Os retalhos de matéria dela.
@@ -94,9 +100,10 @@ impl Pano {
         &self.retalhos.2
     }
 
-    /// Já estava queimada quando a partida abriu: tira o que virou cinza e deixa o resto cair antes de alguém olhar.
-    fn assenta(&mut self, resta: &[f32]) {
+    /// Já estava queimada ou cortada quando a partida abriu: tira o que falta e deixa o resto cair antes de alguém olhar.
+    fn assenta(&mut self, resta: &[f32], cortes: &[[f32; 4]]) {
         self.queima(resta);
+        cortes.iter().for_each(|c| _ = self.talha(*c));
         for k in 0..240 {
             self.passo(1.0 / 90.0, k as f32 / 90.0, &[], &[]);
             for (i, v) in &self.presos {
@@ -123,13 +130,39 @@ impl Pano {
         self.fios.retain(|f| lado(f.a).0 == lado(f.b).0 || lado(f.a).1.max(lado(f.b).1) <= linha);
     }
 
+    /// A lâmina passou de uma ponta à outra deste risco: arrebenta todo fio que ele cruza. O que ficar solto cai sozinho,
+    /// porque já não há nada que o segure. Devolve se cortou alguma coisa que ainda estava inteira.
+    fn talha(&mut self, c: [f32; 4]) -> bool {
+        let (a, b) = (Vec2::new(c[0], c[1]), Vec2::new(c[2], c[3]));
+        let (nx, ny) = (self.nx, self.ny);
+        let em = |i: usize| Vec2::new((i % nx) as f32 / (nx - 1) as f32, (i / nx) as f32 / (ny - 1) as f32);
+        let lado = |p: Vec2, q: Vec2, r: Vec2| (q - p).perp_dot(r - p) > 0.0;
+        let cruza = |i: usize, j: usize| {
+            let (p, q) = (em(i), em(j));
+            lado(a, b, p) != lado(a, b, q) && lado(p, q, a) != lado(p, q, b)
+        };
+        let mut cortou = false;
+        for f in self.fios.iter_mut().filter(|f| f.inteiro && cruza(f.a, f.b)) {
+            f.inteiro = false;
+            cortou = true;
+        }
+        if cortou {
+            for i in (0..nx * (ny - 1)).filter(|i| i % nx + 1 < nx) {
+                self.aberto[i] |= cruza(i, i + nx + 1) || cruza(i + 1, i + nx);
+            }
+            self.cortes.push(c);
+            self.mudou = true;
+        }
+        cortou
+    }
+
     fn faces(&self) -> Indices {
         let mut f = vec![];
         for y in 0..self.ny - 1 {
             for x in 0..self.nx - 1 {
                 let i = (y * self.nx + x) as u32;
                 let n = self.nx as u32;
-                if self.fenda.is_some_and(|(c, l)| x == c && y >= l) {
+                if self.aberto[i as usize] || self.fenda.is_some_and(|(c, l)| x == c && y >= l) {
                     continue;
                 }
                 if [i, i + 1, i + n, i + n + 1].iter().all(|&k| !self.cinza[k as usize]) {
@@ -147,7 +180,11 @@ impl Pano {
     fn passo(&mut self, dt: f32, t: f32, capsulas: &[(Vec3, Vec3, f32)], quente: &[f32]) {
         let (rx, ry, _) = &self.retalhos;
         for i in 0..self.p.len() {
-            let v = (self.p[i] - self.antes[i]) * 0.985;
+            let mut v = (self.p[i] - self.antes[i]) * 0.985;
+            if self.parede.is_some() {
+                // pano leve não voa como pedra: o ar segura
+                v = v.clamp_length_max(6.0 * dt);
+            }
             self.antes[i] = self.p[i];
             let q = self.p[i];
             // rajadas que passam pelo templo, não um balanço igual para todos
@@ -181,6 +218,16 @@ impl Pano {
                 }
             }
             q.y = q.y.max(0.03);
+            // por último, para ninguém o empurrar para dentro da parede
+            if let Some(z) = self.parede {
+                q.z = q.z.max(z + FOLGA);
+            }
+        }
+        if self.parede.is_some() {
+            // o pedaço que chegou ao chão fica onde caiu
+            for (q, a) in self.p.iter().zip(&mut self.antes).filter(|x| x.0.y < 0.05) {
+                *a = a.lerp(*q, 0.35);
+            }
         }
     }
 
@@ -199,34 +246,63 @@ impl Pano {
     }
 }
 
+/// distância mínima do pano até a parede: menos que isto e o tijolo aparece no meio dele
+const FOLGA: f32 = 0.05;
+/// quanto a haste fica longe da parede
+const HASTE: f32 = 0.20;
+/// largura e comprimento de uma bandeira
+pub const TAMANHO: [f32; 2] = [0.9, 1.5];
+
+/// Uma lâmina passou. Quem decide o que ela corta é a coisa cortada.
+#[derive(Message, Clone, Copy, Debug)]
+pub struct Talho {
+    pub de: Vec3,
+    pub frente: Vec3,
+    pub alcance: f32,
+    pub cone: f32,
+    /// para onde ela vai, vista de quem bate: x para a direita, y para cima
+    pub rumo: Vec2,
+}
+
 pub fn plugin(app: &mut App) {
-    app.add_systems(Startup, bandeiras)
-        .add_systems(Update, (roupa_do_heroi, sopra).in_set(Fase::Mostrar))
+    app.add_message::<Talho>()
+        .add_systems(Startup, bandeiras)
+        .add_systems(Update, (roupa_do_heroi, sopra, rasga).in_set(Fase::Mostrar))
         .add_systems(PostUpdate, balanca.after(TransformSystems::Propagate));
 }
 
-fn bandeiras(cmd: Commands, mapa: Res<Mapa>, regras: Res<Regras>, arquivos: Res<AssetServer>, malhas: ResMut<Assets<Mesh>>, mats: ResMut<Assets<StandardMaterial>>) {
+fn bandeiras(cmd: Commands, mapa: Res<Mapa>, regras: Res<Regras>, arquivos: Res<AssetServer>, malhas: ResMut<Assets<Mesh>>, mats: ResMut<Assets<Ser>>) {
     pendura(In(vec![]), cmd, mapa, regras, arquivos, malhas, mats);
 }
 
 /// Pendura todas. As que estão em `salvas` voltam como estavam; as outras, inteiras.
-pub fn pendura(In(salvas): In<Vec<Bandeira>>, mut cmd: Commands, mapa: Res<Mapa>, regras: Res<Regras>, arquivos: Res<AssetServer>, mut malhas: ResMut<Assets<Mesh>>, mut mats: ResMut<Assets<StandardMaterial>>) {
-    let mat = mats.add(StandardMaterial { base_color_texture: Some(arquivos.load("bandeira.jpg")), perceptual_roughness: 0.92, reflectance: 0.25, double_sided: true, cull_mode: None, ..default() });
+pub fn pendura(In(salvas): In<Vec<Bandeira>>, mut cmd: Commands, mapa: Res<Mapa>, regras: Res<Regras>, arquivos: Res<AssetServer>, mut malhas: ResMut<Assets<Mesh>>, mut mats: ResMut<Assets<Ser>>) {
+    let mat = mats.add(crate::ser::tecido(StandardMaterial { base_color_texture: Some(arquivos.load("bandeira.png")), perceptual_roughness: 0.95, reflectance: 0.05, double_sided: true, cull_mode: None, ..default() }));
+    let pau = mats.add(crate::ser::tecido(StandardMaterial { base_color: Color::srgb_u8(0x7e, 0x56, 0x38), perceptual_roughness: 0.9, ..default() }));
+    let (vara, ponta) = (malhas.add(Cuboid::new(TAMANHO[0] + 0.16, 0.07, 0.07)), malhas.add(Cuboid::new(0.06, 0.13, 0.12)));
     for &[x, y, z, larg, comp] in &mapa.bandeiras {
-        let mut p = Pano::novo(9, 27, |u, v| Vec3::new(x + (u - 0.5) * larg, y - v * comp, z + 0.05 + (v * 9.0 + x).sin() * 0.04 * v));
+        // preso um pouco franzido: é a dobra que faz parecer pano, e não placa
+        let mut p = Pano::novo(9, 27, |u, v| Vec3::new(x + (u - 0.5) * larg, y - v * comp, z + HASTE + (u * 12.5 + x).sin() * 0.035 + (v * 9.0 + x).sin() * 0.03 * v));
+        p.parede = Some(z);
         p.presos = (0..9).map(|i| (i, p.p[i])).collect();
         let (rx, ry) = (2, 9);
         let (l, h) = (larg / rx as f32, comp / ry as f32);
         p.lugar = [x, z];
         let nova = Materia::nova(regras.material("pano"), 0.14 * l * h * 4.0, l * h);
-        let salva = salvas.iter().find(|b| b.lugar == p.lugar && b.retalhos.len() == rx * ry);
+        let salva = salvas.iter().find(|b| Vec2::from(b.lugar).distance(p.lugar.into()) < 0.3 && b.retalhos.len() == rx * ry);
         let materia = |i: usize| salva.map_or(nova.clone(), |b| b.retalhos[i].em(&regras, nova.clone()));
         let ids = (0..rx * ry).map(|i| cmd.spawn((Retalho, materia(i), Presenca { raio: h * 0.5, meio: 0.0, no_chao: false }, Transform::from_xyz(x, y, z))).id()).collect();
         p.retalhos = (rx, ry, ids);
         if let Some(b) = salva {
-            p.assenta(&b.retalhos.iter().map(|c| c.resta).collect::<Vec<_>>());
+            p.assenta(&b.retalhos.iter().map(|c| c.resta).collect::<Vec<_>>(), &b.cortes);
         }
-        cmd.spawn((Mesh3d(malhas.add(p.malha())), MeshMaterial3d(mat.clone()), NoFrustumCulling, p, crate::foto::Cenario));
+        cmd.spawn((Mesh3d(malhas.add(p.malha())), MeshMaterial3d(mat.clone()), Transform::default(), Visibility::default(), NoFrustumCulling, p, crate::foto::Cenario)).with_children(|c| {
+            let topo = Vec3::new(x, y + 0.02, z + HASTE);
+            c.spawn((Mesh3d(vara.clone()), MeshMaterial3d(pau.clone()), Transform::from_translation(topo)));
+            for lado in [-1.0, 1.0] {
+                c.spawn((Mesh3d(ponta.clone()), MeshMaterial3d(pau.clone()), Transform::from_translation(topo + Vec3::X * lado * (larg * 0.5 + 0.09))));
+            }
+        });
     }
 }
 
@@ -271,7 +347,57 @@ fn sopra(tempo: Res<Time>, mut golpes: MessageReader<Pancada>, mut q: Query<&mut
                 let d = p.p[i].distance(g.onde + Vec3::Y * 0.8);
                 if d < g.raio + 0.6 {
                     let k = 1.0 - d / (g.raio + 0.6);
-                    p.antes[i] -= g.impulso * k * dt * 0.9;
+                    // a conta é por passo do pano, que é um terço do quadro
+                    p.antes[i] -= g.impulso * k * dt / 3.0 * 0.5;
+                }
+            }
+        }
+    }
+}
+
+/// Onde este golpe risca uma bandeira pendurada em `onde` (meio da haste), em (u, v). `n` varia a altura: dois cortes nunca
+/// caem no mesmo lugar.
+fn risco(g: &Talho, onde: Vec3, n: usize) -> Option<[f32; 4]> {
+    let [larg, comp] = TAMANHO;
+    let perto = Vec3::new(g.de.x.clamp(onde.x - larg * 0.5, onde.x + larg * 0.5), 0.0, onde.z);
+    let d = (perto - g.de).with_y(0.0);
+    // a bandeira só tem um lado: o da sala
+    if d.z > -0.02 || d.length() > g.alcance || d.normalize().dot(g.frente) < g.cone {
+        return None;
+    }
+    // onde a mira encontra o pano
+    let x = if g.frente.z < -0.2 { g.de.x + g.frente.x / g.frente.z * d.z } else { perto.x };
+    let meio = Vec2::new(x.clamp(onde.x - larg * 0.4, onde.x + larg * 0.4), 1.18 + (n as f32 * 2.4 + onde.x).sin() * 0.24);
+    let rumo = Vec2::new(g.rumo.x * g.frente.cross(Vec3::Y).x.signum(), g.rumo.y);
+    // estocada fura; golpe de braço inteiro atravessa
+    let braco = rumo.normalize_or(Vec2::X) * (0.18 + 0.62 * rumo.length().min(1.0));
+    let uv = |p: Vec2| [(p.x - onde.x) / larg + 0.5, (onde.y - p.y) / comp];
+    let ([a, b], [c, d]) = (uv(meio - braco), uv(meio + braco));
+    Some([a, b, c, d])
+}
+
+/// A lâmina passou por uma bandeira.
+fn rasga(mut golpes: MessageReader<Talho>, tempo: Res<Time>, mut q: Query<&mut Pano>, mut fato: MessageWriter<Fato>, mut voz: MessageWriter<crate::som::Voz>) {
+    let dt = tempo.delta_secs().max(1.0 / 120.0) / 3.0;
+    for g in golpes.read() {
+        for mut p in q.iter_mut().filter(|p| p.parede.is_some() && p.cortes.len() < 40) {
+            let Some(meio) = p.presos.get(p.presos.len() / 2).map(|x| x.1) else { continue };
+            let Some(c) = risco(g, meio, p.cortes.len()) else { continue };
+            if !p.talha(c) {
+                continue;
+            }
+            if p.cortes.len() == 1 {
+                fato.write(Fato("cortou:bandeira".into()));
+            }
+            voz.write(crate::som::Voz { qual: "talho", onde: meio.with_y(1.2), volume: 0.55 });
+            // o que ficou abaixo do corte vai junto com a lâmina, e um pouco para fora da parede
+            let sai = Vec3::new((c[2] - c[0]) * 1.6, 0.4, 1.7) * dt;
+            let (nx, ny) = (p.nx, p.ny);
+            for i in 0..nx * ny {
+                let (u, v) = ((i % nx) as f32 / (nx - 1) as f32, (i / nx) as f32 / (ny - 1) as f32);
+                let k = if (c[2] - c[0]).abs() < 0.05 { 1.0 } else { ((u - c[0]) / (c[2] - c[0])).clamp(0.0, 1.0) };
+                if v > c[1].min(c[3]).max(c[1] + (c[3] - c[1]) * k) {
+                    p.antes[i] -= sai;
                 }
             }
         }
@@ -285,7 +411,6 @@ fn balanca(
     mut q: Query<(&mut Pano, &Mesh3d)>,
     ossos: Query<&GlobalTransform>,
     andadores: Query<(&Andador, &GlobalTransform)>,
-    cam: Single<&GlobalTransform, With<CameraJogo>>,
     heroi: Single<(&GlobalTransform, &Materia), With<Heroi>>,
     mut retalhos: Query<(&mut Transform, &Materia), (With<Retalho>, Without<Heroi>)>,
     mut malhas: ResMut<Assets<Mesh>>,
@@ -296,17 +421,15 @@ fn balanca(
     if dt == 0.0 {
         return;
     }
-    // a linha entre a câmera e o herói também afasta pano: bandeira nenhuma pode tapar a visão de quem joga
-    let visao = (cam.translation(), heroi.0.translation() + Vec3::Y * 1.2, 0.42);
     let gente: Vec<(Vec3, Vec3, f32)> = andadores.iter().filter(|x| !x.0.fantasma).map(|(a, t)| (t.translation() + Vec3::Y * a.raio, t.translation() + Vec3::Y * (a.altura - a.raio), a.raio + 0.04)).collect();
     let t = tempo.elapsed_secs();
     *vez += 1;
     for (qual, (mut p, h)) in q.iter_mut().enumerate() {
         let p = &mut *p;
-        // bandeira atrás da câmera ou lá no fundo se mexe um quadro sim, dois não: continua queimando e caindo, só que mais barato
-        let ate = p.p[p.p.len() / 2] - visao.0;
+        // bandeira fora da tela se mexe um quadro sim, dois não: continua queimando e caindo, só que mais barato
+        let longe = p.lugar != [0.0; 2] && Vec2::from(p.lugar).distance(heroi.0.translation().xz()) > 13.0;
         let dt = dt + p.deve;
-        if p.osso.is_none() && !p.mudou && (ate.length() > 15.0 || ate.length() > 4.5 && ate.dot(cam.forward().as_vec3()) < 0.0) && (*vez + qual) % 3 != 0 && dt < 0.045 {
+        if p.osso.is_none() && !p.mudou && longe && (*vez + qual) % 3 != 0 && dt < 0.045 {
             p.deve = dt;
             continue;
         }
@@ -334,9 +457,6 @@ fn balanca(
         } else {
             let (meio, raio) = (p.p[p.p.len() / 2], 4.5);
             capsulas.extend(gente.iter().filter(|c| c.0.distance(meio) < raio));
-            if visao.0.distance(meio) < raio + 1.0 || visao.1.distance(meio) < raio {
-                capsulas.push(visao);
-            }
         }
         let alvos: Vec<(usize, Vec3)> = p.presos.iter().map(|(i, v)| (*i, p.osso.and_then(|o| ossos.get(o).ok()).map_or(*v, |g| g.transform_point(*v)))).collect();
         let de: Vec<Vec3> = alvos.iter().map(|a| p.p[a.0]).collect();
@@ -392,7 +512,7 @@ fn balanca(
                 let r = ((i / nx) * p.retalhos.1 / ny) * p.retalhos.0 + (i % nx) * p.retalhos.0 / nx;
                 let (resta, arde, molhado) = estado[r];
                 let falta = resta - acaso(i as f32 * 0.77 + p.p.len() as f32) * 0.7;
-                let carvao = (1.0 - falta / 0.35).clamp(0.0, 1.0);
+                let carvao = (1.0 - falta / 0.30).clamp(0.0, 1.0);
                 let k = (1.0 - 0.45 * molhado.min(1.0)) * (1.0 - 0.94 * carvao);
                 // a beira que está queimando brilha
                 let brasa = arde * (carvao * 2.0 - 0.8).clamp(0.0, 1.0) * 9.0;
@@ -444,6 +564,52 @@ mod testes {
         roda(&mut p, 3.0, &[corpo]);
         let dentro = p.p.iter().filter(|q| q.y < 2.7 && Vec2::new(q.x, q.z - 0.1).length() < 0.33).count();
         assert_eq!(dentro, 0);
+    }
+
+    fn bandeira() -> Pano {
+        let mut p = Pano::novo(9, 27, |u, v| Vec3::new((u - 0.5) * TAMANHO[0], 2.0 - v * TAMANHO[1], HASTE));
+        p.presos = (0..9).map(|i| (i, p.p[i])).collect();
+        p.retalhos = (2, 9, vec![]);
+        p.parede = Some(0.0);
+        p
+    }
+    fn golpe(de: Vec3, frente: Vec3, rumo: Vec2) -> Talho {
+        Talho { de, frente, alcance: 1.6, cone: 0.25, rumo }
+    }
+
+    #[test]
+    fn a_parede_segura_o_pano() {
+        let mut p = bandeira();
+        // empurrada com toda a força para dentro da parede, e com alguém encostado nela
+        p.antes.iter_mut().for_each(|a| a.z += 0.5);
+        roda(&mut p, 2.0, &[(Vec3::new(0.0, 0.3, 0.36), Vec3::new(0.0, 1.5, 0.36), 0.39)]);
+        assert!(p.p.iter().all(|q| q.z >= FOLGA - 1e-4), "pano dentro da parede");
+    }
+
+    #[test]
+    fn cortada_de_lado_a_lado_a_parte_de_baixo_cai() {
+        let mut p = bandeira();
+        let c = risco(&golpe(Vec3::new(0.0, 0.0, 1.0), Vec3::NEG_Z, Vec2::new(1.0, -0.1)), Vec3::new(0.0, 2.0, HASTE), 0).unwrap();
+        assert!(p.talha(c));
+        roda(&mut p, 3.0, &[]);
+        assert!(p.p[9 * 26 + 4].y < 0.3, "o que ficou solto cai: {}", p.p[9 * 26 + 4]);
+        assert!(p.p[9 * 5 + 4].y > 1.5, "o que está preso fica");
+        assert!(!p.talha(c), "o mesmo risco não corta duas vezes");
+        // e volta do save do mesmo jeito
+        let mut q = bandeira();
+        q.assenta(&[1.0; 18], &p.cortes);
+        assert_eq!(q.aberto, p.aberto);
+        assert!(q.p[9 * 26 + 4].y < 0.3);
+    }
+
+    #[test]
+    fn so_corta_quem_alcanca() {
+        let onde = Vec3::new(0.0, 2.0, HASTE);
+        let lado = Vec2::new(1.0, 0.0);
+        assert!(risco(&golpe(Vec3::new(0.0, 0.0, 3.0), Vec3::NEG_Z, lado), onde, 0).is_none(), "longe");
+        assert!(risco(&golpe(Vec3::new(0.0, 0.0, 1.0), Vec3::Z, lado), onde, 0).is_none(), "de costas");
+        assert!(risco(&golpe(Vec3::new(0.0, 0.0, -1.0), Vec3::Z, lado), onde, 0).is_none(), "do outro lado da parede");
+        assert!(risco(&golpe(Vec3::new(0.7, 0.0, 1.0), Vec3::new(-0.6, 0.0, -0.8), lado), onde, 0).is_some(), "de lado");
     }
 
     #[test]

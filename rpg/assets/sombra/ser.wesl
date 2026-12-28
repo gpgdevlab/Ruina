@@ -29,7 +29,7 @@ struct Toque {
     contorno: vec4<f32>,
     // rgb: quanto cada canal cresce na sombra; a: largura do contorno (expoente)
     sombra: vec4<f32>,
-    // rgb: luz própria onde o alfa do vértice é menor que 1; a: sem uso
+    // rgb: luz própria onde o alfa do vértice é menor que 1; a: 1 em quem o jogador controla
     brasa: vec4<f32>,
 }
 
@@ -70,7 +70,7 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
 
     let viva = toque.brasa.rgb;
     // o alfa avisa `traco.wesl` que aqui é gente ou bicho
-    out.color = vec4(degraus(out.color.rgb * 1.7 + base * 0.35, base, in.position.xy, 0.95), 1000.0);
+    out.color = vec4(degraus(out.color.rgb * 1.7 + base * 0.35, base, in.position.xy, 0.95), 1000.0 + 1000.0 * toque.brasa.a);
     return out;
 }
 }

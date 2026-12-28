@@ -117,6 +117,9 @@ pub struct Arma {
     /// barras de ímpeto por 100 de dano
     pub impeto: f32,
     pub maos: Vec<Mao>,
+    /// tem fio: corta pano. Martelo só empurra
+    #[serde(default)]
+    pub fio: bool,
     pub guarda: String,
     /// arma grande vai no ombro quando ele não está lutando: para onde ela aponta, visto do corpo
     pub ombro: Option<Vec3>,

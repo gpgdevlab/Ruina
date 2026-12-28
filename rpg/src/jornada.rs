@@ -275,7 +275,8 @@ pub fn monta(mut cmd: Commands, j: Res<Jornada>, mapa: Res<Mapa>, povo: Res<Povo
         bloco(&mut cmd, *p + Vec3::Y * (PEDESTAL + 0.02), Vec3::new(0.74, 0.06, 0.74), &ferro);
     }
     for (i, p) in j.caidos(&povo) {
-        let g = i as f32 * 2.3;
+        // atravessado na tela, como caiu
+        let g = if i % 2 == 0 { 1.0 } else { -1.0 } * (std::f32::consts::FRAC_PI_2 + (i as f32 * 2.3).sin() * 0.35);
         cmd.spawn((Caido, crate::ser::Veste(j.antes[i].pessoa), Corpo { arquivo: "heroi.glb", escala: crate::heroi::ESCALA }, Transform::from_translation(p).with_rotation(Quat::from_rotation_y(g)), Visibility::default(), DoAndar));
     }
     if j.na_nave() {

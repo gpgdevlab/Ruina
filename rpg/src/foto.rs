@@ -116,7 +116,7 @@ impl Plugin for Teste {
             .add_systems(Update, (limpa_estudio, segue_quem).chain().after(enquadra))
             .add_systems(Update, dirige.in_set(Fase::Ler).after(Leitura).before(Menus))
             .add_systems(Update, joga.in_set(Fase::Ler).after(dirige).before(Menus))
-            .add_systems(Update, (dirige_base, visita, cais, pista).in_set(Fase::Ler).after(dirige).before(Menus))
+            .add_systems(Update, (dirige_base, visita, cais, pista, talho, bolo).in_set(Fase::Ler).after(dirige).before(Menus))
             .add_systems(Update, (anota, anota_mundo, anota_bando).after(Fase::Mostrar))
             .add_systems(Update, enquadra.after(Fase::Mostrar))
             .add_systems(Update, esteira.after(Fase::Agir).after(crate::fisica::Movimento).before(Fase::Mostrar))
@@ -518,6 +518,52 @@ fn cais(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time>, povo: Res<crate::a
         let g: Vec<String> = coisas.iter().filter(|x| x.0.tipo == garrafa).map(|x| x.1.translation).filter(|p| p.distance(t.translation) < 14.0).map(|p| format!("{:.1} {:.1} {:.1}", p.x, p.y, p.z)).collect();
         println!("cais t={:.1} eu {:.1} {:.1} arcos {:?} vazio {:?} deixou {:?} garrafas {}", r.t, t.translation.x, t.translation.z, povo.passagens.iter().map(|p| p.map(|q| (q.x, q.z))).collect::<Vec<_>>(), povo.vazio.map(|p| (p.x, p.z)), j.deixou, g.join(" | "));
     }
+}
+
+/// Roteiro "talho": vai até a bandeira mais perto e bate nela. `--quem lado` bate em pé, com o golpe pesado.
+fn talho(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time>, mapa: Res<Mapa>, mut c: ResMut<Comando>, mut cam: Single<&mut CameraJogo>, mut t: Single<&mut Transform, With<Heroi>>, mut vidas: Query<&mut Vida, With<Inimigo>>, panos: Query<&crate::pano::Pano>) {
+    if teste.roteiro != "talho" || r.t <= 0.0 {
+        return;
+    }
+    let antes = r.t - tempo.delta_secs();
+    let em = |x: f32| antes < x && r.t >= x;
+    let entrada = mapa.entrada;
+    let Some(b) = mapa.bandeiras.iter().min_by(|a, b| Vec2::new(a[0], a[2]).distance(entrada.xz()).total_cmp(&Vec2::new(b[0], b[2]).distance(entrada.xz()))) else { return };
+    if em(0.05) {
+        vidas.iter_mut().for_each(|mut v| v.atual = 0.0);
+        t.translation = Vec3::new(b[0], 0.0, b[2] + 1.3);
+    }
+    cam.giro = 0.0;
+    c.mira = crate::comando::Mira::Lado(Vec2::Y);
+    c.golpe = teste.quem != "lado" && em(1.5) || em(4.5);
+    c.pesado = teste.quem == "lado" && em(1.5) || em(6.0);
+    // depois se afasta, para dar para ver
+    c.mover = if r.t > 2.2 && r.t < 2.6 || r.t > 7.2 && r.t < 7.6 { Vec2::new(0.6, -0.5) } else if r.t > 4.1 && r.t < 4.4 { Vec2::new(-0.5, 0.6) } else { Vec2::ZERO };
+    if (r.t * 2.0) as u32 != (antes * 2.0) as u32 {
+        println!("talho t={:.1} cortes {:?}", r.t, panos.iter().map(|p| p.cortes.len()).filter(|n| *n > 0).collect::<Vec<_>>());
+    }
+}
+
+/// Roteiro "bolo": quatro brasenhos em volta de quem joga, briga colada, e aos 6 segundos a pessoa cai.
+fn bolo(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time>, mapa: Res<Mapa>, mut c: ResMut<Comando>, heroi: Single<(&Transform, &mut Vida), With<Heroi>>, mut inimigos: Query<(&mut Transform, &mut Vida, &Inimigo), Without<Heroi>>) {
+    if teste.roteiro != "bolo" || r.t <= 0.0 {
+        return;
+    }
+    let antes = r.t - tempo.delta_secs();
+    let em = |x: f32| antes < x && r.t >= x;
+    let (t, mut v) = heroi.into_inner();
+    if em(0.05) {
+        for (i, (mut x, ..)) in inimigos.iter_mut().filter(|x| x.2.id == "brasenho").take(4).enumerate() {
+            let a = i as f32 * 1.7 + 0.4;
+            x.translation = mapa.resolve(t.translation + Vec3::new(a.cos(), 0.0, a.sin()) * 2.6, 0.4);
+        }
+    }
+    let perto = inimigos.iter().filter(|x| x.2.vivo()).map(|x| x.0.translation - t.translation).min_by(|a, b| a.length().total_cmp(&b.length())).unwrap_or(Vec3::NEG_Z);
+    c.mira = crate::comando::Mira::Lado(Vec2::new(perto.x, -perto.z).normalize_or(Vec2::Y));
+    c.golpe = r.t < 6.0 && (r.t * 1.6) as u32 != (antes * 1.6) as u32;
+    // ninguém morre antes da hora
+    v.atual = if r.t < 6.0 { v.atual.max(40.0) } else if em(6.0) { 0.0 } else { v.atual };
+    inimigos.iter_mut().filter(|x| r.t < 6.0 && x.2.vivo()).for_each(|mut x| x.1.atual = x.1.atual.max(20.0));
 }
 
 /// Roteiros que exercitam os sistemas de base: bolsa, fogo, água, bebida, pano. Cada um é uma lista de "em tal segundo, faça isto".

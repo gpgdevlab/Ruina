@@ -1,7 +1,7 @@
 // Troca cada ponto da tela por uma cor da paleta. Ver src/pixel.rs.
 struct Traco {
     paleta: array<vec4<f32>, 32>,
-    // x: força do risco; y: quantas cores; z: exposição
+    // x: força do risco; y: quantas cores; z: quanta luz sobra em volta da pessoa; w: 1 com o contorno claro nela
     ajuste: vec4<f32>,
 }
 
@@ -9,6 +9,9 @@ struct Traco {
 @group(0) @binding(1) var fundo: texture_depth_2d;
 @group(0) @binding(2) var normais: texture_2d<f32>;
 @group(0) @binding(3) var<uniform> traco: Traco;
+
+// "fff0b8": a quinta das cores fixas, depois das treze do lugar
+const CLARA: i32 = 17;
 
 fn oklab(c: vec3<f32>) -> vec3<f32> {
     let l = pow(max(0.41222147 * c.r + 0.53633254 * c.g + 0.05144599 * c.b, 0.0), 1.0 / 3.0);
@@ -39,7 +42,10 @@ fn dist(a: vec3<f32>, b: vec3<f32>) -> f32 {
 fn fragment(@builtin(position) onde: vec4<f32>) -> @location(0) vec4<f32> {
     let p = vec2<i32>(onde.xy);
     let t = vec2<i32>(textureDimensions(cor));
-    var c = textureLoad(cor, p, 0).rgb * traco.ajuste.z;
+    // o alfa conta quem é: 1000 gente e bicho, 2000 a pessoa de quem joga
+    let quem = textureLoad(cor, p, 0);
+    let eu = quem.a > 1500.0;
+    var c = quem.rgb * select(traco.ajuste.z, 1.0, eu);
     // joga a luz que estoura para dentro da faixa da paleta, sem apagar a cor dela
     let alto = max(max(c.r, c.g), c.b);
     c = c / (1.0 + max(alto - 0.72, 0.0) * 0.55 / 0.72);
@@ -47,8 +53,8 @@ fn fragment(@builtin(position) onde: vec4<f32>) -> @location(0) vec4<f32> {
 
     // fio de luz na beira de cima e da esquerda de quem se mexe: é o que separa um corpo escuro de um chão escuro
     let aqui = longe(p, t);
-    if textureLoad(cor, p, 0).a > 900.0 {
-        lab.x = max(lab.x, 0.30);
+    if quem.a > 900.0 {
+        lab.x = max(lab.x, 0.30 * select(traco.ajuste.z, 1.0, eu));
         let solto = max(longe(p + vec2(0, -1), t), longe(p + vec2(-1, 0), t)) - aqui;
         if solto > 0.25 {
             lab = vec3(min(lab.x + 0.17, 0.93), lab.yz * 0.9);
@@ -68,12 +74,19 @@ fn fragment(@builtin(position) onde: vec4<f32>) -> @location(0) vec4<f32> {
 
     // contorno: o ponto de trás de um degrau de profundidade fica com a cor mais escura
     var degrau = 0.0;
+    var minha = false;
     for (var i = 0; i < 4; i++) {
         let v = array(vec2(1, 0), vec2(-1, 0), vec2(0, 1), vec2(0, -1))[i];
-        degrau = max(degrau, aqui - longe(p + v, t));
+        let d = aqui - longe(p + v, t);
+        degrau = max(degrau, d);
+        minha = minha || (d > 0.0 && !eu && textureLoad(cor, clamp(p + v, vec2(0), t - 1), 0).a > 1500.0);
     }
     if degrau > 0.32 {
         saida = traco.paleta[0].xyz;
+    }
+    // no meio de um bolo de gente, esta é a que se procura
+    if minha && traco.ajuste.w > 0.5 {
+        saida = traco.paleta[CLARA].xyz;
     }
     return vec4(linear(saida), 1.0);
 }

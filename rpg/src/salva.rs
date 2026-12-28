@@ -436,8 +436,8 @@ fn tira(
         chao: Some(guarda_chao(r, &chao)),
         bandeiras: panos
             .iter()
-            .filter(|p| !p.vestido() && p.partes().iter().any(|e| materias.get(*e).is_ok_and(mexida)))
-            .map(|p| partida::Bandeira { lugar: p.lugar, retalhos: p.partes().iter().map(|e| materias.get(*e).map_or(Corpo::default(), |m| Corpo::de(r, m))).collect() })
+            .filter(|p| !p.vestido() && (!p.cortes.is_empty() || p.partes().iter().any(|e| materias.get(*e).is_ok_and(mexida))))
+            .map(|p| partida::Bandeira { lugar: p.lugar, cortes: p.cortes.iter().map(|c| c.map(curto)).collect(), retalhos: p.partes().iter().map(|e| materias.get(*e).map_or(Corpo::default(), |m| Corpo::de(r, m))).collect() })
             .collect(),
     }
 }

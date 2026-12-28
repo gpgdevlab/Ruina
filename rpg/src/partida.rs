@@ -289,6 +289,8 @@ pub struct Chao {
 pub struct Bandeira {
     pub lugar: [f32; 2],
     pub retalhos: Vec<Corpo>,
+    /// por onde a lâmina passou
+    pub cortes: Vec<[f32; 4]>,
 }
 
 /// Corta casas que ninguém vê: o arquivo cai pela metade. E número quebrado (infinito, NaN) não entra, porque o JSON não

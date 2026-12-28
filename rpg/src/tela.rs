@@ -64,6 +64,8 @@ struct Mirinha;
 #[derive(Component)]
 struct Mapinha;
 #[derive(Component)]
+struct Faixa;
+#[derive(Component)]
 struct Titulo(usize);
 #[derive(Component)]
 struct Velas;
@@ -92,7 +94,7 @@ const CAIXAS: usize = 6;
 const SETAS: usize = 4;
 
 pub fn plugin(app: &mut App) {
-    app.add_systems(Startup, cria).add_systems(Update, (vida, inimigos, setas, avisos, ajuda, legenda, bolsa, estados, mirinha, titulo, mapinha).in_set(Fase::Mostrar));
+    app.add_systems(Startup, cria).add_systems(Update, (vida, inimigos, setas, avisos, ajuda, legenda, bolsa, estados, mirinha, titulo, destaca, mapinha).in_set(Fase::Mostrar));
 }
 
 /// O que se precisa saber no primeiro minuto. O resto só aparece com H.
@@ -171,7 +173,7 @@ fn cria(mut cmd: Commands, arquivos: Res<AssetServer>, teste: Option<Res<crate::
     });
     cmd.spawn(solto(Node { width: percent(100), bottom: px(50), justify_content: JustifyContent::Center, ..default() })).with_child((texto(TINTA), TextLayout { justify: Justify::Center, ..default() }, Node { max_width: px(300), ..default() }, Legenda));
     // o nome do lugar, ao chegar
-    cmd.spawn(solto(Node { width: percent(100), top: px(46), flex_direction: FlexDirection::Column, align_items: AlignItems::Center, row_gap: px(4), ..default() })).with_children(|c| {
+    cmd.spawn((solto(Node { width: percent(100), top: px(8), flex_direction: FlexDirection::Column, align_items: AlignItems::Center, row_gap: px(1), ..default() }), Faixa)).with_children(|c| {
         c.spawn((Text::default(), letra(&arquivos, LETRA * 2.0), TextColor(OURO.with_alpha(0.0)), SOMBRA, Titulo(0)));
         c.spawn((texto(TINTA.with_alpha(0.0)), Titulo(1)));
     });
@@ -208,9 +210,27 @@ fn mirinha(comando: Res<Comando>, ponto: Res<Ponto>, ritmo: Res<Ritmo>, q: Singl
     (n.left, n.top) = (px(p.x - 5.0), px(p.y - 5.0));
 }
 
-fn titulo(l: Res<Lugar>, j: Res<Jornada>, ritmo: Res<Ritmo>, mut q: Query<(&Titulo, &mut Text, &mut TextColor, &mut Visibility), Without<Velas>>, velas: Single<&mut Visibility, With<Velas>>, mut n: Single<&mut Text, (With<NumeroVelas>, Without<Titulo>)>) {
-    // com menu ou pausa tática na frente, o nome do lugar só atrapalha
-    let k = if ritmo.pausa || ritmo.tatico { 0.0 } else { (l.titulo.2.min(1.0) * (4.0 - l.titulo.2).max(0.0)).clamp(0.0, 1.0) };
+/// Quando a briga aperta, a pessoa ganha um contorno claro; quando ela cai, tudo em volta escurece.
+fn destaca(tempo: Res<Time>, heroi: Single<(&Heroi, &Transform)>, inimigos: Query<(&Transform, &crate::inimigo::Inimigo)>, mut traco: Single<&mut crate::pixel::Traco>, mut fica: Local<f32>) {
+    let (h, t) = *heroi;
+    let em_volta = inimigos.iter().filter(|(x, i)| i.vivo() && i.cacando() && x.translation.distance(t.translation) < 3.2).count();
+    // sai um pouco depois de precisar, para não piscar
+    *fica = if em_volta >= 2 { 0.8 } else { (*fica - tempo.delta_secs()).max(0.0) };
+    let luz = if let crate::heroi::Estado::Caido { t } = h.estado { 1.0 - 0.62 * ((t - 0.3) / 1.2).clamp(0.0, 1.0) } else { 1.0 };
+    let quer = (luz, (*fica > 0.0) as i32 as f32);
+    if (traco.ajuste.z, traco.ajuste.w) != quer {
+        (traco.ajuste.z, traco.ajuste.w) = quer;
+    }
+}
+
+fn titulo(l: Res<Lugar>, j: Res<Jornada>, ritmo: Res<Ritmo>, heroi: Single<&Heroi>, mut faixa: Single<&mut Node, With<Faixa>>, mut q: Query<(&Titulo, &mut Text, &mut TextColor, &mut Visibility), Without<Velas>>, velas: Single<&mut Visibility, With<Velas>>, mut n: Single<&mut Text, (With<NumeroVelas>, Without<Titulo>)>) {
+    // quem caiu merece o meio da tela. Um lugar, não: fica lá no alto, e some se a briga começar
+    let caiu = matches!(heroi.estado, crate::heroi::Estado::Caido { .. });
+    let topo = px(if caiu { 46.0 } else { 8.0 });
+    if faixa.top != topo {
+        faixa.top = topo;
+    }
+    let k = if ritmo.pausa || ritmo.tatico || heroi.em_luta && !caiu { 0.0 } else { (l.titulo.2.min(1.0) * (4.0 - l.titulo.2).max(0.0)).clamp(0.0, 1.0) };
     for (t, mut texto, mut cor, mut v) in &mut q {
         // a sombra da letra não acompanha a cor: some junto com o texto
         v.set_if_neq(if k > 0.0 { Visibility::Inherited } else { Visibility::Hidden });

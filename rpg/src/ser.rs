@@ -28,7 +28,7 @@ pub struct Dados {
     pub contorno: Vec4,
     /// quanto cada canal cresce na sombra; no w, o quão fina é a borda
     pub sombra: Vec4,
-    /// luz própria onde o alfa do vértice é menor que 1
+    /// luz própria onde o alfa do vértice é menor que 1; no w, 1 em quem o jogador controla
     pub brasa: Vec4,
 }
 
@@ -62,6 +62,11 @@ pub fn pano(base: StandardMaterial) -> Ser {
     Ser { base, extension: Toque { d: Dados::PANO } }
 }
 
+/// Bandeira: pega a luz em degraus como todo mundo, sem a borda clara de quem é vivo.
+pub fn tecido(base: StandardMaterial) -> Ser {
+    Ser { base, extension: Toque { d: Dados { contorno: Vec4::ZERO, ..Dados::PANO } } }
+}
+
 pub fn pelo(base: StandardMaterial) -> Ser {
     Ser { base, extension: Toque { d: Dados::PELO } }
 }
@@ -76,7 +81,7 @@ struct Original(Handle<StandardMaterial>, String);
 
 /// Materiais dos `.glb` já convertidos: dois ídolos dividem o mesmo, e a mesma pessoa também.
 #[derive(Resource, Default)]
-struct Feitos(HashMap<(AssetId<StandardMaterial>, Option<u32>), Handle<Ser>>);
+struct Feitos(HashMap<(AssetId<StandardMaterial>, Option<u32>, bool), Handle<Ser>>);
 
 pub fn plugin(app: &mut App) {
     app.add_plugins(MaterialPlugin::<Ser>::default()).init_resource::<Feitos>().add_systems(Update, (vira, troca).chain().after(crate::pano::roupa_do_heroi));
@@ -104,7 +109,8 @@ fn vira(
             continue;
         };
         let nome = nome.map_or("lenco", |n| &n.0);
-        let Some(s) = feitos.converte(&m.0, nome, veste, &mats, &mut seres) else { continue };
+        let eu = pano.is_some() || pais.iter_ancestors(e).any(|p| heroi.contains(p));
+        let Some(s) = feitos.converte(&m.0, nome, veste, eu, &mats, &mut seres) else { continue };
         cmd.entity(e).remove::<MeshMaterial3d<StandardMaterial>>().insert((MeshMaterial3d(s), Original(m.0.clone(), nome.into())));
         if let Some(v) = veste.filter(|_| nome == "cabelo") {
             cmd.entity(e).insert(cabelo(v));
@@ -127,7 +133,7 @@ fn troca(mut cmd: Commands, novas: Query<(Entity, &Veste, Has<Heroi>), Changed<V
         // as cópias que `aparencia.rs` fez eram da roupa de antes
         cmd.entity(dono).remove::<crate::aparencia::Pele<Ser>>();
         for (e, o, pano) in partes.iter().filter(|x| if x.2 { e_heroi } else { pais.iter_ancestors(x.0).any(|p| p == dono) }) {
-            if let Some(s) = feitos.converte(&o.0, &o.1, Some(*v), &mats, &mut seres) {
+            if let Some(s) = feitos.converte(&o.0, &o.1, Some(*v), e_heroi, &mats, &mut seres) {
                 cmd.entity(e).insert(MeshMaterial3d(s));
             }
             if o.1 == "cabelo" && !pano {
@@ -138,17 +144,18 @@ fn troca(mut cmd: Commands, novas: Query<(Entity, &Veste, Has<Heroi>), Changed<V
 }
 
 impl Feitos {
-    fn converte(&mut self, h: &Handle<StandardMaterial>, nome: &str, veste: Option<Veste>, mats: &Assets<StandardMaterial>, seres: &mut Assets<Ser>) -> Option<Handle<Ser>> {
-        let chave = (h.id(), veste.map(|v| v.0));
+    fn converte(&mut self, h: &Handle<StandardMaterial>, nome: &str, veste: Option<Veste>, eu: bool, mats: &Assets<StandardMaterial>, seres: &mut Assets<Ser>) -> Option<Handle<Ser>> {
+        let chave = (h.id(), veste.map(|v| v.0), eu);
         if let Some(s) = self.0.get(&chave) {
             return Some(s.clone());
         }
-        let d = match nome {
+        let mut d = match nome {
             "cabeca" | "maos" => Dados::PELE,
             "olho" => Dados::OLHO,
             "cabelo" | "pelo" => Dados { contorno: Vec4::new(0.6, 0.7, 1.0, 0.8), ..Dados::PELO },
             _ => Dados::PANO,
         };
+        d.brasa.w = eu as i32 as f32;
         let mut base = mats.get(h)?.clone();
         // relevo, reflexo e sujeira fina viram chuvisco quando a pessoa inteira cabe em 40 pontos: fica só a cor
         (base.normal_map_texture, base.occlusion_texture, base.metallic_roughness_texture) = (None, None, None);

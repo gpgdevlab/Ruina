@@ -287,7 +287,7 @@ impl Andar {
         cerca(&mut m);
         m.salas = vec![(IVec2::new(3, 4), IVec2::new(12, nz - 8))];
         m.entrada = Vec3::new(0.0, 0.0, t.z1 - 3.0);
-        m.bandeiras = [-4.0, 4.0].map(|x| [x, 2.05, t.z0.round() + 0.12, 1.2, 1.7]).to_vec();
+        m.bandeiras = [-4.0, 4.0].map(|x| [x, 2.0, t.z0.round() + 0.02, 0.9, 1.5]).to_vec();
         let olhar = |tema, x, z, raio| Olhar { tema, onde: Vec2::new(x, z), raio };
         let povo = Povo {
             coisas: cat.no_templo.iter().map(|(id, x, z)| (id.clone(), Vec2::new(*x, *z))).collect(),
@@ -618,7 +618,7 @@ fn povoa(d: &mut Dado, m: &mut Mapa, salas: &[Sala], n: usize) -> Povo {
             let longe_do_fogo = l.fogo.iter().all(|f| (*f - c).abs().max_element() > 2);
             if casa == 0 && d.chance(0.5) && longe_do_fogo && mapa.anda(c) && mapa.piso(c - IVec2::Y) == Piso::Parede && mapa.piso(c + IVec2::X - IVec2::Y) == Piso::Parede && mapa.piso(c - IVec2::X - IVec2::Y) == Piso::Parede {
                 let q = mapa.centro(c);
-                bandeiras.push([q.x, 2.0, q.z - 0.5 + 0.1, 0.9, 1.5]);
+                bandeiras.push([q.x, 2.0, q.z - 0.5 + 0.02, 0.9, 1.5]);
             }
         }
         let coisas = &mut p.coisas;

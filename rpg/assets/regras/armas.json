@@ -1,7 +1,7 @@
 {
   "armas": [
     {
-      "id": "facao", "nome": "facão", "material": "ferro", "massa": 1.0, "area": 0.12, "impeto": 1.25,
+      "id": "facao", "fio": true, "nome": "facão", "material": "ferro", "massa": 1.0, "area": 0.12, "impeto": 1.25,
       "maos": [{"no": "facao", "pe": [-0.031, 0.128, 0.34], "ponta": [-0.031, 0.170, 0.94]}],
       "porte": [
         {"braco": [0.30, -0.86, -0.38], "antebraco": [0.20, -0.92, 0.05], "lamina": [0.12, -0.40, -0.90], "quanto": 0.80},
@@ -32,7 +32,7 @@
       "habilidades": ["bigorna", "roda"]
     },
     {
-      "id": "laminas", "nome": "lâminas curtas", "material": "ferro", "massa": 0.45, "area": 0.11, "impeto": 2.1,
+      "id": "laminas", "fio": true, "nome": "lâminas curtas", "material": "ferro", "massa": 0.45, "area": 0.11, "impeto": 2.1,
       "maos": [{"no": "lamina_d", "pe": [-0.031, 0.12, 0.092], "ponta": [-0.031, 0.12, 0.467]}, {"no": "lamina_e", "pe": [0.031, 0.12, 0.092], "ponta": [0.031, 0.12, 0.467]}],
       "porte": [
         {"braco": [0.34, -0.80, -0.48], "antebraco": [0.26, -0.80, -0.40], "lamina": [0.10, -0.30, -0.94], "quanto": 0.70},

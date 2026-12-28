@@ -30,7 +30,7 @@ pub const CORES: usize = 32;
 pub struct Traco {
     /// rgb em Oklab, w = 1 nas que valem
     pub paleta: [Vec4; CORES],
-    /// x: força do risco; y: quantas cores; z: exposição
+    /// x: força do risco; y: quantas cores; z: quanta luz sobra em volta da pessoa; w: 1 com o contorno claro nela
     pub ajuste: Vec4,
 }
 

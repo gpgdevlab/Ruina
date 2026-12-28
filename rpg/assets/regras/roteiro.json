@@ -5,6 +5,8 @@
   {"quando": {"caiu:idolo_pelo_calor": 1, "agora:calmo": 1}, "diz": "Ferro em brasa e água fria. Racha igual panela."},
   {"quando": {"caiu:idolo_pela_lamina": 2, "agora:calmo": 1}, "enquanto": {"queimou:bandeira": 1}, "diz": "Duas imagens no chão. Lá fora iam me chamar de herege."},
   {"quando": {"queimou:bandeira": 1, "agora:calmo": 1}, "diz": "Quem bordou isso levou meses. Eu, dez segundos."},
+  {"quando": {"cortou:bandeira": 1, "agora:calmo": 1}, "diz": "O pano era grosso. A lâmina nem sentiu."},
+  {"quando": {"cortou:bandeira": 5, "agora:calmo": 1}, "diz": "Cinco. Nenhuma delas me fez nada."},
   {"quando": {"queimou:bandeira": 4, "agora:calmo": 1}, "diz": "Já não dá para dizer que foi acidente."},
   {"quando": {"quebrou:moringa": 3, "agora:calmo": 1}, "diz": "Alguém enche essas moringas. Alguém volta aqui."},
   {"quando": {"pegou:martelinho": 1, "agora:calmo": 1}, "diz": "Caiu do teto. O pedido de alguém."},
