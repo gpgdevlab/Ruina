@@ -275,6 +275,7 @@ Os modelos estão no Git LFS: rode `git lfs pull` depois de clonar.
 | `src/forjado.rs` | os Forjados: as formas, a escória e o estouro |
 | `src/desviante.rs` | os Desviantes: o bote em linha reta, a troca de lugar e o que devolvem |
 | `src/passagem.rs` | os arcos que ligam dois lugares, para gente, bicho e objeto; e o pedestal |
+| `src/pista.rs` | o que os povos ainda fechados deixam pelos outros andares |
 | `src/deslembrado.rs` | os Deslembrados, as pegadas, os buracos no chão e as imagens falsas |
 | `src/lume.rs` | as lamparinas da Vigília, e onde há luz |
 | `src/guardiao.rs` | os Guardiões de Sal e os cristais que ficam no chão |
@@ -313,7 +314,7 @@ DIARIO=1 cargo run -- --sem-tela --roteiro joga --fotos 40
 Roteiros: **`jornada`** joga uma partida inteira (acha a guardiã, briga, desce, morre e recomeça); `corre`, `golpes`, `pesado`, `rola`, `luta`, `caminho`,
 `apanha`, `joga`; da base, `pega`, `gestos`, `poca`, `pavio`, `bandeira`, `brasa`, `tocha`, `bebado`; do bando, `bando`, `epidemia`, `vela`, `carinho`,
 `pancada`; do combate, `matilha`, `matilha_esquiva`, `matilha_bruta`, `tatico`, `forja`, `armas`, `ficha`, `promessa`; e, só para fotos, `retrato`, `corpo`,
-`nave`, `altar`, `idolo`, `felugem`, `brasenho`; do Viveiro, `visita` (com `--velas 1 --andar 2` e `--quem vaso`, `elfo`, `raiz` ou `imagem`; em Karvan, `--andar 2 --quem forjado --faz assiste`; nas Salinas, `--velas 2 --povo 2 --andar 2 --quem guardiao`; na Vigília, `--velas 3 --povo 3 --andar 2 --quem repetido --faz luz`; no Vão, `--velas 4 --povo 4 --andar 2 --quem deslembrado`, ou `--andar 3 --quem guarda --faz duro` para ver a luta da imagem inteira; no Cais, `--velas 5 --povo 5 --andar 2 --quem desviante --faz foge`, ou `--quem pedestal`), `cais` (`--quem arco` ou `--quem vazio`). `--andar N` escolhe o andar (0 a 5; sem isso é a nave), `--arma martelo` (ou `laminas`) começa com outra
+`nave`, `altar`, `idolo`, `felugem`, `brasenho`; do Viveiro, `visita` (com `--velas 1 --andar 2` e `--quem vaso`, `elfo`, `raiz` ou `imagem`; em Karvan, `--andar 2 --quem forjado --faz assiste`; nas Salinas, `--velas 2 --povo 2 --andar 2 --quem guardiao`; na Vigília, `--velas 3 --povo 3 --andar 2 --quem repetido --faz luz`; no Vão, `--velas 4 --povo 4 --andar 2 --quem deslembrado`, ou `--andar 3 --quem guarda --faz duro` para ver a luta da imagem inteira; no Cais, `--velas 5 --povo 5 --andar 2 --quem desviante --faz foge`, ou `--quem pedestal`), `cais` (`--quem arco` ou `--quem vazio`), `pista` (`--velas N` escolhe de que povo). `--andar N` escolhe o andar (0 a 5; sem isso é a nave), `--arma martelo` (ou `laminas`) começa com outra
 arma e `--semente N` troca os andares e o temperamento do bando.
 
 Para medir: `--medir` imprime o custo de cada etapa e as malhas mais pesadas.

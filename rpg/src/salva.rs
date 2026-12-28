@@ -305,6 +305,7 @@ fn abre(w: &mut World, p: Partida) {
     w.run_system_cached(crate::fisica::paredes).expect(OK);
     w.run_system_cached(jornada::monta).expect(OK);
     w.run_system_cached(crate::passagem::poe).expect(OK);
+    w.run_system_cached(crate::pista::poe).expect(OK);
     w.run_system_cached_with(refaz, p).expect(OK);
     w.run_system_cached(crate::manchas::prepara).expect(OK);
     w.run_system_cached(crate::menu::clareia).expect("a cortina não depende de nada");

@@ -116,7 +116,7 @@ impl Plugin for Teste {
             .add_systems(Update, (limpa_estudio, segue_quem).chain().after(enquadra))
             .add_systems(Update, dirige.in_set(Fase::Ler).after(Leitura).before(Menus))
             .add_systems(Update, joga.in_set(Fase::Ler).after(dirige).before(Menus))
-            .add_systems(Update, (dirige_base, visita, cais).in_set(Fase::Ler).after(dirige).before(Menus))
+            .add_systems(Update, (dirige_base, visita, cais, pista).in_set(Fase::Ler).after(dirige).before(Menus))
             .add_systems(Update, (anota, anota_mundo, anota_bando).after(Fase::Mostrar))
             .add_systems(Update, enquadra.after(Fase::Mostrar))
             .add_systems(Update, esteira.after(Fase::Agir).after(crate::fisica::Movimento).before(Fase::Mostrar))
@@ -456,6 +456,17 @@ fn visita(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time>, mapa: Res<Mapa>,
         } else {
             c.golpe = h.estado == crate::heroi::Estado::Livre;
         }
+    }
+}
+
+/// Roteiro "pista": vai para a frente da primeira pista do andar. `--velas N` escolhe de que povo ela é.
+fn pista(teste: Res<Teste>, r: Res<Relogio>, mapa: Res<Mapa>, mut cam: Single<&mut CameraJogo>, pistas: Query<&Transform, (With<crate::pista::Pista>, Without<Heroi>)>, mut t: Single<&mut Transform, With<Heroi>>) {
+    if teste.roteiro != "pista" || r.t <= 0.0 {
+        return;
+    }
+    cam.giro = 0.0;
+    if let Some(p) = pistas.iter().next().filter(|_| r.t < 0.3) {
+        t.translation = mapa.resolve(p.translation + Vec3::new(1.0, 0.0, 0.9), 0.4);
     }
 }
 

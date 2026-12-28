@@ -46,9 +46,10 @@
 > - A última sala do Cais não tem imagem para derrubar: caem os três guardas e a descida abre.
 > - O que você deixa em cima do pedestal vazio some quando você se afasta, e aparece na entrada da próxima pessoa que você jogar. O jogo não explica. O LEIA-ME também não conta, para não estragar: é você quem decide se conta.
 > - A gente de Aureon se contradiz sobre o pedestal: nunca teve nada, tiraram antes, alguém ainda leva pão.
+> - Todo andar tem, no pé de uma parede, uma ou duas pistas de povos que ainda não abriram: folha, sal, lamparina, pegadas, arcos pequenos. A do próximo povo aparece sempre. Do pedestal vazio não há pista nenhuma.
 > - Todas as falas dos cinco povos (`src/falas.rs`).
 >
-> Falta espalhar pelos andares pistas dos povos que ainda não abriram.
+> Os seis povos do conceito estão no jogo. O que falta agora é gente jogando.
 
 ---
 

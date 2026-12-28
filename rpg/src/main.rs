@@ -56,6 +56,7 @@ mod particulas;
 mod partida;
 mod passagem;
 mod pessoa;
+mod pista;
 mod pixel;
 mod postura;
 mod qualidade;
@@ -121,6 +122,6 @@ fn main() {
     ))
     .add_plugins((mundo::plugin, fisica::plugin, vida::plugin, coisa::plugin, bolsa::plugin, fatos::plugin, particulas::plugin, manchas::plugin, aparencia::plugin, pano::plugin, bicho::plugin, felugem::plugin))
     .add_plugins((arma::plugin, build::plugin, impacto::plugin, idolo::plugin, inimigo::plugin, matilha::plugin, brasenho::plugin, tatico::plugin, ficha::plugin, salva::plugin, menu::plugin, medidor::plugin, ser::plugin, postura::plugin))
-    .add_plugins((balao::plugin, elfo::plugin, raiz::plugin, guardiao::plugin, lume::plugin, repetido::plugin, deslembrado::plugin, forjado::plugin, desviante::plugin, passagem::plugin));
+    .add_plugins((balao::plugin, elfo::plugin, raiz::plugin, guardiao::plugin, lume::plugin, repetido::plugin, deslembrado::plugin, forjado::plugin, desviante::plugin, passagem::plugin, pista::plugin));
     app.run();
 }
