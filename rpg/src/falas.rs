@@ -34,6 +34,28 @@ pub enum Sobre {
 
 pub fn frases(povo: usize, s: Sobre) -> &'static [&'static str] {
     use Sobre::*;
+    if povo == 5 {
+        return match s {
+            Bateu => &["Do meu lado, não!", "Aqui! Do lado de cá!", "Isso não leva a lugar nenhum!"],
+            NaImagem => &["Não tem nada aí para bater.", "Larga isso!"],
+            Estragou => &["Isso estava no mapa.", "Agora vou ter que medir de novo."],
+            Fogo => &["Mapa queima, sabia?", "Cuidado com isso."],
+            Apagou => &["Apagou. Está bem.", "Boa. O papel agradece."],
+            Levou => &["Isso é da viagem.", "Larga isso.", "Estava contado para a volta."],
+            Carinho => &["Ele não vai com qualquer um.", "Esse aí já deu a volta em tudo."],
+            Cuidou => &["Viu? Do outro lado é igual.", "Entrou por um, saiu por outro. É assim.", "Quem atravessa é de casa."],
+            NoAvo => &["Esse guardava o quê?", "Um a menos no meio da passagem.", "Eles eram a ponte. Agora são o entulho."],
+            Segurou => &["Reto, sempre reto. Coitado.", "Parede eles não desenharam.", "Isso não estava no mapa dele."],
+            Briga => &["Chega!", "Daqui você não passa.", "Pelos Três Arcos!", "Eu avisei."],
+            Medo => &["Não, não, não.", "Me deixa!", "Cadê a saída? Cadê a saída?"],
+            Caiu => &["Pode ir.", "Está aberto."],
+            Avisa => &["Dá a volta.", "Mais um passo e eu fecho.", "Última vez que eu falo."],
+            Crianca => &["Oi.", "Você veio de que lado?", "Aposto que eu chego antes!"],
+            Amigo => &["Senta. Quer ver o mapa?", "Pode passar.", "Boa viagem. Manda dizer como é."],
+            Fechado => &["Estou de olho.", "Já vai? Por onde?", "Por aí não tem saída."],
+            Estranho => &["Você está indo ou voltando?", "Não é daqui, é? Ninguém é.", "Sai do meio da passagem."],
+        };
+    }
     if povo == 4 {
         return match s {
             Bateu => &["Alguém! Alguém!", "Para com isso!", "Eu ainda estou aqui!"],
@@ -124,6 +146,30 @@ pub fn frases(povo: usize, s: Sobre) -> &'static [&'static str] {
 /// `{baixo}` vira o nome do lugar para onde a descida deste andar leva: em Nocthera, quem adivinha acerta.
 pub fn historias(povo: usize, p: Papel) -> &'static [&'static str] {
     match (povo, p) {
+        (5, Papel::Jardineiro) => &[
+            "Este corredor tinha onze passos. Hoje deu nove. Eu anoto.",
+            "O mapa mostra uma ponte aqui. Todo dia alguém atravessa.",
+            "Eles só sabem andar reto. Fica na frente de uma parede e sai da frente.",
+            "Embarcaram a gente para mostrar a rota. Ninguém perguntou de volta para onde.",
+        ],
+        (5, Papel::Vigia) => &[
+            "Entra num arco e sai no outro. O que tem no meio? Não tem meio.",
+            "Não joga nada neles. Volta. O segundo já não volta.",
+            "O que eu guardo? O lugar. O lugar está ali, não está?",
+            "Atrás da parede tem gente que não se conhece. A gente deixa recado.",
+        ],
+        (5, Papel::Reza) => &[
+            "Nunca teve nada em cima. Fizeram só a base, de propósito.",
+            "Teve, sim. Tiraram na véspera de embarcar. Meu avô ajudou a carregar.",
+            "Eu deixei um pão ali uma vez. No outro dia não tinha pão.",
+            "As outras cinco têm rosto. É mais fácil pedir para quem tem rosto.",
+        ],
+        (5, Papel::Crianca) => &[
+            "Joguei uma pedra no arco. Ela ainda não me achou.",
+            "Se eu correr bem depressa eu me vejo de costas.",
+            "Reguei esse aí. Vai dar um planeta azul.",
+            "Do outro lado é sempre de manhã. Mas só no terceiro.",
+        ],
         (4, Papel::Jardineiro) => &[
             "Varro todo dia. Todo dia tem pegada nova. Ninguém passou.",
             "Se ele sumir, olha para o chão. O pó não mente. Quase.",
@@ -235,7 +281,7 @@ mod testes {
             assert!(!f.split(|c: char| !c.is_alphabetic()).any(|x| ["caminho", "orynd", "eco", "ecos"].contains(&x)), "{f}");
             assert!(f.chars().count() <= 95, "não cabe no balão: {f}");
         };
-        for povo in [1, 2, 3, 4] {
+        for povo in [1, 2, 3, 4, 5] {
             for p in [Papel::Vigia, Papel::Jardineiro, Papel::Reza, Papel::Crianca] {
                 assert!(historias(povo, p).len() >= 4);
                 historias(povo, p).iter().for_each(|f| limpa(f));

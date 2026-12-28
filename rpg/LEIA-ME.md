@@ -147,6 +147,18 @@ Abre com a quarta vela. Para ver antes: `ruina-rpg --velas 4 --povo 4` (no Windo
 - **A imagem de NHEVAR** some, abre um buraco no chão onde estava e volta pelas suas costas. Quem pisa no buraco se machuca, e isso vale para todos; rolar por cima passa.
   A que guarda a descida vira três na metade da vida. As falsas não machucam, caem com um golpe e não fazem sombra.
 
+## O Cais
+
+Abre com a quinta vela. Para ver antes: `ruina-rpg --velas 5 --povo 5` (no Windows, `comecar_no_cais.bat`).
+
+- **Os arcos ligam dois lugares.** Entrou por um, saiu pelo outro, no mesmo sentido e na mesma velocidade. Vale para você, para bicho, para inimigo e para o que você jogar.
+- **Os Desviantes correm em linha reta**, e a linha aparece no chão antes. Ela para de seguir você um pouco antes do bote: é aí que se sai. Às vezes ela entra por um arco e sai por outro, do seu lado.
+- **Parede e coluna os derrubam.** O bote também acerta outros Desviantes. Aparar funciona.
+- **Ficar colado neles** faz trocarem de lugar com um companheiro, ou com você. Os aros no chão mostram quem vai para onde.
+- **O que você joga neles volta.** Logo depois de devolver, eles não conseguem devolver de novo.
+- **A gente de Aureon gosta de quem atravessa.** Passar por um arco perto deles conta a favor.
+- **Na última sala não há imagem.** Três Desviantes guardam um pedestal vazio, e a descida abre quando os três caem.
+
 ## Partidas
 
 O jogo salva sozinho em um de três espaços: a cada minuto, logo depois de algo marcante (um inimigo caiu, você prometeu, um felugem se apegou,
@@ -258,9 +270,11 @@ Os modelos estão no Git LFS: rode `git lfs pull` depois de clonar.
 | `src/impacto.rs` | o que faz um golpe pesar: parada, coice da câmera, clarão, número |
 | `src/inimigo.rs` | o que todo inimigo tem em comum |
 | `src/idolo.rs` | o ídolo. A tabela `BATIDAS` define os golpes dele |
-| `src/elfo.rs` | os moradores de Selvara, Ossara, Nocthera e A Ruína: humor, rotina, luta e corpo |
+| `src/elfo.rs` | os moradores de Selvara, Ossara, Nocthera, A Ruína e Aureon: humor, rotina, luta e corpo |
 | `src/repetido.rs` | os Repetidos e os golpes que ficam parados no ar |
 | `src/forjado.rs` | os Forjados: as formas, a escória e o estouro |
+| `src/desviante.rs` | os Desviantes: o bote em linha reta, a troca de lugar e o que devolvem |
+| `src/passagem.rs` | os arcos que ligam dois lugares, para gente, bicho e objeto; e o pedestal |
 | `src/deslembrado.rs` | os Deslembrados, as pegadas, os buracos no chão e as imagens falsas |
 | `src/lume.rs` | as lamparinas da Vigília, e onde há luz |
 | `src/guardiao.rs` | os Guardiões de Sal e os cristais que ficam no chão |
@@ -299,7 +313,7 @@ DIARIO=1 cargo run -- --sem-tela --roteiro joga --fotos 40
 Roteiros: **`jornada`** joga uma partida inteira (acha a guardiã, briga, desce, morre e recomeça); `corre`, `golpes`, `pesado`, `rola`, `luta`, `caminho`,
 `apanha`, `joga`; da base, `pega`, `gestos`, `poca`, `pavio`, `bandeira`, `brasa`, `tocha`, `bebado`; do bando, `bando`, `epidemia`, `vela`, `carinho`,
 `pancada`; do combate, `matilha`, `matilha_esquiva`, `matilha_bruta`, `tatico`, `forja`, `armas`, `ficha`, `promessa`; e, só para fotos, `retrato`, `corpo`,
-`nave`, `altar`, `idolo`, `felugem`, `brasenho`; do Viveiro, `visita` (com `--velas 1 --andar 2` e `--quem vaso`, `elfo`, `raiz` ou `imagem`; em Karvan, `--andar 2 --quem forjado --faz assiste`; nas Salinas, `--velas 2 --povo 2 --andar 2 --quem guardiao`; na Vigília, `--velas 3 --povo 3 --andar 2 --quem repetido --faz luz`; no Vão, `--velas 4 --povo 4 --andar 2 --quem deslembrado`, ou `--andar 3 --quem guarda --faz duro` para ver a luta da imagem inteira). `--andar N` escolhe o andar (0 a 5; sem isso é a nave), `--arma martelo` (ou `laminas`) começa com outra
+`nave`, `altar`, `idolo`, `felugem`, `brasenho`; do Viveiro, `visita` (com `--velas 1 --andar 2` e `--quem vaso`, `elfo`, `raiz` ou `imagem`; em Karvan, `--andar 2 --quem forjado --faz assiste`; nas Salinas, `--velas 2 --povo 2 --andar 2 --quem guardiao`; na Vigília, `--velas 3 --povo 3 --andar 2 --quem repetido --faz luz`; no Vão, `--velas 4 --povo 4 --andar 2 --quem deslembrado`, ou `--andar 3 --quem guarda --faz duro` para ver a luta da imagem inteira; no Cais, `--velas 5 --povo 5 --andar 2 --quem desviante --faz foge`, ou `--quem pedestal`), `cais` (`--quem arco` ou `--quem vazio`). `--andar N` escolhe o andar (0 a 5; sem isso é a nave), `--arma martelo` (ou `laminas`) começa com outra
 arma e `--semente N` troca os andares e o temperamento do bando.
 
 Para medir: `--medir` imprime o custo de cada etapa e as malhas mais pesadas.

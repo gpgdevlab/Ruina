@@ -36,6 +36,11 @@ impl CameraJogo {
     pub fn pula(&mut self, onde: Vec3, giro: f32) {
         *self = Self { giro, foco: onde, ..default() };
     }
+    /// Quem ela segue foi parar em outro lugar: vai junto, no mesmo enquadramento.
+    pub fn leva(&mut self, pulo: Vec3) {
+        self.foco += pulo;
+        self.ponto = self.ponto.map(|p| p + pulo);
+    }
     /// Empurra a câmera uns tantos metros; ela volta sozinha.
     pub fn coice(&mut self, d: Vec3) {
         self.empurrao.1 += d * 28.0;

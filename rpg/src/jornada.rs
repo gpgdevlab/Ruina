@@ -47,6 +47,9 @@ pub struct Jornada {
     pub antes: Vec<Rastro>,
     /// velas acesas na nave por todo mundo que chegou
     pub acesas: u32,
+    /// o que esta gente deixou num pedestal vazio, e o que alguém tinha deixado antes de esta pessoa chegar
+    pub deixou: Vec<String>,
+    pub achou: Vec<String>,
 }
 
 /// O que sobrou de quem caiu.
@@ -103,6 +106,15 @@ impl Jornada {
     pub fn semente_do_andar(&self) -> f32 {
         self.semente + self.andar as f32 * 13.7
     }
+    /// O que deixaram antes está na entrada, à espera. Ninguém diz de quem é.
+    pub fn recebe(&self, a: &mut Andar) {
+        if self.andar == 0 {
+            for (k, id) in self.achou.iter().enumerate() {
+                let onde = a.mapa.resolve(a.mapa.entrada + Vec3::new(k as f32 * 0.5 - 0.25 * (self.achou.len() as f32 - 1.0), 0.0, -1.3), 0.3);
+                a.povo.coisas.push((id.clone(), onde.xz()));
+            }
+        }
+    }
     /// Quem está caído neste andar: (posição em `antes`, lugar). O andar é outro a cada descida, e o corpo fica onde couber.
     pub fn caidos(&self, povo: &Povo) -> Vec<(usize, Vec3)> {
         let aqui = self.antes.iter().enumerate().rev().filter(|(_, r)| r.andar == self.andar);
@@ -122,6 +134,7 @@ fn esvazia(p: &mut Partida) {
     p.repetidos.clear();
     p.deslembrados.clear();
     p.forjados.clear();
+    p.desviantes.clear();
     p.apagadas.clear();
     (p.bichos, p.matilhas, p.coisas, p.chao) = (None, None, None, None);
     p.idolos.clear();
@@ -158,7 +171,7 @@ pub fn passa(p: &mut Partida, caiu: bool, semente: f32) {
         j.antes.drain(..sobra);
     }
     let pessoa = Pessoa::nova(|n| n == j.pessoa || j.antes.iter().any(|r| r.pessoa == n));
-    let nova = Jornada { semente, rota: Rota::nova(semente, j.acesas), pessoa, antes: j.antes, acesas: j.acesas, ..default() };
+    let nova = Jornada { semente, rota: Rota::nova(semente, j.acesas), pessoa, antes: j.antes, acesas: j.acesas, achou: j.deixou, ..default() };
     // da vida de antes só ficam os ajustes de quem joga, o tempo e o que está no templo
     *p = Partida { versao: p.versao, tempo: p.tempo, quando: p.quando, ajustes: p.ajustes.take(), semente: nova.semente_do_andar(), jornada: Some(nova), ..default() };
 }
@@ -209,7 +222,8 @@ pub fn plugin(app: &mut App) {
     }
     // no teste, o bando sai da semente pura: os roteiros antigos contam com isso
     let bando = if teste.is_some() { j.semente } else { j.semente_do_andar() };
-    let a = Andar::de(j.semente, j.andar, j.rota, &Catalogo::carrega());
+    let mut a = Andar::de(j.semente, j.andar, j.rota, &Catalogo::carrega());
+    j.recebe(&mut a);
     app.insert_resource(crate::bicho::Semente(bando))
         .insert_resource(Memoria::de(&j.quem(), &a.povo))
         .insert_resource(j)
@@ -391,9 +405,10 @@ fn tomba(heroi: Single<&Heroi>, j: Res<Jornada>, mut l: ResMut<Lugar>, mut pedid
 }
 
 /// A descida abre quando a imagem que a guarda cai.
-fn tampa(mut cmd: Commands, mut l: ResMut<Lugar>, mapa: Res<Mapa>, guardas: Query<(&Idolo, &Inimigo)>, mut tampas: Query<(Entity, &mut Transform), With<Tampa>>, mut luz: Query<&mut PointLight, With<LuzDaBoca>>, tempo: Res<Time>, mut voz: MessageWriter<Voz>) {
+fn tampa(mut cmd: Commands, mut l: ResMut<Lugar>, mapa: Res<Mapa>, guardas: Query<(&Idolo, &Inimigo)>, estatuas: Query<(&crate::desviante::Desviante, &Inimigo)>, mut tampas: Query<(Entity, &mut Transform), With<Tampa>>, mut luz: Query<&mut PointLight, With<LuzDaBoca>>, tempo: Res<Time>, mut voz: MessageWriter<Voz>) {
     let Some(b) = mapa.boca else { return };
-    let livre = !guardas.is_empty() && guardas.iter().filter(|x| x.0.guarda).all(|x| !x.1.vivo());
+    let mut quem = guardas.iter().filter(|x| x.0.guarda).map(|x| x.1.vivo()).chain(estatuas.iter().filter(|x| x.0.guarda).map(|x| x.1.vivo())).peekable();
+    let livre = quem.peek().is_some() && quem.all(|vivo| !vivo);
     if livre && !l.aberta {
         l.aberta = true;
         voz.write(Voz { qual: "quebra", onde: b, volume: 0.9 });
@@ -458,6 +473,26 @@ mod testes {
             ajustes: Some(partida::Ajustes { luta: "Facil".into(), numeros: true }),
             ..default()
         }
+    }
+
+    #[test]
+    fn o_que_se_deixa_no_pedestal_espera_a_proxima_pessoa_na_entrada() {
+        let mut p = no_meio();
+        p.jornada.as_mut().unwrap().deixou = vec!["garrafa".into(), "moringa".into()];
+        passa(&mut p, true, 5.0);
+        let j = p.jornada.unwrap();
+        assert!(j.deixou.is_empty() && j.achou.len() == 2);
+        let cat = Catalogo::carrega();
+        let andar = |n| Andar::de(j.semente, n, j.rota, &cat);
+        let (mut a, antes) = (andar(0), andar(0).povo.coisas.len());
+        j.recebe(&mut a);
+        assert_eq!(a.povo.coisas.len(), antes + 2);
+        assert!(a.povo.coisas[antes..].iter().all(|(_, q)| q.distance(a.mapa.entrada.xz()) < 2.5));
+        // só no primeiro andar
+        let j = Jornada { andar: 1, ..j };
+        let (mut b, antes) = (andar(1), andar(1).povo.coisas.len());
+        j.recebe(&mut b);
+        assert_eq!(b.povo.coisas.len(), antes);
     }
 
     #[test]

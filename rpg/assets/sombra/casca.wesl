@@ -9,7 +9,7 @@ import bevy_pbr::render::{forward_io::{VertexOutput, FragmentOutput}, pbr_functi
 import package::sombra::luz::{acaso2, degraus};
 
 struct Casca {
-    // cor do corpo, da junta e da lasca clara. No w da primeira, o desenho: 0 laje, 1 tijolo, 2 topo de parede, 3 tábua, 4 terra, 5 tábua em pé, 6 água, 7 sal, 8 pedra em camadas, 9 vidro negro, 10 colunas, 11 lajes com pó, 12 blocos com falhas
+    // cor do corpo, da junta e da lasca clara. No w da primeira, o desenho: 0 laje, 1 tijolo, 2 topo de parede, 3 tábua, 4 terra, 5 tábua em pé, 6 água, 7 sal, 8 pedra em camadas, 9 vidro negro, 10 colunas, 11 lajes com pó, 12 blocos com falhas, 13 carta do céu, 14 mármore
     corpo: vec4<f32>,
     junta: vec4<f32>,
     lasca: vec4<f32>,
@@ -216,7 +216,59 @@ fn camada(p: vec2<i32>) -> vec3<f32> {
     return c;
 }
 
+// chão de Aureon: uma carta do céu. Círculos de compasso, retas que ligam um ao outro, e estrelas. A tinta falha
+fn carta(p: vec2<i32>) -> vec3<f32> {
+    let q = vec2<f32>(p + vec2(32000, 24000));
+    let laje = floor(q / vec2(64.0, 48.0));
+    let d = q - laje * vec2(64.0, 48.0);
+    let s = acaso2(laje + 0.3);
+    var c = casca.corpo.rgb * (0.84 + 0.30 * floor(s * 3.0) / 2.0);
+    if d.x < 1.0 || d.y < 1.0 { return casca.corpo.rgb * 0.45; }
+    let gasta = acaso2(floor(q / 3.0)) > 0.30 + 0.35 * acaso2(floor(q / 40.0));
+    // o círculo cabe em duas lajes por duas, visto deitado
+    let grande = floor(q / vec2(128.0, 96.0));
+    let g = acaso2(grande + 5.1);
+    let meio = q - (grande + 0.5) * vec2(128.0, 96.0);
+    let r = length(meio * vec2(1.0, 1.3333));
+    if g > 0.35 {
+        let raio = 24.0 + 30.0 * g;
+        if abs(r - raio) < 0.8 && gasta { return casca.junta.rgb; }
+        if abs(r - raio * 0.62) < 0.6 && gasta && g > 0.6 { return casca.junta.rgb * 0.8; }
+        // os riscos de grau, em volta
+        let volta = atan2(meio.y * 1.3333, meio.x) * 7.639437;
+        if r > raio && r < raio + 4.0 && abs(volta - round(volta)) < 0.10 { return casca.junta.rgb * 0.85; }
+    }
+    // reta de um centro ao outro, na diagonal
+    let reta = meio.y * 1.3333 - meio.x * select(1.0, -1.0, acaso2(grande + 2.2) > 0.5);
+    if abs(reta) < 0.9 && gasta && acaso2(grande + 9.4) > 0.45 { return casca.junta.rgb * 0.7; }
+    let e = acaso2(floor(q / 2.0) + 0.9);
+    if e > 0.9965 { return casca.lasca.rgb * 2.2; }
+    if e > 0.988 { return casca.lasca.rgb; }
+    return c;
+}
+
+// parede de Aureon: placas altas de mármore com veio torto, e uma faixa de ouro gasto perto do alto
+fn marmore(p: vec2<i32>) -> vec3<f32> {
+    let x = f32(p.x + 32000);
+    let y = f32(p.y) + 47.0;
+    let placa = floor(x / 22.0);
+    let d = x - placa * 22.0;
+    if y > 7.0 && y < 10.0 {
+        return select(casca.junta.rgb, vec3(0.262, 0.156, 0.045), acaso2(vec2(floor(x / 3.0), 4.0)) > 0.25);
+    }
+    if d < 1.0 { return casca.junta.rgb; }
+    let s = acaso2(vec2(placa, 8.0));
+    var c = casca.corpo.rgb * (0.82 + 0.30 * floor(s * 3.0) / 2.0);
+    if d < 2.0 { c = mix(c, casca.lasca.rgb, 0.6); }
+    let veio = y + 6.0 * sin(d * 0.35 + s * 20.0) + d * (1.6 - 3.2 * s) - 24.0 - 16.0 * s;
+    if abs(veio) < 0.9 { return mix(c, casca.lasca.rgb, 0.75); }
+    if abs(veio - 5.0) < 0.6 && s > 0.4 { return mix(c, casca.junta.rgb, 0.45); }
+    return c;
+}
+
 fn desenho(p: vec2<i32>, tipo: i32) -> vec3<f32> {
+    if tipo == 13 { return carta(p); }
+    if tipo == 14 { return marmore(p); }
     if tipo == 7 { return sal(p); }
     if tipo == 9 { return obsidiana(p); }
     if tipo == 10 { return colunas(p); }

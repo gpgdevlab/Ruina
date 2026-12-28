@@ -8,7 +8,7 @@ use bevy::prelude::*;
 use bevy::render::render_resource::{AsBindGroup, ShaderType};
 use bevy::shader::ShaderRef;
 
-use crate::andar::{LAMPARINA, SALINAS, VAO, VIGILIA, VIVEIRO};
+use crate::andar::{CAIS, LAMPARINA, SALINAS, VAO, VIGILIA, VIVEIRO};
 use crate::camera::CameraJogo;
 use crate::mapa::{Mapa, Piso};
 use crate::pixel::Traco;
@@ -44,9 +44,9 @@ struct Estilo {
     topo: [&'static str; 3],
     lua: ([f32; 3], f32),
     ambiente: ([f32; 3], f32),
-    /// 0 laje, 3 tábua, 4 terra, 7 sal, 9 vidro negro, 11 lajes com pó, e umas que faltam
+    /// 0 laje, 3 tábua, 4 terra, 7 sal, 9 vidro negro, 11 lajes com pó, e umas que faltam, 13 carta do céu
     piso: f32,
-    /// 1 tijolo, 5 tábua em pé com hera, 8 pedra em camadas, 10 colunas de vidro com geada, 12 blocos, e uns que faltam
+    /// 1 tijolo, 5 tábua em pé com hera, 8 pedra em camadas, 10 colunas de vidro com geada, 12 blocos, e uns que faltam, 14 mármore com faixa de ouro
     parede: f32,
 }
 
@@ -57,7 +57,7 @@ macro_rules! paleta {
     };
 }
 
-const ESTILOS: [Estilo; 8] = [
+const ESTILOS: [Estilo; 9] = [
     // dormitórios: tábua velha, roxo apagado. O chão nunca é da cor de fogo: quem se mexe é que tem que chamar o olho
     Estilo {
         paleta: paleta!("0d0814 1a1226 2a1e3a 3e2c4e 5a4462 2a2a4a 3c4a72 1f4a4a 2f7a6c 6e5e74 93808a 33283e 4e6a3a"),
@@ -145,6 +145,17 @@ const ESTILOS: [Estilo; 8] = [
         ambiente: ([0.92, 0.92, 0.96], 105.0),
         piso: 11.0,
         parede: 12.0,
+    },
+    // cais: o chão é uma carta do céu, com a tinta de ouro já gasta, e a parede é mármore
+    Estilo {
+        paleta: paleta!("090c1a 141a30 222a48 323d62 4a5680 6c7698 a89c8a ccc4b0 f0ecd8 5c4c34 8c6e3c 4a4450 7c7470"),
+        laje: ["2a3454", "7c6236", "42507a"],
+        tijolo: ["868ca6", "3a3e58", "d4d8ea"],
+        topo: ["1c2038", "090c1a", "2a3454"],
+        lua: ([1.0, 0.95, 0.84], 2700.0),
+        ambiente: ([0.80, 0.84, 1.0], 125.0),
+        piso: 13.0,
+        parede: 14.0,
     },
 ];
 
@@ -312,6 +323,20 @@ pub fn monta(
         cmd.spawn((Mesh3d(malhas.add(v.malha())), MeshMaterial3d(mat), Transform::default(), DoAndar, crate::foto::Cenario));
     }
 
+    // no cais, instrumentos plantados no pé da parede. Alguém rega
+    if mapa.lugar == CAIS {
+        let mat = mats.add(StandardMaterial { perceptual_roughness: 0.9, reflectance: 0.1, ..default() });
+        let mut v = crate::verde::Verde::default();
+        for (i, c) in mapa.todos(Piso::Chao).enumerate() {
+            let n = i as f32 * 2.3 + mapa.origem.x;
+            let beira = [IVec2::NEG_Y, IVec2::X, IVec2::NEG_X].into_iter().find(|d| mapa.piso(c + *d) == Piso::Parede);
+            if let Some(d) = beira.filter(|_| acaso(n) < 0.16) {
+                v = crate::verde::astrolabio(v, mapa.centro(c) + Vec3::new(d.x as f32, 0.0, d.y as f32) * 0.32, n);
+            }
+        }
+        cmd.spawn((Mesh3d(malhas.add(v.malha())), MeshMaterial3d(mat), Transform::default(), DoAndar, crate::foto::Cenario));
+    }
+
     // pilar com fogo é um fogareiro; com luz fraca, um bulbo; sem nada, é uma coluna quebrada
     let luz_em = |x: f32, z: f32| mapa.luzes.iter().find(|l| Vec2::new(l[0], l[2]).distance(Vec2::new(x, z)) < 0.1).map(|l| l[3]);
     let verde = mapa.lugar == VIVEIRO;
@@ -336,6 +361,8 @@ pub fn monta(
             cmd.spawn((Mesh3d(malhas.add(crate::verde::lasca(muda, r))), MeshMaterial3d(planta.clone()), Transform::from_xyz(x, 0.0, z), DoAndar, crate::foto::Cenario));
         } else if mapa.lugar == VAO && luz_em(x, z).is_none() {
             cmd.spawn((Mesh3d(malhas.add(crate::verde::falha(muda, r))), MeshMaterial3d(planta.clone()), Transform::from_xyz(x, 0.0, z), DoAndar, crate::foto::Cenario));
+        } else if mapa.lugar == CAIS && luz_em(x, z).is_none() {
+            cmd.spawn((Mesh3d(malhas.add(crate::verde::fuste(muda, r))), MeshMaterial3d(planta.clone()), Transform::from_xyz(x, 0.0, z), DoAndar, crate::foto::Cenario));
         } else if luz_em(x, z).is_some() {
             cmd.spawn((Mesh3d(coluna.clone()), MeshMaterial3d(ferro.clone()), Transform::from_xyz(x, 0.32, z).with_scale(Vec3::new(0.24, 0.64, 0.24)), DoAndar, crate::foto::Cenario));
             cmd.spawn((Mesh3d(prato.clone()), MeshMaterial3d(latao.clone()), Transform::from_xyz(x, 0.72, z), DoAndar, crate::foto::Cenario));

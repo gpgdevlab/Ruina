@@ -16,7 +16,7 @@ pub struct Tipo {
     pub id: String,
     pub nome: String,
     pub material: String,
-    massa: f32,
+    pub massa: f32,
     area: f32,
     cilindro: Option<[f32; 2]>,
     caixa: Option<[f32; 3]>,

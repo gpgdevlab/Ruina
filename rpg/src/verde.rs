@@ -257,6 +257,43 @@ pub fn falha(semente: f32, raio: f32) -> Mesh {
     v.malha()
 }
 
+/// Coluna canelada de Aureon, quebrada em alguma altura.
+pub fn fuste(semente: f32, raio: f32) -> Mesh {
+    let mut d = Dado::novo(semente, 39);
+    let alto = d.de(0.9, 1.7);
+    let mut v = Verde::default().cano(&[(Vec3::ZERO, raio * 1.2), (Vec3::Y * 0.14, raio * 1.2), (Vec3::Y * 0.15, raio * 0.9)], 10, "ccc4b0").cano(&[(Vec3::Y * 0.15, raio * 1.02), (Vec3::Y * 0.21, raio * 1.02)], 10, "d0a878");
+    for k in 0..9 {
+        let (s, c) = (k as f32 / 9.0 * TAU).sin_cos();
+        let r = Vec3::new(s, 0.0, c) * raio * 0.72;
+        // cada canelura quebrou numa altura
+        let y = alto - d.de(0.0, 0.28);
+        v = v.cano(&[(r + Vec3::Y * 0.16, raio * 0.30), (r + Vec3::Y * y, raio * 0.27), (r * 0.8 + Vec3::Y * (y + 0.03), 0.0)], 5, if k % 2 == 0 { "f0ecd8" } else { "ccc4b0" });
+    }
+    v.cano(&[(Vec3::Y * 0.2, raio * 0.75), (Vec3::Y * (alto - 0.26), raio * 0.75), (Vec3::Y * (alto - 0.25), 0.0)], 8, "a89c8a").malha()
+}
+
+/// Um instrumento de navegar que cresceu do chão: haste torta, aros, e no meio uma fruta redonda.
+pub fn astrolabio(mut v: Verde, onde: Vec3, semente: f32) -> Verde {
+    let mut d = Dado::novo(semente, 40);
+    let alto = d.de(0.35, 0.95);
+    let r = d.de(0.12, 0.20);
+    let topo = onde + Vec3::new(d.de(-0.1, 0.1), alto, d.de(0.0, 0.08));
+    v = v.bola(onde, Vec3::new(0.16, 0.06, 0.12), "5c4c34").cano(&[(onde, 0.026), (onde.lerp(topo, 0.5) + Vec3::X * d.de(-0.06, 0.06), 0.020), (topo, 0.016)], 4, "8c6e3c");
+    let c = topo + Vec3::Y * r;
+    for i in 0..2 {
+        let g = d.de(0.0, PI) + i as f32 * 1.4;
+        let (u, w) = (Vec3::new(g.sin(), 0.25, g.cos()).normalize(), Vec3::Y);
+        let w = (w - u * w.dot(u)).normalize();
+        let aro: Vec<(Vec3, f32)> = (0..=10).map(|k| {
+            let (s, co) = (k as f32 / 10.0 * TAU).sin_cos();
+            (c + (u * co + w * s) * r, 0.018)
+        }).collect();
+        v = v.cano(&aro, 4, if i == 0 { "d0a878" } else { "a8794a" });
+    }
+    let fruta: &str = d.um(&["58b48c", "e08a50", "8fb4c4", "f0ecd8"]);
+    v.bola(c, Vec3::splat(r * 0.38), fruta)
+}
+
 /// O pó da Ruína, do mais claro ao mais escuro.
 pub const PO: [&str; 3] = ["acaca8", "74747a", "4a464e"];
 /// O vidro negro de Nocthera, do mais escuro ao que pega luz.

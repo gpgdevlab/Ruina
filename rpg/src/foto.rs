@@ -116,7 +116,7 @@ impl Plugin for Teste {
             .add_systems(Update, (limpa_estudio, segue_quem).chain().after(enquadra))
             .add_systems(Update, dirige.in_set(Fase::Ler).after(Leitura).before(Menus))
             .add_systems(Update, joga.in_set(Fase::Ler).after(dirige).before(Menus))
-            .add_systems(Update, (dirige_base, visita).in_set(Fase::Ler).after(dirige).before(Menus))
+            .add_systems(Update, (dirige_base, visita, cais).in_set(Fase::Ler).after(dirige).before(Menus))
             .add_systems(Update, (anota, anota_mundo, anota_bando).after(Fase::Mostrar))
             .add_systems(Update, enquadra.after(Fase::Mostrar))
             .add_systems(Update, esteira.after(Fase::Agir).after(crate::fisica::Movimento).before(Fase::Mostrar))
@@ -329,7 +329,7 @@ fn joga(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c: ResMu
     } else {
         // de passagem, às vezes mexe numa luz
         c.olha = matches!(lugar.perto, Some(crate::jornada::Perto::Luz(..))) && vez(3.0);
-        let guarda = povo.imagens.iter().find(|i| i.guarda).map(|i| i.onde);
+        let guarda = povo.imagens.iter().find(|i| i.guarda).map(|i| i.onde).or(povo.vazio);
         let altar = povo.olhares.iter().find(|o| o.tema == crate::pessoa::VELAS).map(|o| Vec3::new(o.onde.x, 0.0, o.onde.y));
         let corpo = j.caidos(&povo).into_iter().find(|x| !j.antes[x.0].achado).map(|x| x.1);
         if let Some(q) = if j.na_nave() { altar } else { corpo.or(if lugar.aberta { mapa.boca } else { guarda }) } {
@@ -346,7 +346,7 @@ fn joga(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time<Real>>, mut c: ResMu
 
 /// Roteiro "visita": chega perto de quem mora no andar, puxa conversa, e depois faz o que não devia. `--quem` escolhe o quê:
 /// "vaso" quebra uma planta, "elfo" bate em alguém; sem isso, só conversa.
-fn visita(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time>, mapa: Res<Mapa>, mut c: ResMut<Comando>, heroi: Single<(&mut Transform, &mut Heroi)>, gente: Query<(&crate::elfo::Elfo, &Transform), Without<Heroi>>, coisas: Query<(&crate::coisa::Coisa, &Transform), Without<Heroi>>, cat: Res<Catalogo>, (raizes, avos, reps, vazios, ferros): (Query<(&crate::raiz::Raiz, &Transform, &Inimigo), Without<Heroi>>, Query<(&crate::guardiao::Guardiao, &Transform, &Inimigo), Without<Heroi>>, Query<(&crate::repetido::Repetido, &Transform, &Inimigo), Without<Heroi>>, Query<(&crate::deslembrado::Deslembrado, &Transform, &Inimigo), Without<Heroi>>, Query<(&crate::forjado::Forjado, &Transform, &Inimigo), Without<Heroi>>), idolos: Query<(&Transform, &crate::idolo::Idolo), Without<Heroi>>, luzes: Query<&Transform, (With<crate::lume::Lamparina>, Without<Heroi>)>, mut v: Single<&mut Vida, With<Heroi>>, mut bolsa: ResMut<Bolsa>, mut alvos: Query<(&Transform, &mut Materia, &Vida), (With<Inimigo>, Without<Heroi>)>) {
+fn visita(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time>, mapa: Res<Mapa>, mut c: ResMut<Comando>, heroi: Single<(&mut Transform, &mut Heroi)>, gente: Query<(&crate::elfo::Elfo, &Transform), Without<Heroi>>, coisas: Query<(&crate::coisa::Coisa, &Transform), Without<Heroi>>, cat: Res<Catalogo>, (raizes, avos, reps, vazios, ferros, estatuas): (Query<(&crate::raiz::Raiz, &Transform, &Inimigo), Without<Heroi>>, Query<(&crate::guardiao::Guardiao, &Transform, &Inimigo), Without<Heroi>>, Query<(&crate::repetido::Repetido, &Transform, &Inimigo), Without<Heroi>>, Query<(&crate::deslembrado::Deslembrado, &Transform, &Inimigo), Without<Heroi>>, Query<(&crate::forjado::Forjado, &Transform, &Inimigo), Without<Heroi>>, Query<(&crate::desviante::Desviante, &Transform, &Inimigo), Without<Heroi>>), idolos: Query<(&Transform, &crate::idolo::Idolo), Without<Heroi>>, luzes: Query<&Transform, (With<crate::lume::Lamparina>, Without<Heroi>)>, mut v: Single<&mut Vida, With<Heroi>>, mut bolsa: ResMut<Bolsa>, mut alvos: Query<(&Transform, &mut Materia, &Vida), (With<Inimigo>, Without<Heroi>)>) {
     if teste.roteiro != "visita" || r.t <= 0.0 {
         return;
     }
@@ -355,9 +355,9 @@ fn visita(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time>, mapa: Res<Mapa>,
     let em = |x: f32| antes < x && r.t >= x;
     let gosta = |p: crate::andar::Papel| if teste.faz == "vigia" { p == crate::andar::Papel::Vigia } else { p == crate::andar::Papel::Jardineiro };
     // `--quem raiz`, `--quem imagem` e `--quem guarda` (a imagem da descida): parado na frente de um deles, e batendo a partir dos 6 segundos (`--faz fogo`: em vez de bater, põe fogo nele e assiste; `--faz longe`: começa a 5 m e só vai aos 9 segundos; `--faz duro`: não cai nunca; `--faz assiste`: não cai nem bate; `--faz foge`: nem bate nem deixa chegar perto)
-    if ["raiz", "imagem", "guardiao", "repetido", "deslembrado", "guarda", "forjado"].contains(&teste.quem.as_str()) {
+    if ["raiz", "imagem", "guardiao", "repetido", "deslembrado", "guarda", "forjado", "desviante", "pedestal"].contains(&teste.quem.as_str()) {
         let perto = |v: Vec<Vec3>| v.into_iter().min_by(|a, b| a.distance(t.translation).total_cmp(&b.distance(t.translation)));
-        let alvo = if teste.quem == "forjado" { perto(ferros.iter().filter(|x| x.2.vivo()).map(|x| x.1.translation).collect()) } else if teste.quem == "deslembrado" { perto(vazios.iter().filter(|x| x.2.vivo()).map(|x| x.1.translation).collect()) } else if teste.quem == "repetido" { perto(reps.iter().filter(|x| x.2.vivo()).map(|x| x.1.translation).collect()) } else if teste.quem == "guardiao" { perto(avos.iter().filter(|x| x.2.vivo()).map(|x| x.1.translation).collect()) } else if teste.quem == "raiz" { perto(raizes.iter().filter(|x| x.2.vivo()).map(|x| x.1.translation).collect()) } else { perto(idolos.iter().filter(|x| teste.quem != "guarda" || x.1.guarda).map(|x| x.0.translation).collect()) };
+        let alvo = if ["desviante", "pedestal"].contains(&teste.quem.as_str()) { perto(estatuas.iter().filter(|x| x.2.vivo() && x.0.guarda == (teste.quem == "pedestal")).map(|x| x.1.translation).collect()) } else if teste.quem == "forjado" { perto(ferros.iter().filter(|x| x.2.vivo()).map(|x| x.1.translation).collect()) } else if teste.quem == "deslembrado" { perto(vazios.iter().filter(|x| x.2.vivo()).map(|x| x.1.translation).collect()) } else if teste.quem == "repetido" { perto(reps.iter().filter(|x| x.2.vivo()).map(|x| x.1.translation).collect()) } else if teste.quem == "guardiao" { perto(avos.iter().filter(|x| x.2.vivo()).map(|x| x.1.translation).collect()) } else if teste.quem == "raiz" { perto(raizes.iter().filter(|x| x.2.vivo()).map(|x| x.1.translation).collect()) } else { perto(idolos.iter().filter(|x| teste.quem != "guarda" || x.1.guarda).map(|x| x.0.translation).collect()) };
         if em(0.05) {
             // `--faz luz`: ao lado da lamparina mais perto dele, para ver os golpes que ficam no ar
             let p = alvo.unwrap_or_default();
@@ -427,7 +427,7 @@ fn visita(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time>, mapa: Res<Mapa>,
         if (r.t * 0.5) as u32 != (antes * 0.5) as u32 {
             let s: Vec<String> = raizes.iter().map(|x| x.0.resume()).collect();
             let g: Vec<String> = avos.iter().map(|x| x.0.resume()).collect();
-            let p: Vec<String> = reps.iter().map(|x| format!("{} {:.1}m", x.0.resume(), x.1.translation.distance(t.translation))).chain(vazios.iter().map(|x| format!("{} {:.1}m", x.0.resume(), x.1.translation.distance(t.translation)))).chain(ferros.iter().map(|x| format!("{} {:.1}m", x.0.resume(), x.1.translation.distance(t.translation)))).collect();
+            let p: Vec<String> = reps.iter().map(|x| format!("{} {:.1}m", x.0.resume(), x.1.translation.distance(t.translation))).chain(vazios.iter().map(|x| format!("{} {:.1}m", x.0.resume(), x.1.translation.distance(t.translation)))).chain(ferros.iter().map(|x| format!("{} {:.1}m", x.0.resume(), x.1.translation.distance(t.translation)))).chain(estatuas.iter().map(|x| format!("{} {:.1}m", x.0.resume(), x.1.translation.distance(t.translation)))).collect();
             println!("raizes t={:.0} vida {:.0} | {}{}{}", r.t, v.atual, s.join(" | "), g.join(" | "), p.join(" | "));
         }
         return;
@@ -456,6 +456,44 @@ fn visita(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time>, mapa: Res<Mapa>,
         } else {
             c.golpe = h.estado == crate::heroi::Estado::Livre;
         }
+    }
+}
+
+/// Roteiro "cais": `--quem arco` anda para o norte através de um arco e joga uma garrafa por ele; `--quem vazio` esvazia a sala do
+/// pedestal, joga uma coisa em cima dele e vai embora.
+#[allow(clippy::type_complexity)]
+fn cais(teste: Res<Teste>, r: Res<Relogio>, tempo: Res<Time>, povo: Res<crate::andar::Povo>, j: Res<crate::jornada::Jornada>, mapa: Res<Mapa>, mut c: ResMut<Comando>, mut cam: Single<&mut CameraJogo>, mut t: Single<&mut Transform, With<Heroi>>, mut bolsa: ResMut<Bolsa>, cat: Res<Catalogo>, coisas: Query<(&crate::coisa::Coisa, &Transform), Without<Heroi>>, mut vidas: Query<&mut Vida, With<crate::desviante::Desviante>>) {
+    if teste.roteiro != "cais" || r.t <= 0.0 {
+        return;
+    }
+    let antes = r.t - tempo.delta_secs();
+    let em = |x: f32| antes < x && r.t >= x;
+    let garrafa = cat.acha("garrafa");
+    if em(0.05) {
+        vidas.iter_mut().for_each(|mut v| v.atual = 0.0);
+        let p = if teste.quem == "vazio" { povo.vazio.unwrap_or_default() + Vec3::Z * 2.6 } else { povo.passagens[0][0] + Vec3::Z * 2.0 };
+        t.translation = mapa.resolve(p, 0.4);
+        bolsa.espacos[0] = Some(Guardado { tipo: garrafa, conteudo: [0.0; crate::materia::N] });
+    }
+    cam.giro = 0.0;
+    if teste.quem == "vazio" {
+        c.mira = crate::comando::Mira::Lado(Vec2::Y);
+        if let Some(p) = povo.vazio.filter(|_| r.t < 6.0) {
+            cam.ponto = Some(p);
+        }
+        c.joga = em(2.0);
+        if r.t > 6.0 {
+            let rumo = mapa.rumo(t.translation, mapa.entrada);
+            (c.mover, c.correr) = (Vec2::new(rumo.x, -rumo.z).normalize_or_zero(), true);
+        }
+    } else {
+        c.mira = crate::comando::Mira::Lado(Vec2::Y);
+        c.joga = em(1.5);
+        c.mover = if r.t > 4.0 && r.t < 5.2 { Vec2::Y } else if r.t > 6.5 && r.t < 7.7 { Vec2::NEG_Y } else { Vec2::ZERO };
+    }
+    if (r.t * 2.0) as u32 != (antes * 2.0) as u32 {
+        let g: Vec<String> = coisas.iter().filter(|x| x.0.tipo == garrafa).map(|x| x.1.translation).filter(|p| p.distance(t.translation) < 14.0).map(|p| format!("{:.1} {:.1} {:.1}", p.x, p.y, p.z)).collect();
+        println!("cais t={:.1} eu {:.1} {:.1} arcos {:?} vazio {:?} deixou {:?} garrafas {}", r.t, t.translation.x, t.translation.z, povo.passagens.iter().map(|p| p.map(|q| (q.x, q.z))).collect::<Vec<_>>(), povo.vazio.map(|p| (p.x, p.z)), j.deixou, g.join(" | "));
     }
 }
 

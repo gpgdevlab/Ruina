@@ -10,11 +10,12 @@
 > - **Segundo povo novo:** Ossara, com a imagem de AURETH e os Guardiões de Sal. **Já está no jogo.**
 > - **Terceiro povo novo:** Nocthera, com a imagem de SYLTH e os Repetidos. **Já está no jogo.**
 > - **Quarto povo novo:** A Ruína, com a imagem de NHEVAR e os Deslembrados. **Já está no jogo.**
+> - **Quinto povo novo:** Aureon, com os Desviantes e um pedestal vazio no lugar da imagem. **Já está no jogo.**
 > - **Karvan ganhou companhia:** os Forjados, que guardam as imagens de VULKAR junto dos Brasenhos. **Já estão no jogo.**
 >
 > **Para revisar** (decidido no código, sem perguntar; tudo fácil de mudar)
 >
-> - A primeira vela abre sempre Selvara e a segunda, Ossara. A terceira abre Nocthera, a quarta abre A Ruína, e cada descida sorteia dois dos lugares abertos.
+> - A primeira vela abre sempre Selvara e a segunda, Ossara. A terceira abre Nocthera, a quarta abre A Ruína, a quinta abre Aureon, e cada descida sorteia dois dos lugares abertos.
 > - Os elfos têm humor próprio, e criança nunca leva golpe, em nenhum povo.
 > - Os Enraizados são de dois tipos: um sara depressa, o outro solta brotos.
 > - Os Guardiões só acordam com pressa, golpe ou água. Quem atravessa andando não luta com eles.
@@ -38,9 +39,16 @@
 > - O estouro machuca todo mundo, inclusive a imagem que ele devia proteger.
 > - Água em Forjado quente trinca o ferro e derruba a guarda. Frio, não acontece nada.
 > - O primeiro andar não tem Forjado. Do segundo para baixo, os andares de Karvan têm de um a três.
-> - Todas as falas dos quatro povos (`src/falas.rs`).
+> - O lugar de Aureon se chama O Cais: chão de carta do céu, mármore e ouro gasto, com instrumentos de navegar plantados no pé da parede.
+> - Os Desviantes lutam com o espaço: bote em linha reta, troca de lugar, arcos que abrem na hora. Batem na parede e ficam tontos.
+> - Objeto jogado neles volta para quem jogou, um por vez.
+> - Os três arcos de mármore ligam dois lugares para qualquer coisa, inclusive o que você joga.
+> - A última sala do Cais não tem imagem para derrubar: caem os três guardas e a descida abre.
+> - O que você deixa em cima do pedestal vazio some quando você se afasta, e aparece na entrada da próxima pessoa que você jogar. O jogo não explica. O LEIA-ME também não conta, para não estragar: é você quem decide se conta.
+> - A gente de Aureon se contradiz sobre o pedestal: nunca teve nada, tiraram antes, alguém ainda leva pão.
+> - Todas as falas dos cinco povos (`src/falas.rs`).
 >
-> Faltam os Desviantes de Aureon e, por último, o pedestal vazio de ORYND, que ninguém explica.
+> Falta espalhar pelos andares pistas dos povos que ainda não abriram.
 
 ---
 

@@ -87,6 +87,8 @@ pub const SYLTH: u32 = ELYNDRA + 3;
 pub const DE_VIDRO: u32 = ELYNDRA + 4;
 /// A de Nhevar: ferro sem cor e osso.
 pub const NHEVAR: u32 = ELYNDRA + 5;
+/// Um Desviante (`desviante.rs`): estátua de Aureon.
+pub const DE_MARMORE: u32 = ELYNDRA + 8;
 /// Um Forjado (`forjado.rs`).
 pub const DE_FERRO: u32 = ELYNDRA + 7;
 /// Um Deslembrado (`deslembrado.rs`): o que sobrou de alguém, em pó.
@@ -125,6 +127,9 @@ pub fn cor(veste: u32, material: &str) -> Option<Color> {
         (NHEVAR, "costela" | "aco") => "acaca8",
         (NHEVAR, "corda" | "cera" | "promessa") => "424248",
         (NHEVAR, "brasa") => "dededa",
+        (DE_MARMORE, "maos" | "borracha" | "malha") => "ccc4b0",
+        (DE_MARMORE, "couro" | "couro_escuro") => "a89c8a",
+        (DE_MARMORE, _) => "f0ecd8",
         (DE_FERRO, "maos" | "borracha" | "malha") => "3e2c4e",
         (DE_FERRO, _) => "5a4462",
         (DE_PO, "maos") => "90908f",
