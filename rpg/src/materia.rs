@@ -774,6 +774,36 @@ mod testes {
         assert!(!c.coisas[seco].2.arde);
     }
 
+    /// A lamparina da Vigília: arde sozinha para sempre, a água apaga, e não põe fogo em quem passa do lado.
+    #[test]
+    fn lamparina_arde_ate_alguem_molhar() {
+        let mut c = Cena::nova();
+        let mut pavio = Materia::nova(c.r.material("pavio"), 0.3, 0.09);
+        pavio.arde = true;
+        let luz = c.poe(Vec3::new(0.0, 1.11, 0.0), 0.14, pavio, None);
+        let gente = Materia::gente(&c.r);
+        let perto = c.poe(Vec3::new(0.65, 0.9, 0.0), 0.35, gente, None);
+        c.roda(60.0);
+        assert!(c.coisas[luz].2.arde && c.coisas[luz].2.resta > 0.95, "apagou sozinha: resta {}", c.coisas[luz].2.resta);
+        assert!(!c.coisas[perto].2.arde && c.coisas[perto].2.dano < 1.0, "queimou quem estava do lado: {}", c.coisas[perto].2.dano);
+        c.joga(Vec3::new(0.0, 1.11, 0.0), "agua", 0.6);
+        c.roda(0.5);
+        assert!(!c.coisas[luz].2.arde);
+    }
+
+    /// Um Repetido é vidro: esquentar e molhar tira muito mais que só esquentar.
+    #[test]
+    fn vidro_quente_molhado_trinca() {
+        let mut c = Cena::nova();
+        let mut m = Materia::nova(c.r.material("obsidiana"), 9.0, 1.5);
+        m.temp = 450.0;
+        let (seco, molhado) = (c.poe(Vec3::new(-4.0, 1.0, 0.0), 0.36, m.clone(), None), c.poe(Vec3::new(4.0, 1.0, 0.0), 0.36, m, None));
+        c.joga(Vec3::new(4.0, 1.0, 0.0), "agua", 1.2);
+        c.roda(2.0);
+        let (a, b) = (c.coisas[seco].2.dano, c.coisas[molhado].2.dano);
+        assert!(b > a + 15.0, "seco {a}, molhado {b}");
+    }
+
     #[test]
     fn idolo_em_brasa_trinca_com_agua_e_frio_nao() {
         let mut c = Cena::nova();

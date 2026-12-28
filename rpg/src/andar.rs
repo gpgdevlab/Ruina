@@ -14,24 +14,27 @@ pub const SORTEADOS: usize = 6;
 /// lado da grade, em quadrados: é o teto do tamanho de um andar
 const LADO: i32 = 52;
 
-pub const LUGARES: [&str; 6] = ["Os Dormitórios", "As Cisternas", "As Fornalhas", "A Nave", "O Viveiro", "As Salinas"];
+pub const LUGARES: [&str; 7] = ["Os Dormitórios", "As Cisternas", "As Fornalhas", "A Nave", "O Viveiro", "As Salinas", "A Vigília"];
 pub const NAVE: usize = 3;
 /// onde ficou a gente de Selvara
 pub const VIVEIRO: usize = 4;
 /// onde ficou a gente de Ossara
 pub const SALINAS: usize = 5;
+/// onde ficou a gente de Nocthera
+pub const VIGILIA: usize = 6;
 
-/// De quem é um lugar: 0 Karvan, 1 Selvara, 2 Ossara.
+/// De quem é um lugar: 0 Karvan, 1 Selvara, 2 Ossara, 3 Nocthera.
 pub fn casa(lugar: usize) -> usize {
     match lugar {
         VIVEIRO => 1,
         SALINAS => 2,
+        VIGILIA => 3,
         _ => 0,
     }
 }
 
 /// Os povos que uma vela abre: (velas acesas que é preciso haver, lugar deles, de onde são). Karvan está aberto desde o começo.
-pub const POVOS: [(u32, usize, &str); 2] = [(1, VIVEIRO, "gente de Selvara"), (2, SALINAS, "gente de Ossara")];
+pub const POVOS: [(u32, usize, &str); 3] = [(1, VIVEIRO, "gente de Selvara"), (2, SALINAS, "gente de Ossara"), (3, VIGILIA, "gente de Nocthera")];
 
 /// Por onde passa uma descida: um lugar a cada dois andares. O primeiro é sempre de Karvan; os outros dois são sorteados entre os
 /// povos abertos, e Karvan ocupa o que sobrar. Fica guardada na partida: povo novo só aparece na descida seguinte.
@@ -164,6 +167,10 @@ pub struct Povo {
     pub raizes: Vec<Vec3>,
     /// onde há um Guardião de Sal de pé
     pub guardioes: Vec<Vec3>,
+    /// onde há um Repetido
+    pub repetidos: Vec<Vec3>,
+    /// as luzes que alguém acende e apaga
+    pub lamparinas: Vec<Vec2>,
     pub olhares: Vec<Olhar>,
     /// poças que já estavam lá: (substância, litros, onde, raio)
     pub pocas: Vec<(&'static str, f32, Vec2, f32)>,
@@ -392,7 +399,7 @@ fn cava(d: &mut Dado, m: &mut Mapa, salas: &[Sala], lugar: usize) {
         // quinas cortadas em algumas: sala toda quadrada cansa
         let corte = if s.tam.min_element() >= 8 && d.chance(0.45) { d.entre(1, 2) } else { 0 };
         // o canal nunca passa na sala da entrada, e nas fornalhas passa em quase toda
-        let canal = i > 0 && d.chance([0.30, 0.0, 0.75, 0.0, 0.80, 0.0][lugar]);
+        let canal = i > 0 && d.chance([0.30, 0.0, 0.75, 0.0, 0.80, 0.0, 0.0][lugar]);
         let vala = if lugar == VIVEIRO { Piso::Rego } else { Piso::Canal };
         let deitado = d.chance(0.5);
         let meio = s.tam / 2 + IVec2::new(d.entre(-1, 0), d.entre(-1, 0));
@@ -529,6 +536,9 @@ fn coisas_da_casa(l: &mut Lugares, d: &mut Dado, deixa: &mut impl FnMut(&mut Lug
     }
 }
 
+/// raio do pé de uma lamparina: é por ele que `cena.rs` sabe que não é coluna
+pub const LAMPARINA: f32 = 0.22;
+
 const OUTROS: [&str; 5] = ["garrafa", "moringa", "botija", "caixote", "caixote"];
 
 fn povoa(d: &mut Dado, m: &mut Mapa, salas: &[Sala], n: usize) -> Povo {
@@ -545,8 +555,15 @@ fn povoa(d: &mut Dado, m: &mut Mapa, salas: &[Sala], n: usize) -> Povo {
         let mut l = Lugares { m: &mapa, s, ja: &mut ja, fogo: vec![] };
         // pilares: quebram a linha de quem investe, e é neles que fica o fogo
         // no viveiro só há fogo na entrada, no depósito e um na sala da imagem: quem mora num lugar de madeira tem medo dele
-        let mut brasas = if !verde || matches!(s.uso, Uso::Entrada | Uso::Deposito) { 9 } else { (s.uso == Uso::Guarda) as usize };
+        // na vigília também, mas por outro motivo: lá quem ilumina é lamparina, e lamparina se apaga
+        let mut brasas = if !(verde || casa == 3) || matches!(s.uso, Uso::Entrada | Uso::Deposito) { 9 } else { (verde && s.uso == Uso::Guarda) as usize };
+        let mut lamparinas = vec![];
         let mut fogo = |obstaculos: &mut Vec<[f32; 3]>, q: Vec2| {
+            if casa == 3 && brasas == 0 {
+                obstaculos.push([q.x, q.y, LAMPARINA]);
+                lamparinas.push(q);
+                return;
+            }
             obstaculos.push([q.x, q.y, 0.42]);
             luzes.push([q.x, 1.25, q.y, if brasas > 0 { 1.0 } else { 0.5 }]);
             brasas = brasas.saturating_sub(1);
@@ -573,7 +590,8 @@ fn povoa(d: &mut Dado, m: &mut Mapa, salas: &[Sala], n: usize) -> Povo {
                 fogo(&mut obstaculos, q.floor() + 0.5);
             }
         }
-        l.fogo = luzes.iter().map(|f: &[f32; 4]| mapa.quadrado(Vec3::new(f[0], 0.0, f[2]))).collect();
+        l.fogo = luzes.iter().map(|f: &[f32; 4]| Vec2::new(f[0], f[2])).chain(lamparinas.iter().copied()).map(|q| mapa.quadrado(Vec3::new(q.x, 0.0, q.y))).collect();
+        p.lamparinas.extend(lamparinas);
         // bandeira na parede do fundo, longe das portas
         for x in (s.canto.x + 1..s.fim().x - 1).step_by(3) {
             let c = IVec2::new(x, s.canto.y);
@@ -608,7 +626,7 @@ fn povoa(d: &mut Dado, m: &mut Mapa, salas: &[Sala], n: usize) -> Povo {
                 for _ in 0..d.entre(2, 4) {
                     deixa(&mut l, d, "caixote", true);
                 }
-                deixa(&mut l, d, ["garrafa", "moringa", "botija", "garrafa", "botija", "moringa"][lugar], true);
+                deixa(&mut l, d, ["garrafa", "moringa", "botija", "garrafa", "botija", "moringa", "botija"][lugar], true);
                 deixa(&mut l, d, "marmita", true);
                 let premio = ["martelo", "laminas", "prego", "guizo", "fita", "dente"];
                 let qual = (n + d.entre(0, 1) as usize * 2) % 6;
@@ -645,6 +663,11 @@ fn povoa(d: &mut Dado, m: &mut Mapa, salas: &[Sala], n: usize) -> Povo {
                     l.ja.insert(mapa.quadrado(q));
                 }
                 deixa(&mut l, d, "moringa", true);
+            }
+            Uso::Matilha if casa == 3 => {
+                for _ in 0..(2 + n / 3).min(3) {
+                    p.repetidos.extend(l.acha(d, false).map(|q| Vec3::new(q.x, 0.0, q.y)));
+                }
             }
             Uso::Matilha => p.tocas.push(Toca { onde: meio, quantos: (2 + (n + 1) / 2).min(4) }),
             Uso::Imagens if casa > 0 => {
@@ -746,7 +769,7 @@ mod testes {
         let cat = Catalogo::carrega();
         (0..60).flat_map(|s| (0..SORTEADOS).map(move |n| (s, n))).flat_map(|(s, n)| {
                 let semente = s as f32 * 7.31 + 0.5;
-                [0, 1, 2].map(|velas| (n, Andar::de(semente, n, Rota::nova(semente, velas), &cat), Rota::nova(semente, velas)))
+                [0, 1, 2, 3].map(|velas| (n, Andar::de(semente, n, Rota::nova(semente, velas), &cat), Rota::nova(semente, velas)))
             })
             .map(|(n, a, r)| {
                 assert_eq!(a.mapa.lugar, r.lugar(n), "caiu na nave por falta de espaço");
@@ -796,7 +819,7 @@ mod testes {
     /// De qualquer entrada dá para andar, só seguindo o rumo, até quem guarda a descida: coluna perto de quina não prende ninguém.
     #[test]
     fn quem_segue_o_rumo_chega_na_descida() {
-        for (k, (n, a)) in todos().into_iter().enumerate().filter(|x| x.0 % 4 == 0) {
+        for (k, (n, a)) in todos().into_iter().enumerate().filter(|x| x.0 % 5 == 0) {
             // para o corpo, pedestal é tão duro quanto coluna
             let mut duro = a.mapa.clone();
             duro.obstaculos.extend(&a.mapa.moveis);
@@ -821,7 +844,7 @@ mod testes {
         for (n, a) in todos() {
             let p = &a.povo;
             assert_eq!(p.imagens.iter().filter(|i| i.guarda).count(), 1);
-            assert!(a.mapa.boca.is_some() && p.oferendas.len() == 3 && !p.rastros.is_empty() && !(p.tocas.is_empty() && p.raizes.is_empty() && p.guardioes.is_empty()), "andar {n}: {} oferendas, {} rastros, {} tocas", p.oferendas.len(), p.rastros.len(), p.tocas.len());
+            assert!(a.mapa.boca.is_some() && p.oferendas.len() == 3 && !p.rastros.is_empty() && !(p.tocas.is_empty() && p.raizes.is_empty() && p.guardioes.is_empty() && p.repetidos.is_empty()), "andar {n}: {} oferendas, {} rastros, {} tocas", p.oferendas.len(), p.rastros.len(), p.tocas.len());
             assert!(p.coisas.iter().any(|c| c.0 == "marmita"), "sem comida no andar {n}");
             assert!(p.tocas.iter().all(|t| t.onde.distance(a.mapa.entrada) > 7.0), "matilha em cima de quem chega");
             formas.insert((a.mapa.nx, a.mapa.nz, a.mapa.todos(Piso::Chao).count()));
@@ -852,6 +875,18 @@ mod testes {
         }
         for (_, a) in todos().iter().filter(|x| x.1.mapa.lugar == SALINAS) {
             assert!(a.povo.moradores.len() >= 3 && a.povo.guardioes.len() >= 2 && a.povo.casa == 2 && a.povo.imagens.iter().all(|i| i.deusa == 2));
+        }
+        // com três, cabem dois de cada vez, e nenhum fica sempre de fora
+        let mut viu = std::collections::HashMap::new();
+        for s in 0..60 {
+            let r = Rota::nova(s as f32 * 3.3, 3);
+            assert!(r.0[0] == 0 && r.0[1] != r.0[2] && r.0[1..].iter().all(|l| casa(*l) > 0), "{r:?}");
+            r.0[1..].iter().for_each(|l| *viu.entry(*l).or_insert(0) += 1);
+        }
+        assert!(viu.len() == 3 && viu.values().all(|n| *n > 20), "{viu:?}");
+        for (_, a) in todos().iter().filter(|x| x.1.mapa.lugar == VIGILIA) {
+            let p = &a.povo;
+            assert!(p.moradores.len() >= 3 && p.repetidos.len() >= 2 && p.lamparinas.len() >= 6 && p.imagens.iter().all(|i| i.deusa == 3), "{} {}", p.repetidos.len(), p.lamparinas.len());
         }
     }
 

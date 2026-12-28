@@ -9,7 +9,7 @@ import bevy_pbr::render::{forward_io::{VertexOutput, FragmentOutput}, pbr_functi
 import package::sombra::luz::{acaso2, degraus};
 
 struct Casca {
-    // cor do corpo, da junta e da lasca clara. No w da primeira, o desenho: 0 laje, 1 tijolo, 2 topo de parede, 3 tábua, 4 terra, 5 tábua em pé, 6 água, 7 sal, 8 pedra em camadas
+    // cor do corpo, da junta e da lasca clara. No w da primeira, o desenho: 0 laje, 1 tijolo, 2 topo de parede, 3 tábua, 4 terra, 5 tábua em pé, 6 água, 7 sal, 8 pedra em camadas, 9 vidro negro, 10 colunas
     corpo: vec4<f32>,
     junta: vec4<f32>,
     lasca: vec4<f32>,
@@ -78,10 +78,8 @@ fn agua(p: vec2<i32>) -> vec3<f32> {
     return casca.corpo.rgb;
 }
 
-// chão de sal: placas de contorno torto, com a beira levantada, como as de um lago que secou
-fn sal(p: vec2<i32>) -> vec3<f32> {
-    let q = vec2<f32>(p + vec2(32000, 24000));
-    let tam = vec2(38.0, 29.0);
+// placas de contorno torto. Devolve a distância até a beira, de que lado do meio se está, e um número só da placa
+fn placas(q: vec2<f32>, tam: vec2<f32>) -> vec3<f32> {
     let cel = floor(q / tam);
     var perto = 1e6;
     var outro = 1e6;
@@ -96,8 +94,52 @@ fn sal(p: vec2<i32>) -> vec3<f32> {
             if d < perto { outro = perto; perto = d; dono = k; lado = v.y; } else if d < outro { outro = d; }
         }
     }
-    let beira = outro - perto;
-    let s = acaso2(dono + 2.7);
+    return vec3(outro - perto, lado, acaso2(dono + 2.7));
+}
+
+// chão de vidro negro: lâminas grandes, cada uma com um brilho atravessado, e cinza por cima
+fn obsidiana(p: vec2<i32>) -> vec3<f32> {
+    let q = vec2<f32>(p + vec2(32000, 24000));
+    let k = placas(q, vec2(57.0, 41.0));
+    var c = casca.corpo.rgb * (0.74 + 0.40 * floor(k.z * 3.0) / 2.0);
+    if k.x < 1.2 { return casca.junta.rgb; }
+    if k.x < 2.4 && k.y > 0.0 { return mix(c, casca.lasca.rgb, 0.30); }
+    let risco = (q.x + q.y * 1.33 + k.z * 90.0) % 61.0;
+    if k.z > 0.34 && k.x > 5.0 && (risco < 2.0 || (risco > 5.0 && risco < 9.0)) { c = mix(c, casca.lasca.rgb, 0.22); }
+    let monte = acaso2(floor(q / vec2(17.0, 9.0)));
+    let grao = acaso2(floor(q / vec2(2.0, 1.0)));
+    if grao > 0.985 - 0.10 * step(0.72, monte) { return mix(c, casca.lasca.rgb, 0.8); }
+    return c;
+}
+
+// parede de colunas de vidro: facetas em pé de larguras diferentes, com geada no alto
+fn colunas(p: vec2<i32>) -> vec3<f32> {
+    let x = f32(p.x + 32000);
+    let bloco = floor(x / 26.0);
+    let corte = 7.0 + floor(10.0 * acaso2(vec2(bloco, 2.0)));
+    let d = x - bloco * 26.0;
+    let na = select(1.0, 0.0, d < corte);
+    let dentro = select(d - corte, d, d < corte);
+    let s = acaso2(vec2(bloco * 2.0 + na, 6.0));
+    if dentro < 1.0 { return casca.junta.rgb; }
+    let largura = select(26.0 - corte, corte, d < corte);
+    var c = casca.corpo.rgb * (0.70 + 0.55 * floor(s * 4.0) / 3.0);
+    if dentro < 2.0 { c = mix(c, casca.lasca.rgb, 0.40); } else if dentro > largura * 0.6 { c *= 0.72; }
+    let y = f32(p.y) + 47.0;
+    let desce = 4.0 + 15.0 * acaso2(vec2(floor(x / 4.0), 9.0));
+    if y < desce && acaso2(floor(vec2(x, f32(p.y + 400)) / 2.0)) > 0.30 + 0.55 * y / desce { return casca.lasca.rgb; }
+    // de vez em quando, uma fratura atravessada
+    if s > 0.6 && abs(y - 20.0 - 24.0 * s + dentro * 0.5) < 0.6 { return mix(c, casca.lasca.rgb, 0.5); }
+    return c;
+}
+
+// chão de sal: com a beira levantada, como o de um lago que secou
+fn sal(p: vec2<i32>) -> vec3<f32> {
+    let q = vec2<f32>(p + vec2(32000, 24000));
+    let k = placas(q, vec2(38.0, 29.0));
+    let beira = k.x;
+    let lado = k.y;
+    let s = k.z;
     var c = casca.corpo.rgb * (0.93 + 0.14 * floor(s * 3.0) / 2.0);
     // a beira de baixo faz sombra e a de cima pega luz: a placa parece levantada
     if beira < 1.6 { return select(casca.lasca.rgb, casca.junta.rgb, lado > 0.0); }
@@ -129,6 +171,8 @@ fn camada(p: vec2<i32>) -> vec3<f32> {
 
 fn desenho(p: vec2<i32>, tipo: i32) -> vec3<f32> {
     if tipo == 7 { return sal(p); }
+    if tipo == 9 { return obsidiana(p); }
+    if tipo == 10 { return colunas(p); }
     if tipo == 8 { return camada(p); }
     if tipo == 6 { return agua(p); }
     if tipo == 4 { return terra(p); }

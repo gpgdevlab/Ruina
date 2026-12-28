@@ -42,5 +42,14 @@
   {"quando": {"caiu:guardiao_pelo_calor": 1, "agora:calmo": 1}, "diz": "A água levou. Ficou uma poça salgada."},
   {"quando": {"caiu:ossara": 1, "agora:calmo": 1}, "diz": "Alguém vai pôr essa pessoa de pé ao lado das outras."},
   {"quando": {"segurou:aureth": 1, "agora:calmo": 1}, "diz": "Eu vi cair. Não caiu."},
-  {"quando": {"caiu:aureth": 1, "agora:calmo": 1}, "diz": "Tinha papel enrolado dentro. Centenas. Todos com a mesma letra tremida."}
+  {"quando": {"caiu:aureth": 1, "agora:calmo": 1}, "diz": "Tinha papel enrolado dentro. Centenas. Todos com a mesma letra tremida."},
+  {"quando": {"ouviu:nocthera": 1, "agora:calmo": 1}, "diz": "Pediram desculpa. De quê, ainda não disseram."},
+  {"quando": {"seguiu:repetido": 1, "agora:calmo": 1}, "diz": "Ele para quando eu paro. Um pouco depois."},
+  {"quando": {"caiu:repetido_pela_lamina": 1, "agora:calmo": 1}, "diz": "Quebrou do jeito que eu quebraria."},
+  {"quando": {"caiu:repetido_pelo_calor": 1, "agora:calmo": 1}, "diz": "Trincou inteiro. Quente e molhado, vidro não aguenta."},
+  {"quando": {"acertou:repetido_com_o_vulto": 1, "agora:calmo": 1}, "diz": "O golpe dele pegou nele. Eu só saí da frente."},
+  {"quando": {"apagou:lamparina": 3, "agora:calmo": 1}, "diz": "No escuro eles batem uma vez só. Já ajuda."},
+  {"quando": {"caiu:nocthera": 1, "agora:calmo": 1}, "diz": "A lanterna na cintura ainda está acesa."},
+  {"quando": {"voltou:sylth": 1, "agora:calmo": 1}, "diz": "Eu já tinha dado esse golpe. Eu sei que tinha."},
+  {"quando": {"caiu:sylth": 1, "agora:calmo": 1}, "diz": "Um grão de areia. No chão, no meio de tudo."}
 ]

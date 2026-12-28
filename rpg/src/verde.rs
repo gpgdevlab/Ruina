@@ -199,6 +199,48 @@ pub fn onda(semente: f32, raio: f32) -> Mesh {
     v.malha()
 }
 
+/// Uma lasca de vidro negro em pé e outra, de ponta para baixo, parada no ar em cima dela. Ninguém pendurou.
+pub fn lasca(semente: f32, raio: f32) -> Mesh {
+    let mut d = Dado::novo(semente, 36);
+    let mut v = Verde::default();
+    let torto = |d: &mut Dado| Vec3::new(d.de(-0.10, 0.10), 0.0, d.de(-0.10, 0.10));
+    for i in 0..4 {
+        let g = i as f32 * 1.7 + d.de(0.0, 0.6);
+        let p = Vec3::new(g.cos(), 0.0, g.sin()) * if i == 0 { 0.0 } else { raio * 0.62 };
+        let alto = if i == 0 { d.de(0.80, 1.05) } else { d.de(0.25, 0.60) };
+        let grosso = raio * if i == 0 { 0.74 } else { 0.44 };
+        let topo = p * 1.2 + torto(&mut d) + Vec3::Y * alto;
+        v = v.cano(&[(p, grosso), (p.lerp(topo, 0.65), grosso * 0.80), (topo, 0.0)], 5, d.um(&VIDRO));
+    }
+    let meio = torto(&mut d) + Vec3::Y * d.de(1.30, 1.42);
+    v.cano(&[(meio, 0.0), (meio + Vec3::Y * 0.28, raio * 0.50), (meio + Vec3::Y * 0.52, raio * 0.62), (meio + Vec3::Y * 0.60, 0.0)], 5, VIDRO[1])
+        .cano(&[(meio + Vec3::new(raio * 0.7, 0.18, 0.1), 0.0), (meio + Vec3::new(raio * 0.75, 0.32, 0.1), raio * 0.16), (meio + Vec3::new(raio * 0.75, 0.44, 0.1), 0.0)], 4, VIDRO[2])
+        .malha()
+}
+
+/// Cinza que o vento de lugar nenhum juntou na beira da parede.
+pub fn cinza(v: Verde, onde: Vec3, semente: f32) -> Verde {
+    let mut d = Dado::novo(semente, 37);
+    let v = v.bola(onde, Vec3::new(d.de(0.22, 0.42), d.de(0.05, 0.13), d.de(0.14, 0.24)), "c0b0ac");
+    let q = onde + Vec3::new(d.de(-0.25, 0.25), 0.0, d.de(-0.05, 0.10));
+    if d.chance(0.35) { v.cano(&[(q, 0.05), (q + Vec3::new(d.de(-0.08, 0.08), d.de(0.16, 0.34), 0.02), 0.0)], 4, d.um(&VIDRO)) } else { v.bola(q, Vec3::new(0.16, 0.05, 0.12), "66707c") }
+}
+
+/// O poste e o vidro de uma lamparina. Devolve também só a chama, que some quando ela apaga.
+pub fn lamparina() -> (Mesh, Mesh) {
+    let y = |y: f32, r: f32| (Vec3::Y * y, r);
+    let poste = Verde::default()
+        .cano(&[y(0.0, 0.20), y(0.06, 0.18), y(0.10, 0.05)], 7, VIDRO[0])
+        .cano(&[y(0.08, 0.035), y(0.92, 0.030)], 5, "66707c")
+        .cano(&[y(0.88, 0.05), y(0.94, 0.15), y(0.97, 0.15), y(0.98, 0.0)], 7, "a8794a")
+        .cano(&[y(1.26, 0.15), y(1.30, 0.13), y(1.42, 0.02), y(1.46, 0.0)], 7, "a8794a")
+        .cano(&[(Vec3::new(0.12, 0.96, 0.0), 0.012), (Vec3::new(0.12, 1.28, 0.0), 0.012)], 4, "a8794a")
+        .cano(&[(Vec3::new(-0.12, 0.96, 0.0), 0.012), (Vec3::new(-0.12, 1.28, 0.0), 0.012)], 4, "a8794a");
+    (poste.malha(), Verde::default().bola(Vec3::Y * 1.11, Vec3::new(0.085, 0.13, 0.085), "ffffff").malha())
+}
+
+/// O vidro negro de Nocthera, do mais escuro ao que pega luz.
+pub const VIDRO: [&str; 3] = ["1c222c", "2c3c54", "4a7c8c"];
 pub const SAL: [&str; 3] = ["ccbc9c", "f0e6cc", "a2947c"];
 
 /// O vaso dela, com a boca para cima e o pé na origem.

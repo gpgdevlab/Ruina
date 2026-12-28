@@ -9,7 +9,7 @@ pub enum Sobre {
     Bateu,
     /// você bateu na imagem deles
     NaImagem,
-    /// estragou o que eles guardam: planta em Selvara, água em Ossara
+    /// estragou o que eles guardam: planta em Selvara, água em Ossara, luz em Nocthera
     Estragou,
     Fogo,
     Apagou,
@@ -17,9 +17,9 @@ pub enum Sobre {
     Carinho,
     /// cuidou do que é deles
     Cuidou,
-    /// mexeu com um avô de sal
+    /// mexeu com um avô de sal, ou derrubou um Repetido
     NoAvo,
-    /// a imagem deles não caiu da primeira vez
+    /// a imagem deles não caiu da primeira vez, ou voltou atrás
     Segurou,
     Briga,
     Medo,
@@ -34,6 +34,28 @@ pub enum Sobre {
 
 pub fn frases(povo: usize, s: Sobre) -> &'static [&'static str] {
     use Sobre::*;
+    if povo == 3 {
+        return match s {
+            Bateu => &["Eu disse que ia doer!", "Aqui! É agora!", "Era hoje, então!"],
+            NaImagem => &["Larga ela!", "Ela já viu isso!", "Não adianta. Ela sabe o próximo."],
+            Estragou => &["Acende isso.", "Quem vem atrás vai vir no escuro.", "Estava acesa desde antes de mim."],
+            Fogo => &["Isso é para o pavio, não para o chão.", "Cuidado com essa mão."],
+            Apagou => &["Apagou. Está bem.", "Menos uma coisa para acontecer."],
+            Levou => &["Eu ia te dar isso amanhã.", "Isso é nosso.", "Larga isso."],
+            Carinho => &["Ele já gostava de você.", "Gostou de você."],
+            Cuidou => &["Agora sabem que você passou.", "Boa mão para pavio.", "Assim. Bem no meio do pavio."],
+            NoAvo => &["Esse gesto era seu. Agora é dele.", "Levanta outro. Sempre levanta.", "Viu? Aprendeu com você."],
+            Segurou => &["Voltou. Ela sempre volta um pouco.", "De novo. Eu disse de novo.", "Esse pedaço eu já vi."],
+            Briga => &["Chega!", "É agora, então.", "Pela Ampulheta!", "Eu pedi desculpa antes."],
+            Medo => &["Não, não, não.", "Me deixa!", "Não era hoje!"],
+            Caiu => &["O grão caiu.", "Então era hoje.", "Pode descer. Você já desceu."],
+            Avisa => &["Sai de perto dela.", "Eu sei como isso termina. Sai.", "Última vez que eu falo."],
+            Crianca => &["Oi de novo.", "Você demorou.", "É você! Da semana que vem!"],
+            Amigo => &["Senta. A sopa era para você mesmo.", "Pode passar.", "Leva luz."],
+            Fechado => &["Estou de olho.", "Já vai? Vai.", "Eu sei o que você ia fazer."],
+            Estranho => &["Você chegou cedo.", "As suas pegadas já estavam aqui.", "Não apaga nada."],
+        };
+    }
     if povo == 2 {
         return match s {
             Bateu => &["Aqui! Aqui!", "Eu tenho nome!", "Para com isso!"],
@@ -77,8 +99,33 @@ pub fn frases(povo: usize, s: Sobre) -> &'static [&'static str] {
 }
 
 /// Coisas que ele conta, na ordem. Um diz o contrário do outro, e nenhum está mentindo.
+/// `{baixo}` vira o nome do lugar para onde a descida deste andar leva: em Nocthera, quem adivinha acerta.
 pub fn historias(povo: usize, p: Papel) -> &'static [&'static str] {
     match (povo, p) {
+        (3, Papel::Jardineiro) => &[
+            "Acesa: alguém passou. Apagada: alguém vai passar.",
+            "Na luz, o golpe deles fica parado no ar. No escuro, não sobra nada.",
+            "Lá em casa não tinha sol. Tinha isto. Então a gente trouxe isto.",
+            "Embarcaram a gente para um enterro. O morto ainda não chegou.",
+        ],
+        (3, Papel::Vigia) => &[
+            "{baixo}. É onde você está amanhã.",
+            "Não bate na frente deles. Eles devolvem, um por um.",
+            "Desculpa pelo que eu faço mais tarde.",
+            "Atrás da parede tem gente que só bebe um gole por dia. Ou vai ter.",
+        ],
+        (3, Papel::Reza) => &[
+            "O grão cai hoje. A gente diz isso todo dia.",
+            "Pedi para ela contar como acaba. Ela contou como começa.",
+            "Viraram ela de cabeça para baixo uma vez. A areia ficou onde estava.",
+            "São seis badaladas. A última a gente espera em pé.",
+        ],
+        (3, Papel::Crianca) => &[
+            "Eu já brinquei com você. Foi semana que vem.",
+            "Faz uma coisa engraçada na frente dele. Ele faz também!",
+            "Minha irmã nasce amanhã. Ela é mais velha que eu.",
+            "A lua daqui está quebrada? A de lá também.",
+        ],
         (2, Papel::Jardineiro) => &[
             "Um gole de manhã, um de noite. O resto é dos velhos.",
             "Meu avô é aquele do meio. A gente fala com ele todo dia.",
@@ -142,7 +189,7 @@ mod testes {
             assert!(!f.split(|c: char| !c.is_alphabetic()).any(|x| ["caminho", "orynd", "eco", "ecos"].contains(&x)), "{f}");
             assert!(f.chars().count() <= 95, "não cabe no balão: {f}");
         };
-        for povo in [1, 2] {
+        for povo in [1, 2, 3] {
             for p in [Papel::Vigia, Papel::Jardineiro, Papel::Reza, Papel::Crianca] {
                 assert!(historias(povo, p).len() >= 4);
                 historias(povo, p).iter().for_each(|f| limpa(f));

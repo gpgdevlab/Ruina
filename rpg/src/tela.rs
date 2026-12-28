@@ -281,6 +281,8 @@ fn legenda(ritmo: Res<Ritmo>, lugar: Res<Lugar>, fala: Res<Fala>, memoria: Res<M
             Perto::Corpo(_) => "chegar perto",
             Perto::Altar => "acender a vela",
             Perto::Gente(_) => "falar",
+            Perto::Luz(_, true) => "apagar a luz",
+            Perto::Luz(_, false) => "acender a luz",
         };
         (format!("{tecla} · {faz}"), 0.8)
     } else if let Some(i) = fala.perto {

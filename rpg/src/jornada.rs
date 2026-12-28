@@ -16,6 +16,7 @@ use crate::comando::{Comando, Fase};
 use crate::fatos::Fato;
 use crate::heroi::{Estado, Heroi};
 use crate::idolo::Idolo;
+use crate::lume::{Lamparina, Mexe};
 use crate::elfo::{Conversa, Elfo};
 use crate::inimigo::Inimigo;
 use crate::mapa::Mapa;
@@ -118,6 +119,8 @@ fn esvazia(p: &mut Partida) {
     p.moradores.clear();
     p.raizes.clear();
     p.guardioes.clear();
+    p.repetidos.clear();
+    p.apagadas.clear();
     (p.bichos, p.matilhas, p.coisas, p.chao) = (None, None, None, None);
     p.idolos.clear();
     p.bandeiras.clear();
@@ -167,6 +170,8 @@ pub enum Perto {
     Altar,
     /// alguém que mora aqui, disposto a conversar
     Gente(Entity),
+    /// uma lamparina, e se ela está acesa
+    Luz(Entity, bool),
 }
 
 #[derive(Resource, Default)]
@@ -280,7 +285,7 @@ pub fn monta(mut cmd: Commands, j: Res<Jornada>, mapa: Res<Mapa>, povo: Res<Povo
 }
 
 #[allow(clippy::too_many_arguments)]
-fn alcanca(gente: Query<(Entity, &Elfo, &Transform)>, mut l: ResMut<Lugar>, j: Res<Jornada>, mapa: Res<Mapa>, povo: Res<Povo>, heroi: Single<(&Heroi, &Transform)>, inimigos: Query<&Inimigo>, bolsa: Res<crate::bolsa::Bolsa>, memoria: Res<Memoria>) {
+fn alcanca(gente: Query<(Entity, &Elfo, &Transform)>, luzes: Query<(Entity, &Lamparina, &Transform)>, mut l: ResMut<Lugar>, j: Res<Jornada>, mapa: Res<Mapa>, povo: Res<Povo>, heroi: Single<(&Heroi, &Transform)>, inimigos: Query<&Inimigo>, bolsa: Res<crate::bolsa::Bolsa>, memoria: Res<Memoria>) {
     let (h, t) = *heroi;
     let p = t.translation;
     l.perto = None;
@@ -295,6 +300,8 @@ fn alcanca(gente: Query<(Entity, &Elfo, &Transform)>, mut l: ResMut<Lugar>, j: R
         l.perto = Some(Perto::Altar);
     } else if let Some(x) = gente.iter().filter(|x| x.1.ouve() && x.2.translation.distance(p) < 1.7).min_by(|a, b| a.2.translation.distance(p).total_cmp(&b.2.translation.distance(p))) {
         l.perto = Some(Perto::Gente(x.0));
+    } else if let Some(x) = luzes.iter().filter(|x| x.2.translation.distance(p) < 1.2).min_by(|a, b| a.2.translation.distance(p).total_cmp(&b.2.translation.distance(p))) {
+        l.perto = Some(Perto::Luz(x.0, x.1.acesa()));
     }
 }
 
@@ -312,7 +319,7 @@ fn usa(
     mut fato: MessageWriter<Fato>,
     mut voz: MessageWriter<Voz>,
     mut faiscas: MessageWriter<Faiscas>,
-    mut conversa: MessageWriter<Conversa>,
+    (mut conversa, mut mexe): (MessageWriter<Conversa>, MessageWriter<Mexe>),
 ) {
     let Some(perto) = l.perto.filter(|_| c.olha && *pedido == Pedido::Nada) else { return };
     match perto {
@@ -337,6 +344,7 @@ fn usa(
             }
         }
         Perto::Gente(e) => drop(conversa.write(Conversa(e))),
+        Perto::Luz(qual, acesa) => drop(mexe.write(Mexe { qual, acende: !acesa, seu: true })),
         Perto::Altar => {
             let gasto = memoria.0[VELAS].gasto;
             fala.diz(j.quem().acende(gasto));

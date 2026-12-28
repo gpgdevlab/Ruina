@@ -52,6 +52,10 @@ pub struct Partida {
     pub raizes: Vec<Raiz>,
     /// Guardiões de Sal, pela posição em `Povo::guardioes`
     pub guardioes: Vec<Raiz>,
+    /// Repetidos, pela posição em `Povo::repetidos`
+    pub repetidos: Vec<Raiz>,
+    /// as lamparinas que alguém deixou apagadas, pela posição em `Povo::lamparinas`
+    pub apagadas: Vec<usize>,
     pub coisas: Option<Vec<Coisa>>,
     pub chao: Option<Chao>,
     /// só as que queimaram ou se molharam

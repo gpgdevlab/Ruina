@@ -11,7 +11,7 @@ pub struct Diz {
     pub quem: Entity,
     /// altura da cabeça, em metros
     pub alto: f32,
-    pub texto: &'static str,
+    pub texto: std::borrow::Cow<'static, str>,
 }
 
 const QUANTOS: usize = 4;
@@ -51,7 +51,7 @@ fn mostra(tempo: Res<Time>, ritmo: Res<Ritmo>, mut novas: MessageReader<Diz>, ca
         b.0 = Some((d.quem, d.alto, 1.6 + d.texto.chars().count() as f32 * 0.055));
         let texto = dentro.iter().next().and_then(|e| filhos.get(e).ok()?.iter().next());
         if let Some(mut t) = texto.and_then(|e| textos.get_mut(e).ok()) {
-            t.0 = d.texto.into();
+            t.0 = d.texto.to_string();
         }
     }
     let (c, ct) = *cam;

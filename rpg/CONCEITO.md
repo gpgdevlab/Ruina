@@ -8,19 +8,25 @@
 > - **Primeiro povo novo:** Selvara, com a imagem de ELYNDRA, os Enraizados e os elfos. **Já está no jogo.**
 >
 > - **Segundo povo novo:** Ossara, com a imagem de AURETH e os Guardiões de Sal. **Já está no jogo.**
+> - **Terceiro povo novo:** Nocthera, com a imagem de SYLTH e os Repetidos. **Já está no jogo.**
 >
 > **Para revisar** (decidido no código, sem perguntar; tudo fácil de mudar)
 >
-> - A primeira vela abre sempre Selvara e a segunda, Ossara. O sorteio é só da ordem delas na descida.
+> - A primeira vela abre sempre Selvara e a segunda, Ossara. A terceira abre Nocthera, e daí em diante cada descida sorteia dois dos três.
 > - Os elfos têm humor próprio, e criança nunca leva golpe, em nenhum povo.
 > - Os Enraizados são de dois tipos: um sara depressa, o outro solta brotos.
 > - Os Guardiões só acordam com pressa, golpe ou água. Quem atravessa andando não luta com eles.
 > - A fraqueza deles é água, e gastar água ali custa a confiança do povo.
 > - Em Ossara a confiança vem de ouvir histórias; em Selvara, de cuidar das plantas.
 > - A imagem de AURETH se recusa a cair uma vez. É o "Eco da Permanência" virando regra de luta.
-> - Todas as falas dos dois povos (`src/falas.rs`).
+> - O lugar de Nocthera se chama A Vigília: em vez de sol, lamparinas que alguém mantém acesas.
+> - Os Repetidos só brigam com quem bate. Eles devolvem os golpes que viram, na ordem.
+> - Na luz, o golpe deles acontece duas vezes; no escuro, uma. Apagar a luz ajuda na luta e custa a confiança do povo.
+> - A imagem de SYLTH volta no tempo uma vez, na metade da vida.
+> - A gente de Nocthera fala do que ainda não aconteceu, e uma vigia acerta: diz o nome do próximo lugar da descida.
+> - Todas as falas dos três povos (`src/falas.rs`).
 >
-> Faltam Nocthera, A Ruína, os Forjados de Karvan, os Desviantes de Aureon e, por último, o pedestal vazio de ORYND, que ninguém explica.
+> Faltam A Ruína, os Forjados de Karvan, os Desviantes de Aureon e, por último, o pedestal vazio de ORYND, que ninguém explica.
 
 ---
 
